@@ -1,0 +1,5 @@
+# Ignore local data outputs and temporary files
+data/
+*.pyc
+__pycache__/
+.env
