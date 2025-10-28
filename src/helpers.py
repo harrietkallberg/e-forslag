@@ -20,7 +20,7 @@ def status_num(status_text: str, result_text: str, decision_text: str) -> dict:
     status = {
         "proposal_active": True,
         "voting_approved": True,
-        "voting_active": True,
+        "voting_active": False,
         "progress_num": 0,
         "pending": False,
         "flag": False,
@@ -34,19 +34,19 @@ def status_num(status_text: str, result_text: str, decision_text: str) -> dict:
     if "uppfyller ej regelverket" in r:
         status.update({
             "voting_approved": False,
-            "voting_active": False,
             "progress_num": 1,
         })
 
     # collecting signatures
     elif "samlar underskrifter" in s:
         status["progress_num"] = 2
+        status["voting_active"] = True
 
     # waiting on political decision after signatures
     elif "inväntar beslut från nämnd" in s and not r and not d:
         status.update({
             "progress_num": 3,
-            "pending": True,
+            "pending": True
         })
 
     # signature campaign ended (not enough signatures), but no decision text
@@ -58,7 +58,7 @@ def status_num(status_text: str, result_text: str, decision_text: str) -> dict:
         if "genomförs inte" in r or "genomf\u00f6rs inte" in r:
             status.update({
                 "flag": True,
-                "progress_num": 4,
+                "progress_num": 4
             })
         elif "genomförs" in r or "genomf\u00f6rs" in r:
             status["progress_num"] = 4
