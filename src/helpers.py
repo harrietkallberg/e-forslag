@@ -10,7 +10,7 @@ def status_num(status_text: str, result_text: str, decision_text: str) -> dict:
         voting_active: bool   - currently collecting signatures
         progress_num: int     - stage in process (0..4)
         pending: bool         - waiting on nämnd decision
-        flag: bool            - political decision went against voters' will
+        flagged: bool            - political decision went against voters' will
     """
 
     s = (status_text or "").lower()
@@ -57,7 +57,7 @@ def status_num(status_text: str, result_text: str, decision_text: str) -> dict:
     elif d:
         if "genomförs inte" in r or "genomf\u00f6rs inte" in r or "genomförs ej" in r or "genomf\u00f6rs ej" in r:
             status.update({
-                "flag": True,
+                "flagged": True,
                 "progress_num": 4
             })
         elif "genomförs" in r or "genomf\u00f6rs" in r:

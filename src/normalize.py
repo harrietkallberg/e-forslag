@@ -40,5 +40,5 @@ def normalize_for_db(raw: dict, municipality_code: str) -> dict:
         "voting_active": derived["voting_active"],
         "progress_num": derived["progress_num"],
         "pending": derived["pending"],
-        "flag": derived["flag"],
+        "flagged": derived["flagged"],
     }
