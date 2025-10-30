@@ -23,7 +23,7 @@ def status_num(status_text: str, result_text: str, decision_text: str) -> dict:
         "voting_active": False,
         "progress_num": 0,
         "pending": False,
-        "flag": False,
+        "flagged": False,
     }
 
     # archived / closed marker: proposal shouldn't appear as "live"
@@ -55,7 +55,7 @@ def status_num(status_text: str, result_text: str, decision_text: str) -> dict:
 
     # final decision exists
     elif d:
-        if "genomförs inte" in r or "genomf\u00f6rs inte" in r:
+        if "genomförs inte" in r or "genomf\u00f6rs inte" in r or "genomförs ej" in r or "genomf\u00f6rs inte" in r:
             status.update({
                 "flag": True,
                 "progress_num": 4
