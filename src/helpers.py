@@ -10,7 +10,7 @@ def status_num(status_text: str, result_text: str, decision_text: str) -> dict:
         voting_active: bool   - currently collecting signatures
         progress_num: int     - stage in process (0..4)
         pending: bool         - waiting on nämnd decision
-        flagged: bool            - political decision went against voters' will
+        flagged: bool         - political decision went against voters' will
     """
 
     s = (status_text or "").lower()
