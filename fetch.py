@@ -55,22 +55,8 @@ def main():
 
     rows = [normalize_for_db(item, municipality_code=municipality_code) for item in items]
 
-    # 3. write local debug/export JSONs for frontend
-    active_rows = [row for row in rows if row["proposal_active"]]
-    archived_rows = [row for row in rows if not row["proposal_active"]]
-
-    with open(f"data/{municipality_code}_active.json", "w", encoding="utf-8") as f:
-        json.dump(active_rows, f, ensure_ascii=False, indent=2)
-
-    with open(f"data/{municipality_code}_archived.json", "w", encoding="utf-8") as f:
-        json.dump(archived_rows, f, ensure_ascii=False, indent=2)
-
-    with open(f"data/{municipality_code}_merged.json", "w", encoding="utf-8") as f:
-        json.dump(rows, f, ensure_ascii=False, indent=2)
-
     # 4. upsert into Supabase (dedupe by municipality + matter_id)
     upsert_supabase(rows)
-
 
 if __name__ == "__main__":
     main()
