@@ -55,7 +55,7 @@ def status_num(status_text: str, result_text: str, decision_text: str) -> dict:
 
     # final decision exists
     elif d:
-        if "genomförs inte" in r or "genomf\u00f6rs inte" in r or "genomförs ej" in r or "genomf\u00f6rs ej" in r:
+        if ("genomförs inte" in r or "genomf\u00f6rs inte" in r) or ("genomförs ej" in r or "genomf\u00f6rs ej" in r):
             status.update({
                 "flagged": True,
                 "progress_num": 4
