@@ -13,9 +13,6 @@ export default function Proposals() {
         .select('*')
         .order('created_at', { ascending: false })
         
-        console.log('supabase data:', data);
-        console.log('supabase error:', error);
-        alert(`Rows: ${data?.length ?? 0}`);
       if (error) console.error(error)
       else setProposals(data ?? [])
       setLoading(false)
@@ -44,7 +41,8 @@ export default function Proposals() {
           {p.summary && <p style={{ opacity: 0.85 }}>{p.summary}</p>}
           <p style={{ opacity: 0.7, marginTop: 4 }}>
             Kommun: {p.municipality.toUpperCase()}<br/>
-            Röster: {p.votes} · Status: {p.status}<br/>
+            Röster: {p.votes}<br/>
+            Status: {p.status}<br/>
             Aktiv: {p.proposal_active ? '✅ Ja' : '❌ Nej'}
           </p>
         </div>
