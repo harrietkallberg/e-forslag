@@ -1,5 +1,12 @@
+# Ignore Node dependencies
+node_modules/
+frontend/node_modules/
+
+
 # Ignore local data outputs and temporary files
 data/
 *.pyc
 __pycache__/
+
+# Environment variables
 .env
