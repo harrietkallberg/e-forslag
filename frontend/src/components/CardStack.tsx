@@ -1,3 +1,4 @@
+import { animate, motion, useMotionValue, useTransform } from 'framer-motion'
 import { useMemo, useState } from 'react'
 import type { Proposal } from '../types'
 import { ProposalCard } from './ProposalCard'
@@ -12,6 +13,9 @@ export function CardStack({ proposals }: Props) {
   const current = proposals[index]
   const next = proposals[index + 1]
 
+  const x = useMotionValue(0)
+  const rotate = useTransform(x, [-200, 0, 200], [-10, 0, 10])
+
   const progress = useMemo(() => {
     if (!count) return '0 / 0'
     return `${index + 1} / ${count}`
@@ -20,18 +24,46 @@ export function CardStack({ proposals }: Props) {
   const goNext = () => setIndex((i) => Math.min(i + 1, count - 1))
   const goPrev = () => setIndex((i) => Math.max(i - 1, 0))
 
+  const handleDragEnd = (_: unknown, info: { offset: { x: number }; velocity: { x: number } }) => {
+    const { offset, velocity } = info
+    const trigger = Math.abs(offset.x) > 120 || Math.abs(velocity.x) > 600
+    if (!trigger) {
+      animate(x, 0, { type: 'spring', stiffness: 260, damping: 22 })
+      return
+    }
+
+    const direction = offset.x > 0 ? 1 : -1
+    animate(x, direction * window.innerWidth, { duration: 0.22 }).then(() => {
+      goNext()
+      x.set(0)
+    })
+  }
+
   if (!count) return <p style={{ opacity: 0.75, color: '#0f172a' }}>Inga förslag hittades.</p>
 
   return (
-    <div style={{ position: 'relative', minHeight: 240, marginTop: 12 }}>
+    <div
+      style={{
+        position: 'relative',
+        minHeight: 280,
+        marginTop: 12,
+        width: 760,
+        maxWidth: '100%',
+        marginInline: 'auto',
+        display: 'flex',
+        flexDirection: 'column',
+        alignItems: 'center',
+      }}
+    >
       {next && (
         <div
           aria-hidden
           style={{
             position: 'absolute',
             inset: 0,
-            transform: 'translateY(12px) scale(0.97)',
+            transform: 'translateY(12px)',
             opacity: 0.7,
+            width: '100%',
           }}
         >
           <ProposalCard proposal={next} compact />
@@ -39,9 +71,22 @@ export function CardStack({ proposals }: Props) {
       )}
 
       {current && (
-        <div style={{ position: 'relative', zIndex: 1 }}>
+        <motion.div
+          style={{
+            position: 'relative',
+            zIndex: 1,
+            x,
+            rotate,
+            touchAction: 'pan-y',
+            width: '100%',
+          }}
+          drag="x"
+          dragConstraints={{ left: 0, right: 0 }}
+          dragElastic={0.18}
+          onDragEnd={handleDragEnd}
+        >
           <ProposalCard proposal={current} />
-        </div>
+        </motion.div>
       )}
 
       <div
