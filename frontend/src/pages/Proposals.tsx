@@ -63,14 +63,12 @@ export default function Proposals() {
         instruction="Svep åt höger för att gilla, åt vänster för att hoppa över."
         transparent
       />
-      <div style={{ position: 'fixed', top: 200, left: 0, right: 0, bottom: 0, zIndex: 2, overflow: 'hidden' }}>
-        <div style={{ height: '100%', display: 'flex', alignItems: 'flex-start', justifyContent: 'center', padding: '24px', paddingTop: '60px' }}>
-          <div style={{ color: '#0f172a', width: '100%', maxWidth: 960 }}>
-            {loading && <p style={{ padding: '12px 0', textAlign: 'center' }}>Laddar...</p>}
-            {error && <p style={{ color: '#b91c1c', textAlign: 'center' }}>Kunde inte hämta förslag: {error}</p>}
+      <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, zIndex: 2, overflow: 'hidden', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <div style={{ width: '100%', maxWidth: 960, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', marginTop: '-8vh' }}>
+          {loading && <p style={{ padding: '12px 0', textAlign: 'center', color: '#0f172a' }}>Laddar...</p>}
+          {error && <p style={{ color: '#b91c1c', textAlign: 'center' }}>Kunde inte hämta förslag: {error}</p>}
 
-            {!loading && !error && <CardStack proposals={active} onSwipe={handleSwipe} onUndo={handleUndo} />}
-          </div>
+          {!loading && !error && <CardStack proposals={active} onSwipe={handleSwipe} onUndo={handleUndo} />}
         </div>
       </div>
     </>
