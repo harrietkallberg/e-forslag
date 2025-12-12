@@ -1,6 +1,7 @@
 import { useLikedProposals } from '../hooks/useLikedProposals'
 import { useUserProposals } from '../hooks/useUserProposals'
 import { getUserId } from '../lib/userId'
+import { PageHeader } from '../components/PageHeader'
 
 export default function Account() {
   const { likedProposals } = useLikedProposals()
@@ -13,26 +14,26 @@ export default function Account() {
 
   return (
     <>
-      <header
+      <div
         style={{
           position: 'fixed',
           top: 0,
-          left: 240,
+          left: 0,
           right: 0,
-          background: '#ffffff',
-          borderBottom: '1px solid rgba(0,0,0,0.08)',
-          padding: '24px',
-          zIndex: 90,
-          textAlign: 'center',
+          bottom: 0,
+          background: 'linear-gradient(to bottom, #ffffff 0%, #ffffff 10%, rgba(15, 23, 42, 0.05) 15%, rgba(15, 23, 42, 0.02) 20%, rgba(255, 255, 255, 1) 30%, rgba(255, 255, 255, 1) 70%, rgba(15, 23, 42, 0.02) 80%, rgba(15, 23, 42, 0.05) 85%, #ffffff 90%, #ffffff 100%)',
+          zIndex: 0,
+          pointerEvents: 'none',
         }}
-      >
-        <h1 style={{ fontSize: 26, margin: '0 0 8px' }}>Konto</h1>
-        <p style={{ margin: 0, opacity: 0.7, fontSize: 14 }}>Din användarprofil och statistik</p>
-      </header>
-
-      <div style={{ paddingTop: 140, padding: '140px 24px 24px', maxWidth: 960, margin: '0 auto', color: '#0f172a' }}>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
-        <section
+      />
+      <PageHeader
+        title="Konto"
+        subtitle="Din användarprofil och statistik"
+      />
+      <div style={{ position: 'relative', zIndex: 1, minHeight: '100vh', paddingTop: 120 }}>
+        <div style={{ padding: '24px', maxWidth: 960, margin: '0 auto', color: '#0f172a' }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
+            <section
           style={{
             background: '#ffffff',
             border: '1px solid rgba(0,0,0,0.08)',
@@ -105,7 +106,8 @@ export default function Account() {
           <p style={{ margin: 0, fontSize: 14, opacity: 0.7 }}>
             Ytterligare inställningar kommer att läggas till i framtiden
           </p>
-        </section>
+            </section>
+          </div>
         </div>
       </div>
     </>
