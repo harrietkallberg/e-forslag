@@ -1,5 +1,6 @@
 import { useProposals } from '../hooks/useProposals'
 import { ProposalCard } from '../components/ProposalCard'
+import { PageHeader } from '../components/PageHeader'
 
 export default function Explore() {
   const { proposals, loading, error } = useProposals()
@@ -13,26 +14,25 @@ export default function Explore() {
 
   return (
     <>
-      <header
+      <div
         style={{
           position: 'fixed',
           top: 0,
-          left: 240,
+          left: 0,
           right: 0,
-          background: '#ffffff',
-          borderBottom: '1px solid rgba(0,0,0,0.08)',
-          padding: '24px',
-          zIndex: 90,
-          textAlign: 'center',
+          bottom: 0,
+          background: 'linear-gradient(to bottom, #ffffff 0%, #ffffff 10%, rgba(15, 23, 42, 0.05) 15%, rgba(15, 23, 42, 0.02) 20%, rgba(255, 255, 255, 1) 30%, rgba(255, 255, 255, 1) 70%, rgba(15, 23, 42, 0.02) 80%, rgba(15, 23, 42, 0.05) 85%, #ffffff 90%, #ffffff 100%)',
+          zIndex: 0,
+          pointerEvents: 'none',
         }}
-      >
-        <h1 style={{ fontSize: 26, margin: '0 0 8px' }}>Utforska Förslag</h1>
-        <p style={{ margin: 0, opacity: 0.7, fontSize: 14 }}>
-          Bläddra bland förslag från alla kommuner
-        </p>
-      </header>
-
-      <div style={{ paddingTop: 140, padding: '140px 24px 24px', maxWidth: 960, margin: '0 auto', color: '#0f172a' }}>
+      />
+      <PageHeader
+        title="Utforska Förslag"
+        subtitle="Bläddra bland förslag från alla kommuner"
+      />
+      <div style={{ position: 'relative', zIndex: 1, minHeight: '100vh', paddingTop: 120 }}>
+        <div style={{ padding: '24px', maxWidth: 960, margin: '0 auto', color: '#0f172a' }}>
+          <div>
         {loading && <p style={{ padding: '12px 0' }}>Laddar...</p>}
         {error && <p style={{ color: '#b91c1c', padding: '12px 0' }}>Kunde inte hämta förslag: {error}</p>}
 
@@ -75,6 +75,8 @@ export default function Explore() {
           ))}
         </div>
         )}
+          </div>
+        </div>
       </div>
     </>
   )

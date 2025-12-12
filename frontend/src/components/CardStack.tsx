@@ -94,7 +94,9 @@ export function CardStack({ proposals, onSwipe, onUndo }: Props) {
     // Mark animation as in progress
     setIsAnimating(true)
 
-    animate(x, offset.x > 0 ? window.innerWidth : -window.innerWidth, { duration: 0.22 }).then(() => {
+    const targetX = offset.x > 0 ? window.innerWidth : -window.innerWidth
+
+    animate(x, targetX, { duration: 0.22 }).then(() => {
       setIndex((i) => i + 1)
       x.set(0)
       setIsAnimating(false)
@@ -108,12 +110,9 @@ export function CardStack({ proposals, onSwipe, onUndo }: Props) {
     }
 
     const lastSwipe = swipeHistory[swipeHistory.length - 1]
-    const newHistoryLength = swipeHistory.length - 1
-    const totalLiked = swipeHistory.slice(0, -1).filter((s) => s.direction === 'right').length
-    const totalSkipped = swipeHistory.slice(0, -1).filter((s) => s.direction === 'left').length
     
     console.log(
-      `↩️ Undo: ${lastSwipe.direction === 'right' ? 'LIKE' : 'SKIP'} | Card ${lastSwipe.index + 1}/${count} | Remaining: ${newHistoryLength} | Liked: ${totalLiked} | Skipped: ${totalSkipped}`
+      `↩️ Undo: ${lastSwipe.direction === 'right' ? 'LIKE' : 'SKIP'} | Card ${lastSwipe.index + 1}/${count} | Remaining: ${swipeHistory.length - 1}`
     )
     
     const previousIndex = lastSwipe.index
@@ -182,9 +181,9 @@ export function CardStack({ proposals, onSwipe, onUndo }: Props) {
     <div
       style={{
         position: 'relative',
-        minHeight: 280,
+        minHeight: 360,
         marginTop: 12,
-        width: 760,
+        width: 900,
         maxWidth: '100%',
         marginInline: 'auto',
         display: 'flex',
