@@ -3,6 +3,7 @@ import { useLikedProposals } from '../hooks/useLikedProposals'
 import { useProposals } from '../hooks/useProposals'
 import { useUserProposals } from '../hooks/useUserProposals'
 import { ProposalCard } from '../components/ProposalCard'
+import { PageHeader } from '../components/PageHeader'
 import { Link } from 'react-router-dom'
 
 type Tab = 'gillade' | 'mina' | 'uppdateringar'
@@ -61,41 +62,57 @@ export default function Mina() {
 
   return (
     <>
-      <header
+      <div
         style={{
           position: 'fixed',
           top: 0,
-          left: 240,
+          left: 0,
           right: 0,
-          background: '#ffffff',
-          borderBottom: '1px solid rgba(0,0,0,0.08)',
-          padding: '24px',
-          zIndex: 90,
-          textAlign: 'center',
+          bottom: 0,
+          background: 'linear-gradient(to bottom, #ffffff 0%, #ffffff 10%, rgba(15, 23, 42, 0.05) 15%, rgba(15, 23, 42, 0.02) 20%, rgba(255, 255, 255, 1) 30%, rgba(255, 255, 255, 1) 70%, rgba(15, 23, 42, 0.02) 80%, rgba(15, 23, 42, 0.05) 85%, #ffffff 90%, #ffffff 100%)',
+          zIndex: 0,
+          pointerEvents: 'none',
         }}
-      >
-        <h1 style={{ fontSize: 26, margin: '0 0 16px' }}>Mina</h1>
-        <div
-          style={{
-            display: 'flex',
-            gap: 8,
-            justifyContent: 'center',
-            borderBottom: '1px solid rgba(0,0,0,0.08)',
-          }}
-        >
-          <TabButton active={activeTab === 'gillade'} onClick={() => setActiveTab('gillade')}>
-            Gillade
-          </TabButton>
-          <TabButton active={activeTab === 'mina'} onClick={() => setActiveTab('mina')}>
-            Mina Förslag
-          </TabButton>
-          <TabButton active={activeTab === 'uppdateringar'} onClick={() => setActiveTab('uppdateringar')}>
-            Uppdateringar
-          </TabButton>
-        </div>
-      </header>
+      />
+      <PageHeader title="Mina Förslag" 
+      subtitle="Se hur det går för förslag som du gillat, laddat upp eller importerat till din kommun."
+      />
+      <div style={{ position: 'relative', zIndex: 1, minHeight: '100vh', paddingTop: 120 }}>
+        <div style={{ padding: '24px', maxWidth: 960, margin: '0 auto', color: '#0f172a' }}>
+          <div
+            style={{
+              position: 'sticky',
+              top: 80,
+              background: 'rgba(255, 255, 255, 0.8)',
+              backdropFilter: 'blur(10px)',
+              border: '1px solid rgba(255, 255, 255, 0.2)',
+              borderRadius: 14,
+              padding: '16px 24px',
+              boxShadow: '0 4px 12px rgba(0,0,0,0.1)',
+              zIndex: 10,
+              marginBottom: 24,
+            }}
+          >
+            <div
+              style={{
+                display: 'flex',
+                gap: 8,
+                justifyContent: 'center',
+              }}
+            >
+              <TabButton active={activeTab === 'gillade'} onClick={() => setActiveTab('gillade')}>
+                Gillade
+              </TabButton>
+              <TabButton active={activeTab === 'mina'} onClick={() => setActiveTab('mina')}>
+                Mina Förslag
+              </TabButton>
+              <TabButton active={activeTab === 'uppdateringar'} onClick={() => setActiveTab('uppdateringar')}>
+                Uppdateringar
+              </TabButton>
+            </div>
+          </div>
 
-      <div style={{ paddingTop: 160, padding: '160px 24px 24px', maxWidth: 960, margin: '0 auto', color: '#0f172a' }}>
+          <div>
         {loading && <p style={{ padding: '12px 0' }}>Laddar...</p>}
         {error && activeTab === 'mina' && (
           <p style={{ color: '#b91c1c', padding: '12px 0' }}>{error}</p>
@@ -248,6 +265,8 @@ export default function Mina() {
           </p>
         </div>
       )}
+          </div>
+        </div>
       </div>
     </>
   )
