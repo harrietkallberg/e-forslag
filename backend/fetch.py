@@ -2,9 +2,19 @@ import os
 import requests
 from datetime import datetime
 import json
+from pathlib import Path
+from dotenv import load_dotenv
 from src.normalize import normalize_for_db
 from src.gbg_fetch import fetch_goteborg
 
+# Load .env.local if it exists (for local development)
+# This won't override existing environment variables (e.g., from GitHub Actions)
+env_local_path = Path(__file__).parent / ".env.local"
+if env_local_path.exists():
+    load_dotenv(env_local_path)
+else:
+    # Fallback to .env if .env.local doesn't exist
+    load_dotenv(Path(__file__).parent / ".env")
 
 GOTEBORG_API_KEY = os.environ["GOTEBORG_API_KEY"]
 SUPABASE_URL = os.environ["SUPABASE_URL"]
