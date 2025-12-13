@@ -9,12 +9,29 @@ from src.gbg_fetch import fetch_goteborg
 
 # Load .env.local if it exists (for local development)
 # This won't override existing environment variables (e.g., from GitHub Actions)
-env_local_path = Path(__file__).parent / ".env.local"
+backend_dir = Path(__file__).parent
+env_local_path = backend_dir / ".env.local"
+env_path = backend_dir / ".env"
+
 if env_local_path.exists():
     load_dotenv(env_local_path)
+    print(f"Loaded environment variables from {env_local_path}")
+elif env_path.exists():
+    load_dotenv(env_path)
+    print(f"Loaded environment variables from {env_path}")
 else:
-    # Fallback to .env if .env.local doesn't exist
-    load_dotenv(Path(__file__).parent / ".env")
+    print(f"Warning: No .env.local or .env file found in {backend_dir}")
+    print("Environment variables must be set manually or via system environment")
+
+# Check for required environment variables
+required_vars = ["GOTEBORG_API_KEY", "SUPABASE_URL", "SUPABASE_SERVICE_ROLE_KEY"]
+missing_vars = [var for var in required_vars if var not in os.environ]
+
+if missing_vars:
+    raise ValueError(
+        f"Missing required environment variables: {', '.join(missing_vars)}\n"
+        f"Please create a .env.local file in {backend_dir} with these variables."
+    )
 
 GOTEBORG_API_KEY = os.environ["GOTEBORG_API_KEY"]
 SUPABASE_URL = os.environ["SUPABASE_URL"]
