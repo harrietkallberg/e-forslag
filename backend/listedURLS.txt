@@ -1,0 +1,39 @@
+falun_active = https://service2.falun.se/forslag/activedata/11?_=1765665866476
+falun_archived = https://service2.falun.se/forslag/archiveddata/11?_=1765665866476
+
+motala_active = https://etjanst.motala.se/forslag/activedata/847?_=1765672394782
+motala_archived = https://etjanst.motala.se/forslag/archiveddata/847?_=1765672394782
+
+gotland_active = https://etjanst.motala.se/forslag/activedata/847?_=1765672896187
+gotland_archived = https://etjanst.motala.se/forslag/archiveddata/847?_=1765672896187
+
+ovanaker_active = https://minasidor.ovanaker.se/forslag/activedata/246?_=1765673431797
+ovanaker_archived = https://minasidor.ovanaker.se/forslag/archiveddata/246?_=1765673367198
+
+bollnas_active = https://minasidor.bollnas.se/forslag/activedata/305?_=1765673496765
+bollnas_archived = https://minasidor.bollnas.se/forslag/archiveddata/305?_=1765673496765
+
+soderhamn_active = https://e-tjanster.soderhamn.se/forslag/activedata/35?_=1765673657500
+soderhamn_archived = https://e-tjanster.soderhamn.se/forslag/archiveddata/35?_=1765673657500
+
+galve_active = https://sjalvservice.gavle.se/forslag/activedata/1274?_=1765673747744
+gavle_archived = https://sjalvservice.gavle.se/forslag/archiveddata/1274?_=1765673747744
+
+ljusdal_active = https://sjalvservice.ljusdal.se/forslag/activedata/376?_=1765673899160
+ljusdal_archived = https://sjalvservice.ljusdal.se/forslag/archiveddata/376?_=1765673899160
+
+hudiksvall_active = https://e-tjanster.hudiksvall.se/forslag/activedata/359?_=1765674031086
+hudiksvall_archived = https://e-tjanster.hudiksvall.se/forslag/archiveddata/359?_=1765674031086
+
+nordanstig_active = https://e-tjanster.nordanstig.se/forslag/activedata/279?_=1765674143279
+nordanstig_archived = https://e-tjanster.nordanstig.se/forslag/archiveddata/279?_=1765674143279
+
+solleftea_active = https://e-tjanster.solleftea.se/forslag/activedata/315?_=1765674478707
+solleftea_archived = https://e-tjanster.solleftea.se/forslag/archiveddata/315?_=1765674478707
+
+lycksele_active = https://sjalvservice.lycksele.se/forslag/activedata/277?_=1765674603132
+lycksele_archived = https://sjalvservice.lycksele.se/forslag/archiveddata/277?_=1765674603132
+
+pitea_active = https://pitea.enamnd.se/forslag/activedata/976?_=1765674683695
+pitea_archived = https://pitea.enamnd.se/forslag/archiveddata/976?_=1765674683695
+
