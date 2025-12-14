@@ -4,8 +4,10 @@ from datetime import datetime
 import json
 from pathlib import Path
 from dotenv import load_dotenv
-from src.normalize import normalize_for_db
+from src.normalize import normalize_for_db, normalize_falun_for_db
 from src.gbg_fetch import fetch_goteborg
+from src.falun_fetch import fetch_falun
+from src.helpers import analyze_falun_statuses
 
 # Load .env.local if it exists (for local development)
 # This won't override existing environment variables (e.g., from GitHub Actions)
@@ -74,16 +76,48 @@ def upsert_supabase(rows: list[dict]):
 
 def main():
     os.makedirs("data", exist_ok=True)
-    municipality_code = 'gbg'
-
-    items = fetch_goteborg(GOTEBORG_API_KEY)
-
-    print(f"Fetched {len(items)} proposals from Göteborg")
-
-    rows = [normalize_for_db(item, municipality_code=municipality_code) for item in items]
-
-    # 4. upsert into Supabase (dedupe by municipality + matter_id)
-    upsert_supabase(rows)
+    all_rows = []
+    
+    # Fetch Göteborg proposals
+    print("Fetching Göteborg proposals...")
+    municipality_code_gbg = 'gbg'
+    gbg_items = fetch_goteborg(GOTEBORG_API_KEY)
+    print(f"Fetched {len(gbg_items)} proposals from Göteborg")
+    
+    gbg_rows = [normalize_for_db(item, municipality_code=municipality_code_gbg) for item in gbg_items]
+    all_rows.extend(gbg_rows)
+    
+    # Fetch Falun proposals
+    print("Fetching Falun proposals...")
+    municipality_code_falun = 'falun'
+    try:
+        falun_items = fetch_falun()
+        print(f"Fetched {len(falun_items)} proposals from Falun")
+        
+        # Phase 1: Analyze all status strings and build mapping
+        print("Analyzing Falun status strings...")
+        status_mapping = analyze_falun_statuses(falun_items)
+        print(f"Created status mapping for {len(status_mapping)} unique status types")
+        
+        # Phase 2: Normalize all Falun proposals using the mapping
+        print("Normalizing Falun proposals...")
+        falun_rows = [
+            normalize_falun_for_db(item, municipality_code=municipality_code_falun, status_mapping=status_mapping)
+            for item in falun_items
+        ]
+        all_rows.extend(falun_rows)
+        print(f"Normalized {len(falun_rows)} Falun proposals")
+        
+    except Exception as e:
+        print(f"Error fetching Falun proposals: {e}")
+        import traceback
+        traceback.print_exc()
+        # Continue with just Göteborg proposals if Falun fails
+    
+    # Upsert all proposals into Supabase (dedupe by municipality + matter_id)
+    print(f"Upserting {len(all_rows)} total proposals to Supabase...")
+    upsert_supabase(all_rows)
+    print("Done!")
 
 if __name__ == "__main__":
     main()
