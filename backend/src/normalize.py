@@ -1,12 +1,10 @@
-from src.helpers import status_num, to_int, to_ts, status_num_falun
+from src.helpers import gbg_progress_num, to_int, to_ts
 
-def normalize_for_db(raw: dict, municipality_code: str) -> dict:
+def normalize_gbg_for_db(raw: dict, municipality_code: str) -> dict:
     """
-    Convert record -> row for Supabase.
-    For other municipalities later, we'll pass different municipality_code.
+    Convert Göteborg proposal record -> row for Supabase.
     """
-
-    derived = status_num(
+    progress_num = gbg_progress_num(
         raw.get("Status", ""),
         raw.get("Resultat", ""),
         raw.get("Beslut", ""),
@@ -14,13 +12,8 @@ def normalize_for_db(raw: dict, municipality_code: str) -> dict:
 
     return {
         # logical identity
-        "municipality": municipality_code,                # e.g. "gbg"
-        "matter_id": str(raw.get("MatterId")),            # municipality's own id
-
-        # source-ish fields
-        "matter_type_id": to_int(raw.get("MatterTypeId")),
-        "created_at": to_ts(raw.get("CreatedAt")),
-        "organization_unit_id": to_int(raw.get("OrganizationUnitId")),
+        "municipality": municipality_code,  # e.g. "gbg"
+        "matter_id": str(raw.get("MatterId")),  # municipality's own id
 
         "concerns": raw.get("Gäller"),
         "title": raw.get("Rubrik"),
@@ -29,63 +22,38 @@ def normalize_for_db(raw: dict, municipality_code: str) -> dict:
 
         "status": raw.get("Status"),
         "send_to": raw.get("Lämnas_till"),
-        "result": raw.get("Resultat"),
-        "decision": raw.get("Beslut"),
 
         "votes": to_int(raw.get("Röster")),
 
-        # derived flags for UI/AI
-        "proposal_active": derived["proposal_active"],
-        "voting_approved": derived["voting_approved"],
-        "voting_active": derived["voting_active"],
-        "progress_num": derived["progress_num"],
-        "pending": derived["pending"],
-        "flagged": derived["flagged"],
+        # derived fields
+        "decision": raw.get("Resultat"),
+        "progress_num": progress_num,
+        "voting_active": raw.get("voting_active", 0),
     }
 
 
-def normalize_falun_for_db(raw: dict, municipality_code: str, status_mapping: dict) -> dict:
+def normalize_municipality_for_db(raw: dict, municipality_code: str) -> dict:
     """
-    Convert Falun proposal record -> row for Supabase.
-    Uses dynamic status mapping from analyze_falun_statuses().
+    Convert URL fetched municipality proposal record -> row for Supabase.
+    Note: progress_num is already calculated in fetch_municipality().
     """
-    
-    # Get status (default to "röstning pågår" for active proposals)
-    status_text = raw.get("status") or "röstning pågår"
-    
-    # Get decision/result text
-    decision_text = raw.get("decision") or raw.get("Motivering från nämnd") or ""
-    
-    # Derive status flags using Falun-specific normalizer
-    derived = status_num_falun(status_text, status_mapping)
-    
     return {
         # logical identity
-        "municipality": municipality_code,  # "falun"
+        "municipality": municipality_code,
         "matter_id": str(raw.get("proposal_id") or raw.get("MatterId") or ""),  # proposal ID from URL
-        
-        # source-ish fields
-        "matter_type_id": to_int(raw.get("MatterTypeId")),
-        "created_at": to_ts(raw.get("created_at") or raw.get("CreatedAt")),
-        "organization_unit_id": to_int(raw.get("OrganizationUnitId")),
         
         "concerns": raw.get("concerns") or raw.get("Gäller"),
         "title": raw.get("title") or raw.get("Rubrik"),
+        "description": raw.get("description"),
         "summary": raw.get("summary") or raw.get("Sammanfattning"),
         "end_date": to_ts(raw.get("end_date") or raw.get("Slutdatum") or raw.get("Röstning avslutad")),
         
-        "status": status_text,
+        "status": raw.get("status"),
         "send_to": raw.get("send_to") or raw.get("Lämnas_till"),
-        "result": raw.get("result") or raw.get("Resultat"),
-        "decision": decision_text,
-        
         "votes": to_int(raw.get("votes") or raw.get("Röster") or raw.get("Antal röster")),
         
-        # derived flags for UI/AI
-        "proposal_active": derived["proposal_active"],
-        "voting_approved": derived["voting_approved"],
-        "voting_active": derived["voting_active"],
-        "progress_num": derived["progress_num"],
-        "pending": derived["pending"],
-        "flagged": derived["flagged"],
+        # derived fields (already calculated in fetch_municipality)
+        "decision": raw.get("decision"),
+        "progress_num": raw.get("progress_num"),
+        "voting_active": raw.get("voting_active", 0),
     }

@@ -1,5 +1,4 @@
 import requests
-from src.helpers import status_num, to_ts, to_int
 
 API_URL = "https://eforslag.goteborg.se/api/matterstatistic"
 
