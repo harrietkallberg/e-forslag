@@ -78,16 +78,16 @@ def main():
     all_rows = []
     
     # Fetch Göteborg proposals
-    print("Fetching Göteborg proposals...")
-    municipality_code_gbg = 'gbg'
-    gbg_items = fetch_goteborg(GOTEBORG_API_KEY)
-    print(f"Fetched {len(gbg_items)} proposals from Göteborg")
+    #print("Fetching Göteborg proposals...")
+    #municipality_code_gbg = 'gbg'
+    #gbg_items = fetch_goteborg(GOTEBORG_API_KEY)
+    #print(f"Fetched {len(gbg_items)} proposals from Göteborg")
     
-    gbg_rows = [normalize_gbg_for_db(item, municipality_code=municipality_code_gbg) for item in gbg_items]
-    all_rows.extend(gbg_rows)
+    #gbg_rows = [normalize_gbg_for_db(item, municipality_code=municipality_code_gbg) for item in gbg_items]
+    #all_rows.extend(gbg_rows)
     
     # Fetch URL-based municipality proposals (e.g., Falun, Boden, Piteå, etc.)
-    url_municipalities = ['falun']  # Can be extended to fetch multiple municipalities
+    url_municipalities = ['gavle']  # Can be extended to fetch multiple municipalities
     
     for municipality_code in url_municipalities:
         print(f"Fetching {municipality_code} proposals...")
