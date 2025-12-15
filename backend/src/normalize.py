@@ -17,6 +17,7 @@ def normalize_gbg_for_db(raw: dict, municipality_code: str) -> dict:
 
         "concerns": raw.get("Gäller"),
         "title": raw.get("Rubrik"),
+        "description": None,  # GBG API doesn't provide description field
         "summary": raw.get("Sammanfattning"),
         "end_date": to_ts(raw.get("Slutdatum")),
 
