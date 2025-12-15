@@ -4,10 +4,9 @@ from datetime import datetime
 import json
 from pathlib import Path
 from dotenv import load_dotenv
-from src.normalize import normalize_for_db, normalize_falun_for_db
+from src.normalize import normalize_gbg_for_db, normalize_municipality_for_db
 from src.gbg_fetch import fetch_goteborg
-from src.falun_fetch import fetch_falun
-from src.helpers import analyze_falun_statuses
+from src.url_fetch import fetch_municipality
 
 # Load .env.local if it exists (for local development)
 # This won't override existing environment variables (e.g., from GitHub Actions)
@@ -84,35 +83,32 @@ def main():
     gbg_items = fetch_goteborg(GOTEBORG_API_KEY)
     print(f"Fetched {len(gbg_items)} proposals from Göteborg")
     
-    gbg_rows = [normalize_for_db(item, municipality_code=municipality_code_gbg) for item in gbg_items]
+    gbg_rows = [normalize_gbg_for_db(item, municipality_code=municipality_code_gbg) for item in gbg_items]
     all_rows.extend(gbg_rows)
     
-    # Fetch Falun proposals
-    print("Fetching Falun proposals...")
-    municipality_code_falun = 'falun'
-    try:
-        falun_items = fetch_falun()
-        print(f"Fetched {len(falun_items)} proposals from Falun")
-        
-        # Phase 1: Analyze all status strings and build mapping
-        print("Analyzing Falun status strings...")
-        status_mapping = analyze_falun_statuses(falun_items)
-        print(f"Created status mapping for {len(status_mapping)} unique status types")
-        
-        # Phase 2: Normalize all Falun proposals using the mapping
-        print("Normalizing Falun proposals...")
-        falun_rows = [
-            normalize_falun_for_db(item, municipality_code=municipality_code_falun, status_mapping=status_mapping)
-            for item in falun_items
-        ]
-        all_rows.extend(falun_rows)
-        print(f"Normalized {len(falun_rows)} Falun proposals")
-        
-    except Exception as e:
-        print(f"Error fetching Falun proposals: {e}")
-        import traceback
-        traceback.print_exc()
-        # Continue with just Göteborg proposals if Falun fails
+    # Fetch URL-based municipality proposals (e.g., Falun, Boden, Piteå, etc.)
+    url_municipalities = ['falun']  # Can be extended to fetch multiple municipalities
+    
+    for municipality_code in url_municipalities:
+        print(f"Fetching {municipality_code} proposals...")
+        try:
+            municipality_items = fetch_municipality(municipality_code)
+            print(f"Fetched {len(municipality_items)} proposals from {municipality_code}")
+            
+            # Normalize all municipality proposals
+            print(f"Normalizing {municipality_code} proposals...")
+            municipality_rows = [
+                normalize_municipality_for_db(item, municipality_code=municipality_code)
+                for item in municipality_items
+            ]
+            all_rows.extend(municipality_rows)
+            print(f"Normalized {len(municipality_rows)} {municipality_code} proposals")
+            
+        except Exception as e:
+            print(f"Error fetching {municipality_code} proposals: {e}")
+            import traceback
+            traceback.print_exc()
+            # Continue with other municipalities if one fails
     
     # Upsert all proposals into Supabase (dedupe by municipality + matter_id)
     print(f"Upserting {len(all_rows)} total proposals to Supabase...")
