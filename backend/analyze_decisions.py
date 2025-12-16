@@ -23,7 +23,7 @@ def load_category_files(backend_dir: Path) -> dict:
         'pending': set(),
         'formal_approved': set(),
         'formal_denied': set(),
-        'formal_decided_unknown': set(),
+        'formal_decided_but_unknown': set(),
     }
     
     # Load disqualified
@@ -53,9 +53,9 @@ def load_category_files(backend_dir: Path) -> dict:
         with open(formal_file, 'r', encoding='utf-8') as f:
             data = json.load(f)
             formal = data.get('formal_decisions', {})
-            categories['formal_approved'] = set(formal.get('Approved', []))
-            categories['formal_denied'] = set(formal.get('Denied', []))
-            categories['formal_unknown'] = set(formal.get('Decided but Unknown', []))
+            categories['formal_approved'] = set(formal.get('approved', []))
+            categories['formal_denied'] = set(formal.get('denied', []))
+            categories['formal_decided_but_unknown'] = set(formal.get('decided but unknown', []))
     
     return categories
 
@@ -74,8 +74,8 @@ def categorize_decision(decision: str, categories: dict) -> str:
         return 'formal_approved'
     elif decision in categories['formal_denied']:
         return 'formal_denied'
-    elif decision in categories['formal_unknown']:
-        return 'formal_unknown'
+    elif decision in categories['formal_decided_but_unknown']:
+        return 'formal_decided_but_unknown'
     else:
         return 'uncategorized'
 
@@ -100,7 +100,7 @@ def analyze_all_decisions():
     print(f"  - pending: {len(categories['pending'])} decisions")
     print(f"  - formal_approved: {len(categories['formal_approved'])} decisions")
     print(f"  - formal_denied: {len(categories['formal_denied'])} decisions")
-    print(f"  - formal_unknown: {len(categories['formal_unknown'])} decisions")
+    print(f"  - formal_decided_but_unknown: {len(categories['formal_decided_but_unknown'])} decisions")
     
     # Get all municipalities from ListedURLS.txt (excludes GBG)
     municipalities = list_municipalities()
@@ -152,7 +152,7 @@ def analyze_all_decisions():
                 'pending': [],
                 'formal_approved': [],
                 'formal_denied': [],
-                'formal_unknown': [],
+                'formal_decided_but_unknown': [],
                 'uncategorized': []
             }
             
@@ -171,7 +171,7 @@ def analyze_all_decisions():
                     'pending_text': categorized['pending'],
                     'formal_approved_text': categorized['formal_approved'],
                     'formal_denied_text': categorized['formal_denied'],
-                    'formal_unknown_text': categorized['formal_unknown'],
+                    'formal_decided_but_unknown_text': categorized['formal_decided_but_unknown'],
                     'uncategorized_text': categorized['uncategorized']
                 }
             }
@@ -190,8 +190,8 @@ def analyze_all_decisions():
                 print(f"    - formal_approved: {categorized['formal_approved']}")
             if categorized['formal_denied']:
                 print(f"    - formal_denied: {categorized['formal_denied']}")
-            if categorized['formal_unknown']:
-                print(f"    - formal_unknown: {categorized['formal_unknown']}")
+            if categorized['formal_decided_but_unknown']:
+                print(f"    - formal_decided_but_unknown: {categorized['formal_decided_but_unknown']}")
             if categorized['uncategorized']:
                 print(f"    - UNCATEGORIZED: {categorized['uncategorized']}")
             
