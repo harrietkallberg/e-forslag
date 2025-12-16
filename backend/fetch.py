@@ -87,7 +87,7 @@ def main():
     #all_rows.extend(gbg_rows)
     
     # Fetch URL-based municipality proposals (e.g., Falun, Boden, Piteå, etc.)
-    url_municipalities = ['gavle']  # Can be extended to fetch multiple municipalities
+    url_municipalities = ['orust']  # Can be extended to fetch multiple municipalities
     
     for municipality_code in url_municipalities:
         print(f"Fetching {municipality_code} proposals...")

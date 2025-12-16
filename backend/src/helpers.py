@@ -8,7 +8,7 @@ def url_progress_num(status):
         return 4
     elif ('Utreds' in status and 'Utreds ej' not in status) or status == 'Inväntar beslut från nämnd':
         return 3
-    elif status == 'Godkänd' or status == 'Besvarad' or status == 'Genomförs':
+    elif status == 'Godkänd' or status == 'Besvarad' or status == 'Genomförs' or status == 'Beslut taget:
         return 4
     elif status == 'Avslag' or status == 'Genomförs ej':
         return 4
