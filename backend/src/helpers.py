@@ -1,58 +1,124 @@
 
+import json
+from pathlib import Path
 from datetime import datetime
+from typing import Optional, Dict, Set, Any
 
-def url_progress_num(status):
-    if status == 'Röstning pågår':
-        return 2
-    elif status == "Utreds ej, för få röster":
-        return 4
-    elif ('Utreds' in status and 'Utreds ej' not in status) or status == 'Inväntar beslut från nämnd':
-        return 3
-    elif status == 'Godkänd' or status == 'Besvarad' or status == 'Genomförs' or status == 'Beslut taget':
-        return 4
-    elif status == 'Avslag' or status == 'Genomförs ej':
-        return 4
-    # default: inkommet, ej granskat
-    else:
-        return 1
+# Cache for unique_decisions.json (loaded once)
+_unique_decisions_cache: Optional[Dict] = None
 
-def gbg_progress_num(status_text: str, result_text: str, decision_text: str) -> int:
+
+def _load_unique_decisions() -> Dict:
     """
-    Derive progress number for a Göteborgsförslag.
-    Returns int: stage in process (1-4)
-        1 = inkommet, ej granskat
-        2 = publicerat för röstning
-        3 = inväntar svar från nämnd
-        4 = arkiverat
+    Load unique_decisions.json with municipality-specific categorized decisions.
+    Returns the full JSON structure.
     """
+    global _unique_decisions_cache
+    if _unique_decisions_cache is not None:
+        return _unique_decisions_cache
+    
+    backend_dir = Path(__file__).parent.parent
+    unique_decisions_file = backend_dir / "data" / "unique_decisions.json"
+    
+    if not unique_decisions_file.exists():
+        raise FileNotFoundError(f"unique_decisions.json not found at {unique_decisions_file}")
+    
+    with open(unique_decisions_file, 'r', encoding='utf-8') as f:
+        _unique_decisions_cache = json.load(f)
+    
+    return _unique_decisions_cache
 
-    s = (status_text or "").lower()
-    r = (result_text or "").lower()
-    d = (decision_text or "").lower()
 
-    # collecting signatures
-    if "samlar underskrifter" in s:
-        return 2
+def _get_municipality_categories(municipality: str) -> Dict[str, Set[str]]:
+    """
+    Get municipality-specific categorized decisions from unique_decisions.json.
+    Returns dict mapping category name -> set of decisions for this municipality.
+    """
+    unique_decisions = _load_unique_decisions()
+    municipalities = unique_decisions.get('municipalities', {})
+    
+    municipality_data = municipalities.get(municipality.lower())
+    if not municipality_data:
+        # Municipality not found, return empty categories
+        return {
+            'disqualified': set(),
+            'low_votes': set(),
+            'pending': set(),
+            'formal_approved': set(),
+            'formal_denied': set(),
+            'formal_decided_but_unknown': set(),
+        }
+    
+    categorized = municipality_data.get('categorized', {})
+    
+    return {
+        'disqualified': set(categorized.get('disqualified_text', [])),
+        'low_votes': set(categorized.get('low_votes_text', [])),
+        'pending': set(categorized.get('pending_text', [])),
+        'formal_approved': set(categorized.get('formal_approved_text', [])),
+        'formal_denied': set(categorized.get('formal_denied_text', [])),
+        'formal_decided_but_unknown': set(categorized.get('formal_decided_but_unknown_text', [])),
+    }
 
-    # waiting on political decision after signatures
-    elif "inväntar beslut från nämnd" in s and not r and not d:
-        return 3
 
-    # disqualified early or archived
-    elif "uppfyller ej regelverket" in r or "godkänd arkiverad" in s:
-        return 4
+def calculate_derived_fields(decision: Optional[str], municipality: str) -> Dict[str, Any]:
+    """
+    Calculate progress_num and decision fields based on municipality-specific categorized decisions.
+    Uses categorized decisions from unique_decisions.json for the specific municipality.
+    
+    This function is only called for archived proposals. Active proposals are handled
+    before calling this function (they get progress_num=2, decision=None).
+    
+    Args:
+        decision: The decision/status string to categorize (for archived proposals)
+        municipality: Municipality code (e.g., 'goteborg', 'falun', 'boden')
 
-    # signature campaign ended (not enough signatures)
-    elif "för få underskrifter" in r or "få underskrifter" in r:
-        return 4
-
-    # final decision exists (archived)
-    elif d:
-        return 4
-
-    # default: inkommet, ej granskat
+    Returns:
+        Dict with keys:
+            'progress_num': int (1-4)
+                1 = inkommet, ej granskat (default for uncategorized archived)
+                3 = inväntar svar från nämnd (pending decisions)
+                4 = arkiverat (disqualified, low votes, formal decisions)
+            'decision': str (the original decision text, or None if empty)
+    """
+    categories = _get_municipality_categories(municipality)
+    
+    decision_text = (decision or "").strip()
+    if not decision_text:
+        # No decision text: default to progress_num 1 (uncategorized)
+        return {
+            'progress_num': 1,
+            'decision': None
+        }
+    
+    # Check municipality-specific categories in priority order
+    if decision_text in categories['disqualified']:
+        progress_num = 4  # Disqualified before voting
+        decision = 'Disqualified'
+    elif decision_text in categories['low_votes']:
+        progress_num = 4  # Went to voting but failed
+        decision = 'Not Enough Votes'
+    elif decision_text in categories['pending']:
+        progress_num = 3  # Waiting for decision
+        decision = 'Waiting for Decision'
+    elif decision_text in categories['formal_approved']:
+        progress_num = 4  # Formal decision made - approved
+        decision = 'Approved'
+    elif decision_text in categories['formal_denied']:
+        progress_num = 4  # Formal decision made - denied
+        decision = 'Denied'
+    elif decision_text in categories['formal_decided_but_unknown']:
+        progress_num = 4  # Formal decision made - unknown outcome
+        decision = 'Made but Unavailable'
     else:
-        return 1
+        # Uncategorized archived: default to 1
+        progress_num = 1
+    
+    return {
+        'progress_num': progress_num,
+        'decision': decision_text  # Return the decision text
+    }
+
 
 
 def to_ts(val):

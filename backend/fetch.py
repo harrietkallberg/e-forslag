@@ -4,7 +4,7 @@ from datetime import datetime
 import json
 from pathlib import Path
 from dotenv import load_dotenv
-from src.normalize import normalize_gbg_for_db, normalize_municipality_for_db
+from src.normalize import normalize_for_db
 from src.gbg_fetch import fetch_goteborg
 from src.url_fetch import fetch_municipality
 
@@ -83,7 +83,7 @@ def main():
     #gbg_items = fetch_goteborg(GOTEBORG_API_KEY)
     #print(f"Fetched {len(gbg_items)} proposals from Göteborg")
     
-    #gbg_rows = [normalize_gbg_for_db(item, municipality_code=municipality_code_gbg) for item in gbg_items]
+    #gbg_rows = [normalize_for_db(item, municipality_code=municipality_code_gbg) for item in gbg_items]
     #all_rows.extend(gbg_rows)
     
     # Fetch URL-based municipality proposals (e.g., Falun, Boden, Piteå, etc.)
@@ -98,7 +98,7 @@ def main():
             # Normalize all municipality proposals
             print(f"Normalizing {municipality_code} proposals...")
             municipality_rows = [
-                normalize_municipality_for_db(item, municipality_code=municipality_code)
+                normalize_for_db(item, municipality_code=municipality_code)
                 for item in municipality_items
             ]
             all_rows.extend(municipality_rows)
