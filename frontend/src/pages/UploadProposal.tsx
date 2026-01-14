@@ -27,7 +27,7 @@ export default function UploadProposal() {
 
     try {
       setSubmitting(true)
-      await createUserProposal(title.trim(), summary.trim(), 'gbg')
+      await createUserProposal(title.trim(), summary.trim(), 'goteborg')
       navigate('/mina')
     } catch (err) {
       setError('Kunde inte skapa förslag. Försök igen.')

@@ -1,6 +1,6 @@
 import requests
 from typing import List, Dict
-from src.helpers import calculate_progress_num
+from src.helpers import calculate_derived_fields
 
 API_URL = "https://eforslag.goteborg.se/api/matterstatistic"
 
@@ -34,7 +34,8 @@ def fetch_goteborg_unified(api_key: str) -> List[Dict]:
 
         derived_fields = {
             'progress_num': None,
-            'decision': None
+            'raw_decision': None,
+            'standardized_decision': None,
         }
 
         status = item.get("Status", "").strip()
@@ -44,7 +45,8 @@ def fetch_goteborg_unified(api_key: str) -> List[Dict]:
         decision = item.get("Resultat")  # Resultat is the decision field
         if is_active:
             derived_fields['progress_num'] = 2
-            derived_fields['decision'] = None
+            derived_fields['raw_decision'] = None
+            derived_fields['standardized_decision'] = None
         else:
             derived_fields = calculate_derived_fields(decision=decision, municipality='goteborg')
         
@@ -52,7 +54,11 @@ def fetch_goteborg_unified(api_key: str) -> List[Dict]:
         processed_item = dict(item)
         processed_item['voting_active'] = 1 if is_active else 0
         processed_item['progress_num'] = derived_fields['progress_num']
-        processed_item['decision'] = derived_fields['decision']
+        # Keep original/municipality-specific label as the raw decision text.
+        # Standardized label is stored separately for cross-municipality analytics.
+        processed_item['decision'] = derived_fields['raw_decision']
+        processed_item['raw_decision'] = derived_fields['raw_decision']
+        processed_item['standardized_decision'] = derived_fields['standardized_decision']
         
         processed_proposals.append(processed_item)
     

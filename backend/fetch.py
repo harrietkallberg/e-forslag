@@ -5,7 +5,7 @@ import json
 from pathlib import Path
 from dotenv import load_dotenv
 from src.normalize import normalize_for_db
-from src.gbg_fetch import fetch_goteborg
+from src.gbg_fetch import fetch_goteborg_unified
 from src.url_fetch import fetch_municipality
 
 # Load .env.local if it exists (for local development)
@@ -78,37 +78,41 @@ def main():
     all_rows = []
     
     # Fetch Göteborg proposals
-    #print("Fetching Göteborg proposals...")
-    #municipality_code_gbg = 'gbg'
-    #gbg_items = fetch_goteborg(GOTEBORG_API_KEY)
-    #print(f"Fetched {len(gbg_items)} proposals from Göteborg")
-    
-    #gbg_rows = [normalize_for_db(item, municipality_code=municipality_code_gbg) for item in gbg_items]
-    #all_rows.extend(gbg_rows)
+    print("Fetching Göteborg proposals...")
+    municipality_code_gbg = 'goteborg'
+    try:
+        gbg_items = fetch_goteborg_unified(GOTEBORG_API_KEY)
+        print(f"Fetched {len(gbg_items)} proposals from Göteborg")
+        
+        print(f"Normalizing Göteborg proposals...")
+        gbg_rows = [normalize_for_db(item, municipality_code=municipality_code_gbg) for item in gbg_items]
+        all_rows.extend(gbg_rows)
+        print(f"Normalized {len(gbg_rows)} Göteborg proposals")
+    except Exception as e:
+        print(f"Error fetching Göteborg proposals: {e}")
+        import traceback
+        traceback.print_exc()
+        # Continue with other municipalities if Göteborg fails
     
     # Fetch URL-based municipality proposals (e.g., Falun, Boden, Piteå, etc.)
-    url_municipalities = ['orust']  # Can be extended to fetch multiple municipalities
+    #url_municipalities = ['orust']  # Can be extended to fetch multiple municipalities
     
-    for municipality_code in url_municipalities:
-        print(f"Fetching {municipality_code} proposals...")
-        try:
-            municipality_items = fetch_municipality(municipality_code)
-            print(f"Fetched {len(municipality_items)} proposals from {municipality_code}")
-            
-            # Normalize all municipality proposals
-            print(f"Normalizing {municipality_code} proposals...")
-            municipality_rows = [
-                normalize_for_db(item, municipality_code=municipality_code)
-                for item in municipality_items
-            ]
-            all_rows.extend(municipality_rows)
-            print(f"Normalized {len(municipality_rows)} {municipality_code} proposals")
-            
-        except Exception as e:
-            print(f"Error fetching {municipality_code} proposals: {e}")
-            import traceback
-            traceback.print_exc()
-            # Continue with other municipalities if one fails
+    #for municipality_code in url_municipalities:
+    #    print(f"Fetching {municipality_code} proposals...")
+    #    try:
+    #        municipality_items = fetch_municipality(municipality_code)
+    #        print(f"Fetched {len(municipality_items)} proposals from {municipality_code}")
+    #        
+    #        # Normalize all municipality proposals
+    #        print(f"Normalizing {municipality_code} proposals...")
+    #        municipality_rows = [
+    #            normalize_for_db(item, municipality_code=municipality_code)
+    #            for item in municipality_items
+    #        ]
+    #        all_rows.extend(municipality_rows)
+    #        print(f"Normalized {len(municipality_rows)} {municipality_code} proposals")
+    #        
+    #    except Exception as e:
     
     # Upsert all proposals into Supabase (dedupe by municipality + matter_id)
     print(f"Upserting {len(all_rows)} total proposals to Supabase...")

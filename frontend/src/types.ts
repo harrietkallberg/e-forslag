@@ -4,11 +4,13 @@ export type Proposal = {
   summary?: string
   municipality: string
   created_at: string
+  end_date?: string
   votes: number
   status: string
   decision?: string
-  voting_active: boolean
+  voting_active: boolean | number
   proposal_active: boolean
+  progress_num?: number
 }
 
 export type SwipeDirection = 'left' | 'right'

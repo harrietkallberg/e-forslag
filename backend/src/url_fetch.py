@@ -181,7 +181,11 @@ def fetch_list_proposals(api_url: str, page_type: str, municipality: str) -> Lis
                         'votes': votes,
                         'voting_active': 0,
                         'progress_num': derived_fields['progress_num'],
-                        'decision': derived_fields['decision']
+                        # Keep original/municipality-specific label as the raw decision text.
+                        # Standardized label is stored separately for cross-municipality analytics.
+                        'decision': derived_fields['raw_decision'],
+                        'raw_decision': derived_fields['raw_decision'],
+                        'standardized_decision': derived_fields['standardized_decision'],
                     })
             except Exception as e:
                 logger.error(f"Error parsing {page_type} row: {e}, row data: {row}")

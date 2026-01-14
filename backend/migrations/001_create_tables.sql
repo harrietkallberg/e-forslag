@@ -14,7 +14,7 @@ CREATE TABLE IF NOT EXISTS user_proposals (
   user_id TEXT NOT NULL,
   title TEXT NOT NULL,
   summary TEXT NOT NULL,
-  municipality TEXT NOT NULL DEFAULT 'gbg',
+  municipality TEXT NOT NULL DEFAULT 'goteborg',
   status TEXT NOT NULL DEFAULT 'pending',
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()

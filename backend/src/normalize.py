@@ -12,10 +12,27 @@ def normalize_for_db(raw: dict, municipality_code: str) -> dict:
     Returns:
         Dict with standardized fields for Supabase upsert
     """
-    # Use progress_num and decision already calculated by fetch functions
+    # Use progress/decision already calculated by fetch functions
     # (fetch functions handle active/archived and use municipality-specific categories)
     progress_num = raw.get("progress_num")
-    decision = raw.get("decision") or raw.get("Resultat") or raw.get("resultat")
+
+    # Raw/original decision text (municipality-specific label)
+    raw_decision = (
+        raw.get("raw_decision")
+        or raw.get("decision")
+        or raw.get("Resultat")
+        or raw.get("resultat")
+    )
+
+    # Standardized decision label (controlled vocabulary)
+    standardized_decision = raw.get("standardized_decision")
+
+    # Voting active flag:
+    # - Prefer explicit value from fetch layer
+    # - Fallback: treat progress_num == 2 as active (collecting signatures/votes)
+    voting_active = raw.get("voting_active")
+    if voting_active is None:
+        voting_active = 1 if progress_num == 2 else 0
     
     return {
         # logical identity
@@ -41,7 +58,8 @@ def normalize_for_db(raw: dict, municipality_code: str) -> dict:
         ),
         
         # Derived fields
-        "decision": raw.get("decision") or raw.get("Resultat") or raw.get("resultat"),
+        "raw_decision": raw_decision,
+        "standardized_decision": standardized_decision,
         "progress_num": progress_num,
-        "voting_active": raw.get("voting_active", 0),
+        "voting_active": voting_active,
     }

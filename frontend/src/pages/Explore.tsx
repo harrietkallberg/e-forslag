@@ -7,7 +7,7 @@ export default function Explore() {
 
   const getMunicipalityName = (code: string) => {
     const names: Record<string, string> = {
-      gbg: 'Göteborg',
+      goteborg: 'Göteborg',
     }
     return names[code] || code.toUpperCase()
   }
