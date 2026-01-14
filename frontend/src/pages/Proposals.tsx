@@ -3,7 +3,22 @@ import { CardStack } from '../components/CardStack'
 import { PageHeader } from '../components/PageHeader'
 import { useProposals } from '../hooks/useProposals'
 import { useLikedProposals } from '../hooks/useLikedProposals'
+import { getUserMunicipality } from '../lib/userMunicipality'
 import type { Proposal, SwipeDirection } from '../types'
+
+// Municipality name mappings for display
+const municipalityNames: Record<string, string> = {
+  goteborg: 'Göteborg',
+  falun: 'Falun',
+  boden: 'Boden',
+  pitea: 'Piteå',
+  orust: 'Orust',
+  // Add more as needed
+}
+
+function getMunicipalityDisplayName(code: string): string {
+  return municipalityNames[code.toLowerCase()] || code.charAt(0).toUpperCase() + code.slice(1)
+}
 
 export default function Proposals() {
   // Disable scrolling on html/body when this component mounts
@@ -27,6 +42,8 @@ export default function Proposals() {
   }, [])
   const { loading, error, active } = useProposals()
   const { addLikedProposal, removeLikedProposal } = useLikedProposals()
+  const userMunicipality = getUserMunicipality()
+  const municipalityDisplayName = getMunicipalityDisplayName(userMunicipality)
 
   // Background color - can be replaced with theme system later for dark mode
   const backgroundColor = '#ffffff'
@@ -58,10 +75,9 @@ export default function Proposals() {
         }}
       />
       <PageHeader
-        title="Göteborgsförslag"
-        description="Rösta på aktuella förslag i din kommun."
-        instruction="Svep åt höger för att gilla, åt vänster för att hoppa över."
-        transparent
+        title={`${municipalityDisplayName}sförslag`}
+        subtitle="Rösta på aktuella förslag i din kommun."
+        description="Svep åt höger för att gilla, åt vänster för att hoppa över."
       />
       <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, zIndex: 2, overflow: 'hidden', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
         <div style={{ width: '100%', maxWidth: 960, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', marginTop: '-8vh' }}>
