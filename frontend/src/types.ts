@@ -3,13 +3,12 @@ export type Proposal = {
   title: string
   summary?: string
   municipality: string
-  created_at: string
   end_date?: string
   votes: number
   status: string
-  decision?: string
-  voting_active: boolean | number
-  proposal_active: boolean
+  raw_decision?: string
+  standardized_decision?: string | null
+  voting_active: boolean 
   progress_num?: number
 }
 
@@ -20,7 +19,6 @@ export type LikedProposal = {
   user_id: string
   proposal_id: string
   municipality: string
-  created_at: string
 }
 
 export type UserProposal = {
@@ -29,7 +27,5 @@ export type UserProposal = {
   title: string
   summary: string
   municipality: string
-  status: string
-  created_at: string
   updated_at: string
 }

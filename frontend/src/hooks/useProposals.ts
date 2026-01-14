@@ -23,8 +23,9 @@ export function useProposals(): UseProposalsResult {
       const { data, error: fetchError } = await supabase
         .from('proposals')
         .select('*')
+        // User municipality is the single source of truth for what to show
         .eq('municipality', userMunicipality)
-        .order('end_date', { ascending: true, nullsFirst: false })
+        .order('end_date', { ascending: false})
 
       if (cancelled) return
 
@@ -32,17 +33,32 @@ export function useProposals(): UseProposalsResult {
         console.error(fetchError)
         setError(fetchError.message)
       } else {
-        console.log(`Fetched ${data?.length ?? 0} proposals for municipality: ${userMunicipality}`)
-        if (data && data.length > 0) {
-          const activeCount = data.filter((p: Proposal) => p.voting_active === true || p.voting_active === 1).length
-          console.log(`  - Active (voting_active=true/1): ${activeCount}`)
-          console.log(`  - Sample voting_active values:`, data.slice(0, 3).map((p: Proposal) => ({ 
-            matter_id: p.matter_id, 
-            voting_active: p.voting_active, 
-            progress_num: p.progress_num 
-          })))
+        const rows = data ?? []
+
+        // Log what we actually got back from Supabase for this municipality
+        const activeCountFromDb = rows.filter(
+          (p: Proposal) => p.voting_active == true
+        ).length
+        const archivedCountFromDb = rows.length - activeCountFromDb
+
+        console.log(
+          `[useProposals] Supabase returned ${rows.length} proposals for municipality='${userMunicipality}'. ` +
+          `Active (voting_active=true/1): ${activeCountFromDb}, Archived: ${archivedCountFromDb}`
+        )
+
+        if (rows.length > 0) {
+          console.log(
+            '[useProposals] Sample rows from Supabase:',
+            rows.slice(0, 5).map((p) => ({
+              matter_id: p.matter_id,
+              municipality: p.municipality,
+              voting_active: p.voting_active,
+              progress_num: p.progress_num,
+            }))
+          )
         }
-        setProposals(data ?? [])
+
+        setProposals(rows)
       }
       setLoading(false)
     }
@@ -53,17 +69,9 @@ export function useProposals(): UseProposalsResult {
   }, [userMunicipality])
 
   const { active, archived } = useMemo(() => {
-    // Active proposals: voting_active = true (currently collecting signatures/votes)
-    // Handle both boolean true and integer 1 from Supabase
-    const activeItems = proposals.filter((p) => {
-      const va = p.voting_active
-      return va === true || va === 1
-    })
-    // Archived proposals: voting_active = false or 0
-    const archivedItems = proposals.filter((p) => {
-      const va = p.voting_active
-      return va === false || va === 0
-    })
+    // Treat any truthy voting_active value as active
+    const activeItems = proposals.filter((p) => Boolean(p.voting_active))
+    const archivedItems = proposals.filter((p) => !Boolean(p.voting_active))
     return { active: activeItems, archived: archivedItems }
   }, [proposals])
 

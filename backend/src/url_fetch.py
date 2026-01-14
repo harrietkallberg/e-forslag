@@ -162,7 +162,7 @@ def fetch_list_proposals(api_url: str, page_type: str, municipality: str) -> Lis
                         'title': title,
                         'end_date': end_date,
                         'votes': votes,
-                        'voting_active': 1,
+                        'voting_active': True,
                         'progress_num': 2,
                         'decision': None,
                     })
@@ -179,7 +179,7 @@ def fetch_list_proposals(api_url: str, page_type: str, municipality: str) -> Lis
                         'title': title,
                         'end_date': end_date,
                         'votes': votes,
-                        'voting_active': 0,
+                        'voting_active': False,
                         'progress_num': derived_fields['progress_num'],
                         # Keep original/municipality-specific label as the raw decision text.
                         # Standardized label is stored separately for cross-municipality analytics.

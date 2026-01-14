@@ -1,9 +1,9 @@
-import { useProposals } from '../hooks/useProposals'
+import { useAllProposals } from '../hooks/useAllProposals'
 import { ProposalCard } from '../components/ProposalCard'
 import { PageHeader } from '../components/PageHeader'
 
 export default function Explore() {
-  const { proposals, loading, error } = useProposals()
+  const { proposals, loading, error } = useAllProposals()
 
   const getMunicipalityName = (code: string) => {
     const names: Record<string, string> = {

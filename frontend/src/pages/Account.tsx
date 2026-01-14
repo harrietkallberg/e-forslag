@@ -8,10 +8,6 @@ export default function Account() {
   const { userProposals } = useUserProposals()
   const userId = getUserId()
 
-  const pendingCount = userProposals.filter((p) => p.status === 'pending').length
-  const approvedCount = userProposals.filter((p) => p.status === 'approved').length
-  const rejectedCount = userProposals.filter((p) => p.status === 'rejected').length
-
   return (
     <>
       <div
@@ -74,21 +70,6 @@ export default function Account() {
               title="Mina Förslag"
               value={userProposals.length}
               color="#3b82f6"
-            />
-            <StatCard
-              title="Väntar på Granskning"
-              value={pendingCount}
-              color="#f59e0b"
-            />
-            <StatCard
-              title="Godkända"
-              value={approvedCount}
-              color="#22c55e"
-            />
-            <StatCard
-              title="Avslagna"
-              value={rejectedCount}
-              color="#ef4444"
             />
           </div>
         </section>

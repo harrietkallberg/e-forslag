@@ -30,9 +30,13 @@ def normalize_for_db(raw: dict, municipality_code: str) -> dict:
     # Voting active flag:
     # - Prefer explicit value from fetch layer
     # - Fallback: treat progress_num == 2 as active (collecting signatures/votes)
+    # - Always convert to boolean (True/False) before upserting to Supabase
     voting_active = raw.get("voting_active")
     if voting_active is None:
-        voting_active = 1 if progress_num == 2 else 0
+        voting_active = True if progress_num == 2 else False
+    else:
+        # Ensure voting_active is always a boolean (convert 1/0 to True/False if needed)
+        voting_active = bool(voting_active)
     
     return {
         # logical identity
