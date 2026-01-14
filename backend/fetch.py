@@ -4,9 +4,10 @@ from datetime import datetime
 import json
 from pathlib import Path
 from dotenv import load_dotenv
+from tqdm import tqdm
 from src.normalize import normalize_for_db
 from src.gbg_fetch import fetch_goteborg_unified
-from src.url_fetch import fetch_municipality
+from src.url_fetch import fetch_municipality, list_municipalities
 
 # Load .env.local if it exists (for local development)
 # This won't override existing environment variables (e.g., from GitHub Actions)
@@ -75,7 +76,7 @@ def upsert_supabase(rows: list[dict]):
 
 def main():
     os.makedirs("data", exist_ok=True)
-    all_rows = []
+    total_upserted = 0
     
     # Fetch Göteborg proposals
     print("Fetching Göteborg proposals...")
@@ -86,8 +87,14 @@ def main():
         
         print(f"Normalizing Göteborg proposals...")
         gbg_rows = [normalize_for_db(item, municipality_code=municipality_code_gbg) for item in gbg_items]
-        all_rows.extend(gbg_rows)
         print(f"Normalized {len(gbg_rows)} Göteborg proposals")
+        
+        # Upsert Göteborg proposals immediately
+        if gbg_rows:
+            print(f"Upserting {len(gbg_rows)} Göteborg proposals to Supabase...")
+            upsert_supabase(gbg_rows)
+            total_upserted += len(gbg_rows)
+            print(f"✓ Successfully saved {len(gbg_rows)} Göteborg proposals")
     except Exception as e:
         print(f"Error fetching Göteborg proposals: {e}")
         import traceback
@@ -95,29 +102,51 @@ def main():
         # Continue with other municipalities if Göteborg fails
     
     # Fetch URL-based municipality proposals (e.g., Falun, Boden, Piteå, etc.)
-    #url_municipalities = ['orust']  # Can be extended to fetch multiple municipalities
+    url_municipalities = list_municipalities()
+    total_municipalities = len(url_municipalities)
+    print(f"\nFound {total_municipalities} URL-based municipalities")
     
-    #for municipality_code in url_municipalities:
-    #    print(f"Fetching {municipality_code} proposals...")
-    #    try:
-    #        municipality_items = fetch_municipality(municipality_code)
-    #        print(f"Fetched {len(municipality_items)} proposals from {municipality_code}")
-    #        
-    #        # Normalize all municipality proposals
-    #        print(f"Normalizing {municipality_code} proposals...")
-    #        municipality_rows = [
-    #            normalize_for_db(item, municipality_code=municipality_code)
-    #            for item in municipality_items
-    #        ]
-    #        all_rows.extend(municipality_rows)
-    #        print(f"Normalized {len(municipality_rows)} {municipality_code} proposals")
-    #        
-    #    except Exception as e:
+    # Progress bar for municipalities
+    with tqdm(total=total_municipalities, desc="Municipalities", unit="municipality", bar_format="{l_bar}{bar}| {n_fmt}/{total_fmt} [{elapsed}<{remaining}] {postfix}") as pbar:
+        for idx, municipality_code in enumerate(url_municipalities, 1):
+            pbar.set_postfix_str(f"Processing: {municipality_code}")
+            pbar.update(0)  # Update display without incrementing
+            
+            try:
+                municipality_items = fetch_municipality(municipality_code)
+                print(f"\n[{idx}/{total_municipalities}] Fetched {len(municipality_items)} proposals from {municipality_code}")
+                
+                # Normalize all municipality proposals
+                municipality_rows = [
+                    normalize_for_db(item, municipality_code=municipality_code)
+                    for item in municipality_items
+                ]
+                print(f"Normalized {len(municipality_rows)} {municipality_code} proposals")
+                
+                # Upsert this municipality's proposals immediately
+                if municipality_rows:
+                    print(f"Upserting {len(municipality_rows)} {municipality_code} proposals to Supabase...")
+                    upsert_supabase(municipality_rows)
+                    total_upserted += len(municipality_rows)
+                    print(f"✓ Successfully saved {len(municipality_rows)} {municipality_code} proposals")
+                else:
+                    print(f"⚠ No proposals to upsert for {municipality_code}")
+                
+                pbar.set_postfix_str(f"✓ {municipality_code}")
+                    
+            except Exception as e:
+                print(f"\n⚠ Error fetching {municipality_code} proposals: {e}")
+                import traceback
+                traceback.print_exc()
+                pbar.set_postfix_str(f"⚠ {municipality_code}")
+                # Continue with other municipalities if one fails
+            
+            # Increment progress bar after processing each municipality
+            pbar.update(1)
     
-    # Upsert all proposals into Supabase (dedupe by municipality + matter_id)
-    print(f"Upserting {len(all_rows)} total proposals to Supabase...")
-    upsert_supabase(all_rows)
-    print("Done!")
+    print(f"\n{'='*60}")
+    print(f"Done! Total proposals upserted: {total_upserted}")
+    print(f"{'='*60}")
 
 if __name__ == "__main__":
     main()
