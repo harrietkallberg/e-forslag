@@ -8,11 +8,12 @@ export function Layout({ children }: Props) {
   const location = useLocation()
 
   const isActive = (path: string) => location.pathname === path
-  const isProposalsPage = location.pathname === '/'
+  const isProposalsPage = location.pathname === '/forslag'
+  const isLandingPage = location.pathname === '/'
 
   return (
     <div style={{ minHeight: '100vh', background: 'transparent', overflow: isProposalsPage ? 'hidden' : 'visible' }}>
-      <main style={{ minHeight: '100vh', overflow: isProposalsPage ? 'hidden' : 'visible', height: isProposalsPage ? '100vh' : 'auto', paddingBottom: 120 }}>
+      <main style={{ minHeight: '100vh', overflow: isProposalsPage ? 'hidden' : 'visible', height: isProposalsPage ? '100vh' : 'auto', paddingBottom: isLandingPage ? 0 : 120 }}>
         {children}
       </main>
 
@@ -39,7 +40,7 @@ export function Layout({ children }: Props) {
           boxShadow: '0 8px 32px rgba(0, 0, 0, 0.1)',
         }}
       >
-        <BottomNavLink to="/" active={isActive('/')} icon={<HomeIcon />} label="Flöde" />
+        <BottomNavLink to="/forslag" active={isActive('/forslag')} icon={<HomeIcon />} label="Flöde" />
         <BottomNavLink to="/utforska" active={isActive('/utforska')} icon={<SearchIcon />} label="Utforska" />
         
         <Link
