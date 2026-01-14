@@ -52,7 +52,7 @@ def fetch_goteborg_unified(api_key: str) -> List[Dict]:
         
         # Add calculated fields to the proposal
         processed_item = dict(item)
-        processed_item['voting_active'] = 1 if is_active else 0
+        processed_item['voting_active'] = True if is_active else False
         processed_item['progress_num'] = derived_fields['progress_num']
         # Keep original/municipality-specific label as the raw decision text.
         # Standardized label is stored separately for cross-municipality analytics.
