@@ -88,35 +88,38 @@ def calculate_derived_fields(decision: Optional[str], municipality: str) -> Dict
         # No decision text: default to progress_num 1 (uncategorized)
         return {
             'progress_num': 1,
-            'decision': None
+            'raw_decision': None,
+            'standardized_decision': None,
         }
     
     # Check municipality-specific categories in priority order
     if decision_text in categories['disqualified']:
         progress_num = 4  # Disqualified before voting
-        decision = 'Disqualified'
+        standardized_decision = 'Disqualified'
     elif decision_text in categories['low_votes']:
         progress_num = 4  # Went to voting but failed
-        decision = 'Not Enough Votes'
+        standardized_decision = 'Not Enough Votes'
     elif decision_text in categories['pending']:
         progress_num = 3  # Waiting for decision
-        decision = 'Waiting for Decision'
+        standardized_decision = 'Pending'
     elif decision_text in categories['formal_approved']:
         progress_num = 4  # Formal decision made - approved
-        decision = 'Approved'
+        standardized_decision = 'Approved'
     elif decision_text in categories['formal_denied']:
         progress_num = 4  # Formal decision made - denied
-        decision = 'Denied'
+        standardized_decision = 'Denied'
     elif decision_text in categories['formal_decided_but_unknown']:
         progress_num = 4  # Formal decision made - unknown outcome
-        decision = 'Made but Unavailable'
+        standardized_decision = 'Decided but Unknown'
     else:
         # Uncategorized archived: default to 1
         progress_num = 1
+        standardized_decision = None
     
     return {
         'progress_num': progress_num,
-        'decision': decision_text  # Return the decision text
+        'raw_decision': decision_text,  # Original decision text
+        'standardized_decision': standardized_decision,  # Standardized decision text
     }
 
 
