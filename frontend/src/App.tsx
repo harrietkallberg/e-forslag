@@ -1,5 +1,6 @@
 import { BrowserRouter, Routes, Route } from 'react-router-dom'
 import { Layout } from './components/Layout'
+import Landing from './pages/Landing'
 import Proposals from './pages/Proposals'
 import Explore from './pages/Explore'
 import Mina from './pages/Mina'
@@ -11,7 +12,8 @@ export default function App() {
     <BrowserRouter>
       <Layout>
         <Routes>
-          <Route path="/" element={<Proposals />} />
+          <Route path="/" element={<Landing />} />
+          <Route path="/forslag" element={<Proposals />} />
           <Route path="/utforska" element={<Explore />} />
           <Route path="/mina" element={<Mina />} />
           <Route path="/uppladdning" element={<UploadProposal />} />
