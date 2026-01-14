@@ -2,8 +2,9 @@ const USER_MUNICIPALITY_KEY = 'medborgarforslag_user_municipality'
 
 export function getUserMunicipality(): string {
   let municipality = localStorage.getItem(USER_MUNICIPALITY_KEY)
+
   if (!municipality) {
-    municipality = 'goteborg' // Default to Göteborg
+    municipality = 'orust' // Default to Falun
     localStorage.setItem(USER_MUNICIPALITY_KEY, municipality)
   }
   return municipality

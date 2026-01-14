@@ -73,7 +73,10 @@ export function ProposalCard({ proposal, compact }: Props) {
         <span>Kommun: {proposal.municipality.toUpperCase()}</span>
         <span>Röster: {proposal.votes}</span>
         <span>Status: {proposal.status}</span>
-        <span>Aktiv: {proposal.proposal_active ? 'Ja' : 'Nej'}</span>
+        <span>Aktiv: {proposal.voting_active ? 'Ja' : 'Nej'}</span>
+        <span>Progress: {proposal.progress_num}</span>
+        <span>Raw Decision: {proposal.raw_decision}</span>
+        <span>Standardized Decision: {proposal.standardized_decision}</span>
       </div>
     </article>
   )
