@@ -2,6 +2,7 @@ export type Proposal = {
   matter_id: string
   title: string
   summary?: string
+  description?: string
   municipality: string
   end_date?: string
   votes: number
