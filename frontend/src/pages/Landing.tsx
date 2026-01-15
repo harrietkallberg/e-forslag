@@ -115,7 +115,7 @@ export default function Landing() {
           left: 0,
           right: 0,
           bottom: 0,
-          background: '#ffffff',
+          background: 'hsl(0, 0%, 95%)',
           zIndex: 0,
           pointerEvents: 'none',
           overflow: 'hidden',
@@ -135,24 +135,32 @@ export default function Landing() {
         >
           <defs>
             <linearGradient id="waveGradient1" x1="0%" y1="0%" x2="0%" y2="100%">
-              <stop offset="0%" stopColor="#7a9163" />
-              <stop offset="100%" stopColor="#7a9163" />
+              <stop offset="0%" stopColor="hsl(24, 100.00%, 50.00%)" />
+              <stop offset="100%" stopColor="hsl(24, 100.00%, 50.00%)" />
             </linearGradient>
             <linearGradient id="waveGradient2" x1="0%" y1="0%" x2="0%" y2="100%">
-              <stop offset="0%" stopColor="#4f7b58" />
-              <stop offset="100%" stopColor="#4f7b58" />
+              <stop offset="100%" stopColor="hsl(0, 100.00%, 100.00%)" />
+              <stop offset="100%" stopColor="hsl(0, 100.%, 100.00%)" />
             </linearGradient>
+            <filter id="waveShadow1" x="-50%" y="-50%" width="200%" height="200%">
+              <feDropShadow dx="0" dy="4" stdDeviation="8" floodColor="rgba(0, 0, 0, 0.25)" />
+            </filter>
+            <filter id="waveShadow2" x="-50%" y="-50%" width="200%" height="200%">
+              <feDropShadow dx="0" dy="6" stdDeviation="10" floodColor="rgba(0, 0, 0, 0.22)" />
+            </filter>
           </defs>
           <g className="wave-group-1">
             <path
-              d="M0,470 Q150,460 300,470 T600,470 T900,470 T1200,470 T1500,470 T1800,470 T2100,470 T2400,470 L2400,800 L0,800 Z"
+              d="M0,480 Q200,465 400,470 T800,480 T1200,470 T1600,465 T2000,470 T2400,480 L2400,1200 L0,1200 Z"
               fill="url(#waveGradient1)"
+              filter="url(#waveShadow1)"
             />
           </g>
           <g className="wave-group-2">
             <path
-              d="M0,490 Q200,480 400,490 T800,490 T1200,490 T1600,480 T2000,490 T2400,490 L2400,800 L0,800 Z"
+              d="M0,495 Q250,480 500,495 T1000,495 T1500,480 T2000,495 T2400,495 L2400,1200 L0,1200 Z"
               fill="url(#waveGradient2)"
+              filter="url(#waveShadow2)"
             />
           </g>
         </svg>
@@ -161,11 +169,11 @@ export default function Landing() {
             animation: waveMove 120s linear infinite;
           }
           .wave-group-1 {
-            animation: waveFlow 20s ease-in-out infinite;
+            animation: waveFlow1 20s cubic-bezier(0.45, 0, 0.55, 1) infinite;
             transform-origin: center bottom;
           }
           .wave-group-2 {
-            animation: waveFlow 24s ease-in-out infinite reverse;
+            animation: waveFlow2 24s cubic-bezier(0.45, 0, 0.55, 1) infinite;
             transform-origin: center bottom;
           }
           @keyframes waveMove {
@@ -176,12 +184,32 @@ export default function Landing() {
               transform: translateX(-50%);
             }
           }
-          @keyframes waveFlow {
+          @keyframes waveFlow1 {
             0%, 100% {
-              transform: scaleY(1) translateY(0);
+              transform: scaleY(1) translateY(0) translateX(0);
+            }
+            25% {
+              transform: scaleY(1.03) translateY(-4px) translateX(1px);
             }
             50% {
-              transform: scaleY(1.05) translateY(-10px);
+              transform: scaleY(1.01) translateY(-1px) translateX(-1px);
+            }
+            75% {
+              transform: scaleY(1.02) translateY(-2px) translateX(0.5px);
+            }
+          }
+          @keyframes waveFlow2 {
+            0%, 100% {
+              transform: scaleY(1) translateY(0) translateX(0);
+            }
+            25% {
+              transform: scaleY(1.02) translateY(-5px) translateX(-1px);
+            }
+            50% {
+              transform: scaleY(1.04) translateY(-9px) translateX(1px);
+            }
+            75% {
+              transform: scaleY(1.03) translateY(-7px) translateX(-0.5px);
             }
           }
         `}</style>
