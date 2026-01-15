@@ -1,13 +1,7 @@
-import { useState, useRef, useEffect, useMemo } from 'react'
+import { useState, useRef, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useMunicipalities } from '../hooks/useMunicipalities'
 import { setUserMunicipality } from '../lib/userMunicipality'
-import house1Svg from '../lib/houses/house1.svg?raw'
-import house2Svg from '../lib/houses/house2.svg?raw'
-import house3Svg from '../lib/houses/house3.svg?raw'
-import house4Svg from '../lib/houses/house4.svg?raw'
-import house5Svg from '../lib/houses/house5.svg?raw'
-import house6Svg from '../lib/houses/house6.svg?raw'
 
 const municipalityNames: Record<string, string> = {
   goteborg: 'Göteborg',
@@ -17,57 +11,8 @@ const municipalityNames: Record<string, string> = {
   orust: 'Orust',
 }
 
-const houseSvgs = [house1Svg, house2Svg, house3Svg, house4Svg, house5Svg, house6Svg]
-
 function getMunicipalityDisplayName(code: string): string {
   return municipalityNames[code.toLowerCase()] || code.charAt(0).toUpperCase() + code.slice(1)
-}
-
-function HouseSVG({ x, y, scale = 0.15, houseIndex }: { x: number; y: number; scale?: number; houseIndex: number }) {
-  const selectedHouse = houseIndex % 6
-  const svgContent = houseSvgs[selectedHouse]
-  
-  const parser = new DOMParser()
-  const svgDoc = parser.parseFromString(svgContent, 'image/svg+xml')
-  const svgElement = svgDoc.querySelector('svg')
-  if (!svgElement) return null
-  
-  const paths: React.ReactElement[] = []
-  svgElement.querySelectorAll('path').forEach((path) => {
-    const fill = path.getAttribute('fill')
-    if (fill === '#ffffff' || fill === 'white') return
-    
-    const pathProps: any = {}
-    Array.from(path.attributes).forEach((attr) => {
-      const camelName = attr.name.replace(/-([a-z])/g, (g) => g[1].toUpperCase())
-      
-      if (camelName === 'strokeWidth') {
-        pathProps[camelName] = parseFloat(attr.value)
-      } else if (camelName === 'fillRule') {
-        pathProps[camelName] = attr.value === 'evenodd' ? 'evenodd' : 'nonzero'
-      } else if (camelName === 'strokeLinejoin' || camelName === 'strokeLinecap') {
-        pathProps[camelName] = attr.value
-      } else {
-        pathProps[camelName] = attr.value
-      }
-    })
-    
-    const originalFill = path.getAttribute('fill')
-    if (originalFill !== null) {
-      pathProps.fill = originalFill
-    } else if (pathProps.stroke) {
-      pathProps.fill = 'none'
-    }
-    if (!pathProps.fill && !pathProps.stroke) return
-    
-    paths.push(<path key={paths.length} {...pathProps} />)
-  })
-  
-  return (
-    <g transform={`translate(${x}, ${y}) scale(${scale})`}>
-      {paths}
-    </g>
-  )
 }
 
 export default function Landing() {
@@ -80,17 +25,6 @@ export default function Landing() {
   const searchInputRef = useRef<HTMLInputElement>(null)
   const dropdownRef = useRef<HTMLDivElement>(null)
 
-  const roadUpperEdge = 550
-  const housePositions = useMemo(() => {
-    const count = 6
-    const spacing = 350
-    const startX = 200
-    const houseWidth = 150
-    return Array.from({ length: count }, (_, i) => ({
-      x: startX + i * (spacing + houseWidth),
-      y: roadUpperEdge - 80,
-    }))
-  }, [])
   useEffect(() => {
     if (!searchQuery.trim()) {
       setFilteredMunicipalities([])
@@ -208,14 +142,6 @@ export default function Landing() {
               <stop offset="0%" stopColor="#4f7b58" />
               <stop offset="100%" stopColor="#4f7b58" />
             </linearGradient>
-            <linearGradient id="roadGradient" x1="0%" y1="0%" x2="0%" y2="100%">
-              <stop offset="0%" stopColor="#ece0a6" />
-              <stop offset="100%" stopColor="#ece0a6" />
-            </linearGradient>
-            <pattern id="roadTexture" patternUnits="userSpaceOnUse" width="4" height="4">
-              <rect width="4" height="4" fill="transparent" />
-              <line x1="0" y1="2" x2="4" y2="2" stroke="#ece0a0" strokeWidth="0.5" opacity="0.3" />
-            </pattern>
           </defs>
           <g className="wave-group-1">
             <path
@@ -229,46 +155,9 @@ export default function Landing() {
               fill="url(#waveGradient2)"
             />
           </g>
-          <g className="scenery-group">
-            {housePositions.map((pos, i) => (
-              <HouseSVG key={`house-${i}`} x={pos.x} y={pos.y} scale={0.15} houseIndex={i} />
-            ))}
-          </g>
-          <rect
-            x="0"
-            y="550"
-            width="2400"
-            height="50"
-            fill="url(#roadGradient)"
-            opacity="0.9"
-          />
-          <rect
-            x="0"
-            y="550"
-            width="2400"
-            height="50"
-            fill="url(#roadTexture)"
-            opacity="0.4"
-          />
-          <g className="road-line-group">
-            <path
-              d="M0,575 L4800,575"
-              stroke="#ffffff"
-              strokeWidth="2"
-              strokeDasharray="10,10"
-              fill="none"
-              opacity="0.5"
-            />
-          </g>
         </svg>
         <style>{`
           .wave-svg {
-            animation: waveMove 120s linear infinite;
-          }
-          .scenery-group {
-            animation: waveMove 120s linear infinite;
-          }
-          .road-line-group {
             animation: waveMove 120s linear infinite;
           }
           .wave-group-1 {
