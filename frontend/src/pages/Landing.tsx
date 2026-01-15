@@ -143,10 +143,10 @@ export default function Landing() {
               <stop offset="100%" stopColor="hsl(0, 100.%, 100.00%)" />
             </linearGradient>
             <filter id="waveShadow1" x="-50%" y="-50%" width="200%" height="200%">
-              <feDropShadow dx="0" dy="4" stdDeviation="8" floodColor="rgba(0, 0, 0, 0.25)" />
+              <feDropShadow dx="0" dy="4" stdDeviation="8" floodColor="rgba(0, 0, 0, 0.15)" />
             </filter>
             <filter id="waveShadow2" x="-50%" y="-50%" width="200%" height="200%">
-              <feDropShadow dx="0" dy="6" stdDeviation="10" floodColor="rgba(0, 0, 0, 0.22)" />
+              <feDropShadow dx="0" dy="6" stdDeviation="10" floodColor="rgba(0, 0, 0, 0.12)" />
             </filter>
           </defs>
           <g className="wave-group-1">
