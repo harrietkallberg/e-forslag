@@ -8,38 +8,40 @@ export function Layout({ children }: Props) {
   const location = useLocation()
 
   const isActive = (path: string) => location.pathname === path
-  const isProposalsPage = location.pathname === '/'
+  const isProposalsPage = location.pathname === '/forslag'
+  const isLandingPage = location.pathname === '/'
 
   return (
     <div style={{ minHeight: '100vh', background: 'transparent', overflow: isProposalsPage ? 'hidden' : 'visible' }}>
-      <main style={{ minHeight: '100vh', overflow: isProposalsPage ? 'hidden' : 'visible', height: isProposalsPage ? '100vh' : 'auto', paddingBottom: 120 }}>
+      <main style={{ minHeight: '100vh', overflow: isProposalsPage ? 'hidden' : 'visible', height: isProposalsPage ? '100vh' : 'auto', paddingBottom: isLandingPage ? 0 : 120 }}>
         {children}
       </main>
 
-      <nav
-        style={{
-          position: 'fixed',
-          bottom: 32,
-          left: '50%',
-          transform: 'translateX(-50%)',
-          width: 'calc(100% - 32px)',
-          maxWidth: 600,
-          height: 100,
-          background: 'rgba(255, 255, 255, 0.7)',
-          backdropFilter: 'blur(20px) saturate(180%)',
-          WebkitBackdropFilter: 'blur(20px) saturate(180%)',
-          border: '1px solid rgba(255, 255, 255, 0.3)',
-          borderRadius: 24,
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          gap: 12,
-          padding: '0 20px',
-          zIndex: 100,
-          boxShadow: '0 8px 32px rgba(0, 0, 0, 0.1)',
-        }}
-      >
-        <BottomNavLink to="/" active={isActive('/')} icon={<HomeIcon />} label="Flöde" />
+      {!isLandingPage && (
+        <nav
+          style={{
+            position: 'fixed',
+            bottom: 32,
+            left: '50%',
+            transform: 'translateX(-50%)',
+            width: 'calc(100% - 32px)',
+            maxWidth: 600,
+            height: 100,
+            background: 'rgba(255, 255, 255, 0.7)',
+            backdropFilter: 'blur(20px) saturate(180%)',
+            WebkitBackdropFilter: 'blur(20px) saturate(180%)',
+            border: '1px solid rgba(255, 255, 255, 0.3)',
+            borderRadius: 24,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: 12,
+            padding: '0 20px',
+            zIndex: 100,
+            boxShadow: '0 8px 32px rgba(0, 0, 0, 0.1)',
+          }}
+        >
+        <BottomNavLink to="/forslag" active={isActive('/forslag')} icon={<HomeIcon />} label="Flöde" />
         <BottomNavLink to="/utforska" active={isActive('/utforska')} icon={<SearchIcon />} label="Utforska" />
         
         <Link
@@ -77,7 +79,8 @@ export function Layout({ children }: Props) {
 
         <BottomNavLink to="/mina" active={isActive('/mina')} icon={<HeartIcon />} label="Mina" />
         <BottomNavLink to="/konto" active={isActive('/konto')} icon={<UserIcon />} label="Konto" />
-      </nav>
+        </nav>
+      )}
     </div>
   )
 }
