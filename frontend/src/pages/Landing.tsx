@@ -2,7 +2,7 @@ import { useState, useRef, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useMunicipalities } from '../hooks/useMunicipalities'
 import { setUserMunicipality } from '../lib/userMunicipality'
-import { useTheme } from '../contexts/ThemeContext'
+import { backgrounds, colors, radii, shadows, spacing, typography } from '../theme'
 
 const municipalityNames: Record<string, string> = {
   goteborg: 'Göteborg',
@@ -19,7 +19,6 @@ function getMunicipalityDisplayName(code: string): string {
 export default function Landing() {
   const navigate = useNavigate()
   const { municipalities, loading } = useMunicipalities()
-  const { colors, theme } = useTheme()
   const [searchQuery, setSearchQuery] = useState('')
   const [filteredMunicipalities, setFilteredMunicipalities] = useState<string[]>([])
   const [showDropdown, setShowDropdown] = useState(false)
@@ -117,7 +116,7 @@ export default function Landing() {
           left: 0,
           right: 0,
           bottom: 0,
-          background: colors.background,
+          background: backgrounds.landing,
           zIndex: 0,
           pointerEvents: 'none',
           overflow: 'hidden',
@@ -137,18 +136,18 @@ export default function Landing() {
         >
           <defs>
             <linearGradient id="waveGradient1" x1="0%" y1="0%" x2="0%" y2="100%">
-              <stop offset="0%" stopColor="hsl(24, 100.00%, 50.00%)" />
-              <stop offset="100%" stopColor="hsl(24, 100.00%, 50.00%)" />
+              <stop offset="0%" stopColor={colors.accentAmber} />
+              <stop offset="100%" stopColor={colors.accentAmber} />
             </linearGradient>
             <linearGradient id="waveGradient2" x1="0%" y1="0%" x2="0%" y2="100%">
-              <stop offset="100%" stopColor="hsl(0, 100.00%, 100.00%)" />
-              <stop offset="100%" stopColor="hsl(0, 100.%, 100.00%)" />
+              <stop offset="100%" stopColor={colors.surfaceBase} />
+              <stop offset="100%" stopColor={colors.surfaceBase} />
             </linearGradient>
             <filter id="waveShadow1" x="-50%" y="-50%" width="200%" height="200%">
-              <feDropShadow dx="0" dy="4" stdDeviation="8" floodColor="rgba(0, 0, 0, 0.15)" />
+              <feDropShadow dx="0" dy="4" stdDeviation="8" floodColor="hsl(0 0% 0% / 0.15)" />
             </filter>
             <filter id="waveShadow2" x="-50%" y="-50%" width="200%" height="200%">
-              <feDropShadow dx="0" dy="6" stdDeviation="10" floodColor="rgba(0, 0, 0, 0.12)" />
+              <feDropShadow dx="0" dy="6" stdDeviation="10" floodColor="hsl(0 0% 0% / 0.12)" />
             </filter>
           </defs>
           <g className="wave-group-1">
@@ -240,19 +239,20 @@ export default function Landing() {
             flexDirection: 'column',
             alignItems: 'center',
             gap: 32,
-            color: colors.text,
+            color: colors.textDefault,
             marginTop: '-15vh',
             pointerEvents: 'auto',
+            fontFamily: typography.fontFamily,
           }}
         >
           <h1
             style={{
-              fontSize: 36,
-              fontWeight: 700,
-              color: colors.text,
+              fontSize: typography.h1.size,
+              fontWeight: typography.h1.weight,
+              color: colors.textDefault,
               textAlign: 'center',
               margin: 0,
-              lineHeight: 1.2,
+              lineHeight: typography.h1.lineHeight,
             }}
           >
             Sök efter din hemkommun och se vad dina grannar föreslår!
@@ -280,22 +280,20 @@ export default function Landing() {
                 width: '100%',
                 padding: '16px 20px',
                 fontSize: 18,
-                background: colors.inputBackground,
-                color: colors.text,
-                border: `2px solid ${colors.inputBorder}`,
-                borderRadius: 12,
+                border: `2px solid ${colors.borderSoft}`,
+                borderRadius: radii.l,
                 outline: 'none',
                 transition: 'border-color 0.2s',
-                boxShadow: `0 4px 12px ${colors.shadow}`,
+                boxShadow: shadows.softSticky,
               }}
               onFocus={(e) => {
-                e.target.style.borderColor = '#3b82f6'
+                e.target.style.borderColor = colors.accentBlue
                 if (filteredMunicipalities.length > 0) {
                   setShowDropdown(true)
                 }
               }}
               onBlur={(e) => {
-                e.target.style.borderColor = colors.inputBorder
+                e.target.style.borderColor = colors.borderSoft
               }}
             />
 
@@ -308,10 +306,10 @@ export default function Landing() {
                   left: 0,
                   right: 0,
                   marginTop: 8,
-                  background: colors.cardBackground,
-                  border: `1px solid ${colors.cardBorder}`,
-                  borderRadius: 12,
-                  boxShadow: `0 8px 24px ${colors.shadow}`,
+                  background: colors.surfaceElevated,
+                  border: `1px solid ${colors.borderSoft}`,
+                  borderRadius: radii.l,
+                  boxShadow: shadows.dropdown,
                   maxHeight: 300,
                   overflowY: 'auto',
                   zIndex: 1000,
@@ -330,11 +328,11 @@ export default function Landing() {
                       border: 'none',
                       cursor: 'pointer',
                       fontSize: 16,
-                      color: colors.text,
+                      color: colors.textDefault,
                       transition: 'background-color 0.15s',
                     }}
                     onMouseEnter={(e) => {
-                      e.currentTarget.style.backgroundColor = theme === 'light' ? 'rgba(0,0,0,0.04)' : 'rgba(255,255,255,0.1)'
+                      e.currentTarget.style.backgroundColor = colors.surfaceOverlay
                     }}
                     onMouseLeave={(e) => {
                       e.currentTarget.style.backgroundColor = 'transparent'
@@ -352,9 +350,9 @@ export default function Landing() {
               style={{
                 marginTop: 16,
                 padding: 20,
-                background: '#fef2f2',
-                border: '1px solid #fecaca',
-                borderRadius: 12,
+                background: colors.errorBg,
+                border: `1px solid ${colors.errorBorder}`,
+                borderRadius: radii.l,
                 textAlign: 'center',
               }}
             >
@@ -362,7 +360,7 @@ export default function Landing() {
                 style={{
                   margin: '0 0 12px 0',
                   fontSize: 16,
-                  color: '#991b1b',
+                  color: colors.errorText,
                   fontWeight: 500,
                 }}
               >
@@ -372,7 +370,7 @@ export default function Landing() {
                 style={{
                   margin: 0,
                   fontSize: 14,
-                  color: '#7f1d1d',
+                  color: colors.errorTextSoft,
                   opacity: 0.8,
                 }}
               >
@@ -383,7 +381,7 @@ export default function Landing() {
                   style={{
                     background: 'transparent',
                     border: 'none',
-                    color: '#3b82f6',
+                    color: colors.accentBlue,
                     textDecoration: 'underline',
                     cursor: 'pointer',
                     fontSize: 14,
@@ -400,7 +398,7 @@ export default function Landing() {
 
           <p
             style={{
-              color: colors.textSecondary,
+              color: colors.textSubtle,
               fontSize: 14,
               margin: 0,
               minHeight: '20px',

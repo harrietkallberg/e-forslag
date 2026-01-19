@@ -1,11 +1,13 @@
 import { useAllProposals } from '../hooks/useAllProposals'
 import { ProposalCard } from '../components/ProposalCard'
 import { PageHeader } from '../components/PageHeader'
-import { useTheme } from '../contexts/ThemeContext'
+import { useTheme } from '../hooks/useTheme.tsx'
+import { backgrounds, getColors, radii, spacing, typography } from '../theme'
 
 export default function Explore() {
   const { proposals, loading, error } = useAllProposals()
-  const { colors } = useTheme()
+  const { themeMode } = useTheme()
+  const colors = getColors(themeMode)
 
   const getMunicipalityName = (code: string) => {
     const names: Record<string, string> = {
@@ -23,7 +25,7 @@ export default function Explore() {
           left: 0,
           right: 0,
           bottom: 0,
-          background: colors.background,
+          background: backgrounds.pageSoftVertical(themeMode),
           zIndex: 0,
           pointerEvents: 'none',
         }}
@@ -32,11 +34,23 @@ export default function Explore() {
         title="Utforska Förslag"
         subtitle="Bläddra bland förslag från alla kommuner"
       />
-      <div style={{ position: 'relative', zIndex: 1, minHeight: '100vh', paddingTop: 140, paddingBottom: 24 }}>
-        <div style={{ padding: '24px', maxWidth: 1400, margin: '0 auto', color: colors.text }}>
+      <div style={{ position: 'relative', zIndex: 1, minHeight: '100vh', paddingTop: 120 }}>
+        <div
+          style={{
+            padding: `${spacing.xxxl}px`,
+            maxWidth: 1200,
+            margin: '0 auto',
+            color: colors.textDefault,
+            fontFamily: typography.fontFamily,
+          }}
+        >
           <div>
-        {loading && <p style={{ padding: '12px 0', color: colors.text, textAlign: 'center' }}>Laddar...</p>}
-        {error && <p style={{ color: '#b91c1c', padding: '12px 0', textAlign: 'center' }}>Kunde inte hämta förslag: {error}</p>}
+        {loading && <p style={{ padding: '12px 0' }}>Laddar...</p>}
+        {error && (
+          <p style={{ color: colors.errorText, padding: '12px 0' }}>
+            Kunde inte hämta förslag: {error}
+          </p>
+        )}
 
         {!loading && !error && proposals.length === 0 && (
         <div
@@ -44,9 +58,8 @@ export default function Explore() {
             padding: 48,
             textAlign: 'center',
             opacity: 0.6,
-            border: `1px dashed ${colors.border}`,
-            borderRadius: 12,
-            color: colors.textSecondary,
+            border: `1px dashed ${colors.borderSoft}`,
+            borderRadius: radii.l,
           }}
         >
           <p style={{ margin: 0 }}>Inga förslag hittades.</p>
@@ -54,33 +67,27 @@ export default function Explore() {
       )}
 
       {!loading && !error && proposals.length > 0 && (
-        <div 
-          style={{ 
+        <div
+          style={{
             display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))',
-            gap: 20,
-            gridAutoRows: 'auto',
-            alignItems: 'start',
+            gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))',
+            gap: spacing.xl,
           }}
         >
           {proposals.map((proposal) => (
-            <div 
-              key={`${proposal.matter_id}-${proposal.municipality}`} 
-              style={{ 
-                position: 'relative',
-                height: '100%',
-                display: 'flex',
-              }}
+            <div
+              key={`${proposal.matter_id}-${proposal.municipality}`}
+              style={{ position: 'relative' }}
             >
               <div
                 style={{
                   position: 'absolute',
                   top: 12,
                   right: 12,
-                  background: 'rgba(15, 23, 42, 0.9)',
-                  color: '#ffffff',
+                  background: colors.primary,
+                  color: themeMode === 'dark' ? colors.textDefault : colors.textOnPrimary,
                   padding: '4px 10px',
-                  borderRadius: 12,
+                  borderRadius: radii.l,
                   fontSize: 11,
                   fontWeight: 500,
                   zIndex: 1,
@@ -88,11 +95,11 @@ export default function Explore() {
               >
                 {getMunicipalityName(proposal.municipality)}
               </div>
-              <ProposalCard proposal={proposal} compact grid />
+              <ProposalCard proposal={proposal} compact />
             </div>
           ))}
         </div>
-        )}
+      )}
           </div>
         </div>
       </div>
