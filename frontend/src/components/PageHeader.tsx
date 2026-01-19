@@ -21,15 +21,16 @@ export function PageHeader({ title, subtitle, description, instruction }: Props)
         top: 0,
         left: 0,
         right: 0,
-        background: colors.surfaceBase,
-        backdropFilter: 'none',
-        WebkitBackdropFilter: 'none',
-        borderBottom: 'none',
+        background: colors.surfaceGlass,
+        backdropFilter: 'blur(20px) saturate(180%)',
+        WebkitBackdropFilter: 'blur(20px) saturate(180%)',
+        borderBottom: `1px solid ${colors.borderGlass}`,
         padding: `${spacing.xxxl}px`,
         zIndex: 90,
         textAlign: 'center',
         boxShadow: shadows.softSticky(themeMode),
         fontFamily: typography.fontFamily,
+        transition: 'background 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease',
       }}
     >
       <h1
@@ -39,6 +40,7 @@ export function PageHeader({ title, subtitle, description, instruction }: Props)
           fontWeight: typography.h1.weight,
           margin: '4px 0 6px',
           color: colors.textDefault,
+          transition: 'color 0.3s ease',
         }}
       >
         {title}
@@ -50,6 +52,7 @@ export function PageHeader({ title, subtitle, description, instruction }: Props)
             opacity: 0.7,
             fontSize: 14,
             color: colors.textDefault,
+            transition: 'color 0.3s ease',
           }}
         >
           {subtitle}
@@ -61,6 +64,7 @@ export function PageHeader({ title, subtitle, description, instruction }: Props)
             margin: '8px 0 0',
             opacity: 0.78,
             color: colors.textDefault,
+            transition: 'color 0.3s ease',
           }}
         >
           {description}
@@ -73,6 +77,7 @@ export function PageHeader({ title, subtitle, description, instruction }: Props)
             fontSize: 13,
             opacity: 0.65,
             color: colors.textDefault,
+            transition: 'color 0.3s ease',
           }}
         >
           {instruction}

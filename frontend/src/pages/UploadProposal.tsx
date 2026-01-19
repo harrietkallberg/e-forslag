@@ -2,11 +2,14 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useUserProposals } from '../hooks/useUserProposals'
 import { PageHeader } from '../components/PageHeader'
-import { backgrounds, colors, radii, shadows, spacing, typography } from '../theme'
+import { useTheme } from '../hooks/useTheme.tsx'
+import { backgrounds, getColors, radii, shadows, spacing, typography } from '../theme'
 
 export default function UploadProposal() {
   const navigate = useNavigate()
   const { createUserProposal } = useUserProposals()
+  const { themeMode } = useTheme()
+  const colors = getColors(themeMode)
   const [title, setTitle] = useState('')
   const [summary, setSummary] = useState('')
   const [submitting, setSubmitting] = useState(false)
@@ -47,7 +50,7 @@ export default function UploadProposal() {
           left: 0,
           right: 0,
           bottom: 0,
-          background: backgrounds.pageSoftVertical,
+          background: backgrounds.pageSoftVertical(themeMode),
           zIndex: 0,
           pointerEvents: 'none',
         }}
@@ -72,7 +75,7 @@ export default function UploadProposal() {
               border: `1px solid ${colors.borderSubtle}`,
               borderRadius: radii.xl,
               padding: spacing.xxxl,
-              boxShadow: shadows.softCardLight,
+              boxShadow: shadows.softCardLight(themeMode),
             }}
           >
             <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>

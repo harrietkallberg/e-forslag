@@ -43,6 +43,7 @@ export function Layout({ children }: Props) {
             padding: `0 ${spacing.xxxl}px`,
             zIndex: 100,
             boxShadow: shadows.softNav(themeMode),
+            transition: 'background 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease',
           }}
         >
         <BottomNavLink to="/forslag" active={isActive('/forslag')} icon={<HomeIcon />} label="Flöde" themeMode={themeMode} colors={colors} />

@@ -5,7 +5,8 @@ import { useProposals } from '../hooks/useProposals'
 import { useLikedProposals } from '../hooks/useLikedProposals'
 import { getUserMunicipality } from '../lib/userMunicipality'
 import type { Proposal, SwipeDirection } from '../types'
-import { backgrounds, colors, typography } from '../theme'
+import { useTheme } from '../hooks/useTheme.tsx'
+import { backgrounds, getColors, typography } from '../theme'
 
 // Municipality name mappings for display
 const municipalityNames: Record<string, string> = {
@@ -22,6 +23,8 @@ function getMunicipalityDisplayName(code: string): string {
 }
 
 export default function Proposals() {
+  const { themeMode } = useTheme()
+  const colors = getColors(themeMode)
   // Disable scrolling on html/body when this component mounts
   useEffect(() => {
     const html = document.documentElement
@@ -67,7 +70,7 @@ export default function Proposals() {
           left: 0,
           right: 0,
           bottom: 0,
-          background: backgrounds.proposalsSwipe,
+          background: backgrounds.proposalsSwipe(themeMode),
           zIndex: 0,
           pointerEvents: 'none',
         }}

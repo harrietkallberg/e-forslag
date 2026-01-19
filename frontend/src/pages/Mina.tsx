@@ -8,7 +8,7 @@ import { Link } from 'react-router-dom'
 import { useTheme } from '../hooks/useTheme.tsx'
 import { backgrounds, getColors, radii, shadows, spacing, typography } from '../theme'
 
-type Tab = 'gillade' | 'mina' | 'uppdateringar'
+type Tab = 'gillade' | 'uppladdade' | 'hämtade'
 
 export default function Mina() {
   const [activeTab, setActiveTab] = useState<Tab>('gillade')
@@ -114,18 +114,18 @@ export default function Mina() {
               <TabButton active={activeTab === 'gillade'} onClick={() => setActiveTab('gillade')}>
                 Gillade
               </TabButton>
-              <TabButton active={activeTab === 'mina'} onClick={() => setActiveTab('mina')}>
-                Mina Förslag
+              <TabButton active={activeTab === 'uppladdade'} onClick={() => setActiveTab('uppladdade')}>
+                Uppladdade
               </TabButton>
-              <TabButton active={activeTab === 'uppdateringar'} onClick={() => setActiveTab('uppdateringar')}>
-                Uppdateringar
+              <TabButton active={activeTab === 'hämtade'} onClick={() => setActiveTab('hämtade')}>
+                Hämtade
               </TabButton>
             </div>
           </div>
 
           <div>
         {loading && <p style={{ padding: '12px 0' }}>Laddar...</p>}
-        {error && activeTab === 'mina' && (
+        {error && activeTab === 'uppladdade' && (
           <p style={{ color: colors.errorText, padding: '12px 0' }}>{error}</p>
         )}
 
@@ -177,7 +177,7 @@ export default function Mina() {
         </>
       )}
 
-      {activeTab === 'mina' && (
+      {activeTab === 'uppladdade' && (
         <>
           {!loading && userProposals.length === 0 && (
             <div
@@ -268,7 +268,7 @@ export default function Mina() {
         </>
       )}
 
-      {activeTab === 'uppdateringar' && (
+      {activeTab === 'hämtade' && (
         <div
           style={{
             padding: 48,
