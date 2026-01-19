@@ -12,4 +12,5 @@ body {
   margin: 0;
   min-width: 320px;
   min-height: 100vh;
+  transition: background-color 0.2s ease, color 0.2s ease;
 }

@@ -1,4 +1,5 @@
-import { useTheme } from '../contexts/ThemeContext'
+import { useTheme } from '../hooks/useTheme.tsx'
+import { getColors, shadows, spacing, typography } from '../theme'
 
 type Props = {
   title: string
@@ -9,42 +10,73 @@ type Props = {
   transparent?: boolean
 }
 
-export function PageHeader({ title, subtitle, description, instruction, transparent = false }: Props) {
-  const { colors } = useTheme()
-  
+export function PageHeader({ title, subtitle, description, instruction }: Props) {
+  const { themeMode } = useTheme()
+  const colors = getColors(themeMode)
+
   return (
     <header
       style={{
         position: 'fixed',
-        top: 16,
-        left: '50%',
-        transform: 'translateX(-50%)',
-        width: 'calc(100% - 32px)',
-        maxWidth: 1400,
-        background: transparent 
-          ? 'transparent' 
-          : colors.navBackground,
-        backdropFilter: transparent ? 'none' : 'blur(20px) saturate(180%)',
-        WebkitBackdropFilter: transparent ? 'none' : 'blur(20px) saturate(180%)',
-        border: transparent ? 'none' : `1px solid ${colors.navBorder}`,
-        borderRadius: 24,
-        padding: '24px',
+        top: 0,
+        left: 0,
+        right: 0,
+        background: colors.surfaceBase,
+        backdropFilter: 'none',
+        WebkitBackdropFilter: 'none',
+        borderBottom: 'none',
+        padding: `${spacing.xxxl}px`,
         zIndex: 90,
         textAlign: 'center',
-        boxShadow: transparent ? 'none' : `0 8px 32px ${colors.shadow}`,
+        boxShadow: shadows.softSticky(themeMode),
+        fontFamily: typography.fontFamily,
       }}
     >
-      <h1 style={{ fontSize: 36, margin: '4px 0 6px' , color: colors.text }}>
+      <h1
+        style={{
+          fontSize: typography.h1.size,
+          lineHeight: typography.h1.lineHeight,
+          fontWeight: typography.h1.weight,
+          margin: '4px 0 6px',
+          color: colors.textDefault,
+        }}
+      >
         {title}
       </h1>
       {subtitle && (
-        <p style={{ margin: '8px 0 0', opacity: 0.7, fontSize: 14, color: colors.textSecondary }}>{subtitle}</p>
+        <p
+          style={{
+            margin: '8px 0 0',
+            opacity: 0.7,
+            fontSize: 14,
+            color: colors.textDefault,
+          }}
+        >
+          {subtitle}
+        </p>
       )}
       {description && (
-        <p style={{ margin: '8px 0 0', opacity: 0.78, color: colors.textSecondary }}>{description}</p>
+        <p
+          style={{
+            margin: '8px 0 0',
+            opacity: 0.78,
+            color: colors.textDefault,
+          }}
+        >
+          {description}
+        </p>
       )}
       {instruction && (
-        <p style={{ margin: '8px 0 0', fontSize: 13, opacity: 0.65, color: colors.textSecondary }}>{instruction}</p>
+        <p
+          style={{
+            margin: '8px 0 0',
+            fontSize: 13,
+            opacity: 0.65,
+            color: colors.textDefault,
+          }}
+        >
+          {instruction}
+        </p>
       )}
     </header>
   )

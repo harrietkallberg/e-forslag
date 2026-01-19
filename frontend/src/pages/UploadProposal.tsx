@@ -2,12 +2,11 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useUserProposals } from '../hooks/useUserProposals'
 import { PageHeader } from '../components/PageHeader'
-import { useTheme } from '../contexts/ThemeContext'
+import { backgrounds, colors, radii, shadows, spacing, typography } from '../theme'
 
 export default function UploadProposal() {
   const navigate = useNavigate()
   const { createUserProposal } = useUserProposals()
-  const { colors } = useTheme()
   const [title, setTitle] = useState('')
   const [summary, setSummary] = useState('')
   const [submitting, setSubmitting] = useState(false)
@@ -48,7 +47,7 @@ export default function UploadProposal() {
           left: 0,
           right: 0,
           bottom: 0,
-          background: colors.background,
+          background: backgrounds.pageSoftVertical,
           zIndex: 0,
           pointerEvents: 'none',
         }}
@@ -57,15 +56,23 @@ export default function UploadProposal() {
         title="Ladda Upp Förslag"
         subtitle="Skapa ett nytt medborgarförslag för Göteborgs Stad"
       />
-      <div style={{ position: 'relative', zIndex: 1, minHeight: '100vh', paddingTop: 140 }}>
-        <div style={{ padding: '24px', maxWidth: 720, margin: '0 auto', color: colors.text }}>
+      <div style={{ position: 'relative', zIndex: 1, minHeight: '100vh', paddingTop: 120 }}>
+        <div
+          style={{
+            padding: `${spacing.xxxl}px`,
+            maxWidth: 720,
+            margin: '0 auto',
+            color: colors.textDefault,
+            fontFamily: typography.fontFamily,
+          }}
+        >
           <div
             style={{
-              background: colors.cardBackground,
-              border: `1px solid ${colors.cardBorder}`,
-              borderRadius: 14,
-              padding: 24,
-              boxShadow: `0 2px 8px ${colors.shadow}`,
+              background: colors.surfaceElevated,
+              border: `1px solid ${colors.borderSubtle}`,
+              borderRadius: radii.xl,
+              padding: spacing.xxxl,
+              boxShadow: shadows.softCardLight,
             }}
           >
             <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
@@ -77,7 +84,7 @@ export default function UploadProposal() {
               marginBottom: 8,
               fontSize: 14,
               fontWeight: 500,
-              color: colors.text,
+              color: colors.textDefault,
             }}
           >
             Titel *
@@ -91,9 +98,7 @@ export default function UploadProposal() {
             style={{
               width: '100%',
               padding: '12px 16px',
-              background: colors.inputBackground,
-              color: colors.text,
-              border: `1px solid ${colors.inputBorder}`,
+              border: '1px solid rgba(0,0,0,0.12)',
               borderRadius: 10,
               fontSize: 15,
               boxSizing: 'border-box',
@@ -110,7 +115,7 @@ export default function UploadProposal() {
               marginBottom: 8,
               fontSize: 14,
               fontWeight: 500,
-              color: colors.text,
+              color: colors.textDefault,
             }}
           >
             Beskrivning *
@@ -124,9 +129,7 @@ export default function UploadProposal() {
             style={{
               width: '100%',
               padding: '12px 16px',
-              background: colors.inputBackground,
-              color: colors.text,
-              border: `1px solid ${colors.inputBorder}`,
+              border: '1px solid rgba(0,0,0,0.12)',
               borderRadius: 10,
               fontSize: 15,
               fontFamily: 'inherit',
@@ -141,10 +144,10 @@ export default function UploadProposal() {
           <div
             style={{
               padding: 12,
-              background: 'rgba(239, 68, 68, 0.1)',
-              border: '1px solid rgba(239, 68, 68, 0.2)',
-              borderRadius: 8,
-              color: '#dc2626',
+              background: colors.errorBg,
+              border: `1px solid ${colors.errorBorder}`,
+              borderRadius: radii.m,
+              color: colors.accentRed,
               fontSize: 14,
             }}
           >
@@ -157,10 +160,10 @@ export default function UploadProposal() {
             type="submit"
             disabled={submitting}
             style={{
-              background: submitting ? colors.textSecondary : colors.text,
-              color: colors.background,
+              background: submitting ? colors.primaryMuted : colors.primary,
+              color: colors.textOnPrimary,
               padding: '12px 24px',
-              borderRadius: 10,
+              borderRadius: radii.m,
               fontSize: 15,
               fontWeight: 500,
               border: 'none',
@@ -176,12 +179,12 @@ export default function UploadProposal() {
             disabled={submitting}
             style={{
               background: 'transparent',
-              color: colors.text,
+              color: colors.textDefault,
               padding: '12px 24px',
-              borderRadius: 10,
+              borderRadius: radii.m,
               fontSize: 15,
               fontWeight: 500,
-              border: `1px solid ${colors.border}`,
+              border: `1px solid ${colors.borderAccentSoft}`,
               cursor: submitting ? 'not-allowed' : 'pointer',
             }}
           >
