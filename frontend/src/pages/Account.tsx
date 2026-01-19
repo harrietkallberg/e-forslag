@@ -26,17 +26,17 @@ export default function Account() {
           pointerEvents: 'none',
         }}
       />
-      <div style={{ position: 'relative', zIndex: 1, minHeight: '100vh', paddingTop: TOP_NAV_HEIGHT + spacing.xxxl }}>
+      <div style={{ position: 'relative', zIndex: 1, minHeight: '100vh', paddingTop: TOP_NAV_HEIGHT + spacing.xl }}>
         <div
           style={{
-            padding: `${spacing.xxxl}px`,
+            padding: `${spacing.xl}px`,
             maxWidth: 960,
             margin: '0 auto',
             color: colors.textDefault,
             fontFamily: typography.fontFamily,
           }}
         >
-          {/* Header content */}
+          {/* Header in content */}
           <div style={{ textAlign: 'center', marginBottom: spacing.xxxl }}>
             <h1
               style={{

@@ -2,7 +2,9 @@ import { useState, useRef, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useMunicipalities } from '../hooks/useMunicipalities'
 import { setUserMunicipality } from '../lib/userMunicipality'
-import { backgrounds, colors, radii, shadows, spacing, typography } from '../theme'
+import { MunicipalityMap } from '../components/MunicipalityMap'
+import { useTheme } from '../hooks/useTheme'
+import { backgrounds, getColors, radii, shadows, spacing, typography } from '../theme'
 
 const municipalityNames: Record<string, string> = {
   goteborg: 'Göteborg',
@@ -18,7 +20,13 @@ function getMunicipalityDisplayName(code: string): string {
 
 export default function Landing() {
   const navigate = useNavigate()
+  const { themeMode, setThemeMode } = useTheme()
+  const colors = getColors(themeMode)
   const { municipalities, loading } = useMunicipalities()
+  
+  const toggleTheme = () => {
+    setThemeMode(themeMode === 'light' ? 'dark' : 'light')
+  }
   const [searchQuery, setSearchQuery] = useState('')
   const [filteredMunicipalities, setFilteredMunicipalities] = useState<string[]>([])
   const [showDropdown, setShowDropdown] = useState(false)
@@ -116,7 +124,7 @@ export default function Landing() {
           left: 0,
           right: 0,
           bottom: 0,
-          background: backgrounds.landing,
+          background: backgrounds.landing(themeMode),
           zIndex: 0,
           pointerEvents: 'none',
           overflow: 'hidden',
@@ -213,8 +221,58 @@ export default function Landing() {
               transform: scaleY(1.03) translateY(-7px) translateX(-0.5px);
             }
           }
+          .search-input::placeholder {
+            color: ${colors.textMuted};
+            opacity: 1;
+          }
         `}</style>
       </div>
+      {/* Theme Toggle - iOS Style Pill Switch */}
+      <button
+        onClick={toggleTheme}
+        style={{
+          position: 'fixed',
+          top: spacing.lg,
+          left: spacing.lg,
+          zIndex: 100,
+          width: 50,
+          height: 28,
+          borderRadius: 14,
+          border: `1px solid ${colors.accentAmber}`,
+          background: themeMode === 'dark' 
+            ? 'hsl(38 92% 53% / 0.5)' 
+            : 'hsl(38 92% 53% / 0.15)',
+          backdropFilter: 'blur(20px) saturate(180%)',
+          WebkitBackdropFilter: 'blur(20px) saturate(180%)',
+          cursor: 'pointer',
+          display: 'flex',
+          alignItems: 'center',
+          padding: 2,
+          transition: 'all 0.3s ease',
+          pointerEvents: 'auto',
+          boxShadow: shadows.softCardLight(themeMode),
+        }}
+        title={themeMode === 'light' ? 'Växla till mörkt läge' : 'Växla till ljust läge'}
+      >
+        <div
+          style={{
+            width: 24,
+            height: 24,
+            borderRadius: '50%',
+            background: colors.surfaceElevated,
+            transform: themeMode === 'light' ? 'translateX(0)' : 'translateX(22px)',
+            transition: 'transform 0.3s ease',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            fontSize: 12,
+            color: themeMode === 'light' ? colors.textMuted : colors.accentAmber,
+          }}
+        >
+          {themeMode === 'light' ? '☀' : '🌙'}
+        </div>
+      </button>
+
       <div
         style={{
           position: 'fixed',
@@ -234,37 +292,59 @@ export default function Landing() {
         <div
           style={{
             width: '100%',
-            maxWidth: 600,
+            height: '100vh',
+            position: 'relative',
             display: 'flex',
             flexDirection: 'column',
             alignItems: 'center',
-            gap: 32,
+            justifyContent: 'center',
             color: colors.textDefault,
-            marginTop: '-15vh',
             pointerEvents: 'auto',
             fontFamily: typography.fontFamily,
           }}
         >
-          <h1
-            style={{
-              fontSize: typography.h1.size,
-              fontWeight: typography.h1.weight,
-              color: colors.textDefault,
-              textAlign: 'center',
-              margin: 0,
-              lineHeight: typography.h1.lineHeight,
-            }}
-          >
-            Sök efter din hemkommun och se vad dina grannar föreslår!
-          </h1>
-
-          <form
-            onSubmit={handleSearchSubmit}
+          <div
             style={{
               width: '100%',
-              position: 'relative',
+              height: '100%',
+              display: 'flex',
+              gap: spacing.xxxl,
+              alignItems: 'flex-start',
+              justifyContent: 'flex-start',
+              paddingLeft: '5%',
+              paddingTop: '15%',
             }}
           >
+            {/* Search Section */}
+            <div
+              style={{
+                width: 600,
+                maxWidth: 700,
+                display: 'flex',
+                flexDirection: 'column',
+                gap: spacing.lg,
+              }}
+            >
+              <h1
+                style={{
+                  fontSize: typography.h1.size,
+                  fontWeight: typography.h1.weight,
+                  color: colors.textDefault,
+                  textAlign: 'left',
+                  margin: 0,
+                  marginBottom: spacing.lg,
+                  lineHeight: typography.h1.lineHeight,
+                }}
+              >
+                Sök efter din hemkommun och se vad dina grannar föreslår!
+              </h1>
+              <form
+                onSubmit={handleSearchSubmit}
+                style={{
+                  width: '100%',
+                  position: 'relative',
+                }}
+              >
           <div style={{ position: 'relative' }}>
             <input
               ref={searchInputRef}
@@ -280,12 +360,15 @@ export default function Landing() {
                 width: '100%',
                 padding: '16px 20px',
                 fontSize: 18,
+                background: colors.surfaceElevated,
+                color: colors.textDefault,
                 border: `2px solid ${colors.borderSoft}`,
                 borderRadius: radii.l,
                 outline: 'none',
-                transition: 'border-color 0.2s',
-                boxShadow: shadows.softSticky,
+                transition: 'border-color 0.2s, background-color 0.2s',
+                boxShadow: shadows.softSticky(themeMode),
               }}
+              className="search-input"
               onFocus={(e) => {
                 e.target.style.borderColor = colors.accentBlue
                 if (filteredMunicipalities.length > 0) {
@@ -309,7 +392,7 @@ export default function Landing() {
                   background: colors.surfaceElevated,
                   border: `1px solid ${colors.borderSoft}`,
                   borderRadius: radii.l,
-                  boxShadow: shadows.dropdown,
+                  boxShadow: shadows.softCardLight(themeMode),
                   maxHeight: 300,
                   overflowY: 'auto',
                   zIndex: 1000,
@@ -395,6 +478,27 @@ export default function Landing() {
             </div>
           )}
         </form>
+            </div>
+
+            {/* Map Section */}
+            <div
+              style={{
+                position: 'absolute',
+                right: '5%',
+                top: '50%',
+                transform: 'translateY(-50%)',
+                width: 500,
+                height: 600,
+                background: colors.surfaceElevated,
+                border: `1px solid ${colors.borderSoft}`,
+                borderRadius: radii.l,
+                padding: spacing.lg,
+                boxShadow: shadows.softCardLight(themeMode),
+              }}
+            >
+              <MunicipalityMap onMunicipalitySelect={handleMunicipalitySelect} />
+            </div>
+          </div>
 
           <p
             style={{
