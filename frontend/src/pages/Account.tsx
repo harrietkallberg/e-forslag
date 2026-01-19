@@ -174,60 +174,6 @@ export default function Account() {
             />
           </div>
         </section>
-
-        <section
-          style={{
-            background: colors.surfaceElevated,
-            border: `1px solid ${colors.borderSubtle}`,
-            borderRadius: radii.xl,
-            padding: spacing.xxxl,
-            boxShadow: shadows.softCardLight(themeMode),
-          }}
-        >
-          <h2
-            style={{
-              fontSize: typography.h2.size - 6,
-              margin: '0 0 16px',
-            }}
-          >
-            Inställningar
-          </h2>
-          <div
-            style={{
-              display: 'flex',
-              flexDirection: 'column',
-              gap: spacing.m,
-              fontSize: 14,
-            }}
-          >
-            <div style={{ fontWeight: 500, marginBottom: 4 }}>Tema</div>
-            <div style={{ display: 'flex', gap: spacing.xl }}>
-              <label style={{ display: 'flex', alignItems: 'center', gap: spacing.sm }}>
-                <input
-                  type="radio"
-                  name="theme-mode"
-                  value="light"
-                  checked={themeMode === 'light'}
-                  onChange={() => setThemeMode('light')}
-                />
-                <span>Ljust läge</span>
-              </label>
-              <label style={{ display: 'flex', alignItems: 'center', gap: spacing.sm }}>
-                <input
-                  type="radio"
-                  name="theme-mode"
-                  value="dark"
-                  checked={themeMode === 'dark'}
-                  onChange={() => setThemeMode('dark')}
-                />
-                <span>Mörkt läge</span>
-              </label>
-            </div>
-            <p style={{ margin: 0, opacity: 0.7 }}>
-              Din inställning sparas på den här enheten och används för appens tema.
-            </p>
-          </div>
-            </section>
           </div>
         </div>
       </div>
