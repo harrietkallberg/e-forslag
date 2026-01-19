@@ -2,7 +2,7 @@ import { useEffect } from 'react'
 import { CardStack } from '../components/CardStack'
 import { useProposals } from '../hooks/useProposals'
 import { useLikedProposals } from '../hooks/useLikedProposals'
-import { getUserMunicipality } from '../lib/userMunicipality'
+import { useMunicipality } from '../contexts/MunicipalityContext'
 import type { Proposal, SwipeDirection } from '../types'
 import { useTheme } from '../hooks/useTheme.tsx'
 import { backgrounds, getColors, shadows, spacing, typography } from '../theme'
@@ -48,9 +48,9 @@ export default function Proposals() {
       body.style.overflow = originalBodyOverflow
     }
   }, [])
+  const { municipality: userMunicipality } = useMunicipality()
   const { loading, error, active } = useProposals()
   const { addLikedProposal, removeLikedProposal } = useLikedProposals()
-  const userMunicipality = getUserMunicipality()
   const municipalityDisplayName = getMunicipalityDisplayName(userMunicipality)
 
   const handleSwipe = (proposal: Proposal, direction: SwipeDirection) => {
