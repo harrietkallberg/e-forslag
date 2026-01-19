@@ -1,9 +1,9 @@
 import { useLikedProposals } from '../hooks/useLikedProposals'
 import { useUserProposals } from '../hooks/useUserProposals'
 import { getUserId } from '../lib/userId'
-import { PageHeader } from '../components/PageHeader'
 import { useTheme } from '../hooks/useTheme.tsx'
 import { backgrounds, getColors, radii, shadows, spacing, typography } from '../theme'
+import { TOP_NAV_HEIGHT } from '../components/TopNav'
 
 export default function Account() {
   const { likedProposals } = useLikedProposals()
@@ -26,11 +26,7 @@ export default function Account() {
           pointerEvents: 'none',
         }}
       />
-      <PageHeader
-        title="Konto"
-        subtitle="Din användarprofil och statistik"
-      />
-      <div style={{ position: 'relative', zIndex: 1, minHeight: '100vh', paddingTop: 120 }}>
+      <div style={{ position: 'relative', zIndex: 1, minHeight: '100vh', paddingTop: TOP_NAV_HEIGHT + spacing.xxxl }}>
         <div
           style={{
             padding: `${spacing.xxxl}px`,
@@ -40,6 +36,30 @@ export default function Account() {
             fontFamily: typography.fontFamily,
           }}
         >
+          {/* Header content */}
+          <div style={{ textAlign: 'center', marginBottom: spacing.xxxl }}>
+            <h1
+              style={{
+                fontSize: typography.h1.size,
+                lineHeight: typography.h1.lineHeight,
+                fontWeight: typography.h1.weight,
+                margin: '0 0 8px',
+                color: colors.textDefault,
+              }}
+            >
+              Konto
+            </h1>
+            <p
+              style={{
+                margin: 0,
+                opacity: 0.7,
+                fontSize: 14,
+                color: colors.textDefault,
+              }}
+            >
+              Din användarprofil och statistik
+            </p>
+          </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: spacing.xxxl }}>
             <section
           style={{
