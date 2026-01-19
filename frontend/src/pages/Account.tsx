@@ -1,4 +1,3 @@
-import { useEffect } from 'react'
 import { useLikedProposals } from '../hooks/useLikedProposals'
 import { useUserProposals } from '../hooks/useUserProposals'
 import { getUserId } from '../lib/userId'
@@ -12,16 +11,6 @@ export default function Account() {
   const userId = getUserId()
   const { themeMode, setThemeMode } = useTheme()
   const colors = getColors(themeMode)
-
-  useEffect(() => {
-    if (typeof document === 'undefined') return
-    const root = document.documentElement
-    const body = document.body
-
-    root.style.backgroundColor = colors.surfaceBase
-    body.style.backgroundColor = colors.surfaceBase
-    body.style.color = colors.textDefault
-  }, [themeMode, colors])
 
   return (
     <>
