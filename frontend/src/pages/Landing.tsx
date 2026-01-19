@@ -1,28 +1,30 @@
-import { useState, useRef, useEffect } from 'react'
+import { useState, useRef, useEffect, useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { useMunicipalities } from '../hooks/useMunicipalities'
-import { setUserMunicipality } from '../lib/userMunicipality'
+import { useMunicipalityMap, type MunicipalityMapData } from '../hooks/useMunicipalityMap'
+import { useMunicipality } from '../contexts/MunicipalityContext'
 import { MunicipalityMap } from '../components/MunicipalityMap'
 import { useTheme } from '../hooks/useTheme'
 import { backgrounds, getColors, radii, shadows, spacing, typography } from '../theme'
 
-const municipalityNames: Record<string, string> = {
-  goteborg: 'Göteborg',
-  falun: 'Falun',
-  boden: 'Boden',
-  pitea: 'Piteå',
-  orust: 'Orust',
-}
-
-function getMunicipalityDisplayName(code: string): string {
-  return municipalityNames[code.toLowerCase()] || code.charAt(0).toUpperCase() + code.slice(1)
+function getMunicipalityDisplayName(code: string, inSystemData: MunicipalityMapData[]): string {
+  // Find the municipality in the in-system data to get proper_name
+  const municipality = inSystemData.find((m: MunicipalityMapData) => m.safe_name?.toLowerCase() === code.toLowerCase())
+  return municipality?.proper_name || code.charAt(0).toUpperCase() + code.slice(1)
 }
 
 export default function Landing() {
   const navigate = useNavigate()
   const { themeMode, setThemeMode } = useTheme()
   const colors = getColors(themeMode)
-  const { municipalities, loading } = useMunicipalities()
+  const { inSystemData, loading } = useMunicipalityMap()
+  const { setMunicipality } = useMunicipality()
+  
+  // Extract safe_name from in-system municipalities (memoized to prevent infinite loops)
+  const municipalities = useMemo(() => {
+    return inSystemData
+      .map((m) => m.safe_name)
+      .filter((name): name is string => name !== null)
+  }, [inSystemData])
   
   const toggleTheme = () => {
     setThemeMode(themeMode === 'light' ? 'dark' : 'light')
@@ -31,6 +33,7 @@ export default function Landing() {
   const [filteredMunicipalities, setFilteredMunicipalities] = useState<string[]>([])
   const [showDropdown, setShowDropdown] = useState(false)
   const [showNotFound, setShowNotFound] = useState(false)
+  const [errorMessage, setErrorMessage] = useState<string | null>(null)
   const searchInputRef = useRef<HTMLInputElement>(null)
   const dropdownRef = useRef<HTMLDivElement>(null)
 
@@ -45,14 +48,14 @@ export default function Landing() {
     const query = searchQuery.toLowerCase().trim()
     const filtered = municipalities.filter((municipality) => {
       const code = municipality.toLowerCase()
-      const displayName = getMunicipalityDisplayName(municipality).toLowerCase()
+      const displayName = getMunicipalityDisplayName(municipality, inSystemData).toLowerCase()
       return code.includes(query) || displayName.includes(query)
     })
 
     setFilteredMunicipalities(filtered)
     setShowDropdown(filtered.length > 0)
     setShowNotFound(false)
-  }, [searchQuery, municipalities])
+  }, [searchQuery, municipalities, inSystemData])
 
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
@@ -73,9 +76,26 @@ export default function Landing() {
   }, [])
 
   const handleMunicipalitySelect = (municipality: string) => {
-    setUserMunicipality(municipality)
+    if (!municipality) return
+    
+    // Validate and set municipality using context
+    const result = setMunicipality(municipality, inSystemData)
+    
+    if (!result.success) {
+      // Show error message if municipality is not in system
+      setErrorMessage(result.error || 'Kommunen finns inte i systemet')
+      setShowNotFound(true)
+      setShowDropdown(false)
+      return
+    }
+    
+    // Clear search state and error
     setSearchQuery('')
     setShowDropdown(false)
+    setShowNotFound(false)
+    setErrorMessage(null)
+    
+    // Navigate immediately
     navigate('/forslag')
   }
 
@@ -85,10 +105,16 @@ export default function Landing() {
     if (!searchQuery.trim()) return
 
     const query = searchQuery.toLowerCase().trim()
+    
+    // Find exact match first, then partial match
     const found = municipalities.find((municipality) => {
       const code = municipality.toLowerCase()
-      const displayName = getMunicipalityDisplayName(municipality).toLowerCase()
+      const displayName = getMunicipalityDisplayName(municipality, inSystemData).toLowerCase()
       return code === query || displayName === query
+    }) || municipalities.find((municipality) => {
+      const code = municipality.toLowerCase()
+      const displayName = getMunicipalityDisplayName(municipality, inSystemData).toLowerCase()
+      return code.includes(query) || displayName.includes(query)
     })
 
     if (found) {
@@ -353,6 +379,13 @@ export default function Landing() {
               onChange={(e) => {
                 setSearchQuery(e.target.value)
                 setShowNotFound(false)
+                setErrorMessage(null)
+              }}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault()
+                  handleSearchSubmit(e as any)
+                }
               }}
               placeholder="Sök efter din kommun..."
               disabled={loading}
@@ -377,6 +410,12 @@ export default function Landing() {
               }}
               onBlur={(e) => {
                 e.target.style.borderColor = colors.borderSoft
+                // Delay closing dropdown to allow button clicks to register
+                setTimeout(() => {
+                  if (!dropdownRef.current?.contains(document.activeElement)) {
+                    setShowDropdown(false)
+                  }
+                }, 200)
               }}
             />
 
@@ -402,7 +441,12 @@ export default function Landing() {
                   <button
                     key={municipality}
                     type="button"
-                    onClick={() => handleMunicipalitySelect(municipality)}
+                    onMouseDown={(e) => {
+                      e.preventDefault() // Prevent input blur before click
+                    }}
+                    onClick={() => {
+                      handleMunicipalitySelect(municipality)
+                    }}
                     style={{
                       width: '100%',
                       padding: '12px 20px',
@@ -421,14 +465,14 @@ export default function Landing() {
                       e.currentTarget.style.backgroundColor = 'transparent'
                     }}
                   >
-                    {getMunicipalityDisplayName(municipality)}
+                    {getMunicipalityDisplayName(municipality, inSystemData)}
                   </button>
                 ))}
               </div>
             )}
           </div>
 
-          {showNotFound && (
+          {(showNotFound || errorMessage) && (
             <div
               style={{
                 marginTop: 16,
@@ -447,7 +491,7 @@ export default function Landing() {
                   fontWeight: 500,
                 }}
               >
-                Tyvärr, vi har inte {searchQuery} i vårt system ännu.
+                {errorMessage || `Tyvärr, vi har inte ${searchQuery} i vårt system ännu.`}
               </p>
               <p
                 style={{

@@ -1,6 +1,7 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, useRef } from 'react'
+import { useLocation } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
-import { getUserMunicipality } from '../lib/userMunicipality'
+import { useMunicipality } from '../contexts/MunicipalityContext'
 import type { Proposal } from '../types'
 
 type UseProposalsResult = {
@@ -12,30 +13,52 @@ type UseProposalsResult = {
 }
 
 export function useProposals(): UseProposalsResult {
+  const location = useLocation()
+  const { municipality: userMunicipality } = useMunicipality()
   const [proposals, setProposals] = useState<Proposal[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string>()
-  const userMunicipality = getUserMunicipality()
 
   useEffect(() => {
+    const currentPathname = location.pathname
+    
+    // Only fetch on /forslag page
+    if (currentPathname !== '/forslag') {
+      setLoading(false)
+      return
+    }
+    
+    // Don't fetch if municipality is empty
+    if (!userMunicipality) {
+      setLoading(false)
+      return
+    }
+    
     let cancelled = false
+    setLoading(true)
+    setError(undefined)
+    
     async function fetchData() {
+      console.log(`[useProposals] Fetching proposals for municipality: ${userMunicipality}`)
+      
       const { data, error: fetchError } = await supabase
         .from('proposals')
         .select('*')
-        // User municipality is the single source of truth for what to show
         .eq('municipality', userMunicipality)
         .order('end_date', { ascending: false})
 
-      if (cancelled) return
+      if (cancelled) {
+        console.log(`[useProposals] Fetch cancelled for municipality: ${userMunicipality}`)
+        return
+      }
 
       if (fetchError) {
-        console.error(fetchError)
+        console.error('[useProposals] Fetch error:', fetchError)
         setError(fetchError.message)
+        setLoading(false)
       } else {
         const rows = data ?? []
 
-        // Log what we actually got back from Supabase for this municipality
         const activeCountFromDb = rows.filter(
           (p: Proposal) => p.voting_active == true
         ).length
@@ -59,14 +82,14 @@ export function useProposals(): UseProposalsResult {
         }
 
         setProposals(rows)
+        setLoading(false)
       }
-      setLoading(false)
     }
     fetchData()
     return () => {
       cancelled = true
     }
-  }, [userMunicipality])
+  }, [location.pathname, userMunicipality]) // Re-run when route or municipality changes
 
   const { active, archived } = useMemo(() => {
     // Treat any truthy voting_active value as active
