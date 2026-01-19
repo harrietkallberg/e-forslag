@@ -1,4 +1,5 @@
 import { Link, useLocation } from 'react-router-dom'
+import { useTheme } from '../contexts/ThemeContext'
 
 type Props = {
   children: React.ReactNode
@@ -6,14 +7,15 @@ type Props = {
 
 export function Layout({ children }: Props) {
   const location = useLocation()
+  const { colors, theme } = useTheme()
 
   const isActive = (path: string) => location.pathname === path
   const isProposalsPage = location.pathname === '/forslag'
   const isLandingPage = location.pathname === '/'
 
   return (
-    <div style={{ minHeight: '100vh', background: 'transparent', overflow: isProposalsPage ? 'hidden' : 'visible' }}>
-      <main style={{ minHeight: '100vh', overflow: isProposalsPage ? 'hidden' : 'visible', height: isProposalsPage ? '100vh' : 'auto', paddingBottom: isLandingPage ? 0 : 120 }}>
+    <div style={{ minHeight: '100vh', background: colors.background, overflow: isProposalsPage ? 'hidden' : 'visible' }}>
+      <main style={{ minHeight: '100vh', overflow: isProposalsPage ? 'hidden' : 'visible', height: isProposalsPage ? '100vh' : 'auto', paddingTop: isLandingPage ? 0 : 140, paddingBottom: isLandingPage ? 0 : 140 }}>
         {children}
       </main>
 
@@ -21,16 +23,16 @@ export function Layout({ children }: Props) {
         <nav
           style={{
             position: 'fixed',
-            bottom: 32,
+            bottom: 16,
             left: '50%',
             transform: 'translateX(-50%)',
             width: 'calc(100% - 32px)',
-            maxWidth: 600,
+            maxWidth: 1400,
             height: 100,
-            background: 'rgba(255, 255, 255, 0.7)',
+            background: colors.navBackground,
             backdropFilter: 'blur(20px) saturate(180%)',
             WebkitBackdropFilter: 'blur(20px) saturate(180%)',
-            border: '1px solid rgba(255, 255, 255, 0.3)',
+            border: `1px solid ${colors.navBorder}`,
             borderRadius: 24,
             display: 'flex',
             alignItems: 'center',
@@ -38,11 +40,11 @@ export function Layout({ children }: Props) {
             gap: 12,
             padding: '0 20px',
             zIndex: 100,
-            boxShadow: '0 8px 32px rgba(0, 0, 0, 0.1)',
+            boxShadow: `0 8px 32px ${colors.shadow}`,
           }}
         >
-        <BottomNavLink to="/forslag" active={isActive('/forslag')} icon={<HomeIcon />} label="Flöde" />
-        <BottomNavLink to="/utforska" active={isActive('/utforska')} icon={<SearchIcon />} label="Utforska" />
+        <BottomNavLink to="/forslag" active={isActive('/forslag')} icon={<HomeIcon />} label="Flöde" colors={colors} theme={theme} />
+        <BottomNavLink to="/utforska" active={isActive('/utforska')} icon={<SearchIcon />} label="Utforska" colors={colors} theme={theme} />
         
         <Link
           to="/uppladdning"
@@ -53,8 +55,8 @@ export function Layout({ children }: Props) {
             justifyContent: 'center',
             gap: 6,
             padding: '10px 24px',
-            background: '#0f172a',
-            color: '#ffffff',
+            background: colors.text,
+            color: colors.background,
             textDecoration: 'none',
             borderRadius: 16,
             fontWeight: 500,
@@ -63,11 +65,11 @@ export function Layout({ children }: Props) {
             height: 68,
           }}
           onMouseEnter={(e) => {
-            e.currentTarget.style.background = '#1e293b'
+            e.currentTarget.style.opacity = '0.9'
             e.currentTarget.style.transform = 'scale(1.05)'
           }}
           onMouseLeave={(e) => {
-            e.currentTarget.style.background = '#0f172a'
+            e.currentTarget.style.opacity = '1'
             e.currentTarget.style.transform = 'scale(1)'
           }}
         >
@@ -77,8 +79,8 @@ export function Layout({ children }: Props) {
           <span style={{ fontSize: 12 }}>Ladda Upp</span>
         </Link>
 
-        <BottomNavLink to="/mina" active={isActive('/mina')} icon={<HeartIcon />} label="Mina" />
-        <BottomNavLink to="/konto" active={isActive('/konto')} icon={<UserIcon />} label="Konto" />
+        <BottomNavLink to="/mina" active={isActive('/mina')} icon={<HeartIcon />} label="Mina" colors={colors} theme={theme} />
+        <BottomNavLink to="/konto" active={isActive('/konto')} icon={<UserIcon />} label="Konto" colors={colors} theme={theme} />
         </nav>
       )}
     </div>
@@ -90,11 +92,15 @@ function BottomNavLink({
   active,
   icon,
   label,
+  colors,
+  theme,
 }: {
   to: string
   active: boolean
   icon: React.ReactNode
   label: string
+  colors: ReturnType<typeof useTheme>['colors']
+  theme: 'light' | 'dark'
 }) {
   return (
     <Link
@@ -107,8 +113,8 @@ function BottomNavLink({
         gap: 6,
         padding: '10px 16px',
         textDecoration: 'none',
-        color: active ? '#0f172a' : 'rgba(15, 23, 42, 0.6)',
-        background: active ? 'rgba(15, 23, 42, 0.05)' : 'transparent',
+        color: active ? colors.text : colors.textSecondary,
+        background: active ? (theme === 'light' ? 'rgba(15, 23, 42, 0.05)' : 'rgba(255, 255, 255, 0.1)') : 'transparent',
         borderRadius: 16,
         fontWeight: active ? 600 : 400,
         transition: 'all 0.2s',
@@ -117,14 +123,14 @@ function BottomNavLink({
       }}
       onMouseEnter={(e) => {
         if (!active) {
-          e.currentTarget.style.background = 'rgba(15, 23, 42, 0.03)'
-          e.currentTarget.style.color = 'rgba(15, 23, 42, 0.8)'
+          e.currentTarget.style.background = theme === 'light' ? 'rgba(15, 23, 42, 0.03)' : 'rgba(255, 255, 255, 0.05)'
+          e.currentTarget.style.color = colors.text
         }
       }}
       onMouseLeave={(e) => {
         if (!active) {
           e.currentTarget.style.background = 'transparent'
-          e.currentTarget.style.color = 'rgba(15, 23, 42, 0.6)'
+          e.currentTarget.style.color = colors.textSecondary
         }
       }}
     >

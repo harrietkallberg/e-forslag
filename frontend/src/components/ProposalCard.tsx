@@ -4,9 +4,10 @@ import type { Proposal } from '../types'
 type Props = {
   proposal: Proposal
   compact?: boolean
+  grid?: boolean
 }
 
-export function ProposalCard({ proposal, compact }: Props) {
+export function ProposalCard({ proposal, compact, grid }: Props) {
   const [isExpanded, setIsExpanded] = useState(false)
   const [needsExpand, setNeedsExpand] = useState(false)
   const descriptionRef = useRef<HTMLParagraphElement>(null)
@@ -46,15 +47,16 @@ export function ProposalCard({ proposal, compact }: Props) {
         padding: compact ? 12 : 16,
         boxShadow: '0 12px 28px rgba(0,0,0,0.12)',
         color: '#0f172a',
-        width: compact ? 640 : 900,
-        minHeight: compact ? 200 : 320,
-        margin: '0 auto',
+        width: grid ? '100%' : (compact ? 640 : 900),
+        minHeight: grid ? 'auto' : (compact ? 200 : 320),
+        margin: grid ? 0 : '0 auto',
         boxSizing: 'border-box',
         display: 'flex',
         flexDirection: 'column',
         gap: compact ? 8 : 10,
-        flex: '0 0 auto',
-        alignSelf: 'center',
+        flex: grid ? '1 1 auto' : '0 0 auto',
+        alignSelf: grid ? 'stretch' : 'center',
+        height: grid ? '100%' : 'auto',
       }}
     >
       {/* Title */}
