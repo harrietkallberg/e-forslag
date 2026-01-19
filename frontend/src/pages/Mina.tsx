@@ -88,7 +88,7 @@ export default function Mina() {
         activeTab={activeTab}
         onTabChange={(tabId) => setActiveTab(tabId as Tab)}
       />
-      <div style={{ position: 'relative', zIndex: 1, minHeight: '100vh', paddingTop: TOP_NAV_HEIGHT + spacing.xxxl + 80 }}>
+      <div style={{ position: 'relative', zIndex: 1, minHeight: '100vh', paddingTop: TOP_NAV_HEIGHT + spacing.xl + 80 }}>
         <div
           style={{
             padding: `${spacing.xl}px`,
@@ -98,30 +98,6 @@ export default function Mina() {
             fontFamily: typography.fontFamily,
           }}
         >
-          {/* Header content */}
-          <div style={{ textAlign: 'center', marginBottom: spacing.xxxl }}>
-            <h1
-              style={{
-                fontSize: typography.h1.size,
-                lineHeight: typography.h1.lineHeight,
-                fontWeight: typography.h1.weight,
-                margin: '0 0 8px',
-                color: colors.textDefault,
-              }}
-            >
-              Mina Förslag
-            </h1>
-            <p
-              style={{
-                margin: 0,
-                opacity: 0.7,
-                fontSize: 14,
-                color: colors.textDefault,
-              }}
-            >
-              Se hur det går för förslag som du gillat, laddat upp eller importerat till din kommun.
-            </p>
-          </div>
           <div>
         {loading && <p style={{ padding: '12px 0' }}>Laddar...</p>}
         {error && activeTab === 'uppladdade' && (

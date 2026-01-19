@@ -51,7 +51,7 @@ export function TopNav() {
           borderRadius: radii.xl,
           fontWeight: 500,
           transition: 'all 0.2s',
-          fontSize: 14,
+          fontSize: 16,
         }}
         onMouseEnter={(e) => {
           e.currentTarget.style.background = colors.primaryHover
@@ -109,7 +109,7 @@ function TopNavLink({
         borderRadius: radii.xl,
         fontWeight: active ? 600 : 400,
         transition: 'all 0.2s',
-        fontSize: 14,
+        fontSize: 16,
         borderBottom: active ? `2px solid ${colors.textDefault}` : '2px solid transparent',
       }}
       onMouseEnter={(e) => {

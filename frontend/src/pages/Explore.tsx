@@ -30,7 +30,7 @@ export default function Explore() {
           pointerEvents: 'none',
         }}
       />
-      <div style={{ position: 'relative', zIndex: 1, minHeight: '100vh', paddingTop: TOP_NAV_HEIGHT + spacing.xxxl }}>
+      <div style={{ position: 'relative', zIndex: 1, minHeight: '100vh', paddingTop: TOP_NAV_HEIGHT + spacing.xl }}>
         <div
           style={{
             padding: `${spacing.xl}px`,
@@ -40,7 +40,7 @@ export default function Explore() {
             fontFamily: typography.fontFamily,
           }}
         >
-          {/* Header content */}
+          {/* Header in content */}
           <div style={{ textAlign: 'center', marginBottom: spacing.xxxl }}>
             <h1
               style={{

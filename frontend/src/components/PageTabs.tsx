@@ -28,28 +28,41 @@ export function PageTabs({ tabs, activeTab, onTabChange }: Props) {
         maxWidth: 600,
         zIndex: 89, // Just below header (90) but above content (1)
         background: colors.surfaceGlass,
-        backdropFilter: 'blur(20px) saturate(180%)',
-        WebkitBackdropFilter: 'blur(20px) saturate(180%)',
+        backdropFilter: 'blur(30px) saturate(180%)',
+        WebkitBackdropFilter: 'blur(30px) saturate(180%)',
         border: `1px solid ${colors.borderGlass}`,
         borderRadius: radii.nav,
-        padding: `${spacing.xl}px ${spacing.xs}px`,
+        padding: spacing.xl,
         boxShadow: shadows.softNav(themeMode),
-        transition: 'background 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease',
+        transition: 'background 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease, backdrop-filter 0.3s ease',
+        display: 'flex',
+        justifyContent: 'center',
       }}
     >
+      {/* Toggle container */}
       <div
         style={{
           display: 'flex',
-          gap: spacing.m,
-          justifyContent: 'center',
+          background: colors.surfaceOverlay,
+          backdropFilter: 'blur(20px) saturate(180%)',
+          WebkitBackdropFilter: 'blur(20px) saturate(180%)',
+          borderRadius: radii.pill,
+          padding: spacing.xs,
+          gap: spacing.xs,
+          width: '100%',
+          maxWidth: 500,
+          border: `1px solid ${colors.borderSubtle}`,
         }}
       >
-        {tabs.map((tab) => (
+        {tabs.map((tab, index) => (
           <TabButton
             key={tab.id}
             active={activeTab === tab.id}
             onClick={() => onTabChange(tab.id)}
             colors={colors}
+            themeMode={themeMode}
+            isFirst={index === 0}
+            isLast={index === tabs.length - 1}
           >
             {tab.label}
           </TabButton>
@@ -64,25 +77,41 @@ function TabButton({
   onClick,
   children,
   colors,
+  themeMode,
+  isFirst,
+  isLast,
 }: {
   active: boolean
   onClick: () => void
   children: React.ReactNode
   colors: ReturnType<typeof getColors>
+  themeMode: 'light' | 'dark'
+  isFirst: boolean
+  isLast: boolean
 }) {
   return (
     <button
       onClick={onClick}
       style={{
-        background: 'transparent',
+        flex: 1,
+        background: active ? colors.surfaceGlassStrong : 'transparent',
+        backdropFilter: active ? 'blur(20px) saturate(180%)' : 'none',
+        WebkitBackdropFilter: active ? 'blur(20px) saturate(180%)' : 'none',
         border: 'none',
-        borderBottom: active ? `2px solid ${colors.textDefault}` : '2px solid transparent',
         color: active ? colors.textDefault : colors.primaryMuted,
         padding: `${spacing.lg}px ${spacing.xl}px`,
-        fontSize: 14,
+        fontSize: active ? 16 : 14,
         fontWeight: active ? 600 : 400,
         cursor: 'pointer',
-        transition: 'all 0.3s ease',
+        transition: 'all 0.2s ease',
+        borderRadius: isFirst && isLast
+          ? radii.pill
+          : isFirst
+          ? `${radii.pill}px 0 0 ${radii.pill}px`
+          : isLast
+          ? `0 ${radii.pill}px ${radii.pill}px 0`
+          : 0,
+        boxShadow: active ? shadows.softCardLight(themeMode) : 'none',
       }}
     >
       {children}
