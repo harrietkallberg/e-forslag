@@ -2,7 +2,7 @@ import { animate, motion, useMotionValue, useTransform } from 'framer-motion'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { Proposal, SwipeDirection } from '../types'
 import { ProposalCard } from './ProposalCard'
-import { colors, radii, spacing, typography } from '../theme'
+import { colors, radii, typography } from '../theme'
 
 type Props = {
   proposals: Proposal[]
@@ -232,8 +232,6 @@ export function CardStack({ proposals, onSwipe, onUndo }: Props) {
                 left: 0,
                 right: 0,
                 bottom: 0,
-                background: colors.surfaceOverlay,
-                borderRadius: radii.xl,
                 background: colors.surfaceOverlay,
                 borderRadius: radii.xl,
                 pointerEvents: 'none',
