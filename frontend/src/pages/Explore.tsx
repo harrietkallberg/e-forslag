@@ -1,8 +1,8 @@
 import { useAllProposals } from '../hooks/useAllProposals'
 import { ProposalCard } from '../components/ProposalCard'
-import { PageHeader } from '../components/PageHeader'
 import { useTheme } from '../hooks/useTheme.tsx'
 import { backgrounds, getColors, radii, spacing, typography } from '../theme'
+import { TOP_NAV_HEIGHT } from '../components/TopNav'
 
 export default function Explore() {
   const { proposals, loading, error } = useAllProposals()
@@ -30,20 +30,40 @@ export default function Explore() {
           pointerEvents: 'none',
         }}
       />
-      <PageHeader
-        title="Utforska Förslag"
-        subtitle="Bläddra bland förslag från alla kommuner"
-      />
-      <div style={{ position: 'relative', zIndex: 1, minHeight: '100vh', paddingTop: 120 }}>
+      <div style={{ position: 'relative', zIndex: 1, minHeight: '100vh', paddingTop: TOP_NAV_HEIGHT + spacing.xxxl }}>
         <div
           style={{
-            padding: `${spacing.xxxl}px`,
+            padding: `${spacing.xl}px`,
             maxWidth: 1200,
             margin: '0 auto',
             color: colors.textDefault,
             fontFamily: typography.fontFamily,
           }}
         >
+          {/* Header content */}
+          <div style={{ textAlign: 'center', marginBottom: spacing.xxxl }}>
+            <h1
+              style={{
+                fontSize: typography.h1.size,
+                lineHeight: typography.h1.lineHeight,
+                fontWeight: typography.h1.weight,
+                margin: '0 0 8px',
+                color: colors.textDefault,
+              }}
+            >
+              Utforska Förslag
+            </h1>
+            <p
+              style={{
+                margin: 0,
+                opacity: 0.7,
+                fontSize: 14,
+                color: colors.textDefault,
+              }}
+            >
+              Bläddra bland förslag från alla kommuner
+            </p>
+          </div>
           <div>
         {loading && <p style={{ padding: '12px 0' }}>Laddar...</p>}
         {error && (

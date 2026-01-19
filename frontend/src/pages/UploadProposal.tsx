@@ -1,9 +1,9 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useUserProposals } from '../hooks/useUserProposals'
-import { PageHeader } from '../components/PageHeader'
 import { useTheme } from '../hooks/useTheme.tsx'
 import { backgrounds, getColors, radii, shadows, spacing, typography } from '../theme'
+import { TOP_NAV_HEIGHT } from '../components/TopNav'
 
 export default function UploadProposal() {
   const navigate = useNavigate()
@@ -55,11 +55,7 @@ export default function UploadProposal() {
           pointerEvents: 'none',
         }}
       />
-      <PageHeader
-        title="Ladda Upp Förslag"
-        subtitle="Skapa ett nytt medborgarförslag för Göteborgs Stad"
-      />
-      <div style={{ position: 'relative', zIndex: 1, minHeight: '100vh', paddingTop: 120 }}>
+      <div style={{ position: 'relative', zIndex: 1, minHeight: '100vh', paddingTop: TOP_NAV_HEIGHT + spacing.xxxl }}>
         <div
           style={{
             padding: `${spacing.xxxl}px`,
@@ -69,6 +65,30 @@ export default function UploadProposal() {
             fontFamily: typography.fontFamily,
           }}
         >
+          {/* Header content */}
+          <div style={{ textAlign: 'center', marginBottom: spacing.xxxl }}>
+            <h1
+              style={{
+                fontSize: typography.h1.size,
+                lineHeight: typography.h1.lineHeight,
+                fontWeight: typography.h1.weight,
+                margin: '0 0 8px',
+                color: colors.textDefault,
+              }}
+            >
+              Ladda Upp Förslag
+            </h1>
+            <p
+              style={{
+                margin: 0,
+                opacity: 0.7,
+                fontSize: 14,
+                color: colors.textDefault,
+              }}
+            >
+              Skapa ett nytt medborgarförslag för Göteborgs Stad
+            </p>
+          </div>
           <div
             style={{
               background: colors.surfaceElevated,
