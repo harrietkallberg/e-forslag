@@ -1,23 +1,70 @@
 import { useAllProposals } from '../hooks/useAllProposals'
 import { ProposalCard } from '../components/ProposalCard'
 import { useTheme } from '../hooks/useTheme.tsx'
-import { backgrounds, getColors, radii, spacing, typography } from '../theme'
+import { backgrounds, getColors, radii, shadows, spacing, typography } from '../theme'
 import { TOP_NAV_HEIGHT } from '../components/TopNav'
 
 export default function Explore() {
   const { proposals, loading, error } = useAllProposals()
-  const { themeMode } = useTheme()
+  const { themeMode, setThemeMode } = useTheme()
   const colors = getColors(themeMode)
+  
+  const toggleTheme = () => {
+    setThemeMode(themeMode === 'light' ? 'dark' : 'light')
+  }
 
   const getMunicipalityName = (code: string) => {
-    const names: Record<string, string> = {
-      goteborg: 'Göteborg',
-    }
-    return names[code] || code.toUpperCase()
+    // Simple capitalization: first letter uppercase, rest lowercase
+    return code ? code.charAt(0).toUpperCase() + code.slice(1).toLowerCase() : code
   }
 
   return (
     <>
+      {/* Theme Toggle - iOS Style Pill Switch */}
+      <button
+        onClick={toggleTheme}
+        style={{
+          position: 'fixed',
+          top: spacing.lg,
+          left: spacing.lg,
+          zIndex: 100,
+          width: 50,
+          height: 28,
+          borderRadius: 14,
+          border: `1px solid ${colors.accentAmber}`,
+          background: themeMode === 'dark' 
+            ? 'hsl(38 92% 53% / 0.5)' 
+            : 'hsl(38 92% 53% / 0.15)',
+          backdropFilter: 'blur(20px) saturate(180%)',
+          WebkitBackdropFilter: 'blur(20px) saturate(180%)',
+          cursor: 'pointer',
+          display: 'flex',
+          alignItems: 'center',
+          padding: 2,
+          transition: 'all 0.3s ease',
+          pointerEvents: 'auto',
+          boxShadow: shadows.softCardLight(themeMode),
+        }}
+        title={themeMode === 'light' ? 'Växla till mörkt läge' : 'Växla till ljust läge'}
+      >
+        <div
+          style={{
+            width: 24,
+            height: 24,
+            borderRadius: '50%',
+            background: colors.surfaceElevated,
+            transform: themeMode === 'light' ? 'translateX(0)' : 'translateX(22px)',
+            transition: 'transform 0.3s ease',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            fontSize: 12,
+            color: themeMode === 'light' ? colors.textMuted : colors.accentAmber,
+          }}
+        >
+          {themeMode === 'light' ? '☀' : '🌙'}
+        </div>
+      </button>
       <div
         style={{
           position: 'fixed',
