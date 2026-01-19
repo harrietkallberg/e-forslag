@@ -1,9 +1,11 @@
 import { useAllProposals } from '../hooks/useAllProposals'
 import { ProposalCard } from '../components/ProposalCard'
 import { PageHeader } from '../components/PageHeader'
+import { useTheme } from '../contexts/ThemeContext'
 
 export default function Explore() {
   const { proposals, loading, error } = useAllProposals()
+  const { colors } = useTheme()
 
   const getMunicipalityName = (code: string) => {
     const names: Record<string, string> = {
@@ -21,7 +23,7 @@ export default function Explore() {
           left: 0,
           right: 0,
           bottom: 0,
-          background: 'linear-gradient(to bottom, #ffffff 0%, #ffffff 10%, rgba(15, 23, 42, 0.05) 15%, rgba(15, 23, 42, 0.02) 20%, rgba(255, 255, 255, 1) 30%, rgba(255, 255, 255, 1) 70%, rgba(15, 23, 42, 0.02) 80%, rgba(15, 23, 42, 0.05) 85%, #ffffff 90%, #ffffff 100%)',
+          background: colors.background,
           zIndex: 0,
           pointerEvents: 'none',
         }}
@@ -30,11 +32,11 @@ export default function Explore() {
         title="Utforska Förslag"
         subtitle="Bläddra bland förslag från alla kommuner"
       />
-      <div style={{ position: 'relative', zIndex: 1, minHeight: '100vh', paddingTop: 120 }}>
-        <div style={{ padding: '24px', maxWidth: 960, margin: '0 auto', color: '#0f172a' }}>
+      <div style={{ position: 'relative', zIndex: 1, minHeight: '100vh', paddingTop: 140, paddingBottom: 24 }}>
+        <div style={{ padding: '24px', maxWidth: 1400, margin: '0 auto', color: colors.text }}>
           <div>
-        {loading && <p style={{ padding: '12px 0' }}>Laddar...</p>}
-        {error && <p style={{ color: '#b91c1c', padding: '12px 0' }}>Kunde inte hämta förslag: {error}</p>}
+        {loading && <p style={{ padding: '12px 0', color: colors.text, textAlign: 'center' }}>Laddar...</p>}
+        {error && <p style={{ color: '#b91c1c', padding: '12px 0', textAlign: 'center' }}>Kunde inte hämta förslag: {error}</p>}
 
         {!loading && !error && proposals.length === 0 && (
         <div
@@ -42,8 +44,9 @@ export default function Explore() {
             padding: 48,
             textAlign: 'center',
             opacity: 0.6,
-            border: '1px dashed rgba(0,0,0,0.1)',
+            border: `1px dashed ${colors.border}`,
             borderRadius: 12,
+            color: colors.textSecondary,
           }}
         >
           <p style={{ margin: 0 }}>Inga förslag hittades.</p>
@@ -51,9 +54,24 @@ export default function Explore() {
       )}
 
       {!loading && !error && proposals.length > 0 && (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+        <div 
+          style={{ 
+            display: 'grid',
+            gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))',
+            gap: 20,
+            gridAutoRows: 'auto',
+            alignItems: 'start',
+          }}
+        >
           {proposals.map((proposal) => (
-            <div key={`${proposal.matter_id}-${proposal.municipality}`} style={{ position: 'relative' }}>
+            <div 
+              key={`${proposal.matter_id}-${proposal.municipality}`} 
+              style={{ 
+                position: 'relative',
+                height: '100%',
+                display: 'flex',
+              }}
+            >
               <div
                 style={{
                   position: 'absolute',
@@ -70,7 +88,7 @@ export default function Explore() {
               >
                 {getMunicipalityName(proposal.municipality)}
               </div>
-              <ProposalCard proposal={proposal} compact />
+              <ProposalCard proposal={proposal} compact grid />
             </div>
           ))}
         </div>

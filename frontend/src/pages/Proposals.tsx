@@ -4,6 +4,7 @@ import { PageHeader } from '../components/PageHeader'
 import { useProposals } from '../hooks/useProposals'
 import { useLikedProposals } from '../hooks/useLikedProposals'
 import { getUserMunicipality } from '../lib/userMunicipality'
+import { useTheme } from '../contexts/ThemeContext'
 import type { Proposal, SwipeDirection } from '../types'
 
 // Municipality name mappings for display
@@ -42,11 +43,9 @@ export default function Proposals() {
   }, [])
   const { loading, error, active } = useProposals()
   const { addLikedProposal, removeLikedProposal } = useLikedProposals()
+  const { colors } = useTheme()
   const userMunicipality = getUserMunicipality()
   const municipalityDisplayName = getMunicipalityDisplayName(userMunicipality)
-
-  // Background color - can be replaced with theme system later for dark mode
-  const backgroundColor = '#ffffff'
 
   const handleSwipe = (proposal: Proposal, direction: SwipeDirection) => {
     if (direction === 'right') {
@@ -69,7 +68,7 @@ export default function Proposals() {
           left: 0,
           right: 0,
           bottom: 0,
-          background: `linear-gradient(to right, rgba(239, 68, 68, 0.45) 0%,rgba(239, 68, 68, 0.25) 10%, rgba(239, 68, 68, 0.1) 20%, ${backgroundColor} 30%, ${backgroundColor} 70%, rgba(34, 197, 94, 0.1) 80%,rgba(34, 197, 94, 0.25) 90%, rgba(34, 197, 94, 0.45) 100%)`,
+          background: `linear-gradient(to right, rgba(239, 68, 68, 0.45) 0%,rgba(239, 68, 68, 0.25) 10%, rgba(239, 68, 68, 0.1) 20%, ${colors.surface} 30%, ${colors.surface} 70%, rgba(34, 197, 94, 0.1) 80%,rgba(34, 197, 94, 0.25) 90%, rgba(34, 197, 94, 0.45) 100%)`,
           zIndex: 0,
           pointerEvents: 'none',
         }}
@@ -81,7 +80,7 @@ export default function Proposals() {
       />
       <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, zIndex: 2, overflow: 'hidden', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
         <div style={{ width: '100%', maxWidth: 960, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', marginTop: '-8vh' }}>
-          {loading && <p style={{ padding: '12px 0', textAlign: 'center', color: '#0f172a' }}>Laddar...</p>}
+          {loading && <p style={{ padding: '12px 0', textAlign: 'center', color: colors.text }}>Laddar...</p>}
           {error && <p style={{ color: '#b91c1c', textAlign: 'center' }}>Kunde inte hämta förslag: {error}</p>}
 
           {!loading && !error && <CardStack proposals={active} onSwipe={handleSwipe} onUndo={handleUndo} />}

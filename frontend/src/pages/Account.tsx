@@ -2,11 +2,13 @@ import { useLikedProposals } from '../hooks/useLikedProposals'
 import { useUserProposals } from '../hooks/useUserProposals'
 import { getUserId } from '../lib/userId'
 import { PageHeader } from '../components/PageHeader'
+import { useTheme } from '../contexts/ThemeContext'
 
 export default function Account() {
   const { likedProposals } = useLikedProposals()
   const { userProposals } = useUserProposals()
   const userId = getUserId()
+  const { colors, theme, toggleTheme } = useTheme()
 
   return (
     <>
@@ -17,7 +19,7 @@ export default function Account() {
           left: 0,
           right: 0,
           bottom: 0,
-          background: 'linear-gradient(to bottom, #ffffff 0%, #ffffff 10%, rgba(15, 23, 42, 0.05) 15%, rgba(15, 23, 42, 0.02) 20%, rgba(255, 255, 255, 1) 30%, rgba(255, 255, 255, 1) 70%, rgba(15, 23, 42, 0.02) 80%, rgba(15, 23, 42, 0.05) 85%, #ffffff 90%, #ffffff 100%)',
+          background: colors.background,
           zIndex: 0,
           pointerEvents: 'none',
         }}
@@ -26,25 +28,25 @@ export default function Account() {
         title="Konto"
         subtitle="Din användarprofil och statistik"
       />
-      <div style={{ position: 'relative', zIndex: 1, minHeight: '100vh', paddingTop: 120 }}>
-        <div style={{ padding: '24px', maxWidth: 960, margin: '0 auto', color: '#0f172a' }}>
+      <div style={{ position: 'relative', zIndex: 1, minHeight: '100vh', paddingTop: 140 }}>
+        <div style={{ padding: '24px', maxWidth: 960, margin: '0 auto', color: colors.text }}>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
             <section
           style={{
-            background: '#ffffff',
-            border: '1px solid rgba(0,0,0,0.08)',
+            background: colors.cardBackground,
+            border: `1px solid ${colors.cardBorder}`,
             borderRadius: 14,
             padding: 24,
-            boxShadow: '0 2px 8px rgba(0,0,0,0.04)',
+            boxShadow: `0 2px 8px ${colors.shadow}`,
           }}
         >
-          <h2 style={{ fontSize: 18, margin: '0 0 16px' }}>Användarinformation</h2>
+          <h2 style={{ fontSize: 18, margin: '0 0 16px', color: colors.text }}>Användarinformation</h2>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
             <div>
-              <span style={{ fontSize: 13, opacity: 0.7 }}>Användar-ID:</span>
-              <span style={{ fontSize: 13, marginLeft: 8, fontFamily: 'monospace' }}>{userId}</span>
+              <span style={{ fontSize: 13, opacity: 0.7, color: colors.textSecondary }}>Användar-ID:</span>
+              <span style={{ fontSize: 13, marginLeft: 8, fontFamily: 'monospace', color: colors.text }}>{userId}</span>
             </div>
-            <p style={{ margin: '8px 0 0', fontSize: 13, opacity: 0.6 }}>
+            <p style={{ margin: '8px 0 0', fontSize: 13, opacity: 0.6, color: colors.textSecondary }}>
               Inloggning kommer att läggas till i framtiden
             </p>
           </div>
@@ -52,41 +54,76 @@ export default function Account() {
 
         <section
           style={{
-            background: '#ffffff',
-            border: '1px solid rgba(0,0,0,0.08)',
+            background: colors.cardBackground,
+            border: `1px solid ${colors.cardBorder}`,
             borderRadius: 14,
             padding: 24,
-            boxShadow: '0 2px 8px rgba(0,0,0,0.04)',
+            boxShadow: `0 2px 8px ${colors.shadow}`,
           }}
         >
-          <h2 style={{ fontSize: 18, margin: '0 0 16px' }}>Statistik</h2>
+          <h2 style={{ fontSize: 18, margin: '0 0 16px', color: colors.text }}>Statistik</h2>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 16 }}>
             <StatCard
               title="Gillade Förslag"
               value={likedProposals.length}
               color="#22c55e"
+              textColor={colors.text}
             />
             <StatCard
               title="Mina Förslag"
               value={userProposals.length}
               color="#3b82f6"
+              textColor={colors.text}
             />
           </div>
         </section>
 
         <section
           style={{
-            background: '#ffffff',
-            border: '1px solid rgba(0,0,0,0.08)',
+            background: colors.cardBackground,
+            border: `1px solid ${colors.cardBorder}`,
             borderRadius: 14,
             padding: 24,
-            boxShadow: '0 2px 8px rgba(0,0,0,0.04)',
+            boxShadow: `0 2px 8px ${colors.shadow}`,
           }}
         >
-          <h2 style={{ fontSize: 18, margin: '0 0 16px' }}>Inställningar</h2>
-          <p style={{ margin: 0, fontSize: 14, opacity: 0.7 }}>
-            Ytterligare inställningar kommer att läggas till i framtiden
-          </p>
+          <h2 style={{ fontSize: 18, margin: '0 0 16px', color: colors.text }}>Inställningar</h2>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <div>
+                <div style={{ fontSize: 15, fontWeight: 500, color: colors.text, marginBottom: 4 }}>Tema</div>
+                <div style={{ fontSize: 13, color: colors.textSecondary }}>
+                  {theme === 'light' ? 'Ljust tema' : 'Mörkt tema'}
+                </div>
+              </div>
+              <button
+                onClick={toggleTheme}
+                style={{
+                  padding: '8px 16px',
+                  background: theme === 'light' ? '#0f172a' : '#f1f5f9',
+                  color: theme === 'light' ? '#ffffff' : '#0f172a',
+                  border: 'none',
+                  borderRadius: 8,
+                  cursor: 'pointer',
+                  fontSize: 14,
+                  fontWeight: 500,
+                  transition: 'all 0.2s',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 8,
+                }}
+                onMouseEnter={(e) => {
+                  e.currentTarget.style.opacity = '0.9'
+                }}
+                onMouseLeave={(e) => {
+                  e.currentTarget.style.opacity = '1'
+                }}
+              >
+                {theme === 'light' ? '🌙' : '☀️'}
+                <span>{theme === 'light' ? 'Mörkt' : 'Ljust'}</span>
+              </button>
+            </div>
+          </div>
             </section>
           </div>
         </div>
@@ -95,7 +132,7 @@ export default function Account() {
   )
 }
 
-function StatCard({ title, value, color }: { title: string; value: number; color: string }) {
+function StatCard({ title, value, color, textColor }: { title: string; value: number; color: string; textColor: string }) {
   return (
     <div
       style={{
@@ -106,7 +143,7 @@ function StatCard({ title, value, color }: { title: string; value: number; color
       }}
     >
       <div style={{ fontSize: 24, fontWeight: 600, color, marginBottom: 4 }}>{value}</div>
-      <div style={{ fontSize: 13, opacity: 0.8 }}>{title}</div>
+      <div style={{ fontSize: 13, opacity: 0.8, color: textColor }}>{title}</div>
     </div>
   )
 }

@@ -2,6 +2,7 @@ import { useState, useRef, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useMunicipalities } from '../hooks/useMunicipalities'
 import { setUserMunicipality } from '../lib/userMunicipality'
+import { useTheme } from '../contexts/ThemeContext'
 
 const municipalityNames: Record<string, string> = {
   goteborg: 'Göteborg',
@@ -18,6 +19,7 @@ function getMunicipalityDisplayName(code: string): string {
 export default function Landing() {
   const navigate = useNavigate()
   const { municipalities, loading } = useMunicipalities()
+  const { colors, theme } = useTheme()
   const [searchQuery, setSearchQuery] = useState('')
   const [filteredMunicipalities, setFilteredMunicipalities] = useState<string[]>([])
   const [showDropdown, setShowDropdown] = useState(false)
@@ -115,7 +117,7 @@ export default function Landing() {
           left: 0,
           right: 0,
           bottom: 0,
-          background: 'hsl(0, 0%, 95%)',
+          background: colors.background,
           zIndex: 0,
           pointerEvents: 'none',
           overflow: 'hidden',
@@ -238,7 +240,7 @@ export default function Landing() {
             flexDirection: 'column',
             alignItems: 'center',
             gap: 32,
-            color: '#0f172a',
+            color: colors.text,
             marginTop: '-15vh',
             pointerEvents: 'auto',
           }}
@@ -247,7 +249,7 @@ export default function Landing() {
             style={{
               fontSize: 36,
               fontWeight: 700,
-              color: '#0f172a',
+              color: colors.text,
               textAlign: 'center',
               margin: 0,
               lineHeight: 1.2,
@@ -278,11 +280,13 @@ export default function Landing() {
                 width: '100%',
                 padding: '16px 20px',
                 fontSize: 18,
-                border: '2px solid rgba(0,0,0,0.1)',
+                background: colors.inputBackground,
+                color: colors.text,
+                border: `2px solid ${colors.inputBorder}`,
                 borderRadius: 12,
                 outline: 'none',
                 transition: 'border-color 0.2s',
-                boxShadow: '0 4px 12px rgba(0,0,0,0.08)',
+                boxShadow: `0 4px 12px ${colors.shadow}`,
               }}
               onFocus={(e) => {
                 e.target.style.borderColor = '#3b82f6'
@@ -291,7 +295,7 @@ export default function Landing() {
                 }
               }}
               onBlur={(e) => {
-                e.target.style.borderColor = 'rgba(0,0,0,0.1)'
+                e.target.style.borderColor = colors.inputBorder
               }}
             />
 
@@ -304,10 +308,10 @@ export default function Landing() {
                   left: 0,
                   right: 0,
                   marginTop: 8,
-                  background: '#ffffff',
-                  border: '1px solid rgba(0,0,0,0.1)',
+                  background: colors.cardBackground,
+                  border: `1px solid ${colors.cardBorder}`,
                   borderRadius: 12,
-                  boxShadow: '0 8px 24px rgba(0,0,0,0.12)',
+                  boxShadow: `0 8px 24px ${colors.shadow}`,
                   maxHeight: 300,
                   overflowY: 'auto',
                   zIndex: 1000,
@@ -326,11 +330,11 @@ export default function Landing() {
                       border: 'none',
                       cursor: 'pointer',
                       fontSize: 16,
-                      color: '#0f172a',
+                      color: colors.text,
                       transition: 'background-color 0.15s',
                     }}
                     onMouseEnter={(e) => {
-                      e.currentTarget.style.backgroundColor = 'rgba(0,0,0,0.04)'
+                      e.currentTarget.style.backgroundColor = theme === 'light' ? 'rgba(0,0,0,0.04)' : 'rgba(255,255,255,0.1)'
                     }}
                     onMouseLeave={(e) => {
                       e.currentTarget.style.backgroundColor = 'transparent'
@@ -396,7 +400,7 @@ export default function Landing() {
 
           <p
             style={{
-              color: '#64748b',
+              color: colors.textSecondary,
               fontSize: 14,
               margin: 0,
               minHeight: '20px',
