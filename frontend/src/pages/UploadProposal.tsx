@@ -55,7 +55,7 @@ export default function UploadProposal() {
           pointerEvents: 'none',
         }}
       />
-      <div style={{ position: 'relative', zIndex: 1, minHeight: '100vh', paddingTop: TOP_NAV_HEIGHT + spacing.xxxl }}>
+      <div style={{ position: 'relative', zIndex: 1, minHeight: '100vh', paddingTop: TOP_NAV_HEIGHT + spacing.xl }}>
         <div
           style={{
             padding: `${spacing.xxxl}px`,
@@ -65,7 +65,7 @@ export default function UploadProposal() {
             fontFamily: typography.fontFamily,
           }}
         >
-          {/* Header content */}
+          {/* Header in content */}
           <div style={{ textAlign: 'center', marginBottom: spacing.xxxl }}>
             <h1
               style={{

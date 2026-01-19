@@ -5,7 +5,8 @@ import { useLikedProposals } from '../hooks/useLikedProposals'
 import { getUserMunicipality } from '../lib/userMunicipality'
 import type { Proposal, SwipeDirection } from '../types'
 import { useTheme } from '../hooks/useTheme.tsx'
-import { backgrounds, getColors, typography } from '../theme'
+import { backgrounds, getColors, spacing, typography } from '../theme'
+import { TOP_NAV_HEIGHT } from '../components/TopNav'
 
 // Municipality name mappings for display
 const municipalityNames: Record<string, string> = {
@@ -74,7 +75,7 @@ export default function Proposals() {
           pointerEvents: 'none',
         }}
       />
-      <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, zIndex: 2, overflow: 'hidden', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
+      <div style={{ position: 'fixed', top: TOP_NAV_HEIGHT + spacing.xl, left: 0, right: 0, bottom: 0, zIndex: 2, overflow: 'hidden', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'flex-start', paddingTop: spacing.xxxl }}>
         <div
           style={{
             width: '100%',
@@ -87,8 +88,8 @@ export default function Proposals() {
             color: colors.textDefault,
           }}
         >
-          {/* Header content */}
-          <div style={{ textAlign: 'center', marginBottom: 40 }}>
+          {/* Header in content */}
+          <div style={{ textAlign: 'center', marginBottom: spacing.xxxl }}>
             <h1
               style={{
                 fontSize: typography.h1.size,
