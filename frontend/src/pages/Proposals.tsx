@@ -1,6 +1,5 @@
 import { useEffect } from 'react'
 import { CardStack } from '../components/CardStack'
-import { PageHeader } from '../components/PageHeader'
 import { useProposals } from '../hooks/useProposals'
 import { useLikedProposals } from '../hooks/useLikedProposals'
 import { getUserMunicipality } from '../lib/userMunicipality'
@@ -75,12 +74,7 @@ export default function Proposals() {
           pointerEvents: 'none',
         }}
       />
-      <PageHeader
-        title={`${municipalityDisplayName}sförslag`}
-        subtitle="Rösta på aktuella förslag i din kommun."
-        description="Svep åt höger för att gilla, åt vänster för att hoppa över."
-      />
-      <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, zIndex: 2, overflow: 'hidden', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+      <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, zIndex: 2, overflow: 'hidden', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
         <div
           style={{
             width: '100%',
@@ -89,11 +83,34 @@ export default function Proposals() {
             flexDirection: 'column',
             alignItems: 'center',
             justifyContent: 'center',
-            marginTop: '-8vh',
             fontFamily: typography.fontFamily,
             color: colors.textDefault,
           }}
         >
+          {/* Header content */}
+          <div style={{ textAlign: 'center', marginBottom: 40 }}>
+            <h1
+              style={{
+                fontSize: typography.h1.size,
+                lineHeight: typography.h1.lineHeight,
+                fontWeight: typography.h1.weight,
+                margin: '0 0 8px',
+                color: colors.textDefault,
+              }}
+            >
+              {municipalityDisplayName}sförslag
+            </h1>
+            <p
+              style={{
+                margin: 0,
+                opacity: 0.7,
+                fontSize: 14,
+                color: colors.textDefault,
+              }}
+            >
+              Rösta på aktuella förslag i din kommun.
+            </p>
+          </div>
           {loading && <p style={{ padding: '12px 0', textAlign: 'center' }}>Laddar...</p>}
           {error && (
             <p style={{ color: colors.errorText, textAlign: 'center' }}>

@@ -33,7 +33,7 @@ const lightColors = {
   textOnPrimary: toHsl(0, 0, 100),
 
   // Surfaces
-  surfaceBase: toHsl(0, 0, 100), // white
+  surfaceBase: toHsl(0, 0, 95), // white
   surfaceElevated: toHsl(0, 0, 100),
   surfaceGlass: toHsla(0, 0, 100, 0.7),
   surfaceGlassStrong: toHsla(0, 0, 100, 0.8),
@@ -169,14 +169,14 @@ export const shadows = {
 export const backgrounds = {
   landing: (themeMode: ThemeMode = 'light') =>
     themeMode === 'dark' ? toHsl(BRAND_H, BRAND_S, 8) : toHsl(0, 0, 95),
-  pageSoftVertical: (themeMode: ThemeMode = 'light') =>
-    themeMode === 'dark'
-      ? `linear-gradient(to bottom, hsl(${BRAND_H} ${BRAND_S}% 11%) 0%, hsl(${BRAND_H} ${BRAND_S}% 11%) 10%, hsl(${BRAND_H} ${BRAND_S}% 13% / 0.35) 15%, hsl(${BRAND_H} ${BRAND_S}% 13% / 0.15) 20%, hsl(${BRAND_H} ${BRAND_S}% 11%) 30%, hsl(${BRAND_H} ${BRAND_S}% 11%) 70%, hsl(${BRAND_H} ${BRAND_S}% 13% / 0.15) 80%, hsl(${BRAND_H} ${BRAND_S}% 13% / 0.35) 85%, hsl(${BRAND_H} ${BRAND_S}% 11%) 90%, hsl(${BRAND_H} ${BRAND_S}% 11%) 100%)`
-      : 'linear-gradient(to bottom, hsl(0 0% 100%) 0%, hsl(0 0% 100%) 10%, hsl(222 47% 96% / 0.35) 15%, hsl(222 47% 96% / 0.15) 20%, hsl(0 0% 100%) 30%, hsl(0 0% 100%) 70%, hsl(222 47% 96% / 0.15) 80%, hsl(222 47% 96% / 0.35) 85%, hsl(0 0% 100%) 90%, hsl(0 0% 100%) 100%)',
-  proposalsSwipe: (themeMode: ThemeMode = 'light') =>
-    themeMode === 'dark'
-      ? `linear-gradient(to right, hsl(0 84% 60% / 0.45) 0%, hsl(0 84% 60% / 0.25) 10%, hsl(0 84% 60% / 0.1) 20%, hsl(${BRAND_H} ${BRAND_S}% 11%) 30%, hsl(${BRAND_H} ${BRAND_S}% 11%) 70%, hsl(142 72% 45% / 0.1) 80%, hsl(142 72% 45% / 0.25) 90%, hsl(142 72% 45% / 0.45) 100%)`
-      : 'linear-gradient(to right, hsl(0 84% 60% / 0.45) 0%, hsl(0 84% 60% / 0.25) 10%, hsl(0 84% 60% / 0.1) 20%, hsl(0 0% 100%) 30%, hsl(0 0% 100%) 70%, hsl(142 72% 45% / 0.1) 80%, hsl(142 72% 45% / 0.25) 90%, hsl(142 72% 45% / 0.45) 100%)',
+  pageSoftVertical: (themeMode: ThemeMode = 'light') => {
+    const colors = getColors(themeMode)
+    return colors.surfaceBase
+  },
+  proposalsSwipe: (themeMode: ThemeMode = 'light') => {
+    const colors = getColors(themeMode)
+    return colors.surfaceBase
+  },
 }
 
 export const spacing = {

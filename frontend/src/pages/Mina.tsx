@@ -3,10 +3,11 @@ import { useLikedProposals } from '../hooks/useLikedProposals'
 import { useProposals } from '../hooks/useProposals'
 import { useUserProposals } from '../hooks/useUserProposals'
 import { ProposalCard } from '../components/ProposalCard'
-import { PageHeader } from '../components/PageHeader'
+import { PageTabs } from '../components/PageTabs'
 import { Link } from 'react-router-dom'
 import { useTheme } from '../hooks/useTheme.tsx'
 import { backgrounds, getColors, radii, shadows, spacing, typography } from '../theme'
+import { TOP_NAV_HEIGHT } from '../components/TopNav'
 
 type Tab = 'gillade' | 'uppladdade' | 'hämtade'
 
@@ -78,51 +79,49 @@ export default function Mina() {
           pointerEvents: 'none',
         }}
       />
-      <PageHeader title="Mina Förslag" 
-      subtitle="Se hur det går för förslag som du gillat, laddat upp eller importerat till din kommun."
+      <PageTabs
+        tabs={[
+          { id: 'gillade', label: 'Gillade' },
+          { id: 'uppladdade', label: 'Uppladdade' },
+          { id: 'hämtade', label: 'Hämtade' },
+        ]}
+        activeTab={activeTab}
+        onTabChange={(tabId) => setActiveTab(tabId as Tab)}
       />
-      <div style={{ position: 'relative', zIndex: 1, minHeight: '100vh', paddingTop: 120 }}>
+      <div style={{ position: 'relative', zIndex: 1, minHeight: '100vh', paddingTop: TOP_NAV_HEIGHT + spacing.xxxl + 80 }}>
         <div
           style={{
-            padding: `${spacing.xxxl}px`,
+            padding: `${spacing.xl}px`,
             maxWidth: 960,
             margin: '0 auto',
             color: colors.textDefault,
             fontFamily: typography.fontFamily,
           }}
         >
-          <div
-            style={{
-              position: 'sticky',
-              top: 80,
-              background: colors.surfaceElevated,
-              border: `1px solid ${colors.borderSubtle}`,
-              borderRadius: radii.xl,
-              padding: `${spacing.xl}px ${spacing.xxxl}px`,
-              boxShadow: shadows.softCardLight(themeMode),
-              zIndex: 10,
-              marginBottom: 24,
-            }}
-          >
-            <div
+          {/* Header content */}
+          <div style={{ textAlign: 'center', marginBottom: spacing.xxxl }}>
+            <h1
               style={{
-                display: 'flex',
-                gap: 8,
-                justifyContent: 'center',
+                fontSize: typography.h1.size,
+                lineHeight: typography.h1.lineHeight,
+                fontWeight: typography.h1.weight,
+                margin: '0 0 8px',
+                color: colors.textDefault,
               }}
             >
-              <TabButton active={activeTab === 'gillade'} onClick={() => setActiveTab('gillade')}>
-                Gillade
-              </TabButton>
-              <TabButton active={activeTab === 'uppladdade'} onClick={() => setActiveTab('uppladdade')}>
-                Uppladdade
-              </TabButton>
-              <TabButton active={activeTab === 'hämtade'} onClick={() => setActiveTab('hämtade')}>
-                Hämtade
-              </TabButton>
-            </div>
+              Mina Förslag
+            </h1>
+            <p
+              style={{
+                margin: 0,
+                opacity: 0.7,
+                fontSize: 14,
+                color: colors.textDefault,
+              }}
+            >
+              Se hur det går för förslag som du gillat, laddat upp eller importerat till din kommun.
+            </p>
           </div>
-
           <div>
         {loading && <p style={{ padding: '12px 0' }}>Laddar...</p>}
         {error && activeTab === 'uppladdade' && (
@@ -291,35 +290,4 @@ export default function Mina() {
   )
 }
 
-function TabButton({
-  active,
-  onClick,
-  children,
-}: {
-  active: boolean
-  onClick: () => void
-  children: React.ReactNode
-}) {
-  const { themeMode } = useTheme()
-  const colors = getColors(themeMode)
-
-  return (
-    <button
-      onClick={onClick}
-      style={{
-        background: 'transparent',
-        border: 'none',
-        borderBottom: active ? `2px solid ${colors.textDefault}` : '2px solid transparent',
-        color: active ? colors.textDefault : colors.primaryMuted,
-        padding: '12px 16px',
-        fontSize: 14,
-        fontWeight: active ? 600 : 400,
-        cursor: 'pointer',
-        transition: 'all 0.2s',
-      }}
-    >
-      {children}
-    </button>
-  )
-}
 
