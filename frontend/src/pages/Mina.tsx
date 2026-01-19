@@ -4,8 +4,9 @@ import { useProposals } from '../hooks/useProposals'
 import { useUserProposals } from '../hooks/useUserProposals'
 import { ProposalCard } from '../components/ProposalCard'
 import { PageHeader } from '../components/PageHeader'
-import { useTheme } from '../contexts/ThemeContext'
 import { Link } from 'react-router-dom'
+import { useTheme } from '../hooks/useTheme.tsx'
+import { backgrounds, getColors, radii, shadows, spacing, typography } from '../theme'
 
 type Tab = 'gillade' | 'mina' | 'uppdateringar'
 
@@ -14,7 +15,8 @@ export default function Mina() {
   const { likedProposals, loading: likedLoading, removeLikedProposal } = useLikedProposals()
   const { proposals, loading: proposalsLoading } = useProposals()
   const { userProposals, loading: userLoading, error, deleteUserProposal } = useUserProposals()
-  const { colors } = useTheme()
+  const { themeMode } = useTheme()
+  const colors = getColors(themeMode)
 
   const loading = likedLoading || proposalsLoading || userLoading
 
@@ -41,12 +43,12 @@ export default function Mina() {
   const getStatusColor = (status: string) => {
     switch (status) {
       case 'approved':
-        return '#22c55e'
+        return colors.accentGreen
       case 'rejected':
-        return '#ef4444'
+        return colors.accentRed
       case 'pending':
       default:
-        return '#f59e0b'
+        return colors.accentAmber
     }
   }
 
@@ -71,7 +73,7 @@ export default function Mina() {
           left: 0,
           right: 0,
           bottom: 0,
-          background: colors.background,
+          background: backgrounds.pageSoftVertical(themeMode),
           zIndex: 0,
           pointerEvents: 'none',
         }}
@@ -79,18 +81,25 @@ export default function Mina() {
       <PageHeader title="Mina Förslag" 
       subtitle="Se hur det går för förslag som du gillat, laddat upp eller importerat till din kommun."
       />
-      <div style={{ position: 'relative', zIndex: 1, minHeight: '100vh', paddingTop: 140 }}>
-        <div style={{ padding: '24px', maxWidth: 960, margin: '0 auto', color: colors.text }}>
+      <div style={{ position: 'relative', zIndex: 1, minHeight: '100vh', paddingTop: 120 }}>
+        <div
+          style={{
+            padding: `${spacing.xxxl}px`,
+            maxWidth: 960,
+            margin: '0 auto',
+            color: colors.textDefault,
+            fontFamily: typography.fontFamily,
+          }}
+        >
           <div
             style={{
               position: 'sticky',
               top: 80,
-              background: colors.navBackground,
-              backdropFilter: 'blur(10px)',
-              border: `1px solid ${colors.navBorder}`,
-              borderRadius: 14,
-              padding: '16px 24px',
-              boxShadow: `0 4px 12px ${colors.shadow}`,
+              background: colors.surfaceElevated,
+              border: `1px solid ${colors.borderSubtle}`,
+              borderRadius: radii.xl,
+              padding: `${spacing.xl}px ${spacing.xxxl}px`,
+              boxShadow: shadows.softCardLight(themeMode),
               zIndex: 10,
               marginBottom: 24,
             }}
@@ -102,22 +111,22 @@ export default function Mina() {
                 justifyContent: 'center',
               }}
             >
-              <TabButton active={activeTab === 'gillade'} onClick={() => setActiveTab('gillade')} colors={colors}>
+              <TabButton active={activeTab === 'gillade'} onClick={() => setActiveTab('gillade')}>
                 Gillade
               </TabButton>
-              <TabButton active={activeTab === 'mina'} onClick={() => setActiveTab('mina')} colors={colors}>
+              <TabButton active={activeTab === 'mina'} onClick={() => setActiveTab('mina')}>
                 Mina Förslag
               </TabButton>
-              <TabButton active={activeTab === 'uppdateringar'} onClick={() => setActiveTab('uppdateringar')} colors={colors}>
+              <TabButton active={activeTab === 'uppdateringar'} onClick={() => setActiveTab('uppdateringar')}>
                 Uppdateringar
               </TabButton>
             </div>
           </div>
 
           <div>
-        {loading && <p style={{ padding: '12px 0', color: colors.text }}>Laddar...</p>}
+        {loading && <p style={{ padding: '12px 0' }}>Laddar...</p>}
         {error && activeTab === 'mina' && (
-          <p style={{ color: '#b91c1c', padding: '12px 0' }}>{error}</p>
+          <p style={{ color: colors.errorText, padding: '12px 0' }}>{error}</p>
         )}
 
       {activeTab === 'gillade' && (
@@ -128,9 +137,8 @@ export default function Mina() {
                 padding: 48,
                 textAlign: 'center',
                 opacity: 0.6,
-                border: `1px dashed ${colors.border}`,
-                borderRadius: 12,
-                color: colors.textSecondary,
+                border: `1px dashed ${colors.borderSoft}`,
+                borderRadius: radii.l,
               }}
             >
               <p style={{ margin: 0 }}>Du har inga gillade förslag ännu.</p>
@@ -151,10 +159,10 @@ export default function Mina() {
                       position: 'absolute',
                       top: 12,
                       right: 12,
-                      background: 'rgba(239, 68, 68, 0.1)',
-                      color: '#dc2626',
-                      border: '1px solid rgba(239, 68, 68, 0.2)',
-                      borderRadius: 8,
+                      background: colors.errorBg,
+                      color: colors.accentRed,
+                      border: `1px solid ${colors.errorBorder}`,
+                      borderRadius: radii.m,
                       padding: '6px 12px',
                       fontSize: 12,
                       cursor: 'pointer',
@@ -177,9 +185,8 @@ export default function Mina() {
                 padding: 48,
                 textAlign: 'center',
                 opacity: 0.6,
-                border: `1px dashed ${colors.border}`,
-                borderRadius: 12,
-                color: colors.textSecondary,
+                border: `1px dashed ${colors.borderSoft}`,
+                borderRadius: radii.l,
               }}
             >
               <p style={{ margin: 0 }}>Du har inte skapat några förslag ännu.</p>
@@ -188,7 +195,7 @@ export default function Mina() {
                 style={{
                   display: 'inline-block',
                   marginTop: 16,
-                  color: '#0f172a',
+                  color: colors.textDefault,
                   textDecoration: 'underline',
                 }}
               >
@@ -203,16 +210,24 @@ export default function Mina() {
                 <div
                   key={proposal.id}
                   style={{
-                    background: '#ffffff',
-                    border: '1px solid rgba(0,0,0,0.08)',
-                    borderRadius: 14,
+                    background: colors.surfaceElevated,
+                    border: `1px solid ${colors.borderSubtle}`,
+                    borderRadius: radii.xl,
                     padding: 20,
-                    boxShadow: '0 2px 8px rgba(0,0,0,0.04)',
+                    boxShadow: shadows.softCardLight(themeMode),
                   }}
                 >
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 12 }}>
                     <div style={{ flex: 1 }}>
-                      <h2 style={{ margin: '0 0 8px', fontSize: 18, color: '#0f172a' }}>{proposal.title}</h2>
+                      <h2
+                        style={{
+                          margin: '0 0 8px',
+                          fontSize: typography.h2.size - 6,
+                          color: colors.textDefault,
+                        }}
+                      >
+                        {proposal.title}
+                      </h2>
                       {proposal.summary && (
                         <p style={{ margin: '0 0 12px', opacity: 0.8, lineHeight: 1.5 }}>{proposal.summary}</p>
                       )}
@@ -220,10 +235,10 @@ export default function Mina() {
                     <button
                       onClick={() => handleDeleteUserProposal(proposal.id)}
                       style={{
-                        background: 'rgba(239, 68, 68, 0.1)',
-                        color: '#dc2626',
-                        border: '1px solid rgba(239, 68, 68, 0.2)',
-                        borderRadius: 8,
+                        background: colors.errorBg,
+                        color: colors.accentRed,
+                        border: `1px solid ${colors.errorBorder}`,
+                        borderRadius: radii.m,
                         padding: '6px 12px',
                         fontSize: 12,
                         cursor: 'pointer',
@@ -236,14 +251,14 @@ export default function Mina() {
                   <div style={{ display: 'flex', gap: 16, alignItems: 'center', fontSize: 13, opacity: 0.7 }}>
                     <span
                       style={{
-                        color: getStatusColor(proposal.status),
+                        color: getStatusColor((proposal as any).status),
                         fontWeight: 500,
                       }}
                     >
-                      Status: {getStatusText(proposal.status)}
+                      Status: {getStatusText((proposal as any).status)}
                     </span>
                     <span>
-                      Skapad: {new Date(proposal.created_at).toLocaleDateString('sv-SE')}
+                      Skapad: {new Date((proposal as any).created_at).toLocaleDateString('sv-SE')}
                     </span>
                   </div>
                 </div>
@@ -259,9 +274,8 @@ export default function Mina() {
             padding: 48,
             textAlign: 'center',
             opacity: 0.6,
-            border: `1px dashed ${colors.border}`,
-            borderRadius: 12,
-            color: colors.textSecondary,
+            border: `1px dashed ${colors.borderSoft}`,
+            borderRadius: radii.l,
           }}
         >
           <p style={{ margin: 0, fontSize: 16 }}>Uppdateringar kommer snart</p>
@@ -281,21 +295,22 @@ function TabButton({
   active,
   onClick,
   children,
-  colors,
 }: {
   active: boolean
   onClick: () => void
   children: React.ReactNode
-  colors: ReturnType<typeof useTheme>['colors']
 }) {
+  const { themeMode } = useTheme()
+  const colors = getColors(themeMode)
+
   return (
     <button
       onClick={onClick}
       style={{
         background: 'transparent',
         border: 'none',
-        borderBottom: active ? `2px solid ${colors.text}` : '2px solid transparent',
-        color: active ? colors.text : colors.textSecondary,
+        borderBottom: active ? `2px solid ${colors.textDefault}` : '2px solid transparent',
+        color: active ? colors.textDefault : colors.primaryMuted,
         padding: '12px 16px',
         fontSize: 14,
         fontWeight: active ? 600 : 400,
