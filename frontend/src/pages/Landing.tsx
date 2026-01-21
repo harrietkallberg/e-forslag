@@ -125,21 +125,7 @@ export default function Landing() {
     }
   }
 
-  useEffect(() => {
-    const html = document.documentElement
-    const body = document.body
-    
-    const originalHtmlOverflow = html.style.overflow
-    const originalBodyOverflow = body.style.overflow
-    
-    html.style.overflow = 'hidden'
-    body.style.overflow = 'hidden'
-    
-    return () => {
-      html.style.overflow = originalHtmlOverflow
-      body.style.overflow = originalBodyOverflow
-    }
-  }, [])
+  // Removed overflow hidden to allow scrolling
 
   return (
     <>
@@ -154,6 +140,7 @@ export default function Landing() {
           zIndex: 0,
           pointerEvents: 'none',
           overflow: 'hidden',
+          minHeight: '100vh',
         }}
       >
         <svg
@@ -301,57 +288,43 @@ export default function Landing() {
 
       <div
         style={{
-          position: 'fixed',
-          top: 0,
-          left: 0,
-          right: 0,
-          bottom: 0,
+          position: 'relative',
+          minHeight: '100vh',
           zIndex: 1,
           display: 'flex',
-          alignItems: 'center',
+          alignItems: 'flex-start',
           justifyContent: 'center',
           padding: '24px',
-          overflow: 'hidden',
-          pointerEvents: 'none',
+          paddingTop: '120px',
+          pointerEvents: 'auto',
         }}
       >
         <div
           style={{
             width: '100%',
-            height: '100vh',
+            maxWidth: '1400px',
             position: 'relative',
             display: 'flex',
-            flexDirection: 'column',
-            alignItems: 'center',
+            flexDirection: 'row',
+            alignItems: 'flex-start',
             justifyContent: 'center',
+            gap: spacing.xxxl * 2.5,
             color: colors.textDefault,
-            pointerEvents: 'auto',
             fontFamily: typography.fontFamily,
+            flexWrap: 'wrap',
           }}
         >
           <div
             style={{
               width: '100%',
-              height: '100%',
+              maxWidth: 550,
               display: 'flex',
-              gap: spacing.xxxl,
-              alignItems: 'flex-start',
-              justifyContent: 'flex-start',
-              paddingLeft: '5%',
-              paddingTop: '15%',
+              flexDirection: 'column',
+              gap: spacing.lg,
             }}
           >
             {/* Search Section */}
-            <div
-              style={{
-                width: 600,
-                maxWidth: 700,
-                display: 'flex',
-                flexDirection: 'column',
-                gap: spacing.lg,
-              }}
-            >
-              <h1
+            <h1
                 style={{
                   fontSize: typography.h1.size,
                   fontWeight: typography.h1.weight,
@@ -522,26 +495,22 @@ export default function Landing() {
             </div>
           )}
         </form>
-            </div>
+          </div>
 
-            {/* Map Section */}
-            <div
-              style={{
-                position: 'absolute',
-                right: '5%',
-                top: '50%',
-                transform: 'translateY(-50%)',
-                width: 500,
-                height: 600,
-                background: colors.surfaceElevated,
-                border: `1px solid ${colors.borderSoft}`,
-                borderRadius: radii.l,
-                padding: spacing.lg,
-                boxShadow: shadows.softCardLight(themeMode),
-              }}
-            >
-              <MunicipalityMap onMunicipalitySelect={handleMunicipalitySelect} />
-            </div>
+          {/* Map Section */}
+          <div
+            style={{
+              width: 500,
+              height: 600,
+              background: colors.surfaceElevated,
+              border: `1px solid ${colors.borderSoft}`,
+              borderRadius: radii.l,
+              padding: spacing.lg,
+              boxShadow: shadows.softCardLight(themeMode),
+              overflow: 'auto',
+            }}
+          >
+            <MunicipalityMap onMunicipalitySelect={handleMunicipalitySelect} />
           </div>
 
           <p
@@ -553,6 +522,8 @@ export default function Landing() {
               lineHeight: '20px',
               opacity: loading ? 1 : 0,
               transition: 'opacity 0.2s',
+              width: '100%',
+              textAlign: 'center',
             }}
           >
             Laddar kommuner...
