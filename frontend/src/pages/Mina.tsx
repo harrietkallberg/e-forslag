@@ -3,16 +3,25 @@ import { useLikedProposals } from '../hooks/useLikedProposals'
 import { useProposals } from '../hooks/useProposals'
 import { useUserProposals } from '../hooks/useUserProposals'
 import { ProposalCard } from '../components/ProposalCard'
-import { PageHeader } from '../components/PageHeader'
+import { PageTabs } from '../components/PageTabs'
 import { Link } from 'react-router-dom'
+import { useTheme } from '../hooks/useTheme.tsx'
+import { backgrounds, getColors, radii, shadows, spacing, typography } from '../theme'
+import { TOP_NAV_HEIGHT } from '../components/TopNav'
 
-type Tab = 'gillade' | 'mina' | 'uppdateringar'
+type Tab = 'gillade' | 'uppladdade' | 'hämtade'
 
 export default function Mina() {
   const [activeTab, setActiveTab] = useState<Tab>('gillade')
   const { likedProposals, loading: likedLoading, removeLikedProposal } = useLikedProposals()
   const { proposals, loading: proposalsLoading } = useProposals()
   const { userProposals, loading: userLoading, error, deleteUserProposal } = useUserProposals()
+  const { themeMode, setThemeMode } = useTheme()
+  const colors = getColors(themeMode)
+  
+  const toggleTheme = () => {
+    setThemeMode(themeMode === 'light' ? 'dark' : 'light')
+  }
 
   const loading = likedLoading || proposalsLoading || userLoading
 
@@ -39,12 +48,12 @@ export default function Mina() {
   const getStatusColor = (status: string) => {
     switch (status) {
       case 'approved':
-        return '#22c55e'
+        return colors.accentGreen
       case 'rejected':
-        return '#ef4444'
+        return colors.accentRed
       case 'pending':
       default:
-        return '#f59e0b'
+        return colors.accentAmber
     }
   }
 
@@ -62,6 +71,51 @@ export default function Mina() {
 
   return (
     <>
+      {/* Theme Toggle - iOS Style Pill Switch */}
+      <button
+        onClick={toggleTheme}
+        style={{
+          position: 'fixed',
+          top: spacing.lg,
+          left: spacing.lg,
+          zIndex: 100,
+          width: 50,
+          height: 28,
+          borderRadius: 14,
+          border: `1px solid ${colors.accentAmber}`,
+          background: themeMode === 'dark' 
+            ? 'hsl(38 92% 53% / 0.5)' 
+            : 'hsl(38 92% 53% / 0.15)',
+          backdropFilter: 'blur(20px) saturate(180%)',
+          WebkitBackdropFilter: 'blur(20px) saturate(180%)',
+          cursor: 'pointer',
+          display: 'flex',
+          alignItems: 'center',
+          padding: 2,
+          transition: 'all 0.3s ease',
+          pointerEvents: 'auto',
+          boxShadow: shadows.softCardLight(themeMode),
+        }}
+        title={themeMode === 'light' ? 'Växla till mörkt läge' : 'Växla till ljust läge'}
+      >
+        <div
+          style={{
+            width: 24,
+            height: 24,
+            borderRadius: '50%',
+            background: colors.surfaceElevated,
+            transform: themeMode === 'light' ? 'translateX(0)' : 'translateX(22px)',
+            transition: 'transform 0.3s ease',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            fontSize: 12,
+            color: themeMode === 'light' ? colors.textMuted : colors.accentAmber,
+          }}
+        >
+          {themeMode === 'light' ? '☀' : '🌙'}
+        </div>
+      </button>
       <div
         style={{
           position: 'fixed',
@@ -69,53 +123,34 @@ export default function Mina() {
           left: 0,
           right: 0,
           bottom: 0,
-          background: 'linear-gradient(to bottom, #ffffff 0%, #ffffff 10%, rgba(15, 23, 42, 0.05) 15%, rgba(15, 23, 42, 0.02) 20%, rgba(255, 255, 255, 1) 30%, rgba(255, 255, 255, 1) 70%, rgba(15, 23, 42, 0.02) 80%, rgba(15, 23, 42, 0.05) 85%, #ffffff 90%, #ffffff 100%)',
+          background: backgrounds.pageSoftVertical(themeMode),
           zIndex: 0,
           pointerEvents: 'none',
         }}
       />
-      <PageHeader title="Mina Förslag" 
-      subtitle="Se hur det går för förslag som du gillat, laddat upp eller importerat till din kommun."
+      <PageTabs
+        tabs={[
+          { id: 'gillade', label: 'Gillade' },
+          { id: 'uppladdade', label: 'Uppladdade' },
+          { id: 'hämtade', label: 'Hämtade' },
+        ]}
+        activeTab={activeTab}
+        onTabChange={(tabId) => setActiveTab(tabId as Tab)}
       />
-      <div style={{ position: 'relative', zIndex: 1, minHeight: '100vh', paddingTop: 120 }}>
-        <div style={{ padding: '24px', maxWidth: 960, margin: '0 auto', color: '#0f172a' }}>
-          <div
-            style={{
-              position: 'sticky',
-              top: 80,
-              background: 'rgba(255, 255, 255, 0.8)',
-              backdropFilter: 'blur(10px)',
-              border: '1px solid rgba(255, 255, 255, 0.2)',
-              borderRadius: 14,
-              padding: '16px 24px',
-              boxShadow: '0 4px 12px rgba(0,0,0,0.1)',
-              zIndex: 10,
-              marginBottom: 24,
-            }}
-          >
-            <div
-              style={{
-                display: 'flex',
-                gap: 8,
-                justifyContent: 'center',
-              }}
-            >
-              <TabButton active={activeTab === 'gillade'} onClick={() => setActiveTab('gillade')}>
-                Gillade
-              </TabButton>
-              <TabButton active={activeTab === 'mina'} onClick={() => setActiveTab('mina')}>
-                Mina Förslag
-              </TabButton>
-              <TabButton active={activeTab === 'uppdateringar'} onClick={() => setActiveTab('uppdateringar')}>
-                Uppdateringar
-              </TabButton>
-            </div>
-          </div>
-
+      <div style={{ position: 'relative', zIndex: 1, minHeight: '100vh', paddingTop: TOP_NAV_HEIGHT + spacing.xl + 80 }}>
+        <div
+          style={{
+            padding: `${spacing.xl}px`,
+            maxWidth: 960,
+            margin: '0 auto',
+            color: colors.textDefault,
+            fontFamily: typography.fontFamily,
+          }}
+        >
           <div>
         {loading && <p style={{ padding: '12px 0' }}>Laddar...</p>}
-        {error && activeTab === 'mina' && (
-          <p style={{ color: '#b91c1c', padding: '12px 0' }}>{error}</p>
+        {error && activeTab === 'uppladdade' && (
+          <p style={{ color: colors.errorText, padding: '12px 0' }}>{error}</p>
         )}
 
       {activeTab === 'gillade' && (
@@ -126,8 +161,8 @@ export default function Mina() {
                 padding: 48,
                 textAlign: 'center',
                 opacity: 0.6,
-                border: '1px dashed rgba(0,0,0,0.1)',
-                borderRadius: 12,
+                border: `1px dashed ${colors.borderSoft}`,
+                borderRadius: radii.l,
               }}
             >
               <p style={{ margin: 0 }}>Du har inga gillade förslag ännu.</p>
@@ -148,10 +183,10 @@ export default function Mina() {
                       position: 'absolute',
                       top: 12,
                       right: 12,
-                      background: 'rgba(239, 68, 68, 0.1)',
-                      color: '#dc2626',
-                      border: '1px solid rgba(239, 68, 68, 0.2)',
-                      borderRadius: 8,
+                      background: colors.errorBg,
+                      color: colors.accentRed,
+                      border: `1px solid ${colors.errorBorder}`,
+                      borderRadius: radii.m,
                       padding: '6px 12px',
                       fontSize: 12,
                       cursor: 'pointer',
@@ -166,7 +201,7 @@ export default function Mina() {
         </>
       )}
 
-      {activeTab === 'mina' && (
+      {activeTab === 'uppladdade' && (
         <>
           {!loading && userProposals.length === 0 && (
             <div
@@ -174,8 +209,8 @@ export default function Mina() {
                 padding: 48,
                 textAlign: 'center',
                 opacity: 0.6,
-                border: '1px dashed rgba(0,0,0,0.1)',
-                borderRadius: 12,
+                border: `1px dashed ${colors.borderSoft}`,
+                borderRadius: radii.l,
               }}
             >
               <p style={{ margin: 0 }}>Du har inte skapat några förslag ännu.</p>
@@ -184,7 +219,7 @@ export default function Mina() {
                 style={{
                   display: 'inline-block',
                   marginTop: 16,
-                  color: '#0f172a',
+                  color: colors.textDefault,
                   textDecoration: 'underline',
                 }}
               >
@@ -199,16 +234,24 @@ export default function Mina() {
                 <div
                   key={proposal.id}
                   style={{
-                    background: '#ffffff',
-                    border: '1px solid rgba(0,0,0,0.08)',
-                    borderRadius: 14,
+                    background: colors.surfaceElevated,
+                    border: `1px solid ${colors.borderSubtle}`,
+                    borderRadius: radii.xl,
                     padding: 20,
-                    boxShadow: '0 2px 8px rgba(0,0,0,0.04)',
+                    boxShadow: shadows.softCardLight(themeMode),
                   }}
                 >
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 12 }}>
                     <div style={{ flex: 1 }}>
-                      <h2 style={{ margin: '0 0 8px', fontSize: 18, color: '#0f172a' }}>{proposal.title}</h2>
+                      <h2
+                        style={{
+                          margin: '0 0 8px',
+                          fontSize: typography.h2.size - 6,
+                          color: colors.textDefault,
+                        }}
+                      >
+                        {proposal.title}
+                      </h2>
                       {proposal.summary && (
                         <p style={{ margin: '0 0 12px', opacity: 0.8, lineHeight: 1.5 }}>{proposal.summary}</p>
                       )}
@@ -216,10 +259,10 @@ export default function Mina() {
                     <button
                       onClick={() => handleDeleteUserProposal(proposal.id)}
                       style={{
-                        background: 'rgba(239, 68, 68, 0.1)',
-                        color: '#dc2626',
-                        border: '1px solid rgba(239, 68, 68, 0.2)',
-                        borderRadius: 8,
+                        background: colors.errorBg,
+                        color: colors.accentRed,
+                        border: `1px solid ${colors.errorBorder}`,
+                        borderRadius: radii.m,
                         padding: '6px 12px',
                         fontSize: 12,
                         cursor: 'pointer',
@@ -232,14 +275,14 @@ export default function Mina() {
                   <div style={{ display: 'flex', gap: 16, alignItems: 'center', fontSize: 13, opacity: 0.7 }}>
                     <span
                       style={{
-                        color: getStatusColor(proposal.status),
+                        color: getStatusColor((proposal as any).status),
                         fontWeight: 500,
                       }}
                     >
-                      Status: {getStatusText(proposal.status)}
+                      Status: {getStatusText((proposal as any).status)}
                     </span>
                     <span>
-                      Skapad: {new Date(proposal.created_at).toLocaleDateString('sv-SE')}
+                      Skapad: {new Date((proposal as any).created_at).toLocaleDateString('sv-SE')}
                     </span>
                   </div>
                 </div>
@@ -249,14 +292,14 @@ export default function Mina() {
         </>
       )}
 
-      {activeTab === 'uppdateringar' && (
+      {activeTab === 'hämtade' && (
         <div
           style={{
             padding: 48,
             textAlign: 'center',
             opacity: 0.6,
-            border: '1px dashed rgba(0,0,0,0.1)',
-            borderRadius: 12,
+            border: `1px dashed ${colors.borderSoft}`,
+            borderRadius: radii.l,
           }}
         >
           <p style={{ margin: 0, fontSize: 16 }}>Uppdateringar kommer snart</p>
@@ -272,32 +315,4 @@ export default function Mina() {
   )
 }
 
-function TabButton({
-  active,
-  onClick,
-  children,
-}: {
-  active: boolean
-  onClick: () => void
-  children: React.ReactNode
-}) {
-  return (
-    <button
-      onClick={onClick}
-      style={{
-        background: 'transparent',
-        border: 'none',
-        borderBottom: active ? '2px solid #0f172a' : '2px solid transparent',
-        color: active ? '#0f172a' : 'rgba(15, 23, 42, 0.6)',
-        padding: '12px 16px',
-        fontSize: 14,
-        fontWeight: active ? 600 : 400,
-        cursor: 'pointer',
-        transition: 'all 0.2s',
-      }}
-    >
-      {children}
-    </button>
-  )
-}
 

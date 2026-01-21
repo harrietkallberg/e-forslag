@@ -2,6 +2,7 @@ import { animate, motion, useMotionValue, useTransform } from 'framer-motion'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { Proposal, SwipeDirection } from '../types'
 import { ProposalCard } from './ProposalCard'
+import { colors, radii, typography } from '../theme'
 
 type Props = {
   proposals: Proposal[]
@@ -148,13 +149,24 @@ export function CardStack({ proposals, onSwipe, onUndo }: Props) {
   }
 
   if (!count) {
-    return <p style={{ opacity: 0.75, color: '#0f172a' }}>Inga förslag hittades.</p>
+    return (
+      <p style={{ opacity: 0.75, color: colors.textDefault, fontFamily: typography.fontFamily }}>
+        Inga förslag hittades.
+      </p>
+    )
   }
 
   if (!current) {
     return (
       <div style={{ textAlign: 'center', marginTop: 24 }}>
-        <p style={{ opacity: 0.75, color: '#0f172a', marginBottom: 16 }}>
+        <p
+          style={{
+            opacity: 0.75,
+            color: colors.textDefault,
+            marginBottom: 16,
+            fontFamily: typography.fontFamily,
+          }}
+        >
           Du har gått igenom alla förslag.
         </p>
         {canUndo && (
@@ -162,10 +174,10 @@ export function CardStack({ proposals, onSwipe, onUndo }: Props) {
             onClick={handleUndo}
             type="button"
             style={{
-              background: 'rgba(0,0,0,0.12)',
-              color: '#0f172a',
-              border: '1px solid rgba(0,0,0,0.12)',
-              borderRadius: 10,
+              background: colors.blackSoft,
+              color: colors.textDefault,
+              border: `1px solid ${colors.blackSoft}`,
+              borderRadius: radii.m,
               padding: '8px 12px',
               cursor: 'pointer',
             }}
@@ -220,8 +232,8 @@ export function CardStack({ proposals, onSwipe, onUndo }: Props) {
                 left: 0,
                 right: 0,
                 bottom: 0,
-                background: 'rgba(255, 255, 255, 0.5)',
-                borderRadius: 14,
+                background: colors.surfaceOverlay,
+                borderRadius: radii.xl,
                 pointerEvents: 'none',
               }}
             />
@@ -282,8 +294,8 @@ export function CardStack({ proposals, onSwipe, onUndo }: Props) {
               left: 0,
               right: 0,
               bottom: 0,
-              background: 'rgba(239, 68, 68, 0.3)',
-              borderRadius: 14,
+                background: colors.accentRedSoftBg,
+                borderRadius: radii.xl,
               pointerEvents: 'none',
               opacity: leftOpacity,
             }}
@@ -295,8 +307,8 @@ export function CardStack({ proposals, onSwipe, onUndo }: Props) {
               left: 0,
               right: 0,
               bottom: 0,
-              background: 'rgba(34, 197, 94, 0.3)',
-              borderRadius: 14,
+                background: colors.accentGreenSoftBg,
+                borderRadius: radii.xl,
               pointerEvents: 'none',
               opacity: rightOpacity,
             }}
@@ -311,9 +323,10 @@ export function CardStack({ proposals, onSwipe, onUndo }: Props) {
           alignItems: 'center',
           justifyContent: 'center',
           gap: 16,
-          color: '#0f172a',
+          color: colors.textDefault,
           position: 'relative',
           zIndex: 10,
+          fontFamily: typography.fontFamily,
         }}
       >
         <button 
@@ -324,20 +337,20 @@ export function CardStack({ proposals, onSwipe, onUndo }: Props) {
           }}
           onMouseEnter={(e) => {
             if (canUndo) {
-              e.currentTarget.style.background = 'rgba(0,0,0,0.18)'
+              e.currentTarget.style.background = colors.blackSoft
             }
           }}
           onMouseLeave={(e) => {
             if (canUndo) {
-              e.currentTarget.style.background = 'rgba(0,0,0,0.12)'
+              e.currentTarget.style.background = colors.blackSoft
             }
           }}
           disabled={!canUndo} 
           style={{
-            background: canUndo ? 'rgba(0,0,0,0.12)' : 'rgba(0,0,0,0.06)',
-            color: '#0f172a',
-            border: '1px solid rgba(0,0,0,0.12)',
-            borderRadius: 10,
+            background: canUndo ? colors.blackSoft : colors.blackSofter,
+            color: colors.textDefault,
+            border: `1px solid ${colors.blackSoft}`,
+            borderRadius: radii.m,
             padding: '8px 12px',
             cursor: canUndo ? 'pointer' : 'not-allowed',
             opacity: canUndo ? 1 : 0.5,
