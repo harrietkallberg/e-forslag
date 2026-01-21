@@ -3,24 +3,13 @@ import { CardStack } from '../components/CardStack'
 import { useProposals } from '../hooks/useProposals'
 import { useLikedProposals } from '../hooks/useLikedProposals'
 import { useMunicipality } from '../contexts/MunicipalityContext'
+import { useMunicipalityMap } from '../hooks/useMunicipalityMap'
+import { getMunicipalityDisplayNameFromMap } from '../lib/municipalityNames'
 import type { Proposal, SwipeDirection } from '../types'
 import { useTheme } from '../hooks/useTheme.tsx'
 import { backgrounds, getColors, shadows, spacing, typography } from '../theme'
 import { TOP_NAV_HEIGHT } from '../components/TopNav'
 
-// Municipality name mappings for display
-const municipalityNames: Record<string, string> = {
-  goteborg: 'Göteborg',
-  falun: 'Falun',
-  boden: 'Boden',
-  pitea: 'Piteå',
-  orust: 'Orust',
-  // Add more as needed
-}
-
-function getMunicipalityDisplayName(code: string): string {
-  return municipalityNames[code.toLowerCase()] || code.charAt(0).toUpperCase() + code.slice(1)
-}
 
 export default function Proposals() {
   const { themeMode, setThemeMode } = useTheme()
@@ -49,9 +38,10 @@ export default function Proposals() {
     }
   }, [])
   const { municipality: userMunicipality } = useMunicipality()
+  const { inSystemData } = useMunicipalityMap()
   const { loading, error, active } = useProposals()
   const { addLikedProposal, removeLikedProposal } = useLikedProposals()
-  const municipalityDisplayName = getMunicipalityDisplayName(userMunicipality)
+  const municipalityDisplayName = getMunicipalityDisplayNameFromMap(userMunicipality, inSystemData)
 
   const handleSwipe = (proposal: Proposal, direction: SwipeDirection) => {
     if (direction === 'right') {

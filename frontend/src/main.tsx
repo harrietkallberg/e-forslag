@@ -9,7 +9,7 @@ createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <ThemeProvider>
       <MunicipalityProvider>
-        <App />
+      <App />
       </MunicipalityProvider>
     </ThemeProvider>
   </StrictMode>,

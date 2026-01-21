@@ -5,11 +5,11 @@ import { useMunicipality } from '../contexts/MunicipalityContext'
 import { MunicipalityMap } from '../components/MunicipalityMap'
 import { useTheme } from '../hooks/useTheme'
 import { backgrounds, getColors, radii, shadows, spacing, typography } from '../theme'
+import { getMunicipalityDisplayNameFromMap } from '../lib/municipalityNames'
 
+// Backwards-compatible wrapper so existing calls in this file keep working
 function getMunicipalityDisplayName(code: string, inSystemData: MunicipalityMapData[]): string {
-  // Find the municipality in the in-system data to get proper_name
-  const municipality = inSystemData.find((m: MunicipalityMapData) => m.safe_name?.toLowerCase() === code.toLowerCase())
-  return municipality?.proper_name || code.charAt(0).toUpperCase() + code.slice(1)
+  return getMunicipalityDisplayNameFromMap(code, inSystemData)
 }
 
 export default function Landing() {
@@ -22,8 +22,8 @@ export default function Landing() {
   // Extract safe_name from in-system municipalities (memoized to prevent infinite loops)
   const municipalities = useMemo(() => {
     return inSystemData
-      .map((m) => m.safe_name)
-      .filter((name): name is string => name !== null)
+    .map((m) => m.safe_name)
+    .filter((name): name is string => name !== null)
   }, [inSystemData])
   
   const toggleTheme = () => {
