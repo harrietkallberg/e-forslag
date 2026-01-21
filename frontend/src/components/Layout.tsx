@@ -12,11 +12,11 @@ export function Layout({ children }: Props) {
   const isLandingPage = location.pathname === '/'
 
   return (
-    <div style={{ minHeight: '100vh', background: 'transparent', overflow: isProposalsPage ? 'hidden' : 'visible', fontFamily: typography.fontFamily }}>
+    <div style={{ minHeight: '100vh', background: 'transparent', overflow: isProposalsPage ? 'hidden' : 'auto', fontFamily: typography.fontFamily }}>
       {!isLandingPage && <TopNav />}
       <main style={{ 
         minHeight: '100vh', 
-        overflow: isProposalsPage ? 'hidden' : 'visible', 
+        overflow: isProposalsPage ? 'hidden' : 'auto', 
         height: isProposalsPage ? '100vh' : 'auto',
         paddingBottom: 0,
       }}>
