@@ -1,5 +1,7 @@
 import { useState, useRef, useEffect } from 'react'
 import type { Proposal } from '../types'
+import { useTheme } from '../hooks/useTheme.tsx'
+import { getColors, radii, shadows, spacing, typography } from '../theme'
 
 type Props = {
   proposal: Proposal
@@ -7,6 +9,8 @@ type Props = {
 }
 
 export function ProposalCard({ proposal, compact }: Props) {
+  const { themeMode } = useTheme()
+  const colors = getColors(themeMode)
   const [isExpanded, setIsExpanded] = useState(false)
   const [needsExpand, setNeedsExpand] = useState(false)
   const descriptionRef = useRef<HTMLParagraphElement>(null)
@@ -40,13 +44,14 @@ export function ProposalCard({ proposal, compact }: Props) {
   return (
     <article
       style={{
-        background: '#ffffff',
-        border: '1px solid rgba(0,0,0,0.08)',
-        borderRadius: 14,
-        padding: compact ? 12 : 16,
-        boxShadow: '0 12px 28px rgba(0,0,0,0.12)',
-        color: '#0f172a',
-        width: compact ? 640 : 900,
+        background: colors.surfaceElevated,
+        border: `1px solid ${colors.borderSubtle}`,
+        borderRadius: radii.xl,
+        padding: compact ? spacing.lg : spacing.xl,
+        boxShadow: shadows.softCard(themeMode),
+        color: colors.textDefault,
+        width: '100%',
+        maxWidth: compact ? 520 : 900,
         minHeight: compact ? 200 : 320,
         margin: '0 auto',
         boxSizing: 'border-box',
@@ -54,15 +59,14 @@ export function ProposalCard({ proposal, compact }: Props) {
         flexDirection: 'column',
         gap: compact ? 8 : 10,
         flex: '0 0 auto',
-        alignSelf: 'center',
       }}
     >
       {/* Title */}
       <h2
         style={{
           margin: 0,
-          fontSize: compact ? 20 : 24,
-          color: '#0f172a',
+          fontSize: compact ? 20 : typography.h2.size,
+          color: colors.textDefault,
           lineHeight: 1.3,
           display: '-webkit-box',
           WebkitLineClamp: 2,
@@ -80,7 +84,7 @@ export function ProposalCard({ proposal, compact }: Props) {
         <p
           style={{
             margin: 0,
-            fontSize: compact ? 15 : 17,
+            fontSize: compact ? 15 : typography.body.size + 2,
             opacity: 0.85,
             lineHeight: 1.6,
             wordBreak: 'break-word',
@@ -103,11 +107,11 @@ export function ProposalCard({ proposal, compact }: Props) {
             ref={descriptionRef}
             style={{
               margin: 0,
-              fontSize: compact ? 15 : 17,
+              fontSize: compact ? 15 : typography.body.size + 2,
               opacity: 0.75,
               lineHeight: 1.6,
               wordBreak: 'break-word',
-              color: '#374151',
+              color: colors.textSubtle,
               // Use line-clamp when collapsed to hide complete lines only
               ...(isExpanded
                 ? {
@@ -137,7 +141,7 @@ export function ProposalCard({ proposal, compact }: Props) {
             alignSelf: 'flex-start',
             background: 'transparent',
             border: 'none',
-            color: '#3b82f6',
+            color: colors.accentBlue,
             cursor: 'pointer',
             padding: '4px 8px',
             marginTop: compact ? -4 : -2,
@@ -180,7 +184,7 @@ export function ProposalCard({ proposal, compact }: Props) {
           flexWrap: 'wrap',
           fontSize: 14,
           opacity: 0.9,
-          color: '#1f2937',
+          color: colors.textMuted,
           marginTop: 'auto',
         }}
       >
