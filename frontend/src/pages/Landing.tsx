@@ -156,35 +156,38 @@ export default function Landing() {
             </form>
           </div>
 
-          {/* Right Column: THE FRAME STACK */}
-          <div
-            style={{
-              flex: 1,
-              height: 660,
-              position: 'relative',
-              flexShrink: 0,
-              background: colors.backgroundSoft,
-              overflow: 'hidden'
-            }}
-          >
-            {/* Layer 1: The Pattern Frame (Bottom) */}
-            <div style={{ position: 'absolute', inset: '0px 0px 50px 0px', zIndex: 1, pointerEvents: 'none', opacity: 0.3 }}>
-              <MapPatternComponent />
-            </div>
+          {/* Right Column: THE D-SHAPED FRAME */}
+{/* Right Column: THE REVERSE D-SHAPED FRAME */}
+<div
+  style={{
+    flex: 1, // Fills all space to the right edge
+    height: 660,
+    position: 'relative',
+    background: 'hsl(324, 94%, 23%)',
+    overflow: 'hidden',
+    
+    // Reverse D-Shape: 
+    // Top-Left: 330px, Top-Right: 0
+    // Bottom-Right: 0, Bottom-Left: 330px
+    borderRadius: '330px 0 0 330px', 
+    
+    border: `1px solid ${colors.borderSoft}`,
+    borderRight: 'none', // Flat edge against screen
+  }}
+>
+  
 
-            {/* Layer 2: The Interactive Map (On Top) */}
-            <div style={{ 
-              position: 'absolute',
-              inset: '0px 0px 40px 70px', 
-              zIndex: 2, 
-              display: 'flex', 
-              alignItems: 'center', // Centered within its inset area
-              justifyContent: 'center'
-            }}>
-              <MunicipalityMap onMunicipalitySelect={handleMunicipalitySelect} />
-            </div>
-          </div>
-
+  <div style={{ 
+    position: 'absolute',
+    inset: '0px 0px 40px 0px', // Adjusted inset to center map better in the curve
+    zIndex: 2, 
+    display: 'flex', 
+    alignItems: 'center', 
+    justifyContent: 'center'
+  }}>
+    <MunicipalityMap onMunicipalitySelect={handleMunicipalitySelect} />
+  </div>
+</div>
         </div>
       </div>
     </>

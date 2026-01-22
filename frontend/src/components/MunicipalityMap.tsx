@@ -394,13 +394,13 @@ export function MunicipalityMap({ onMunicipalitySelect }: Props) {
                       ? isHovered
                         ? colors.accentAmber
                         : themeMode === 'dark'
-                          ? `hsl(38 92% 53% / 0.5)`
-                          : `hsl(38 92% 53% / 0.15)`
+                          ? `hsl(38 92% 53% / 0.9)`
+                          : `hsl(38 92% 53% / 0.9)`
                       : colors.surfaceElevated
                   }
                   stroke={isInSystem ? colors.accentAmber : 'transparent'}
                   strokeWidth={isHovered ? 2.5 : 1.5}
-                  opacity={isInSystem ? (isHovered ? 0.9 : 0.7) : 1}
+                  opacity={isInSystem ? (isHovered ? 0.9: 0.7) : 1}
                   cursor={isClickable ? 'pointer' : 'not-allowed'}
                   style={{
                     transition: 'all 0.2s ease',
