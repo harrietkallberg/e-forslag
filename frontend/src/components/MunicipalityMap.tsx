@@ -191,6 +191,7 @@ export function MunicipalityMap({ onMunicipalitySelect }: Props) {
           alignItems: 'center',
           justifyContent: 'center',
           color: colors.textMuted,
+          background: 'transparent',
         }}
       >
         Laddar karta...
@@ -208,6 +209,7 @@ export function MunicipalityMap({ onMunicipalitySelect }: Props) {
           alignItems: 'center',
           justifyContent: 'center',
           color: colors.errorText,
+          background: 'transparent',
         }}
       >
         Kunde inte ladda karta: {error}
@@ -229,6 +231,7 @@ export function MunicipalityMap({ onMunicipalitySelect }: Props) {
           color: colors.textMuted,
           textAlign: 'center',
           padding: spacing.xl,
+          background: 'transparent',
         }}
       >
         <div>
@@ -365,7 +368,7 @@ export function MunicipalityMap({ onMunicipalitySelect }: Props) {
           height: '100%',
           cursor: isDragging ? 'grabbing' : 'grab',
           touchAction: 'none',
-          background: colors.backgroundSoft,
+          background: 'transparent',
         }}
         preserveAspectRatio="xMidYMid meet"
         onMouseDown={handleMouseDown}
