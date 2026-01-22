@@ -6,6 +6,7 @@ import Explore from './pages/Explore'
 import Mina from './pages/Mina'
 import UploadProposal from './pages/UploadProposal'
 import Account from './pages/Account'
+import { PatternTest } from './components/PatternTest'
 
 export default function App() {
   return (
@@ -18,6 +19,7 @@ export default function App() {
           <Route path="/mina" element={<Mina />} />
           <Route path="/uppladdning" element={<UploadProposal />} />
           <Route path="/konto" element={<Account />} />
+          <Route path="/pattern-test" element={<PatternTest />} />
         </Routes>
       </Layout>
     </BrowserRouter>
