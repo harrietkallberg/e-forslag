@@ -79,30 +79,30 @@ def main():
     total_upserted = 0
     
     # Fetch Göteborg proposals
-    print("Fetching Göteborg proposals...")
-    municipality_code_gbg = 'goteborg'
-    try:
-        gbg_items = fetch_goteborg_unified(GOTEBORG_API_KEY)
-        print(f"Fetched {len(gbg_items)} proposals from Göteborg")
+    #print("Fetching Göteborg proposals...")
+    #municipality_code_gbg = 'goteborg'
+    #try:
+    #    gbg_items = fetch_goteborg_unified(GOTEBORG_API_KEY)
+    #    print(f"Fetched {len(gbg_items)} proposals from Göteborg")
         
-        print(f"Normalizing Göteborg proposals...")
-        gbg_rows = [normalize_for_db(item, municipality_code=municipality_code_gbg) for item in gbg_items]
-        print(f"Normalized {len(gbg_rows)} Göteborg proposals")
+    #    print(f"Normalizing Göteborg proposals...")
+    #    gbg_rows = [normalize_for_db(item, municipality_code=municipality_code_gbg) for item in gbg_items]
+    #    print(f"Normalized {len(gbg_rows)} Göteborg proposals")
         
         # Upsert Göteborg proposals immediately
-        if gbg_rows:
-            print(f"Upserting {len(gbg_rows)} Göteborg proposals to Supabase...")
-            upsert_supabase(gbg_rows)
-            total_upserted += len(gbg_rows)
-            print(f"✓ Successfully saved {len(gbg_rows)} Göteborg proposals")
-    except Exception as e:
-        print(f"Error fetching Göteborg proposals: {e}")
-        import traceback
-        traceback.print_exc()
-        # Continue with other municipalities if Göteborg fails
+    #    if gbg_rows:
+    #        print(f"Upserting {len(gbg_rows)} Göteborg proposals to Supabase...")
+    #        upsert_supabase(gbg_rows)
+    #        total_upserted += len(gbg_rows)
+    #        print(f"✓ Successfully saved {len(gbg_rows)} Göteborg proposals")
+    #except Exception as e:
+    #    print(f"Error fetching Göteborg proposals: {e}")
+    #    import traceback
+    #    traceback.print_exc()
+    #    # Continue with other municipalities if Göteborg fails
     
     # Fetch URL-based municipality proposals (e.g., Falun, Boden, Piteå, etc.)
-    url_municipalities = list_municipalities()
+    url_municipalities = ['sorsele']
     total_municipalities = len(url_municipalities)
     print(f"\nFound {total_municipalities} URL-based municipalities")
     

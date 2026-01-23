@@ -63,12 +63,13 @@ MUNICIPALITY_NAME_MAP = {
     'bromolla': 'Bromölla',
     'horby': 'Hörby',
     'kavlinge': 'Kävlinge',
+    'sorsele': 'Sorsele'
 }
 
 # Read municipality_population2018.dta first to get numeric codes
-pop_path = backend_data_dir / "municipality_population2018.dta"
+pop_path = backend_data_dir / "spmapid.dta"
 pop_df = pd.read_stata(str(pop_path))
-print(f"\nLoaded municipality_population2018.dta with {len(pop_df)} rows")
+print(f"\nLoaded spmapid.dta with {len(pop_df)} rows")
 
 # Identify columns in population file
 pop_code_col = None
