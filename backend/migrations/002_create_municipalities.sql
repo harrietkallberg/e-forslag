@@ -15,9 +15,6 @@ CREATE TABLE IF NOT EXISTS municipalities (
     center_y FLOAT,                                
     -- 'coordinates' can store the full SVG path string for the map
     coordinates TEXT,                              
-    -- Data Analysis (from your analyze_decisions.py results)
-    unique_decisions JSONB,                        
-    categorized_decisions JSONB,         -- key is the category name, value is an array of decisions
     -- Thresholds
     voting_threshold INTEGER,                      
     voting_threshold_manually_verified BOOLEAN DEFAULT false,

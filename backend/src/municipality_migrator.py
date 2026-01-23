@@ -54,6 +54,7 @@ class MunicipalityMigrator:
         with open(self.data_path / "unique_decisions.json", 'r', encoding='utf-8') as f:
             decisions_data = json.load(f).get('municipalities', {})
             self.decisions_lookup = {k: v for k, v in decisions_data.items() if k in self.code_to_old_safe.values()}
+            print(f"Loaded {len(self.decisions_lookup)} decision sets")
 
         # 4. Thresholds
         with open(self.data_path / "voting_thresholds.json", 'r', encoding='utf-8') as f:
@@ -90,23 +91,22 @@ class MunicipalityMigrator:
         df_ids = pd.read_stata(self.data_path / "spmapid.dta")
         df_coords = pd.read_stata(self.data_path / "swecoord_normal.dta")
 
-        print("🚀 Processing 290 municipalities...")
+        print(f"🚀 Processing 290 municipalities...")
 
         for _, row in df_ids.iterrows():
             code = int(row['municipality_code'])
             spmap_id = row['spmapid_swemap_normal']
             proper_name = row['municipality_name']
+            is_in_system = self.in_system_lookup.get(code, False)
 
             # Coord processing
             points = df_coords[df_coords['_ID'] == spmap_id].dropna(subset=['_X', '_Y'])
             if points.empty:
-                print(f"⚠️ Skipping {proper_name}: No coordinates.")
                 continue
 
             cx, cy = points['_X'].mean(), points['_Y'].mean()
             coords_list = [f"{int(p['_X'])},{int(p['_Y'])}" for _, p in points.iterrows()]
             
-            # Mapping
             new_slug = self.generate_safe_slug(proper_name, code)
             old_safe = self.code_to_old_safe.get(code)
             
@@ -121,19 +121,64 @@ class MunicipalityMigrator:
                 "center_x": float(cx),
                 "center_y": float(cy),
                 "coordinates": "M " + " L ".join(coords_list),
-                "in_system": self.in_system_lookup.get(code, False),
+                "in_system": is_in_system,
                 "active_url": mun_urls.get("active"),
                 "archived_url": mun_urls.get("archived"),
                 "base_url": mun_urls.get("base_url"),
-                "unique_decisions": mun_decisions.get("unique_decisions"),
-                "categorized_decisions": mun_decisions.get("categorized"),
                 "voting_threshold": mun_threshold.get("threshold", 0),
                 "voting_threshold_manually_verified": mun_threshold.get("manually_verified", False)
             }
 
             try:
+                # 1. Upsert Municipality Data
+                # We don't log "new vs old" here as it's the base table, 
+                # but we could if we compared the response.
                 self.supabase.table("municipalities").upsert(payload).execute()
-                status = "✅" if payload["in_system"] else "⚪"
-                print(f"{status} Synced: {proper_name}")
+                
+                if not is_in_system:
+                    print(f"⚪ {proper_name}")
+                    continue
+                
+                # If in system, provide detailed logs
+                print(f"✅ {proper_name}: Basic data synced.")
+
+                # 2. Handle Decision Mappings
+                categorized = mun_decisions.get("categorized", {})
+                if categorized:
+                    mapping_rows = []
+                    category_map = {
+                        "disqualified_text": ("Avvisat utan publicering", 1),
+                        "low_votes_text": ("Utreds ej, för få röster", 4),
+                        "pending_text": ("Utredning pågår", 3),
+                        "formal_approved_text": ("Genomförs", 4),
+                        "formal_denied_text": ("Genomförs ej", 4),
+                        "formal_decided_but_unknown_text": ("Beslut fattat", 4)
+                    }
+
+                    for json_key, (cat_name, prog_num) in category_map.items():
+                        labels = categorized.get(json_key, [])
+                        for label in labels:
+                            mapping_rows.append({
+                                "municipality_safe_name": new_slug,
+                                "raw_label": label,
+                                "category": cat_name,
+                                "progress_num": prog_num
+                            })
+
+                    if mapping_rows:
+                        # Upsert with on_conflict. 
+                        # To see what's "new", we check the response data.
+                        response = self.supabase.table("decision_mappings").upsert(
+                            mapping_rows,
+                            on_conflict="municipality_safe_name,raw_label"
+                        ).execute()
+                        
+                        # Logic: If the labels existed, they are technically "synced/updated"
+                        # If you want to be precise, you'd compare the count of returned rows 
+                        # against your input rows, but usually, 'synced' covers both.
+                        print(f"   ∟ 🏷️  {len(mapping_rows)} labels synced.")
+                else:
+                    print(f"   ∟ 🔍 No categorized decisions found.")
+
             except Exception as e:
-                print(f"❌ Failed {proper_name}: {e}")
+                    print(f"❌ Failed {proper_name}: {e}")
