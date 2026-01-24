@@ -1,15 +1,24 @@
+// types.ts
+// types.ts
+export type Municipality = {
+  municipality_code: number
+  safe_name: string     // Required
+  proper_name: string   // Required
+  url?: string | null
+}
+
 export type Proposal = {
+  id: string
+  municipality_safe_name: string // Updated to match your context/DB logic
   matter_id: string
   title: string
   summary?: string
   description?: string
-  municipality: string
   end_date?: string
   votes: number
-  status: string
   raw_decision?: string
   standardized_decision?: string | null
-  voting_active: boolean 
+  voting_active: boolean
   progress_num?: number
 }
 
@@ -19,7 +28,7 @@ export type LikedProposal = {
   id: string
   user_id: string
   proposal_id: string
-  municipality: string
+  municipality_safe_name: string
 }
 
 export type UserProposal = {
@@ -27,6 +36,6 @@ export type UserProposal = {
   user_id: string
   title: string
   summary: string
-  municipality: string
+  municipality_safe_name: string
   updated_at: string
 }

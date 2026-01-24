@@ -14,7 +14,7 @@ export default function App() {
       <Layout>
         <Routes>
           <Route path="/" element={<Landing />} />
-          <Route path="/forslag" element={<Proposals />} />
+          <Route path="/forslag/:municipality_safe_name" element={<Proposals />} />
           <Route path="/utforska" element={<Explore />} />
           <Route path="/mina" element={<Mina />} />
           <Route path="/uppladdning" element={<UploadProposal />} />
