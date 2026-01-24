@@ -1,195 +1,142 @@
-import { useState, useRef, useEffect, useMemo } from 'react'
+// src/pages/Landing.tsx
+import { useState, useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { useMunicipalityMap, type MunicipalityMapData } from '../hooks/useMunicipalityMap'
+import { useMunicipalityMap } from '../hooks/useMunicipalityMap'
 import { useMunicipality } from '../contexts/MunicipalityContext'
 import { MunicipalityMap } from '../components/MunicipalityMap'
 import { useTheme } from '../hooks/useTheme'
-import { usePattern } from '../hooks/usePattern'
-import { backgrounds, getColors, radii, shadows, spacing, typography } from '../theme'
-import { getMunicipalityDisplayNameFromMap } from '../lib/municipalityNames'
-
-function getMunicipalityDisplayName(code: string, inSystemData: MunicipalityMapData[]): string {
-  return getMunicipalityDisplayNameFromMap(code, inSystemData)
-}
+import { getColors, radii, spacing } from '../theme'
+import type { MunicipalityMapData } from '../types'
 
 export default function Landing() {
   const navigate = useNavigate()
   const { themeMode, setThemeMode } = useTheme()
   const colors = getColors(themeMode)
-  const { inSystemData, loading } = useMunicipalityMap()
-  const { setMunicipality } = useMunicipality()
+  
+  // Destructure 'error' as well to see if Supabase is failing
+  const { inSystemData, loading, error } = useMunicipalityMap()
+  const { setMunicipality } = useMunicipality() 
 
-  const { PatternComponent: MapPatternComponent } = usePattern({
-    fill: colors.backgroundSoft,
-    background: colors.accentAmber,
-    rows: 2,
-    columns: 1,
-    opacity: 1, 
-    scale: 27.0,
-    ycutoff: true,
-    xcutoff: true,
-  })
-
-  const municipalities = useMemo(() => {
-    return inSystemData
-      .map((m) => m.safe_name)
-      .filter((name): name is string => name !== null)
-  }, [inSystemData])
+  const [searchQuery, setSearchQuery] = useState('')
+  const [showDropdown, setShowDropdown] = useState(false)
 
   const toggleTheme = () => setThemeMode(themeMode === 'light' ? 'dark' : 'light')
 
-  const [searchQuery, setSearchQuery] = useState('')
-  const [filteredMunicipalities, setFilteredMunicipalities] = useState<string[]>([])
-  const [showDropdown, setShowDropdown] = useState(false)
-  const [showNotFound, setShowNotFound] = useState(false)
-  const [errorMessage, setErrorMessage] = useState<string | null>(null)
-  const searchInputRef = useRef<HTMLInputElement>(null)
-  const dropdownRef = useRef<HTMLDivElement>(null)
-
-  useEffect(() => {
-    if (!searchQuery.trim()) {
-      setFilteredMunicipalities([])
-      setShowDropdown(false)
-      return
-    }
-    const query = searchQuery.toLowerCase().trim()
-    const filtered = municipalities.filter((m) => {
-      const display = getMunicipalityDisplayName(m, inSystemData).toLowerCase()
-      return m.toLowerCase().includes(query) || display.includes(query)
-    })
-    setFilteredMunicipalities(filtered)
-    setShowDropdown(filtered.length > 0)
-  }, [searchQuery, municipalities, inSystemData])
-
-  const handleMunicipalitySelect = (municipality: string) => {
-    const result = setMunicipality(municipality, inSystemData)
-    if (!result.success) {
-      setErrorMessage(result.error || 'Kommunen finns inte i systemet')
-      setShowNotFound(true)
-      return
-    }
-    navigate('/forslag')
-  }
-
-  const handleSearchSubmit = (e: React.FormEvent) => {
-    e.preventDefault()
-    if (!searchQuery.trim()) return
-    const query = searchQuery.toLowerCase().trim()
-    const found = municipalities.find(m => 
-      m.toLowerCase() === query || 
-      getMunicipalityDisplayName(m, inSystemData).toLowerCase() === query
+  const filteredResults = useMemo(() => {
+    if (!searchQuery.trim()) return []
+    return inSystemData.filter((m) =>
+      m.proper_name.toLowerCase().includes(searchQuery.toLowerCase())
     )
-    if (found) handleMunicipalitySelect(found)
-    else setShowNotFound(true)
+  }, [searchQuery, inSystemData])
+
+  const handleSelect = (m: MunicipalityMapData) => {
+    // Navigate using the safe_name identifier
+    navigate(`/forslag/${m.safe_name}`)
   }
 
   return (
-    <>
-      {/* Background Layer */}
-      <div style={{ position: 'fixed', inset: 0, background: backgrounds.landing(themeMode), zIndex: 0, pointerEvents: 'none' }} />
-
+    <div style={{ 
+      minHeight: '100vh', 
+      background: colors.surfaceBase, 
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'center',
+      padding: spacing.xl,
+      position: 'relative',
+      overflow: 'hidden' // Prevents large map coordinates from causing scrollbars
+    }}>
+      
       {/* Theme Toggle */}
       <button
         onClick={toggleTheme}
         style={{
-          position: 'fixed', top: spacing.lg, left: spacing.lg, zIndex: 100,
+          position: 'absolute', top: spacing.lg, left: spacing.lg, zIndex: 100,
           width: 50, height: 28, borderRadius: 14, border: `1px solid ${colors.accentAmber}`,
           background: themeMode === 'dark' ? 'hsl(38 92% 53% / 0.5)' : 'hsl(38 92% 53% / 0.15)',
-          backdropFilter: 'blur(20px)', cursor: 'pointer', display: 'flex', alignItems: 'center', padding: 2
+          cursor: 'pointer', display: 'flex', alignItems: 'center', padding: '2px',
         }}
       >
         <div style={{
           width: 24, height: 24, borderRadius: '50%', background: colors.surfaceElevated,
           transform: themeMode === 'light' ? 'translateX(0)' : 'translateX(22px)',
-          transition: 'transform 0.3s ease', display: 'flex', alignItems: 'center', justifyContent: 'center'
+          transition: 'transform 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
+          display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 12
         }}>
-          {themeMode === 'light' ? '☀' : '🌙'}
+          {themeMode === 'light' ? '☀️' : '🌙'}
         </div>
       </button>
 
-      {/* Main Wrapper: Shifted up via paddingTop */}
       <div style={{ 
-        position: 'relative', 
-        zIndex: 1, 
-        minHeight: '100vh', 
-        display: 'flex', 
-        justifyContent: 'center', 
-        padding: '20px 5% 40px 10%' // Reduced top padding from 120px to 60px
+        display: 'flex', width: '100%', maxWidth: 1200, gap: 60, alignItems: 'center', zIndex: 1
       }}>
-        {/* Flex Container: alignItems: 'center' aligns both columns by their middle line */}
-        <div style={{ 
-          width: '100%', 
-          display: 'flex', 
-          gap: 270, 
-          flexWrap: 'wrap',
-          alignItems: 'center', // This is the horizontal middle-line alignment
-          justifyContent: 'space-between'
-        }}>
+        
+        {/* Left Column: Text & Search */}
+        <div style={{ flex: 1, maxWidth: 500 }}>
+          <h1 style={{ fontSize: 56, fontWeight: 800, marginBottom: 24, color: colors.textDefault }}>
+            Din röst i din kommun.
+          </h1>
           
-          {/* Left Column: Search & Text */}
-          <div style={{ flex: '1 1 500px', maxWidth: 550 }}>
-            <h1 style={{ fontSize: typography.h1.size, color: colors.textDefault, marginBottom: spacing.lg }}>
-              Sök efter din hemkommun och se vad dina grannar föreslår!
-            </h1>
-            <form onSubmit={handleSearchSubmit} style={{ position: 'relative' }}>
-              <input
-                ref={searchInputRef}
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Sök efter din kommun..."
-                style={{
-                  width: '100%', padding: '16px 20px', fontSize: 18,
-                  background: colors.surfaceElevated, color: colors.textDefault,
-                  border: `2px solid ${colors.borderSoft}`, borderRadius: radii.l,
-                }}
-              />
-              {showDropdown && filteredMunicipalities.length > 0 && (
-                <div ref={dropdownRef} style={{ position: 'absolute', top: '100%', left: 0, right: 0, background: colors.surfaceElevated, zIndex: 1000, borderRadius: radii.l, marginTop: 8, border: `1px solid ${colors.borderSoft}`, maxHeight: 300, overflow: 'auto' }}>
-                  {filteredMunicipalities.map(m => (
-                    <button key={m} type="button" onClick={() => handleMunicipalitySelect(m)} style={{ width: '100%', padding: 12, textAlign: 'left', background: 'transparent', border: 'none', color: colors.textDefault, cursor: 'pointer' }}>
-                      {getMunicipalityDisplayName(m, inSystemData)}
-                    </button>
-                  ))}
-                </div>
-              )}
-            </form>
+          <div style={{ position: 'relative' }}>
+            <input
+              type="text"
+              placeholder="Sök efter din kommun..."
+              value={searchQuery}
+              onChange={(e) => { setSearchQuery(e.target.value); setShowDropdown(true); }}
+              style={{
+                width: '100%', padding: '16px 20px', borderRadius: radii.l,
+                border: `1px solid ${colors.borderSoft}`, background: colors.surfaceBase,
+                color: colors.textDefault, outline: 'none'
+              }}
+            />
+            {showDropdown && filteredResults.length > 0 && (
+              <div style={{
+                position: 'absolute', top: '100%', left: 0, right: 0,
+                marginTop: 8, background: colors.surfaceBase, borderRadius: radii.l,
+                border: `1px solid ${colors.borderSoft}`, maxHeight: 300, overflowY: 'auto', zIndex: 20
+              }}>
+                {filteredResults.map((m) => (
+                  <button
+                    key={m.municipality_code}
+                    onClick={() => handleSelect(m)}
+                    style={{
+                      width: '100%', padding: '12px 20px', textAlign: 'left',
+                      background: 'transparent', border: 'none', color: colors.textDefault,
+                      cursor: 'pointer', borderBottom: `1px solid ${colors.borderSoft}`
+                    }}
+                  >
+                    {m.proper_name}
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
+        </div>
 
-          {/* Right Column: THE D-SHAPED FRAME */}
-{/* Right Column: THE REVERSE D-SHAPED FRAME */}
-<div
-  style={{
-    flex: 1, // Fills all space to the right edge
-    height: 660,
-    position: 'relative',
-    background: 'hsl(324, 94%, 23%)',
-    overflow: 'hidden',
-    
-    // Reverse D-Shape: 
-    // Top-Left: 330px, Top-Right: 0
-    // Bottom-Right: 0, Bottom-Left: 330px
-    borderRadius: '330px 0 0 330px', 
-    
-    border: `1px solid ${colors.borderSoft}`,
-    borderRight: 'none', // Flat edge against screen
-  }}
->
-  
-
-  <div style={{ 
-    position: 'absolute',
-    inset: '0px 0px 40px 0px', // Adjusted inset to center map better in the curve
-    zIndex: 2, 
-    display: 'flex', 
-    alignItems: 'center', 
-    justifyContent: 'center'
-  }}>
-    <MunicipalityMap onMunicipalitySelect={handleMunicipalitySelect} />
-  </div>
-</div>
+        {/* Right Column: D-SHAPE FRAME */}
+        <div style={{ 
+          flex: 1.2, height: 660, position: 'relative',
+          background: 'hsl(324, 94%, 23%)', borderRadius: '330px 0 0 330px',
+          display: 'flex', alignItems: 'center', justifyContent: 'center',
+          overflow: 'hidden' // Keeps the large SVG contained
+        }}>
+          {loading ? (
+            <p style={{ color: '#fff' }}>Hämtar karta...</p>
+          ) : error ? (
+            <p style={{ color: '#fff', padding: 20, textAlign: 'center' }}>
+              Kunde inte visa kartan: {error}
+            </p>
+          ) : (
+            <div style={{ width: '90%', height: '90%', marginLeft: '5%' }}>
+              <MunicipalityMap 
+                onMunicipalitySelect={(safeName) => {
+                  const match = inSystemData.find(d => d.safe_name === safeName)
+                  if (match) handleSelect(match)
+                }} 
+              />
+            </div>
+          )}
         </div>
       </div>
-    </>
+    </div>
   )
 }
