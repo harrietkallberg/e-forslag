@@ -188,9 +188,8 @@ export function ProposalCard({ proposal, compact }: Props) {
           marginTop: 'auto',
         }}
       >
-        <span>Kommun: {proposal.municipality.toUpperCase()}</span>
+        <span>Kommun: {proposal.municipality_safe_name.toUpperCase()}</span>
         <span>Röster: {proposal.votes}</span>
-        <span>Status: {proposal.status}</span>
         <span>Aktiv: {proposal.voting_active ? 'Ja' : 'Nej'}</span>
       </div>
     </article>

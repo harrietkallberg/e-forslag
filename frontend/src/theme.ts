@@ -15,8 +15,8 @@ const RED_H = 0
 const RED_S = 72
 const BLUE_H = 217
 const BLUE_S = 91
-const AMBER_H = 38
-const AMBER_S = 92
+const AMBER_H = 150
+const AMBER_S = 60
 
 // Light mode colors
 const lightColors = {

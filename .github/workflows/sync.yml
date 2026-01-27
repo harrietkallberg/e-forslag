@@ -5,8 +5,12 @@ on:
     # Runs every day at 06:00 Stockholm time.
     # GitHub Actions uses UTC → 04:00 UTC ≈ 06:00 CET.
     - cron: "0 4 * * *"
-  workflow_dispatch: {}  # allows manual trigger
-
+  workflow_dispatch: # Trigger manually or via API
+    inputs:
+      municipality:
+        description: 'Vilken kommun?'
+        required: false
+        default: ''
 jobs:
   sync:
     runs-on: ubuntu-latest

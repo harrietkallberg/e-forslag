@@ -13,15 +13,15 @@ export function useLikedProposals() {
   const addLikedProposal = useCallback((proposal: Proposal) => {
     setLikedProposals((prev) => {
       const exists = prev.some(
-        (lp) => lp.proposal_id === proposal.matter_id && lp.municipality === proposal.municipality
+        (lp) => lp.proposal_id === proposal.matter_id && lp.municipality_safe_name === proposal.municipality_safe_name
       )
       if (exists) return prev
 
       const newLiked: LikedProposal = {
-        id: `${proposal.matter_id}-${proposal.municipality}`,
+        id: `${proposal.matter_id}-${proposal.municipality_safe_name}`,
         user_id: 'local',
         proposal_id: proposal.matter_id,
-        municipality: proposal.municipality
+        municipality_safe_name: proposal.municipality_safe_name
       }
       return [newLiked, ...prev]
     })
@@ -29,13 +29,13 @@ export function useLikedProposals() {
 
   const removeLikedProposal = useCallback((proposalId: string, municipality: string) => {
     setLikedProposals((prev) =>
-      prev.filter((lp) => lp.proposal_id !== proposalId || lp.municipality !== municipality)
+      prev.filter((lp) => lp.proposal_id !== proposalId || lp.municipality_safe_name !== municipality)
     )
   }, [])
 
   const isLiked = useCallback((proposalId: string, municipality: string) => {
     return likedProposals.some(
-      (lp) => lp.proposal_id === proposalId && lp.municipality === municipality
+      (lp) => lp.proposal_id === proposalId && lp.municipality_safe_name === municipality
     )
   }, [likedProposals])
 

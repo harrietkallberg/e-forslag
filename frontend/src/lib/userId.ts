@@ -12,4 +12,3 @@ export function getUserId(): string {
 export function clearUserId(): void {
   localStorage.removeItem(USER_ID_KEY)
 }
-
