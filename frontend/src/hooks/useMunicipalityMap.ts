@@ -1,67 +1,46 @@
 import { useEffect, useState } from 'react'
+import { supabase } from '../lib/supabase'
+import type { MunicipalityMapData } from '../types'
 
-export type MunicipalityMapData = {
-  municipality_code: number
-  safe_name: string | null
-  proper_name: string | null
-  in_system: boolean
-  path: string | null
-}
-
-type UseMunicipalityMapResult = {
-  loading: boolean
-  error?: string
-  mapData: MunicipalityMapData[]
-  inSystemData: MunicipalityMapData[]
-}
-
-export function useMunicipalityMap(): UseMunicipalityMapResult {
+export function useMunicipalityMap() {
   const [mapData, setMapData] = useState<MunicipalityMapData[]>([])
-  const [inSystemData, setInSystemData] = useState<MunicipalityMapData[]>([])
   const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string>()
+  const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
-    let cancelled = false
-
-    async function fetchData() {
+    async function fetchFromSupabase() {
       try {
-        // Load full map data
-        const mapResponse = await fetch('/municipality_map_data.json')
-        if (!mapResponse.ok) {
-          throw new Error(`Failed to load map data: ${mapResponse.statusText}`)
-        }
-        const map = await mapResponse.json()
+        setLoading(true)
+        setError(null)
+        
+        const { data, error: supabaseError } = await supabase
+          .from('municipalities_public')
+          .select('municipality_code, in_system, proper_name, safe_name, coordinates')
 
-        // Load in-system data
-        const inSystemResponse = await fetch('/municipality_map_in_system.json')
-        if (!inSystemResponse.ok) {
-          throw new Error(`Failed to load in-system data: ${inSystemResponse.statusText}`)
-        }
-        const inSystem = await inSystemResponse.json()
+        if (supabaseError) throw supabaseError
 
-        if (cancelled) return
+        const formatted = (data || []).map(m => ({
+          municipality_code: m.municipality_code,
+          in_system: m.in_system,
+          proper_name: m.proper_name,
+          safe_name: m.safe_name,
+          path: m.coordinates // Syncing DB 'coordinates' to the 'path' property
+        }))
 
-        setMapData(map)
-        setInSystemData(inSystem)
+        setMapData(formatted)
       } catch (err) {
-        if (cancelled) return
-        console.error('Error loading municipality map data:', err)
-        setError(err instanceof Error ? err.message : 'Failed to load map data')
+        setError(err instanceof Error ? err.message : 'Kunde inte hämta kartdata')
       } finally {
-        if (!cancelled) {
-          setLoading(false)
-        }
+        setLoading(false)
       }
     }
-
-    fetchData()
-
-    return () => {
-      cancelled = true
-    }
+    fetchFromSupabase()
   }, [])
 
-  return { loading, error, mapData, inSystemData }
+  return { 
+    mapData, 
+    inSystemData: mapData.filter(m => m.in_system), 
+    loading,
+    error 
+  }
 }
-

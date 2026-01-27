@@ -1,52 +1,34 @@
-import { createContext, useContext, useState, useEffect, ReactNode } from 'react'
-import { getUserMunicipality, setUserMunicipality as setStorageMunicipality } from '../lib/userMunicipality'
+// src/contexts/MunicipalityContext.tsx
+import React, { createContext, useContext, useState } from 'react';
 
-type MunicipalityContextType = {
-  municipality: string
-  setMunicipality: (municipality: string, inSystemData: Array<{ safe_name: string | null }>) => { success: boolean; error?: string }
+interface MunicipalityContextType {
+  municipality: string;   // The safe_name (slug)
+  properName: string;     // The display name
+  setMunicipality: (safeName: string, proper: string) => void;
 }
 
-const MunicipalityContext = createContext<MunicipalityContextType | undefined>(undefined)
+const MunicipalityContext = createContext<MunicipalityContextType | undefined>(undefined);
 
-export function MunicipalityProvider({ children }: { children: ReactNode }) {
-  const [municipality, setMunicipalityState] = useState<string>(() => getUserMunicipality())
+export const MunicipalityProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const [municipality, setMunicipalityState] = useState(() => localStorage.getItem('selectedMunicipality') || '');
+  const [properName, setProperName] = useState(() => localStorage.getItem('selectedMunicipalityProper') || '');
 
-  // Sync with localStorage on mount
-  useEffect(() => {
-    setMunicipalityState(getUserMunicipality())
-  }, [])
-
-  const setMunicipality = (newMunicipality: string, inSystemData: Array<{ safe_name: string | null }>) => {
-    // Check if municipality is in system
-    const isInSystem = inSystemData.some(
-      (m) => m.safe_name?.toLowerCase() === newMunicipality.toLowerCase()
-    )
-
-    if (!isInSystem) {
-      return {
-        success: false,
-        error: `Kommunen "${newMunicipality}" finns inte i vårt system ännu. Vänligen välj en annan kommun.`
-      }
-    }
-
-    // Set in state and localStorage
-    setMunicipalityState(newMunicipality)
-    setStorageMunicipality(newMunicipality)
-    return { success: true }
-  }
+  const setMunicipality = (safeName: string, proper: string) => {
+    setMunicipalityState(safeName);
+    setProperName(proper);
+    localStorage.setItem('selectedMunicipality', safeName);
+    localStorage.setItem('selectedMunicipalityProper', proper);
+  };
 
   return (
-    <MunicipalityContext.Provider value={{ municipality, setMunicipality }}>
+    <MunicipalityContext.Provider value={{ municipality, properName, setMunicipality }}>
       {children}
     </MunicipalityContext.Provider>
-  )
-}
+  );
+};
 
-export function useMunicipality() {
-  const context = useContext(MunicipalityContext)
-  if (context === undefined) {
-    throw new Error('useMunicipality must be used within a MunicipalityProvider')
-  }
-  return context
-}
-
+export const useMunicipality = () => {
+  const context = useContext(MunicipalityContext);
+  if (!context) throw new Error('useMunicipality must be used within Provider');
+  return context;
+};
