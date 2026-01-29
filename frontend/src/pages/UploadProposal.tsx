@@ -1,11 +1,19 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useUserProposals } from '../hooks/useUserProposals'
-import { PageHeader } from '../components/PageHeader'
+import { useTheme } from '../hooks/useTheme.tsx'
+import { backgrounds, getColors, radii, shadows, spacing, typography } from '../theme'
+import { TOP_NAV_HEIGHT } from '../components/TopNav'
 
 export default function UploadProposal() {
   const navigate = useNavigate()
   const { createUserProposal } = useUserProposals()
+  const { themeMode, setThemeMode } = useTheme()
+  const colors = getColors(themeMode)
+  
+  const toggleTheme = () => {
+    setThemeMode(themeMode === 'light' ? 'dark' : 'light')
+  }
   const [title, setTitle] = useState('')
   const [summary, setSummary] = useState('')
   const [submitting, setSubmitting] = useState(false)
@@ -27,7 +35,7 @@ export default function UploadProposal() {
 
     try {
       setSubmitting(true)
-      await createUserProposal(title.trim(), summary.trim(), 'gbg')
+      await createUserProposal(title.trim(), summary.trim(), 'goteborg')
       navigate('/mina')
     } catch (err) {
       setError('Kunde inte skapa förslag. Försök igen.')
@@ -39,6 +47,51 @@ export default function UploadProposal() {
 
   return (
     <>
+      {/* Theme Toggle - iOS Style Pill Switch */}
+      <button
+        onClick={toggleTheme}
+        style={{
+          position: 'fixed',
+          top: spacing.lg,
+          left: spacing.lg,
+          zIndex: 100,
+          width: 50,
+          height: 28,
+          borderRadius: 14,
+          border: `1px solid ${colors.accentAmber}`,
+          background: themeMode === 'dark' 
+            ? 'hsl(38 92% 53% / 0.5)' 
+            : 'hsl(38 92% 53% / 0.15)',
+          backdropFilter: 'blur(20px) saturate(180%)',
+          WebkitBackdropFilter: 'blur(20px) saturate(180%)',
+          cursor: 'pointer',
+          display: 'flex',
+          alignItems: 'center',
+          padding: 2,
+          transition: 'all 0.3s ease',
+          pointerEvents: 'auto',
+          boxShadow: shadows.softCardLight(themeMode),
+        }}
+        title={themeMode === 'light' ? 'Växla till mörkt läge' : 'Växla till ljust läge'}
+      >
+        <div
+          style={{
+            width: 24,
+            height: 24,
+            borderRadius: '50%',
+            background: colors.surfaceElevated,
+            transform: themeMode === 'light' ? 'translateX(0)' : 'translateX(22px)',
+            transition: 'transform 0.3s ease',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            fontSize: 12,
+            color: themeMode === 'light' ? colors.textMuted : colors.accentAmber,
+          }}
+        >
+          {themeMode === 'light' ? '☀' : '🌙'}
+        </div>
+      </button>
       <div
         style={{
           position: 'fixed',
@@ -46,24 +99,52 @@ export default function UploadProposal() {
           left: 0,
           right: 0,
           bottom: 0,
-          background: 'linear-gradient(to bottom, #ffffff 0%, #ffffff 10%, rgba(15, 23, 42, 0.05) 15%, rgba(15, 23, 42, 0.02) 20%, rgba(255, 255, 255, 1) 30%, rgba(255, 255, 255, 1) 70%, rgba(15, 23, 42, 0.02) 80%, rgba(15, 23, 42, 0.05) 85%, #ffffff 90%, #ffffff 100%)',
+          background: backgrounds.pageSoftVertical(themeMode),
           zIndex: 0,
           pointerEvents: 'none',
         }}
       />
-      <PageHeader
-        title="Ladda Upp Förslag"
-        subtitle="Skapa ett nytt medborgarförslag för Göteborgs Stad"
-      />
-      <div style={{ position: 'relative', zIndex: 1, minHeight: '100vh', paddingTop: 120 }}>
-        <div style={{ padding: '24px', maxWidth: 720, margin: '0 auto', color: '#0f172a' }}>
+      <div style={{ position: 'relative', zIndex: 1, minHeight: '100vh', paddingTop: TOP_NAV_HEIGHT + spacing.xl }}>
+        <div
+          style={{
+            padding: `${spacing.xxxl}px`,
+            maxWidth: 720,
+            margin: '0 auto',
+            color: colors.textDefault,
+            fontFamily: typography.fontFamily,
+          }}
+        >
+          {/* Header in content */}
+          <div style={{ textAlign: 'center', marginBottom: spacing.xxxl }}>
+            <h1
+              style={{
+                fontSize: typography.h1.size,
+                lineHeight: typography.h1.lineHeight,
+                fontWeight: typography.h1.weight,
+                margin: '0 0 8px',
+                color: colors.textDefault,
+              }}
+            >
+              Ladda Upp Förslag
+            </h1>
+            <p
+              style={{
+                margin: 0,
+                opacity: 0.7,
+                fontSize: 14,
+                color: colors.textDefault,
+              }}
+            >
+              Skapa ett nytt medborgarförslag för Göteborgs Stad
+            </p>
+          </div>
           <div
             style={{
-              background: '#ffffff',
-              border: '1px solid rgba(0,0,0,0.08)',
-              borderRadius: 14,
-              padding: 24,
-              boxShadow: '0 2px 8px rgba(0,0,0,0.04)',
+              background: colors.surfaceElevated,
+              border: `1px solid ${colors.borderSubtle}`,
+              borderRadius: radii.xl,
+              padding: spacing.xxxl,
+              boxShadow: shadows.softCardLight(themeMode),
             }}
           >
             <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
@@ -75,7 +156,7 @@ export default function UploadProposal() {
               marginBottom: 8,
               fontSize: 14,
               fontWeight: 500,
-              color: '#0f172a',
+              color: colors.textDefault,
             }}
           >
             Titel *
@@ -106,7 +187,7 @@ export default function UploadProposal() {
               marginBottom: 8,
               fontSize: 14,
               fontWeight: 500,
-              color: '#0f172a',
+              color: colors.textDefault,
             }}
           >
             Beskrivning *
@@ -135,10 +216,10 @@ export default function UploadProposal() {
           <div
             style={{
               padding: 12,
-              background: 'rgba(239, 68, 68, 0.1)',
-              border: '1px solid rgba(239, 68, 68, 0.2)',
-              borderRadius: 8,
-              color: '#dc2626',
+              background: colors.errorBg,
+              border: `1px solid ${colors.errorBorder}`,
+              borderRadius: radii.m,
+              color: colors.accentRed,
               fontSize: 14,
             }}
           >
@@ -151,10 +232,10 @@ export default function UploadProposal() {
             type="submit"
             disabled={submitting}
             style={{
-              background: submitting ? 'rgba(15, 23, 42, 0.5)' : '#0f172a',
-              color: '#ffffff',
+              background: submitting ? colors.primaryMuted : colors.primary,
+              color: colors.textOnPrimary,
               padding: '12px 24px',
-              borderRadius: 10,
+              borderRadius: radii.m,
               fontSize: 15,
               fontWeight: 500,
               border: 'none',
@@ -170,12 +251,12 @@ export default function UploadProposal() {
             disabled={submitting}
             style={{
               background: 'transparent',
-              color: '#0f172a',
+              color: colors.textDefault,
               padding: '12px 24px',
-              borderRadius: 10,
+              borderRadius: radii.m,
               fontSize: 15,
               fontWeight: 500,
-              border: '1px solid rgba(0,0,0,0.12)',
+              border: `1px solid ${colors.borderAccentSoft}`,
               cursor: submitting ? 'not-allowed' : 'pointer',
             }}
           >

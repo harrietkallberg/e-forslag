@@ -1,19 +1,68 @@
 import { useLikedProposals } from '../hooks/useLikedProposals'
 import { useUserProposals } from '../hooks/useUserProposals'
 import { getUserId } from '../lib/userId'
-import { PageHeader } from '../components/PageHeader'
+import { useTheme } from '../hooks/useTheme.tsx'
+import { backgrounds, getColors, radii, shadows, spacing, typography } from '../theme'
+import { TOP_NAV_HEIGHT } from '../components/TopNav'
 
 export default function Account() {
   const { likedProposals } = useLikedProposals()
   const { userProposals } = useUserProposals()
   const userId = getUserId()
-
-  const pendingCount = userProposals.filter((p) => p.status === 'pending').length
-  const approvedCount = userProposals.filter((p) => p.status === 'approved').length
-  const rejectedCount = userProposals.filter((p) => p.status === 'rejected').length
+  const { themeMode, setThemeMode } = useTheme()
+  const colors = getColors(themeMode)
+  
+  const toggleTheme = () => {
+    setThemeMode(themeMode === 'light' ? 'dark' : 'light')
+  }
 
   return (
     <>
+      {/* Theme Toggle - iOS Style Pill Switch */}
+      <button
+        onClick={toggleTheme}
+        style={{
+          position: 'fixed',
+          top: spacing.lg,
+          left: spacing.lg,
+          zIndex: 100,
+          width: 50,
+          height: 28,
+          borderRadius: 14,
+          border: `1px solid ${colors.accentAmber}`,
+          background: themeMode === 'dark' 
+            ? 'hsl(38 92% 53% / 0.5)' 
+            : 'hsl(38 92% 53% / 0.15)',
+          backdropFilter: 'blur(20px) saturate(180%)',
+          WebkitBackdropFilter: 'blur(20px) saturate(180%)',
+          cursor: 'pointer',
+          display: 'flex',
+          alignItems: 'center',
+          padding: 2,
+          transition: 'all 0.3s ease',
+          pointerEvents: 'auto',
+          boxShadow: shadows.softCardLight(themeMode),
+        }}
+        title={themeMode === 'light' ? 'Växla till mörkt läge' : 'Växla till ljust läge'}
+      >
+        <div
+          style={{
+            width: 24,
+            height: 24,
+            borderRadius: '50%',
+            background: colors.surfaceElevated,
+            transform: themeMode === 'light' ? 'translateX(0)' : 'translateX(22px)',
+            transition: 'transform 0.3s ease',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            fontSize: 12,
+            color: themeMode === 'light' ? colors.textMuted : colors.accentAmber,
+          }}
+        >
+          {themeMode === 'light' ? '☀' : '🌙'}
+        </div>
+      </button>
       <div
         style={{
           position: 'fixed',
@@ -21,28 +70,63 @@ export default function Account() {
           left: 0,
           right: 0,
           bottom: 0,
-          background: 'linear-gradient(to bottom, #ffffff 0%, #ffffff 10%, rgba(15, 23, 42, 0.05) 15%, rgba(15, 23, 42, 0.02) 20%, rgba(255, 255, 255, 1) 30%, rgba(255, 255, 255, 1) 70%, rgba(15, 23, 42, 0.02) 80%, rgba(15, 23, 42, 0.05) 85%, #ffffff 90%, #ffffff 100%)',
+          background: backgrounds.pageSoftVertical(themeMode),
           zIndex: 0,
           pointerEvents: 'none',
         }}
       />
-      <PageHeader
-        title="Konto"
-        subtitle="Din användarprofil och statistik"
-      />
-      <div style={{ position: 'relative', zIndex: 1, minHeight: '100vh', paddingTop: 120 }}>
-        <div style={{ padding: '24px', maxWidth: 960, margin: '0 auto', color: '#0f172a' }}>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
-            <section
+      <div style={{ position: 'relative', zIndex: 1, minHeight: '100vh', paddingTop: TOP_NAV_HEIGHT + spacing.xl }}>
+        <div
           style={{
-            background: '#ffffff',
-            border: '1px solid rgba(0,0,0,0.08)',
-            borderRadius: 14,
-            padding: 24,
-            boxShadow: '0 2px 8px rgba(0,0,0,0.04)',
+            padding: `${spacing.xl}px`,
+            maxWidth: 960,
+            margin: '0 auto',
+            color: colors.textDefault,
+            fontFamily: typography.fontFamily,
           }}
         >
-          <h2 style={{ fontSize: 18, margin: '0 0 16px' }}>Användarinformation</h2>
+          {/* Header in content */}
+          <div style={{ textAlign: 'center', marginBottom: spacing.xxxl }}>
+            <h1
+              style={{
+                fontSize: typography.h1.size,
+                lineHeight: typography.h1.lineHeight,
+                fontWeight: typography.h1.weight,
+                margin: '0 0 8px',
+                color: colors.textDefault,
+              }}
+            >
+              Konto
+            </h1>
+            <p
+              style={{
+                margin: 0,
+                opacity: 0.7,
+                fontSize: 14,
+                color: colors.textDefault,
+              }}
+            >
+              Din användarprofil och statistik
+            </p>
+          </div>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: spacing.xxxl }}>
+            <section
+          style={{
+            background: colors.surfaceElevated,
+            border: `1px solid ${colors.borderSubtle}`,
+            borderRadius: radii.xl,
+            padding: spacing.xxxl,
+            boxShadow: shadows.softCardLight(themeMode),
+          }}
+        >
+          <h2
+            style={{
+              fontSize: typography.h2.size - 6,
+              margin: '0 0 16px',
+            }}
+          >
+            Användarinformation
+          </h2>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
             <div>
               <span style={{ fontSize: 13, opacity: 0.7 }}>Användar-ID:</span>
@@ -56,57 +140,40 @@ export default function Account() {
 
         <section
           style={{
-            background: '#ffffff',
-            border: '1px solid rgba(0,0,0,0.08)',
-            borderRadius: 14,
-            padding: 24,
-            boxShadow: '0 2px 8px rgba(0,0,0,0.04)',
+            background: colors.surfaceElevated,
+            border: `1px solid ${colors.borderSubtle}`,
+            borderRadius: radii.xl,
+            padding: spacing.xxxl,
+            boxShadow: shadows.softCardLight(themeMode),
           }}
         >
-          <h2 style={{ fontSize: 18, margin: '0 0 16px' }}>Statistik</h2>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 16 }}>
+          <h2
+            style={{
+              fontSize: typography.h2.size - 6,
+              margin: '0 0 16px',
+            }}
+          >
+            Statistik
+          </h2>
+          <div
+            style={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
+              gap: spacing.xl,
+            }}
+          >
             <StatCard
               title="Gillade Förslag"
               value={likedProposals.length}
-              color="#22c55e"
+              color={colors.accentGreen}
             />
             <StatCard
               title="Mina Förslag"
               value={userProposals.length}
-              color="#3b82f6"
-            />
-            <StatCard
-              title="Väntar på Granskning"
-              value={pendingCount}
-              color="#f59e0b"
-            />
-            <StatCard
-              title="Godkända"
-              value={approvedCount}
-              color="#22c55e"
-            />
-            <StatCard
-              title="Avslagna"
-              value={rejectedCount}
-              color="#ef4444"
+              color={colors.accentBlue}
             />
           </div>
         </section>
-
-        <section
-          style={{
-            background: '#ffffff',
-            border: '1px solid rgba(0,0,0,0.08)',
-            borderRadius: 14,
-            padding: 24,
-            boxShadow: '0 2px 8px rgba(0,0,0,0.04)',
-          }}
-        >
-          <h2 style={{ fontSize: 18, margin: '0 0 16px' }}>Inställningar</h2>
-          <p style={{ margin: 0, fontSize: 14, opacity: 0.7 }}>
-            Ytterligare inställningar kommer att läggas till i framtiden
-          </p>
-            </section>
           </div>
         </div>
       </div>

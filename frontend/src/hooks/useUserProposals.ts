@@ -34,7 +34,7 @@ export function useUserProposals() {
     fetchUserProposals()
   }, [fetchUserProposals])
 
-  const createUserProposal = useCallback(async (title: string, summary: string, municipality: string = 'gbg') => {
+  const createUserProposal = useCallback(async (title: string, summary: string, municipality: string = 'goteborg') => {
     try {
       const { data, error: insertError } = await supabase
         .from('user_proposals')

@@ -1,44 +1,21 @@
-from src.helpers import status_num, to_int, to_ts
+from src.helpers import to_int, to_ts
 
-def normalize_for_db(raw: dict, municipality_code: str) -> dict:
+def normalize_for_db(raw: dict, municipality_safe_name: str) -> dict:
     """
-    Convert record -> row for Supabase.
-    For other municipalities later, we'll pass different municipality_code.
+    Unified normalization mapping raw keys to Supabase columns.
     """
-
-    derived = status_num(
-        raw.get("Status", ""),
-        raw.get("Resultat", ""),
-        raw.get("Beslut", ""),
-    )
-
     return {
-        # logical identity
-        "municipality": municipality_code,                # e.g. "gbg"
-        "matter_id": str(raw.get("MatterId")),            # municipality's own id
-
-        # source-ish fields
-        "matter_type_id": to_int(raw.get("MatterTypeId")),
-        "created_at": to_ts(raw.get("CreatedAt")),
-        "organization_unit_id": to_int(raw.get("OrganizationUnitId")),
-
-        "concerns": raw.get("Gäller"),
-        "title": raw.get("Rubrik"),
-        "summary": raw.get("Sammanfattning"),
-        "end_date": to_ts(raw.get("Slutdatum")),
-
-        "status": raw.get("Status"),
-        "send_to": raw.get("Lämnas_till"),
-        "result": raw.get("Resultat"),
-        "decision": raw.get("Beslut"),
-
-        "votes": to_int(raw.get("Röster")),
-
-        # derived flags for UI/AI
-        "proposal_active": derived["proposal_active"],
-        "voting_approved": derived["voting_approved"],
-        "voting_active": derived["voting_active"],
-        "progress_num": derived["progress_num"],
-        "pending": derived["pending"],
-        "flagged": derived["flagged"],
+        "municipality_safe_name": municipality_safe_name,
+        "matter_id": str(raw.get("proposal_id") or raw.get("MatterId") or ""),
+        "title": raw.get("title") or raw.get("Rubrik"),
+        "description": raw.get("description"), # URL-based
+        "summary": raw.get("summary") or raw.get("Sammanfattning"), # GBG-based
+        "concerns": raw.get("concerns") or raw.get("Gäller"), # GBG-based
+        "send_to": raw.get("send_to") or raw.get("Lämnas_till"), # GBG-based
+        "end_date": to_ts(raw.get("end_date") or raw.get("Slutdatum") or raw.get("Röstning avslutad")),
+        "votes": to_int(raw.get("votes") or raw.get("Röster") or raw.get("Antal röster")),
+        "raw_decision": raw.get("raw_decision"),
+        "standardized_decision": raw.get("standardized_decision"),
+        "voting_active": bool(raw.get("voting_active")),
+        "progress_num": raw.get("progress_num") 
     }
