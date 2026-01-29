@@ -22,6 +22,14 @@ export type Proposal = {
   progress_num?: number
 }
 
+export type MunicipalityMapData = {
+  municipality_code: number
+  safe_name: string 
+  proper_name: string 
+  in_system: boolean
+  path: string | null
+}
+
 export type SwipeDirection = 'left' | 'right'
 
 export type LikedProposal = {
