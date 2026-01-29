@@ -115,7 +115,7 @@ export default function Landing() {
         {/* Right Column: D-SHAPE FRAME */}
         <div style={{ 
           flex: 1.2, height: 660, position: 'relative',
-          background: 'hsl(324, 94%, 23%)', borderRadius: '330px 0 0 330px',
+          background: 'hsl(329, 94%, 23%)', borderRadius: '330px 0 0 330px',
           display: 'flex', alignItems: 'center', justifyContent: 'center',
           overflow: 'hidden' // Keeps the large SVG contained
         }}>
