@@ -1,76 +1,23 @@
-import { useEffect } from 'react'
-import { CardStack } from '../components/CardStack'
-import { PageHeader } from '../components/PageHeader'
+// src/pages/Proposals.tsx
+import { useParams } from 'react-router-dom'
+import { useMunicipality } from '../contexts/MunicipalityContext'
 import { useProposals } from '../hooks/useProposals'
-import { useLikedProposals } from '../hooks/useLikedProposals'
-import type { Proposal, SwipeDirection } from '../types'
+import { CardStack } from '../components/CardStack'
 
 export default function Proposals() {
-  // Disable scrolling on html/body when this component mounts
-  useEffect(() => {
-    const html = document.documentElement
-    const body = document.body
-    
-    // Store original overflow values
-    const originalHtmlOverflow = html.style.overflow
-    const originalBodyOverflow = body.style.overflow
-    
-    // Disable scrolling
-    html.style.overflow = 'hidden'
-    body.style.overflow = 'hidden'
-    
-    // Restore scrolling when component unmounts
-    return () => {
-      html.style.overflow = originalHtmlOverflow
-      body.style.overflow = originalBodyOverflow
-    }
-  }, [])
-  const { loading, error, active } = useProposals()
-  const { addLikedProposal, removeLikedProposal } = useLikedProposals()
-
-  // Background color - can be replaced with theme system later for dark mode
-  const backgroundColor = '#ffffff'
-
-  const handleSwipe = (proposal: Proposal, direction: SwipeDirection) => {
-    if (direction === 'right') {
-      addLikedProposal(proposal)
-    }
-  }
-
-  const handleUndo = (proposal: Proposal, direction: SwipeDirection) => {
-    if (direction === 'right') {
-      removeLikedProposal(proposal.matter_id, proposal.municipality)
-    }
-  }
-
+  const { municipality_safe_name } = useParams()
+  
+  // USE THE CONTEXT - Not the map hook
+  const { properName, setMunicipality } = useMunicipality()
+  
+  // FETCH CARDS - The hook uses the URL parameter
+  const { active, loading } = useProposals(municipality_safe_name)
+  console.log("active", active)
   return (
-    <>
-      <div
-        style={{
-          position: 'fixed',
-          top: 0,
-          left: 0,
-          right: 0,
-          bottom: 0,
-          background: `linear-gradient(to right, rgba(239, 68, 68, 0.45) 0%,rgba(239, 68, 68, 0.25) 10%, rgba(239, 68, 68, 0.1) 20%, ${backgroundColor} 30%, ${backgroundColor} 70%, rgba(34, 197, 94, 0.1) 80%,rgba(34, 197, 94, 0.25) 90%, rgba(34, 197, 94, 0.45) 100%)`,
-          zIndex: 0,
-          pointerEvents: 'none',
-        }}
-      />
-      <PageHeader
-        title="Göteborgsförslag"
-        description="Rösta på aktuella förslag i din kommun."
-        instruction="Svep åt höger för att gilla, åt vänster för att hoppa över."
-        transparent
-      />
-      <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, zIndex: 2, overflow: 'hidden', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-        <div style={{ width: '100%', maxWidth: 960, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', marginTop: '-8vh' }}>
-          {loading && <p style={{ padding: '12px 0', textAlign: 'center', color: '#0f172a' }}>Laddar...</p>}
-          {error && <p style={{ color: '#b91c1c', textAlign: 'center' }}>Kunde inte hämta förslag: {error}</p>}
-
-          {!loading && !error && <CardStack proposals={active} onSwipe={handleSwipe} onUndo={handleUndo} />}
-        </div>
-      </div>
-    </>
+    <div>
+      {/* Now we use properName directly from the Context */}
+      <h1>{properName}sförslag</h1>
+      <CardStack proposals={active} />
+    </div>
   )
 }

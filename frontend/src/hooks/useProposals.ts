@@ -1,50 +1,44 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import type { Proposal } from '../types'
 
-type UseProposalsResult = {
-  loading: boolean
-  error?: string
-  proposals: Proposal[]
-  active: Proposal[]
-  archived: Proposal[]
-}
-
-export function useProposals(): UseProposalsResult {
-  const [proposals, setProposals] = useState<Proposal[]>([])
+// The hook now takes the safeName directly
+export function useProposals(municipalitySafeName?: string, limit?: number) {
+  const [active, setActive] = useState<Proposal[]>([])
   const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string>()
+  const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
-    let cancelled = false
-    async function fetchData() {
-      const { data, error: fetchError } = await supabase
+    async function fetchProposals() {
+      // If no municipality is provided (e.g., on the Explore page), 
+      // we might want to fetch all or return empty.
+      setLoading(true)
+      
+      let query = supabase
         .from('proposals')
         .select('*')
-        .order('created_at', { ascending: false })
+        .eq('voting_active', true)
 
-      if (cancelled) return
+      if (municipalitySafeName) {
+        query = query.eq('municipality_safe_name', municipalitySafeName)
+      }
+
+      if (limit) {
+        query = query.limit(limit)
+      }
+
+      const { data, error: fetchError } = await query
 
       if (fetchError) {
-        console.error(fetchError)
         setError(fetchError.message)
       } else {
-        setProposals(data ?? [])
+        setActive(data || [])
       }
       setLoading(false)
     }
-    fetchData()
-    return () => {
-      cancelled = true
-    }
-  }, [])
 
-  const { active, archived } = useMemo(() => {
-    const activeItems = proposals.filter((p) => p.proposal_active)
-    const archivedItems = proposals.filter((p) => !p.proposal_active)
-    return { active: activeItems, archived: archivedItems }
-  }, [proposals])
+    fetchProposals()
+  }, [municipalitySafeName, limit]) // Re-run if the name in the URL changes
 
-  return { loading, error, proposals, active, archived }
+  return { active, loading, error, proposals: active }
 }
-

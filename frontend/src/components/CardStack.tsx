@@ -2,6 +2,8 @@ import { animate, motion, useMotionValue, useTransform } from 'framer-motion'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { Proposal, SwipeDirection } from '../types'
 import { ProposalCard } from './ProposalCard'
+import { getColors, radii, typography } from '../theme'
+import { useTheme } from '../hooks/useTheme'
 
 type Props = {
   proposals: Proposal[]
@@ -16,10 +18,12 @@ type SwipeHistoryItem = {
 }
 
 export function CardStack({ proposals, onSwipe, onUndo }: Props) {
+  const { themeMode } = useTheme()
+  const colors = getColors(themeMode)
   const [index, setIndex] = useState(0)
   const [swipeHistory, setSwipeHistory] = useState<SwipeHistoryItem[]>([])
   const [isAnimating, setIsAnimating] = useState(false)
-  const hasLoggedStart = useRef(false)
+  
   const count = proposals.length
   const current = index < count ? proposals[index] : undefined
   const next = index + 1 < count ? proposals[index + 1] : undefined
@@ -29,39 +33,11 @@ export function CardStack({ proposals, onSwipe, onUndo }: Props) {
   const leftOpacity = useTransform(x, [-200, 0], [0.4, 0])
   const rightOpacity = useTransform(x, [0, 200], [0, 0.4])
 
-  const progress = useMemo(() => {
-    if (!count) return '0 / 0'
-    const currentIndex = current ? index + 1 : index
-    return `${currentIndex} / ${count}`
-  }, [index, count, current])
-
+  const progress = useMemo(() => `${current ? index + 1 : index} / ${count}`, [index, count, current])
   const canUndo = swipeHistory.length > 0 && !isAnimating
 
-  // Log completion when deck is finished
-  useEffect(() => {
-    if (count > 0 && !current && swipeHistory.length > 0) {
-      const totalSwiped = swipeHistory.length
-      const totalLiked = swipeHistory.filter((s) => s.direction === 'right').length
-      const totalSkipped = swipeHistory.filter((s) => s.direction === 'left').length
-      console.log(
-        `✅ Deck Complete! Total: ${count} | Swiped: ${totalSwiped} | Liked: ${totalLiked} | Skipped: ${totalSkipped}`
-      )
-    }
-  }, [current, count, swipeHistory])
-
-  // Log when starting (only once)
-  useEffect(() => {
-    if (count > 0 && index === 0 && current && !hasLoggedStart.current) {
-      hasLoggedStart.current = true
-      console.log(`🚀 Starting card deck: ${count} cards total`)
-    }
-  }, [count, index, current])
-
-  const handleDragEnd = (_: unknown, info: { offset: { x: number }; velocity: { x: number } }) => {
-    // Prevent swiping while animation is in progress
-    if (isAnimating) {
-      return
-    }
+  const handleDragEnd = (_: any, info: any) => {
+    if (isAnimating || !current) return
 
     const { offset, velocity } = info
     const trigger = Math.abs(offset.x) > 120 || Math.abs(velocity.x) > 600
@@ -72,105 +48,52 @@ export function CardStack({ proposals, onSwipe, onUndo }: Props) {
     }
 
     const direction: SwipeDirection = offset.x > 0 ? 'right' : 'left'
-    
-    if (current && onSwipe) {
-      onSwipe(current, direction)
-    }
+    onSwipe?.(current, direction)
+    setSwipeHistory(prev => [...prev, { index, direction, proposal: current }])
 
-    if (current) {
-      setSwipeHistory((prev) => {
-        const newHistory = [...prev, { index, direction, proposal: current }]
-        const totalLiked = newHistory.filter((s) => s.direction === 'right').length
-        const totalSkipped = newHistory.filter((s) => s.direction === 'left').length
-        
-        console.log(
-          `🃏 Swiped ${direction === 'right' ? '✅ LIKED' : '❌ SKIPPED'}: Card ${index + 1}/${count} | Total: ${newHistory.length} | Liked: ${totalLiked} | Skipped: ${totalSkipped}`
-        )
-        
-        return newHistory
-      })
-    }
-
-    // Mark animation as in progress
     setIsAnimating(true)
-
     const targetX = offset.x > 0 ? window.innerWidth : -window.innerWidth
 
-    animate(x, targetX, { duration: 0.22 }).then(() => {
-      setIndex((i) => i + 1)
+    animate(x, targetX, { duration: 0.25 }).then(() => {
+      setIndex(i => i + 1)
       x.set(0)
       setIsAnimating(false)
     })
   }
 
   const handleUndo = () => {
-    // Prevent undo while animation is in progress or no history
-    if (swipeHistory.length === 0 || isAnimating) {
-      return
-    }
-
+    if (!canUndo) return
     const lastSwipe = swipeHistory[swipeHistory.length - 1]
     
-    console.log(
-      `↩️ Undo: ${lastSwipe.direction === 'right' ? 'LIKE' : 'SKIP'} | Card ${lastSwipe.index + 1}/${count} | Remaining: ${swipeHistory.length - 1}`
-    )
-    
-    const previousIndex = lastSwipe.index
-    const swipeDirection = lastSwipe.direction
-
-    // Mark animation as in progress
     setIsAnimating(true)
-
-    // Update history first
-    setSwipeHistory((prev) => prev.slice(0, -1))
+    setSwipeHistory(prev => prev.slice(0, -1))
+    setIndex(lastSwipe.index)
     
-    // Set index to previous
-    setIndex(previousIndex)
+    const startX = lastSwipe.direction === 'right' ? window.innerWidth : -window.innerWidth
+    x.set(startX)
     
-    // Animate card sliding back in from the direction it was swiped
-    // Use requestAnimationFrame to ensure DOM has updated
-    requestAnimationFrame(() => {
-      const startX = swipeDirection === 'right' ? window.innerWidth : -window.innerWidth
-      x.set(startX)
-      
-      animate(x, 0, { 
-        type: 'spring', 
-        stiffness: 260, 
-        damping: 32,
-        onComplete: () => {
-          setIsAnimating(false)
-          if (onUndo) {
-            onUndo(lastSwipe.proposal, swipeDirection)
-          }
-        }
-      })
+    animate(x, 0, { 
+      type: 'spring', 
+      stiffness: 260, 
+      damping: 32,
+      onComplete: () => {
+        setIsAnimating(false)
+        onUndo?.(lastSwipe.proposal, lastSwipe.direction)
+      }
     })
   }
 
-  if (!count) {
-    return <p style={{ opacity: 0.75, color: '#0f172a' }}>Inga förslag hittades.</p>
+  if (count === 0) {
+    return <p style={{ color: colors.textDefault, opacity: 0.6 }}>Inga förslag hittades.</p>
   }
 
   if (!current) {
     return (
-      <div style={{ textAlign: 'center', marginTop: 24 }}>
-        <p style={{ opacity: 0.75, color: '#0f172a', marginBottom: 16 }}>
-          Du har gått igenom alla förslag.
-        </p>
+      <div style={{ textAlign: 'center', padding: '40px 0' }}>
+        <p style={{ color: colors.textDefault, marginBottom: 20 }}>Du har sett alla förslag!</p>
         {canUndo && (
-          <button 
-            onClick={handleUndo}
-            type="button"
-            style={{
-              background: 'rgba(0,0,0,0.12)',
-              color: '#0f172a',
-              border: '1px solid rgba(0,0,0,0.12)',
-              borderRadius: 10,
-              padding: '8px 12px',
-              cursor: 'pointer',
-            }}
-          >
-            Ångra
+          <button onClick={handleUndo} style={{ background: colors.accentAmber, border: 'none', padding: '10px 20px', borderRadius: radii.m, cursor: 'pointer' }}>
+            Ångra sista svep
           </button>
         )}
       </div>
@@ -178,178 +101,48 @@ export function CardStack({ proposals, onSwipe, onUndo }: Props) {
   }
 
   return (
-    <div
-      style={{
-        position: 'relative',
-        minHeight: 360,
-        marginTop: 12,
-        width: 900,
-        maxWidth: '100%',
-        marginInline: 'auto',
-        display: 'flex',
-        flexDirection: 'column',
-        alignItems: 'center',
-      }}
-    >
+    <div style={{ position: 'relative', width: '100%', maxWidth: 450, height: 550, margin: '0 auto' }}>
+      {/* Background Card (Next) */}
       {next && (
         <motion.div
-          key={`next-${next.matter_id}-${index}`}
-          aria-hidden
-          initial={{ y: 12, opacity: 1, scale: 0.842 }}
-          animate={{ 
-            y: 12, 
-            opacity: 1, 
-            scale: 0.842 
-          }}
+          key={`next-${next.id}`} // FIXED: Use next.id
           style={{
-            position: 'absolute',
-            inset: 0,
-            width: '100%',
-            zIndex: 0,
-            transformOrigin: 'center center',
-            willChange: 'transform, opacity',
-            pointerEvents: 'none',
+            position: 'absolute', inset: 0, zIndex: 0, scale: 0.9, y: 15, opacity: 0.6,
+            pointerEvents: 'none'
           }}
         >
-          <div style={{ position: 'relative' }}>
-            <ProposalCard proposal={next} />
-            <div
-              style={{
-                position: 'absolute',
-                top: 0,
-                left: 0,
-                right: 0,
-                bottom: 0,
-                background: 'rgba(255, 255, 255, 0.5)',
-                borderRadius: 14,
-                pointerEvents: 'none',
-              }}
-            />
-          </div>
+          <ProposalCard proposal={next} />
         </motion.div>
       )}
 
+      {/* Foreground Card (Current) */}
       <motion.div
-        key={`current-${current.matter_id}-${index}`}
-        initial={index > 0 ? { y: 12, opacity: 0.7, scale: 0.842 } : false}
-        animate={{ y: 0, opacity: 1, scale: 1 }}
-        transition={{
-          type: 'spring',
-          stiffness: 300,
-          damping: 30,
-        }}
+        key={`current-${current.id}`} // FIXED: Use current.id
         style={{
-          position: 'relative',
-          zIndex: 2,
-          x,
-          rotate,
-          touchAction: 'pan-y',
-          width: '100%',
-          pointerEvents: isAnimating ? 'none' : 'auto',
-          transformOrigin: 'center center',
-          willChange: 'transform, opacity',
+          position: 'absolute', inset: 0, zIndex: 1, x, rotate,
+          touchAction: 'none', cursor: 'grab', willChange: 'transform'
         }}
-        drag={isAnimating ? false : 'x'}
+        drag="x"
         dragConstraints={{ left: 0, right: 0 }}
-        dragElastic={0.18}
         onDragEnd={handleDragEnd}
       >
-        <div style={{ position: 'relative' }}>
-          <ProposalCard proposal={current} />
-          <motion.div
-            initial={index > 0 ? { opacity: 0.5 } : { opacity: 0 }}
-            animate={{ opacity: 0 }}
-            transition={{
-              type: 'spring',
-              stiffness: 300,
-              damping: 30,
-            }}
-            style={{
-              position: 'absolute',
-              top: 0,
-              left: 0,
-              right: 0,
-              bottom: 0,
-              background: 'rgba(255, 255, 255, 0.5)',
-              borderRadius: 14,
-              pointerEvents: 'none',
-            }}
-          />
-          <motion.div
-            style={{
-              position: 'absolute',
-              top: 0,
-              left: 0,
-              right: 0,
-              bottom: 0,
-              background: 'rgba(239, 68, 68, 0.3)',
-              borderRadius: 14,
-              pointerEvents: 'none',
-              opacity: leftOpacity,
-            }}
-          />
-          <motion.div
-            style={{
-              position: 'absolute',
-              top: 0,
-              left: 0,
-              right: 0,
-              bottom: 0,
-              background: 'rgba(34, 197, 94, 0.3)',
-              borderRadius: 14,
-              pointerEvents: 'none',
-              opacity: rightOpacity,
-            }}
-          />
-        </div>
+        <ProposalCard proposal={current} />
+        
+        {/* Swipe Overlays */}
+        <motion.div style={{ position: 'absolute', inset: 0, borderRadius: radii.xl, background: colors.accentRed, opacity: leftOpacity, pointerEvents: 'none' }} />
+        <motion.div style={{ position: 'absolute', inset: 0, borderRadius: radii.xl, background: colors.accentGreen, opacity: rightOpacity, pointerEvents: 'none' }} />
       </motion.div>
 
-      <div
-        style={{
-          marginTop: 12,
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          gap: 16,
-          color: '#0f172a',
-          position: 'relative',
-          zIndex: 10,
-        }}
-      >
+      {/* Controls */}
+      <div style={{ position: 'absolute', bottom: -60, left: 0, right: 0, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <button 
-          onClick={(e) => {
-            e.preventDefault()
-            e.stopPropagation()
-            handleUndo()
-          }}
-          onMouseEnter={(e) => {
-            if (canUndo) {
-              e.currentTarget.style.background = 'rgba(0,0,0,0.18)'
-            }
-          }}
-          onMouseLeave={(e) => {
-            if (canUndo) {
-              e.currentTarget.style.background = 'rgba(0,0,0,0.12)'
-            }
-          }}
-          disabled={!canUndo} 
-          style={{
-            background: canUndo ? 'rgba(0,0,0,0.12)' : 'rgba(0,0,0,0.06)',
-            color: '#0f172a',
-            border: '1px solid rgba(0,0,0,0.12)',
-            borderRadius: 10,
-            padding: '8px 12px',
-            cursor: canUndo ? 'pointer' : 'not-allowed',
-            opacity: canUndo ? 1 : 0.5,
-            position: 'relative',
-            zIndex: 10,
-            transition: 'background 0.2s',
-          }}
-          type="button"
+          onClick={handleUndo} 
+          disabled={!canUndo}
+          style={{ opacity: canUndo ? 1 : 0.3, background: 'transparent', color: colors.textDefault, border: `1px solid ${colors.borderSoft}`, padding: '8px 16px', borderRadius: radii.m, cursor: canUndo ? 'pointer' : 'default' }}
         >
-          Ångra {swipeHistory.length > 0 && `(${swipeHistory.length})`}
+          Ångra
         </button>
-        <span style={{ fontSize: 13, opacity: 0.8 }}>{progress}</span>
+        <span style={{ color: colors.textMuted, fontSize: 14 }}>{progress}</span>
       </div>
     </div>
   )
