@@ -30,6 +30,8 @@ export default function Landing() {
   }, [searchQuery, inSystemData])
 
   const handleSelect = (m: MunicipalityMapData) => {
+    // MUST update context so TopNav sees the change
+    setMunicipality(m.safe_name, m.proper_name)
     // Navigate using the safe_name identifier
     navigate(`/forslag/${m.safe_name}`)
   }
