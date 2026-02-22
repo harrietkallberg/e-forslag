@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { supabase } from '../lib/supabase'
+import { apiMunicipalities } from '../lib/api'
 import type { MunicipalityMapData } from '../types'
 
 export function useMunicipalityMap() {
@@ -8,25 +8,18 @@ export function useMunicipalityMap() {
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
-    async function fetchFromSupabase() {
+    async function fetchMunicipalities() {
       try {
         setLoading(true)
         setError(null)
-        
-        const { data, error: supabaseError } = await supabase
-          .from('municipalities_public')
-          .select('municipality_code, in_system, proper_name, safe_name, coordinates')
-
-        if (supabaseError) throw supabaseError
-
-        const formatted = (data || []).map(m => ({
-          municipality_code: m.municipality_code,
-          in_system: m.in_system,
-          proper_name: m.proper_name,
-          safe_name: m.safe_name,
-          path: m.coordinates // Syncing DB 'coordinates' to the 'path' property
+        const data = await apiMunicipalities()
+        const formatted = (data ?? []).map((m: Record<string, unknown>) => ({
+          municipality_code: m.municipality_code as number,
+          in_system: m.in_system as boolean,
+          proper_name: m.proper_name as string,
+          safe_name: m.safe_name as string,
+          path: (m.path as string) ?? null,
         }))
-
         setMapData(formatted)
       } catch (err) {
         setError(err instanceof Error ? err.message : 'Kunde inte hämta kartdata')
@@ -34,13 +27,13 @@ export function useMunicipalityMap() {
         setLoading(false)
       }
     }
-    fetchFromSupabase()
+    fetchMunicipalities()
   }, [])
 
-  return { 
-    mapData, 
-    inSystemData: mapData.filter(m => m.in_system), 
+  return {
+    mapData,
+    inSystemData: mapData.filter((m) => m.in_system),
     loading,
-    error 
+    error,
   }
 }
