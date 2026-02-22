@@ -1,0 +1,33 @@
+import { Router } from 'express'
+import { supabase } from '../index.js'
+
+export const proposalsRouter = Router()
+
+proposalsRouter.get('/', async (req, res) => {
+  try {
+    const municipalitySafeName = req.query.municipality_safe_name
+    const limit = req.query.limit ? Number(req.query.limit) : undefined
+
+    let query = supabase
+      .from('proposals')
+      .select('*')
+      .eq('voting_active', true)
+
+    if (municipalitySafeName) {
+      query = query.eq('municipality_safe_name', municipalitySafeName)
+    }
+    if (limit != null && limit > 0) {
+      query = query.limit(limit)
+    }
+
+    const { data, error } = await query
+
+    if (error) {
+      res.status(500).json({ error: error.message })
+      return
+    }
+    res.json(data ?? [])
+  } catch (err) {
+    res.status(500).json({ error: err.message })
+  }
+})
