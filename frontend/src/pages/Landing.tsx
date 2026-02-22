@@ -13,7 +13,6 @@ export default function Landing() {
   const { themeMode, setThemeMode } = useTheme()
   const colors = getColors(themeMode)
   
-  // Destructure 'error' as well to see if Supabase is failing
   const { inSystemData, loading, error } = useMunicipalityMap()
   const { setMunicipality } = useMunicipality() 
 
@@ -30,6 +29,8 @@ export default function Landing() {
   }, [searchQuery, inSystemData])
 
   const handleSelect = (m: MunicipalityMapData) => {
+    // MUST update context so TopNav sees the change
+    setMunicipality(m.safe_name, m.proper_name)
     // Navigate using the safe_name identifier
     navigate(`/forslag/${m.safe_name}`)
   }
@@ -122,8 +123,13 @@ export default function Landing() {
           {loading ? (
             <p style={{ color: '#fff' }}>Hämtar karta...</p>
           ) : error ? (
-            <p style={{ color: '#fff', padding: 20, textAlign: 'center' }}>
+            <p style={{ color: '#fff', padding: 20, textAlign: 'center', maxWidth: 360 }}>
               Kunde inte visa kartan: {error}
+              {error?.toLowerCase().includes('fetch') && (
+                <span style={{ display: 'block', marginTop: 12, fontSize: 14, opacity: 0.9 }}>
+                  Kontrollera att backend-API:et körs (t.ex. npm run dev i backend-mappen).
+                </span>
+              )}
             </p>
           ) : (
             <div style={{ width: '90%', height: '90%', marginLeft: '5%' }}>
