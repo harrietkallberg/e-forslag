@@ -1,6 +1,10 @@
 import { useState, useEffect, useCallback } from 'react'
-import { supabase } from '../lib/supabase'
 import { getUserId } from '../lib/userId'
+import {
+  apiUserProposals,
+  apiCreateUserProposal,
+  apiDeleteUserProposal,
+} from '../lib/api'
 import type { UserProposal } from '../types'
 
 export function useUserProposals() {
@@ -13,14 +17,8 @@ export function useUserProposals() {
   const fetchUserProposals = useCallback(async () => {
     try {
       setLoading(true)
-      const { data, error: fetchError } = await supabase
-        .from('user_proposals')
-        .select('*')
-        .eq('user_id', userId)
-        .order('created_at', { ascending: false })
-
-      if (fetchError) throw fetchError
-      setUserProposals(data || [])
+      const data = await apiUserProposals(userId)
+      setUserProposals((data ?? []) as UserProposal[])
       setError(null)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Kunde inte hämta dina förslag')
@@ -34,46 +32,28 @@ export function useUserProposals() {
     fetchUserProposals()
   }, [fetchUserProposals])
 
-  const createUserProposal = useCallback(async (title: string, summary: string, municipality: string = 'goteborg') => {
-    try {
-      const { data, error: insertError } = await supabase
-        .from('user_proposals')
-        .insert({
-          user_id: userId,
-          title,
-          summary,
-          municipality,
-          status: 'pending',
-        })
-        .select()
-        .single()
-
-      if (insertError) throw insertError
-
+  const createUserProposal = useCallback(
+    async (title: string, summary: string, municipality: string = 'goteborg') => {
+      const data = await apiCreateUserProposal(userId, {
+        title,
+        summary,
+        municipality,
+      })
       if (data) {
-        setUserProposals((prev) => [data, ...prev])
-        return data
+        setUserProposals((prev) => [data as UserProposal, ...prev])
+        return data as UserProposal
       }
-    } catch (err) {
-      throw err
-    }
-  }, [userId])
+    },
+    [userId]
+  )
 
-  const deleteUserProposal = useCallback(async (id: string) => {
-    try {
-      const { error: deleteError } = await supabase
-        .from('user_proposals')
-        .delete()
-        .eq('id', id)
-        .eq('user_id', userId)
-
-      if (deleteError) throw deleteError
-
+  const deleteUserProposal = useCallback(
+    async (id: string) => {
+      await apiDeleteUserProposal(userId, id)
       setUserProposals((prev) => prev.filter((up) => up.id !== id))
-    } catch (err) {
-      throw err
-    }
-  }, [userId])
+    },
+    [userId]
+  )
 
   return {
     userProposals,
@@ -84,4 +64,3 @@ export function useUserProposals() {
     refetch: fetchUserProposals,
   }
 }
-

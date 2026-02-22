@@ -1,0 +1,16 @@
+{
+  "name": "nqg-backend",
+  "private": true,
+  "description": "Backend scripts (Python) + API (Node in api/). Use backend/api for the HTTP API.",
+  "type": "module",
+  "scripts": {
+    "dev": "node --watch api/index.js",
+    "start": "node api/index.js"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.78.0",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.5",
+    "express": "^4.21.0"
+  }
+}
