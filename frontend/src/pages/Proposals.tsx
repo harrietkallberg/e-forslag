@@ -8,8 +8,8 @@ import { CardStack } from '../components/CardStack'
 export default function Proposals() {
   const { municipality_safe_name } = useParams()
   const { properName, setMunicipality } = useMunicipality()
-  const { inSystemData } = useMunicipalityMap()
-  const { active, loading } = useProposals(municipality_safe_name)
+  const { inSystemData, loading: mapLoading, error: mapError } = useMunicipalityMap()
+  const { active, loading, error } = useProposals(municipality_safe_name)
 
   useEffect(() => {
     // If we have a name in the URL, make sure the Context matches it
@@ -21,7 +21,9 @@ export default function Proposals() {
     }
   }, [municipality_safe_name, inSystemData, setMunicipality, properName])
 
-  if (loading) return <p>Laddar...</p>
+  const err = error || mapError
+  if (loading || mapLoading) return <p>Laddar...</p>
+  if (err) return <p style={{ color: 'var(--color-error, #c00)' }}>Kunde inte hämta förslag: {err}</p>
 
   return (
     <div>
