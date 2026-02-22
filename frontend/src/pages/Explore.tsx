@@ -16,6 +16,7 @@ export default function Explore() {
   return (
     <div style={{ padding: spacing.xl }}>
       {loading && <p>Laddar alla förslag...</p>}
+      {error && <p style={{ color: colors.textMuted ?? '#666', marginBottom: spacing.lg }}>Kunde inte hämta förslag: {error}</p>}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', gap: spacing.xl }}>
         {proposals.map((proposal) => (
           <div key={proposal.id} style={{ position: 'relative' }}>
