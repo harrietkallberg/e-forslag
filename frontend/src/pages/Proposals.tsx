@@ -11,6 +11,15 @@ export default function Proposals() {
   const { inSystemData, loading: mapLoading, error: mapError } = useMunicipalityMap()
   const { active, loading, error } = useProposals(municipality_safe_name)
 
+  // Lock page scrolling while the swipe deck is visible
+  useEffect(() => {
+    const previousOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    return () => {
+      document.body.style.overflow = previousOverflow
+    }
+  }, [])
+
   useEffect(() => {
     // If we have a name in the URL, make sure the Context matches it
     if (municipality_safe_name && inSystemData.length > 0) {
