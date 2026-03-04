@@ -16,6 +16,10 @@ export function ProposalCard({ proposal, compact }: Props) {
   const descriptionRef = useRef<HTMLParagraphElement>(null)
   const hasDescription = proposal.description && proposal.description.trim().length > 0
   const collapsedMaxHeight = 120
+        // Height used for collapsed cards so most cards appear with the same size initially.
+        // We only enforce a minimum height; cards are allowed to grow if title/summary
+        // need more space, avoiding any overlap between texts.
+  const collapsedCardHeight = compact ? 280 : 320
 
   useEffect(() => {
     if (hasDescription && descriptionRef.current) {
@@ -52,7 +56,7 @@ export function ProposalCard({ proposal, compact }: Props) {
         color: colors.textDefault,
         width: '100%',
         maxWidth: compact ? 520 : 900,
-        minHeight: compact ? 200 : 320,
+        minHeight: collapsedCardHeight,
         margin: '0 auto',
         boxSizing: 'border-box',
         display: 'flex',

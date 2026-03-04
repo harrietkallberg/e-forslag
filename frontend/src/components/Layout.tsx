@@ -1,7 +1,7 @@
 import { useLocation } from 'react-router-dom';
 import { typography, spacing, colors } from '../theme'; // Adjust imports to your setup
 import { useTheme } from '../hooks/useTheme';
-import { TopNav } from './TopNav';
+import { TopNav, TOP_NAV_HEIGHT } from './TopNav';
 
 type Props = {
   children: React.ReactNode;
@@ -68,6 +68,9 @@ export function Layout({ children }: Props) {
         minHeight: '100vh', 
         overflow: isProposalsPage ? 'hidden' : 'auto', 
         height: isProposalsPage ? '100vh' : 'auto',
+        // When the TopNav is visible, push content down so titles and the swipe deck
+        // start below the fixed navigation bar.
+        paddingTop: !isLandingPage ? TOP_NAV_HEIGHT + spacing.xl : 0,
       }}>
         {children}
       </main>
