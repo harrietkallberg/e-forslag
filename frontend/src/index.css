@@ -28,3 +28,34 @@ canvas,
 video {
   transition: none;
 }
+
+/* Proposal card scrollbar: pill-shaped, amber thumb, transparent track */
+.proposal-card-scroll::-webkit-scrollbar {
+  width: 16px;
+}
+.proposal-card-scroll::-webkit-scrollbar-track {
+  border-radius: 100px;
+  margin: 4px 0;
+}
+.proposal-card-scroll::-webkit-scrollbar-thumb {
+  border-radius: 100px;
+  min-height: 40px;
+}
+[data-theme="light"] .proposal-card-scroll::-webkit-scrollbar-track {
+  background: hsl(0 0% 95%);
+}
+[data-theme="light"] .proposal-card-scroll::-webkit-scrollbar-thumb {
+  background: hsl(38 92% 53%);
+}
+[data-theme="light"] .proposal-card-scroll::-webkit-scrollbar-thumb:hover {
+  background: hsl(38 92% 48%);
+}
+[data-theme="dark"] .proposal-card-scroll::-webkit-scrollbar-track {
+  background: hsl(222 47% 11%);
+}
+[data-theme="dark"] .proposal-card-scroll::-webkit-scrollbar-thumb {
+  background: hsl(38 92% 53%);
+}
+[data-theme="dark"] .proposal-card-scroll::-webkit-scrollbar-thumb:hover {
+  background: hsl(38 92% 60%);
+}

@@ -1,53 +1,39 @@
-import { useState, useRef, useEffect } from 'react'
+import { useState } from 'react'
 import type { Proposal } from '../types'
 import { useTheme } from '../hooks/useTheme.tsx'
 import { getColors, radii, shadows, spacing, typography } from '../theme'
 
+const FONT_SCALE_MIN = 0.85
+const FONT_SCALE_MAX = 1.75
+const FONT_SCALE_STEP = 0.1
+
 type Props = {
   proposal: Proposal
   compact?: boolean
+  /** When set (e.g. in CardStack), the card uses this exact height so all stacked cards have the same dimensions. */
+  fixedHeight?: number
 }
 
-export function ProposalCard({ proposal, compact }: Props) {
+export function ProposalCard({ proposal, compact, fixedHeight }: Props) {
   const { themeMode } = useTheme()
   const colors = getColors(themeMode)
-  const [isExpanded, setIsExpanded] = useState(false)
-  const [needsExpand, setNeedsExpand] = useState(false)
-  const descriptionRef = useRef<HTMLParagraphElement>(null)
+  const [fontScale, setFontScale] = useState(1)
   const hasDescription = proposal.description && proposal.description.trim().length > 0
-  const collapsedMaxHeight = 120
-        // Height used for collapsed cards so most cards appear with the same size initially.
-        // We only enforce a minimum height; cards are allowed to grow if title/summary
-        // need more space, avoiding any overlap between texts.
   const collapsedCardHeight = compact ? 280 : 320
+  const useFixedDimensions = compact && fixedHeight != null
 
-  useEffect(() => {
-    if (hasDescription && descriptionRef.current) {
-      const element = descriptionRef.current
-      const container = element.parentElement
-      
-      if (container) {
-        // Temporarily set max-height to none to measure full content
-        const originalMaxHeight = container.style.maxHeight
-        container.style.maxHeight = 'none'
-        
-        // Measure the actual content height
-        const contentHeight = element.scrollHeight
-        
-        // Restore original max-height
-        container.style.maxHeight = originalMaxHeight || `${collapsedMaxHeight}px`
-        
-        // Only show expand button if content exceeds collapsed height
-        setNeedsExpand(contentHeight > collapsedMaxHeight)
-      }
-    } else {
-      setNeedsExpand(false)
-    }
-  }, [hasDescription, proposal.description, collapsedMaxHeight])
+  const baseTitleSize = compact ? 20 : typography.h2.size
+  const baseBodySize = compact ? 15 : typography.body.size + 2
+  const titleSize = Math.round(baseTitleSize * fontScale)
+  const bodySize = Math.round(baseBodySize * fontScale)
+
+  const canIncrease = fontScale < FONT_SCALE_MAX
+  const canDecrease = fontScale > FONT_SCALE_MIN
 
   return (
     <article
       style={{
+        position: 'relative',
         background: colors.surfaceElevated,
         border: `1px solid ${colors.borderSubtle}`,
         borderRadius: radii.xl,
@@ -55,132 +41,164 @@ export function ProposalCard({ proposal, compact }: Props) {
         boxShadow: shadows.softCard(themeMode),
         color: colors.textDefault,
         width: '100%',
-        maxWidth: compact ? 520 : 900,
-        minHeight: collapsedCardHeight,
+        maxWidth: 900,
+        ...(useFixedDimensions
+          ? { height: fixedHeight, minHeight: fixedHeight, maxHeight: fixedHeight, overflow: 'hidden' }
+          : { minHeight: collapsedCardHeight }),
         margin: '0 auto',
         boxSizing: 'border-box',
         display: 'flex',
         flexDirection: 'column',
-        gap: compact ? 8 : 10,
+        gap: 0,
         flex: '0 0 auto',
       }}
     >
-      {/* Title */}
-      <h2
+      {/* Header: title + font size controls (fixed, not scrollable) */}
+      <div
         style={{
-          margin: 0,
-          fontSize: compact ? 20 : typography.h2.size,
-          color: colors.textDefault,
-          lineHeight: 1.3,
-          display: '-webkit-box',
-          WebkitLineClamp: 2,
-          WebkitBoxOrient: 'vertical',
-          overflow: 'hidden',
-          textOverflow: 'ellipsis',
-          wordBreak: 'break-word',
+          flexShrink: 0,
+          display: 'flex',
+          alignItems: 'flex-start',
+          justifyContent: 'space-between',
+          gap: spacing.sm,
         }}
       >
-        {proposal.title}
-      </h2>
-
-      {/* Summary - smaller text */}
-      {proposal.summary && (
-        <p
+        <h2
           style={{
             margin: 0,
-            fontSize: compact ? 15 : typography.body.size + 2,
-            opacity: 0.85,
-            lineHeight: 1.6,
+            fontSize: titleSize,
+            color: colors.textDefault,
+            lineHeight: 1.3,
             wordBreak: 'break-word',
+            flex: 1,
+            minWidth: 0,
           }}
         >
-          {proposal.summary}
-        </p>
-      )}
+          {proposal.title}
+        </h2>
+        {useFixedDimensions && (
+          <div
+            data-skip-drag
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: 2,
+              background: themeMode === 'dark' ? 'hsl(38 92% 53% / 0.5)' : 'hsl(38 92% 53% / 0.15)',
+              borderRadius: '100px',
+              padding: '4px 10px',
+              border: `1px solid ${colors.accentAmber}`,
+              flexShrink: 0,
+            }}
+            onClick={(e) => { e.stopPropagation(); e.preventDefault(); }}
+            onPointerDown={(e) => e.stopPropagation()}
+            onPointerUp={(e) => e.stopPropagation()}
+          >
+            <button
+              type="button"
+              aria-label="Minska textstorlek"
+              disabled={!canDecrease}
+              onClick={(e) => {
+                e.stopPropagation();
+                e.preventDefault();
+                setFontScale((s) => Math.max(FONT_SCALE_MIN, s - FONT_SCALE_STEP));
+              }}
+              style={{
+                width: 28,
+                height: 28,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                border: 'none',
+                borderRadius: '50%',
+                background: 'transparent',
+                color: colors.accentAmber,
+                cursor: canDecrease ? 'pointer' : 'default',
+                opacity: canDecrease ? 1 : 0.4,
+              }}
+            >
+              <MinusIcon />
+            </button>
+            <button
+              type="button"
+              aria-label="Öka textstorlek"
+              disabled={!canIncrease}
+              onClick={(e) => {
+                e.stopPropagation();
+                e.preventDefault();
+                setFontScale((s) => Math.min(FONT_SCALE_MAX, s + FONT_SCALE_STEP));
+              }}
+              style={{
+                width: 28,
+                height: 28,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                border: 'none',
+                borderRadius: '50%',
+                background: 'transparent',
+                color: colors.accentAmber,
+                cursor: canIncrease ? 'pointer' : 'default',
+                opacity: canIncrease ? 1 : 0.4,
+              }}
+            >
+              <PlusIcon />
+            </button>
+          </div>
+        )}
+      </div>
 
-      {/* Description - full text, expandable */}
-      {hasDescription && (
-        <div
-          style={{
-            overflow: 'hidden',
-            transition: 'max-height 0.3s ease-in-out',
-            maxHeight: isExpanded ? '2000px' : collapsedMaxHeight + 'px',
-          }}
-        >
+      {/* Scrollable area: summary + description only (data-scroll-area so CardStack can skip drag when grabbing scrollbar) */}
+      <div
+        className="proposal-card-scroll"
+        data-scroll-area
+        style={{
+          flex: 1,
+          minHeight: 0,
+          marginTop: compact ? 8 : 10,
+          overflowY: 'auto',
+          overflowX: 'hidden',
+          paddingRight: 6,
+          marginRight: -6,
+          display: 'flex',
+          flexDirection: 'column',
+          gap: compact ? 8 : 10,
+          WebkitOverflowScrolling: 'touch',
+          scrollbarColor: `${colors.accentAmber} ${colors.surfaceBase}`,
+          scrollbarWidth: 'auto',
+        }}
+      >
+        {proposal.summary && (
           <p
-            ref={descriptionRef}
             style={{
               margin: 0,
-              fontSize: compact ? 15 : typography.body.size + 2,
+              fontSize: bodySize,
+              opacity: 0.85,
+              lineHeight: 1.6,
+              wordBreak: 'break-word',
+              flexShrink: 0,
+            }}
+          >
+            {proposal.summary}
+          </p>
+        )}
+
+        {hasDescription && (
+          <p
+            style={{
+              margin: 0,
+              fontSize: bodySize,
               opacity: 0.75,
               lineHeight: 1.6,
               wordBreak: 'break-word',
               color: colors.textSubtle,
-              // Use line-clamp when collapsed to hide complete lines only
-              ...(isExpanded
-                ? {
-                    display: 'block',
-                  }
-                : {
-                    display: '-webkit-box',
-                    WebkitLineClamp: compact ? 5 : 4,
-                    WebkitBoxOrient: 'vertical',
-                    textOverflow: 'ellipsis',
-                  }),
             }}
           >
             {proposal.description}
           </p>
-        </div>
-      )}
+        )}
+      </div>
 
-      {/* Expand button - only show if content overflows */}
-      {hasDescription && needsExpand && (
-        <button
-          onClick={(e) => {
-            e.stopPropagation()
-            setIsExpanded(!isExpanded)
-          }}
-          style={{
-            alignSelf: 'flex-start',
-            background: 'transparent',
-            border: 'none',
-            color: colors.accentBlue,
-            cursor: 'pointer',
-            padding: '4px 8px',
-            marginTop: compact ? -4 : -2,
-            display: 'flex',
-            alignItems: 'center',
-            gap: 6,
-            fontSize: 15,
-            fontWeight: 500,
-          }}
-          aria-label={isExpanded ? 'Dölj beskrivning' : 'Visa full beskrivning'}
-        >
-          <span>{isExpanded ? 'Visa mindre' : 'Visa mer'}</span>
-          <svg
-            width="20"
-            height="20"
-            viewBox="0 0 16 16"
-            fill="none"
-            xmlns="http://www.w3.org/2000/svg"
-            style={{
-              transition: 'transform 0.2s ease',
-              transform: isExpanded ? 'rotate(180deg)' : 'rotate(0deg)',
-            }}
-          >
-            <path
-              d="M4 6L8 10L12 6"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-          </svg>
-        </button>
-      )}
-
-      {/* Metadata footer */}
+      {/* Metadata footer - fixed at bottom */}
       <div
         style={{
           display: 'flex',
@@ -189,7 +207,8 @@ export function ProposalCard({ proposal, compact }: Props) {
           fontSize: 14,
           opacity: 0.9,
           color: colors.textMuted,
-          marginTop: 'auto',
+          flexShrink: 0,
+          paddingTop: compact ? 8 : 10,
         }}
       >
         <span>Kommun: {proposal.municipality_safe_name.toUpperCase()}</span>
@@ -197,6 +216,23 @@ export function ProposalCard({ proposal, compact }: Props) {
         <span>Aktiv: {proposal.voting_active ? 'Ja' : 'Nej'}</span>
       </div>
     </article>
+  )
+}
+
+function PlusIcon() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+      <line x1="12" y1="5" x2="12" y2="19" />
+      <line x1="5" y1="12" x2="19" y2="12" />
+    </svg>
+  )
+}
+
+function MinusIcon() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+      <line x1="5" y1="12" x2="19" y2="12" />
+    </svg>
   )
 }
 
