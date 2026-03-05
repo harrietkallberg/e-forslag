@@ -10,7 +10,7 @@ import type { MunicipalityMapData } from '../types'
 
 export default function Landing() {
   const navigate = useNavigate()
-  const { themeMode, setThemeMode } = useTheme()
+  const { themeMode } = useTheme()
   const colors = getColors(themeMode)
   
   const { inSystemData, loading, error } = useMunicipalityMap()
@@ -18,8 +18,6 @@ export default function Landing() {
 
   const [searchQuery, setSearchQuery] = useState('')
   const [showDropdown, setShowDropdown] = useState(false)
-
-  const toggleTheme = () => setThemeMode(themeMode === 'light' ? 'dark' : 'light')
 
   const filteredResults = useMemo(() => {
     if (!searchQuery.trim()) return []
@@ -46,27 +44,6 @@ export default function Landing() {
       position: 'relative',
       overflow: 'hidden' // Prevents large map coordinates from causing scrollbars
     }}>
-      
-      {/* Theme Toggle */}
-      <button
-        onClick={toggleTheme}
-        style={{
-          position: 'absolute', top: spacing.lg, left: spacing.lg, zIndex: 100,
-          width: 50, height: 28, borderRadius: 14, border: `1px solid ${colors.accentAmber}`,
-          background: themeMode === 'dark' ? 'hsl(38 92% 53% / 0.5)' : 'hsl(38 92% 53% / 0.15)',
-          cursor: 'pointer', display: 'flex', alignItems: 'center', padding: '2px',
-        }}
-      >
-        <div style={{
-          width: 24, height: 24, borderRadius: '50%', background: colors.surfaceElevated,
-          transform: themeMode === 'light' ? 'translateX(0)' : 'translateX(22px)',
-          transition: 'transform 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
-          display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 12
-        }}>
-          {themeMode === 'light' ? '☀️' : '🌙'}
-        </div>
-      </button>
-
       <div style={{ 
         display: 'flex', width: '100%', maxWidth: 1200, gap: 60, alignItems: 'center', zIndex: 1
       }}>

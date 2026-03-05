@@ -4,12 +4,16 @@ import { useMunicipality } from '../contexts/MunicipalityContext'
 import { useProposals } from '../hooks/useProposals'
 import { useMunicipalityMap } from '../hooks/useMunicipalityMap' // You need this to find the Proper Name
 import { CardStack } from '../components/CardStack'
+import { useTheme } from '../hooks/useTheme.tsx'
+import { backgrounds, getColors, spacing, typography } from '../theme'
 
 export default function Proposals() {
   const { municipality_safe_name } = useParams()
   const { properName, setMunicipality } = useMunicipality()
   const { inSystemData, loading: mapLoading, error: mapError } = useMunicipalityMap()
   const { active, loading, error } = useProposals(municipality_safe_name)
+  const { themeMode } = useTheme()
+  const colors = getColors(themeMode)
 
   // Lock page scrolling while the swipe deck is visible
   useEffect(() => {
@@ -31,13 +35,27 @@ export default function Proposals() {
   }, [municipality_safe_name, inSystemData, setMunicipality, properName])
 
   const err = error || mapError
-  if (loading || mapLoading) return <p>Laddar...</p>
-  if (err) return <p style={{ color: 'var(--color-error, #c00)' }}>Kunde inte hämta förslag: {err}</p>
+  if (loading || mapLoading) return <p style={{ color: colors.textDefault }}>Laddar...</p>
+  if (err) return <p style={{ color: colors.errorText ?? '#c00' }}>Kunde inte hämta förslag: {err}</p>
 
   return (
-    <div>
-      <h1>{properName}sförslag</h1>
-      <CardStack proposals={active} />
-    </div>
+    <>
+      <div
+        style={{
+          position: 'fixed',
+          top: 0,
+          left: 0,
+          right: 0,
+          bottom: 0,
+          background: backgrounds.pageSoftVertical(themeMode),
+          zIndex: 0,
+          pointerEvents: 'none',
+        }}
+      />
+      <div style={{ position: 'relative', zIndex: 1, minHeight: '100vh', color: colors.textDefault, fontFamily: typography.fontFamily }}>
+        <h1 style={{ padding: spacing.xl, margin: 0 }}>{properName}sförslag</h1>
+        <CardStack proposals={active} />
+      </div>
+    </>
   )
 }
