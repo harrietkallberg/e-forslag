@@ -2,7 +2,7 @@ import { animate, motion, useMotionValue, useTransform } from 'framer-motion'
 import { useEffect, useMemo, useState } from 'react'
 import type { Proposal, SwipeDirection } from '../types'
 import { ProposalCard } from './ProposalCard'
-import { getColors, radii } from '../theme'
+import { getColors, radii, shadows } from '../theme'
 import { useTheme } from '../hooks/useTheme'
 
 /** Reserved height for the fixed bottom bar on the swipe (proposals) page. Used by Layout so main content lives between top and bottom bars. */
@@ -58,7 +58,7 @@ export function CardStack({ proposals, onSwipe, onUndo, onTap }: Props) {
   // Reserve space so card area doesn't sit under the fixed bar (same as fixed block height + window padding)
   const RESERVED_BOTTOM = GAP_CARD_TO_CONTROLS + PILL_HEIGHT + PILL_VERTICAL_PADDING + GAP_CONTROLS_TO_PROGRESS + PROGRESS_LINE_HEIGHT + BOTTOM_WINDOW_PADDING
 
-  const cardHeight = Math.min(460, Math.max(280, viewportHeight - 260 - RESERVED_BOTTOM))
+  const cardHeight = Math.min(580, Math.max(320, viewportHeight - 180 - RESERVED_BOTTOM))
 
   // MOTION VALUES
   const x = useMotionValue(0)
@@ -145,7 +145,7 @@ export function CardStack({ proposals, onSwipe, onUndo, onTap }: Props) {
           flexDirection: 'column',
           alignItems: 'center',
           width: '100%',
-          maxWidth: 'min(100%, 560px)',
+          maxWidth: 'min(100%, 920px)',
           margin: '0 auto',
           paddingBottom: RESERVED_BOTTOM,
         }}
@@ -163,27 +163,67 @@ export function CardStack({ proposals, onSwipe, onUndo, onTap }: Props) {
               key={`next-${next.id}`}
               style={{ position: 'absolute', inset: 0, zIndex: 0, scale: 0.94, y: 8, opacity: 0.4, pointerEvents: 'none' }}
             >
-              <ProposalCard proposal={next} compact />
+              <ProposalCard proposal={next} compact fixedHeight={cardHeight} />
             </motion.div>
           )}
 
           {/* Current Interactive Card */}
           {current && (
-            <motion.div
-              key={`current-${current.id}`}
-              style={{
-                position: 'absolute', inset: 0, zIndex: 1, x, y, rotate,
-                touchAction: 'none', cursor: 'pointer', willChange: 'transform',
+            <div
+              style={{ position: 'absolute', inset: 0, zIndex: 1 }}
+              onPointerDownCapture={(e) => {
+                const target = e.target as Element
+                if (!target?.closest) return
+                if (target.closest('[data-skip-drag]')) {
+                  e.stopPropagation()
+                  e.preventDefault()
+                  return
+                }
+                const scrollArea = target.closest('[data-scroll-area]')
+                if (scrollArea) {
+                  const rect = scrollArea.getBoundingClientRect()
+                  const scrollbarWidth = 18
+                  if (e.clientX >= rect.right - scrollbarWidth) {
+                    e.stopPropagation()
+                    e.preventDefault()
+                  }
+                }
               }}
-              drag="x"
-              dragConstraints={{ left: 0, right: 0 }}
-              onDragEnd={handleDragEnd}
-              whileTap={{ scale: 0.98 }}
-              onTap={() => {
-                if (!isAnimating) onTap?.(current)
+              onPointerUpCapture={(e) => {
+                const target = e.target as Element
+                if (!target?.closest) return
+                if (target.closest('[data-skip-drag]')) {
+                  e.stopPropagation()
+                  e.preventDefault()
+                  return
+                }
+                const scrollArea = target.closest('[data-scroll-area]')
+                if (scrollArea) {
+                  const rect = scrollArea.getBoundingClientRect()
+                  const scrollbarWidth = 18
+                  if (e.clientX >= rect.right - scrollbarWidth) {
+                    e.stopPropagation()
+                    e.preventDefault()
+                  }
+                }
               }}
             >
-              <ProposalCard proposal={current} compact />
+              <motion.div
+                key={`current-${current.id}`}
+                style={{
+                  position: 'absolute', inset: 0, x, y, rotate,
+                  touchAction: 'none', cursor: 'pointer', willChange: 'transform',
+                  overflow: 'visible',
+                }}
+                drag="x"
+                dragConstraints={{ left: 0, right: 0 }}
+                onDragEnd={handleDragEnd}
+                whileTap={{ scale: 0.98 }}
+                onTap={() => {
+                  if (!isAnimating) onTap?.(current)
+                }}
+              >
+                <ProposalCard proposal={current} compact fixedHeight={cardHeight} />
               <motion.div
                 style={{
                   position: 'absolute', inset: 0, borderRadius: radii.xl, background: colors.accentRed,
@@ -196,7 +236,8 @@ export function CardStack({ proposals, onSwipe, onUndo, onTap }: Props) {
                   opacity: rightOpacity, pointerEvents: 'none',
                 }}
               />
-            </motion.div>
+              </motion.div>
+            </div>
           )}
         </div>
       </div>
@@ -217,18 +258,22 @@ export function CardStack({ proposals, onSwipe, onUndo, onTap }: Props) {
         <div
           style={{
             marginTop: GAP_CARD_TO_CONTROLS,
-            background: '#FFFFFF',
+            background: colors.surfaceGlass,
+            backdropFilter: 'blur(20px) saturate(180%)',
+            WebkitBackdropFilter: 'blur(20px) saturate(180%)',
+            border: `1px solid ${colors.borderGlass}`,
             padding: '10px 16px',
             borderRadius: '100px',
             display: 'flex',
             alignItems: 'center',
             gap: 16,
-            boxShadow: '0 8px 30px rgba(0,0,0,0.08)',
+            boxShadow: shadows.softSticky(themeMode),
+            transition: 'background 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease',
           }}
         >
           <ControlButton variant="no" onClick={() => triggerSwipe('left')} disabled={!current || isAnimating} />
-          <button onClick={handleUndo} disabled={!canUndo} style={{ opacity: canUndo ? 0.7 : 0.15, background: 'transparent', border: 'none', cursor: canUndo ? 'pointer' : 'default', padding: '0 10px' }}>
-            <UndoIcon />
+          <button onClick={handleUndo} disabled={!canUndo} style={{ opacity: canUndo ? 0.7 : 0.15, background: 'transparent', border: 'none', cursor: canUndo ? 'pointer' : 'default', padding: '0 10px', color: colors.textMuted }}>
+            <UndoIcon color={colors.textMuted} />
           </button>
           <ControlButton variant="yes" onClick={() => triggerSwipe('right')} disabled={!current || isAnimating} />
         </div>
@@ -270,4 +315,4 @@ const HeartIcon = () => (
   </svg>
 )
 
-const UndoIcon = () => <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#4A4A4A" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path><path d="M3 3v5h5"></path></svg>
+const UndoIcon = ({ color = 'currentColor' }: { color?: string }) => <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path><path d="M3 3v5h5"></path></svg>
