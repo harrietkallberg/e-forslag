@@ -1,7 +1,7 @@
 import { useState, useMemo } from 'react'
 import { useMunicipalityMap } from '../hooks/useMunicipalityMap'
 import { useTheme } from '../hooks/useTheme.tsx'
-import { getColors, spacing } from '../theme'
+import { getColors } from '../theme'
 
 type Props = {
   onMunicipalitySelect: (safeName: string) => void
