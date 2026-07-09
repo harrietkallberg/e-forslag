@@ -19,12 +19,15 @@ export function Layout({ children }: Props) {
       fontFamily: typography.fontFamily,
       position: 'relative' 
     }}>
-      <ThemeToggle style={{ position: 'absolute', top: spacing.lg, left: spacing.lg, zIndex: 1000 }} />
+      {!isLandingPage && (
+        <ThemeToggle style={{ position: 'absolute', top: spacing.lg, left: spacing.lg, zIndex: 1000 }} />
+      )}
       {!isLandingPage && <TopNav />}
       
       <main style={{ 
         minHeight: '100vh', 
-        overflow: isProposalsPage ? 'hidden' : 'auto', 
+        overflowX: isLandingPage || isProposalsPage ? 'hidden' : undefined,
+        overflowY: isProposalsPage ? 'hidden' : 'auto',
         height: isProposalsPage ? '100vh' : 'auto',
         // When the TopNav is visible, push content down so titles and the swipe deck
         // start below the fixed navigation bar.
