@@ -29,10 +29,13 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r backend/requirements.txt
 
-      - name: Run fetch + upsert to Supabase
+      - name: Run sync (fetch + normalize) and upsert via API
         env:
           GOTEBORG_API_KEY: ${{ secrets.GOTEBORG_API_KEY }}
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          API_SYNC_URL: ${{ secrets.API_SYNC_URL }}
+          SYNC_TOKEN: ${{ secrets.SYNC_TOKEN }}
+          MUNICIPALITY_SAFE_NAME: ${{ github.event.inputs.municipality }}
         run: |
-          python backend/fetch.py
+          python backend/sync_to_api.py
