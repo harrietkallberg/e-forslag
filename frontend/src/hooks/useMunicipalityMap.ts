@@ -13,7 +13,7 @@ export function useMunicipalityMap() {
         setLoading(true)
         setError(null)
         const data = await apiMunicipalities()
-        const formatted = (data ?? []).map((m: Record<string, unknown>) => ({
+        const formatted = ((data ?? []) as Record<string, unknown>[]).map((m) => ({
           municipality_code: m.municipality_code as number,
           in_system: m.in_system as boolean,
           proper_name: m.proper_name as string,

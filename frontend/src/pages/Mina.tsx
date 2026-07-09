@@ -22,7 +22,7 @@ export default function Mina() {
   const loading = likedLoading || proposalsLoading || userLoading
 
   const likedProposalData = likedProposals
-    .map((lp) => proposals.find((p) => p.matter_id === lp.proposal_id && p.municipality === lp.municipality))
+    .map((lp) => proposals.find((p) => p.matter_id === lp.proposal_id && p.municipality_safe_name === lp.municipality_safe_name))
     .filter((p): p is NonNullable<typeof p> => p !== undefined)
 
   const handleRemoveLiked = (proposalId: string, municipality: string) => {
@@ -126,10 +126,10 @@ export default function Mina() {
           {!loading && likedProposalData.length > 0 && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
               {likedProposalData.map((proposal) => (
-                <div key={`${proposal.matter_id}-${proposal.municipality}`} style={{ position: 'relative' }}>
+                <div key={`${proposal.matter_id}-${proposal.municipality_safe_name}`} style={{ position: 'relative' }}>
                   <ProposalCard proposal={proposal} compact />
                   <button
-                    onClick={() => handleRemoveLiked(proposal.matter_id, proposal.municipality)}
+                    onClick={() => handleRemoveLiked(proposal.matter_id, proposal.municipality_safe_name)}
                     style={{
                       position: 'absolute',
                       top: 12,
