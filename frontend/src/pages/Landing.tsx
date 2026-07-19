@@ -23,9 +23,9 @@ const ROTATING_WORDS = [
 // ── Färger — ändra bara här ──────────────────────────────────────────
 const LANDING_COLORS = {
   // Plommon
-  plumBg: 'rgb(246, 244, 239)',              // Mörkare — toppbar, hero-bakgrund, statistikbanner
-  plumMap: 'rgb(83, 13, 41)',             // Ljusare — halvbåge under kartan
-  plumText: 'rgb(110, 21, 57)',             // Text & länkar på ljusa ytor
+  plumBg: 'rgb(255, 255, 255)',              // Mörkare — toppbar, hero-bakgrund, statistikbanner
+  plumMap: 'rgb(112, 12, 57)',             // Ljusare — halvbåge under kartan
+  plumText: 'rgb(112, 12, 57)',             // Text & länkar på ljusa ytor
   plumTextDark: 'rgb(60, 10, 30)',         // Etiketter, steg-cirklar
 
   // Kräm (text på mörk bakgrund)
