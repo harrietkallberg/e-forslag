@@ -72,9 +72,15 @@ export function MunicipalityMap({ onMunicipalitySelect }: Props) {
               <path
                 key={municipality.municipality_code}
                 d={municipality.path || ''}
-                fill={isInSystem ? (isHovered ? colors.accentAmber : 'hsl(38 92% 53% / 0.8)') : colors.surfaceElevated}
-                stroke={isInSystem ? colors.accentAmber : colors.borderSoft}
-                strokeWidth={dynamicViewBox.includes('6000000') ? 1200 : 1.5}
+                fill={
+                  isInSystem
+                    ? isHovered
+                      ? colors.accentAmber
+                      : 'hsl(38 92% 53% / 0.9)'
+                    : 'hsl(38 92% 53% / 0.3)'
+                }
+                stroke={ 'rgb(68, 12, 34)' }
+                strokeWidth={dynamicViewBox.includes('6000000') ? 1200 : 6}
                 style={{ cursor: isInSystem ? 'pointer' : 'default', transition: 'all 0.2s' }}
                 onClick={() => isInSystem && onMunicipalitySelect(municipality.safe_name)}
                 onMouseEnter={() => {
