@@ -22,47 +22,48 @@ const ROTATING_WORDS = [
 
 // ── Färger — ändra bara här ──────────────────────────────────────────
 const LANDING_COLORS = {
-  // Plommon
-  plumBg: 'rgb(255, 255, 255)',              // Mörkare — toppbar, hero-bakgrund, statistikbanner
-  plumMap: 'rgb(112, 12, 57)',             // Ljusare — halvbåge under kartan
-  plumText: 'rgb(112, 12, 57)',             // Text & länkar på ljusa ytor
-  plumTextDark: 'rgb(60, 10, 30)',         // Etiketter, steg-cirklar
+  // Beige (första blocket / hero)
+  beigeHero: 'hsl(0 0% 98%)',            // Hero-sektion & toppbar
+  beigeMap: 'hsl(0 0% 98%)',             // Halvcirkel bakom kartan
+  beige: 'hsl(29 63% 98%)',                // Allmän beige / kräm
 
-  // Kräm (text på mörk bakgrund)
-  cream: 'rgb(110, 21, 57)',
-  creamMuted: 'rgb(110, 21, 57)',
+  // Plommon (text på beige, mörka ytor)
+  plum: 'hsl(333 81% 24%)',                // Primär mörk plommontext
+  plumMuted: 'hsl(333 81% 24% / 0.78)',    // Sekundär text / nav-länkar på beige
+  plumFooter: 'hsl(333 81% 24%)',          // Footer-bakgrund
+  beigeOnPlum: 'hsl(29 63% 92%)',          // Ljus text på plommon (footer)
 
   // Orange accent
-  orange: '#F2A65A',                       // Roterande ord, statistiksiffror
-  orangeMoon: '#FBE4CE',                   // Halvmåne — Så funkar det
-  orangeStepBg: '#FBE4CE',                 // Steg 3-cirkel
-  orangeStepText: '#9A4A0F',               // Steg 3-text
+  orange: 'hsl(30 85% 65%)',               // Roterande ord, statistiksiffror
+  orangeMoon: 'hsl(29 85% 90%)',           // Halvmåne — Så funkar det
+  orangeStepBg: 'hsl(29 85% 90%)',         // Steg 3-cirkel
+  orangeStepText: 'hsl(25 82% 33%)',       // Steg 3-text
 
-  // Ljusa ytor
-  pageBg: 'rgb(246, 244, 239)',            // Sidans yttre bakgrund
-  surface: '#ffffff',                      // Vita sektioner, kort
-  surfaceInput: '#F7EFE9',                 // Sökfält
+  // Övriga ytor
+  pageBg: 'hsl(0 0% 95%)',               // Sidans yttre bakgrund (under hero)
+  surface: 'hsl(0 0% 100%)',               // Vita sektioner, kort
+  surfaceInput: 'hsl(0 0% 100%)',         // Sökfält
 
-  // Text på ljusa ytor
-  textHeading: '#241019',
-  textBody: '#7a6d74',
-  textMeta: '#8a7d84',
+  // Text på ljusa/vita ytor
+  textHeading: 'hsl(333 38% 10%)',
+  textBody: 'hsl(328 6% 45%)',
+  textMeta: 'hsl(328 5% 52%)',
 
   // Kantlinjer & detaljer
-  borderCard: '#EAE0E4',
-  borderDropdown: '#F3E7EE',
-  pillBg: '#F3E7EE',
-  linkUnderline: '#F3E7EE',
+  borderCard: 'hsl(336 19% 90%)',
+  borderDropdown: 'hsl(325 33% 93%)',
+  pillBg: 'hsl(325 33% 93%)',
+  linkUnderline: 'hsl(325 33% 93%)',
 
   // Statusfärger (trending-kort)
-  statusBlue: '#2563EB',
-  statusAmber: '#D97706',
-  statusGreen: '#16A34A',
-  statusRed: '#DC2626',
-  statusGray: '#9CA3AF',
+  statusBlue: 'hsl(221 83% 53%)',
+  statusAmber: 'hsl(32 95% 44%)',
+  statusGreen: 'hsl(142 76% 36%)',
+  statusRed: 'hsl(0 72% 51%)',
+  statusGray: 'hsl(218 11% 65%)',
 
   // Skuggor
-  shadowSearch: '0 6px 18px rgba(0, 0, 0, 0.25)',
+  shadowSearch: '0 6px 14px hsl(0 0% 0% / 0.15)',
 } as const
 // ─────────────────────────────────────────────────────────────────────
 
@@ -177,50 +178,99 @@ export default function Landing() {
           .landing-track:hover {
             animation-play-state: paused;
           }
-          .landing-hero-inner {
-            display: flex;
+          .landing-hero-section {
             width: 100%;
-            align-items: center;
-            gap: 60px;
-          }
-          .landing-hero-copy {
-            flex: 0 0 auto;
-            max-width: 500px;
-            width: min(500px, 42vw);
-            padding-left: max(clamp(24px, 5vw, 48px), calc((100vw - 1200px) / 2 + clamp(24px, 5vw, 48px)));
-            padding-right: 24px;
-          }
-          .landing-hero-map {
-            flex: 1 1 0;
-            min-width: 0;
-            max-width: 100%;
+            height: 100vh;
+            height: 100dvh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            background: ${LANDING_COLORS.beigeHero};
+            position: relative;
           }
           .landing-topbar {
             display: flex;
             align-items: center;
             justify-content: space-between;
-            gap: 12px;
+            gap: 16px;
             width: 100%;
             box-sizing: border-box;
-            background: ${LANDING_COLORS.pageBg};
+            padding: 14px clamp(20px, 4vw, 48px);
+            flex-shrink: 0;
+            background: ${LANDING_COLORS.beigeHero};
+            border-bottom: 1px solid ${LANDING_COLORS.borderCard};
+            position: relative;
+            z-index: 2;
+          }
+          .landing-topbar-brand {
+            font-size: clamp(17px, 2vw, 20px);
+            font-weight: 700;
+            letter-spacing: -0.02em;
+            color: ${LANDING_COLORS.plumMuted};
           }
           .landing-topbar-nav {
             display: flex;
             align-items: center;
             gap: clamp(16px, 3vw, 28px);
-            flex-shrink: 0;
           }
           .landing-topbar-link {
             background: transparent;
             border: none;
-            color: ${LANDING_COLORS.creamMuted};
+            color: ${LANDING_COLORS.plumMuted};
             font-size: clamp(12px, 1.5vw, 14px);
             cursor: pointer;
             padding: 0;
             white-space: nowrap;
           }
           .landing-topbar-link:hover {
-            color: ${LANDING_COLORS.cream};
+            color: ${LANDING_COLORS.plum};
+          }
+          .landing-hero-body {
+            flex: 1 1 0;
+            min-height: 0;
+            width: 100%;
+            overflow: hidden;
+            color: ${LANDING_COLORS.plum};
+          }
+          .landing-hero-inner {
+            display: flex;
+            width: 100%;
+            height: 100%;
+            min-height: 0;
+            align-items: stretch;
+            gap: 20px;
+          }
+          .landing-hero-copy {
+            flex: 0 0 auto;
+            max-width: 480px;
+            width: min(480px, 38vw);
+            padding-left: max(clamp(24px, 5vw, 48px), calc((100vw - 1200px) / 2 + clamp(24px, 5vw, 48px)));
+            padding-right: 16px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+          }
+          .landing-hero-map {
+            flex: 1 1 0;
+            min-width: 0;
+            min-height: 0;
+            height: 100%;
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            background: ${LANDING_COLORS.beigeMap};
+            margin-right: clamp(100px, 12vw, 160px);
+            padding-top: 10px;
+            padding-bottom: 10px;
+            box-sizing: border-box;
+          }
+          .landing-hero-map-inner {
+            width: 108%;
+            height: calc(100% - 8px);
+            margin-left: -3%;
+            margin-bottom: 12px;
           }
           .landing-steps-section {
             width: 100%;
@@ -339,8 +389,8 @@ export default function Landing() {
             box-sizing: border-box;
           }
           .landing-footer {
-            background: ${LANDING_COLORS.pageBg};
-            color: ${LANDING_COLORS.cream};
+            background: ${LANDING_COLORS.plumFooter};
+            color: ${LANDING_COLORS.beigeOnPlum};
             padding: 48px clamp(24px, 5vw, 48px);
             width: 100%;
             box-sizing: border-box;
@@ -366,7 +416,7 @@ export default function Landing() {
             background: none;
             border: none;
             padding: 0;
-            color: ${LANDING_COLORS.creamMuted};
+            color: ${LANDING_COLORS.beigeOnPlum};
             font-size: 14px;
             text-align: left;
             cursor: pointer;
@@ -374,7 +424,7 @@ export default function Landing() {
             opacity: 0.9;
           }
           .landing-footer-link:hover {
-            color: ${LANDING_COLORS.cream};
+            color: ${LANDING_COLORS.beige};
             opacity: 1;
           }
           @media (max-width: 900px) {
@@ -382,9 +432,19 @@ export default function Landing() {
               gap: 12px;
               animation-duration: 52s;
             }
+            .landing-hero-section {
+              height: auto !important;
+              min-height: 0 !important;
+              overflow: visible !important;
+            }
+            .landing-hero-body {
+              flex: none !important;
+              overflow: visible !important;
+            }
             .landing-hero-inner {
               flex-direction: column;
               gap: 28px;
+              height: auto !important;
             }
             .landing-hero-copy {
               width: 100% !important;
@@ -392,17 +452,21 @@ export default function Landing() {
               padding-left: clamp(24px, 5vw, 48px) !important;
               padding-right: clamp(24px, 5vw, 48px) !important;
             }
+            .landing-topbar {
+              padding: 12px 18px;
+            }
             .landing-hero-map {
               flex: none !important;
               width: 100% !important;
-              max-width: 100% !important;
-              height: 420px !important;
-              border-radius: 210px 0 0 210px !important;
+              height: min(72vw, 440px) !important;
+              margin-right: 0 !important;
+              padding-bottom: 16px !important;
             }
             .landing-hero-map-inner {
-              margin-left: 0 !important;
               width: 100% !important;
               height: 100% !important;
+              margin-left: 0 !important;
+              margin-bottom: 0 !important;
             }
             .landing-steps-section {
               overflow: hidden;
@@ -433,17 +497,9 @@ export default function Landing() {
         `}
       </style>
 
-      <section style={{ width: '100%', overflow: 'hidden' }}>
-        <div
-          className="landing-topbar"
-          style={{
-            color: LANDING_COLORS.cream,
-            padding: '14px clamp(20px, 4vw, 48px)',
-          }}
-        >
-          <div style={{ fontSize: 'clamp(17px, 2vw, 20px)', fontWeight: 700, letterSpacing: '-0.02em' }}>
-            Mitt Förslag
-          </div>
+      <section className="landing-hero-section">
+        <header className="landing-topbar">
+          <div className="landing-topbar-brand">Mitt Förslag</div>
           <nav className="landing-topbar-nav" aria-label="Sidnavigering">
             <button type="button" className="landing-topbar-link">
               Om projektet
@@ -452,17 +508,9 @@ export default function Landing() {
               Kontakt
             </button>
           </nav>
-        </div>
+        </header>
 
-        <div
-          style={{
-            background: LANDING_COLORS.pageBg,
-            color: LANDING_COLORS.cream,
-            overflow: 'hidden',
-            width: '100%',
-            paddingBottom: 16,
-          }}
-        >
+        <div className="landing-hero-body">
           <div className="landing-hero-inner">
             <div className="landing-hero-copy">
               <div
@@ -526,7 +574,7 @@ export default function Landing() {
                     borderRadius: 14,
                     padding: '14px 16px',
                     fontSize: 15,
-                    color: LANDING_COLORS.plumText,
+                    color: LANDING_COLORS.plum,
                     outline: 'none',
                     boxShadow: LANDING_COLORS.shadowSearch,
                   }}
@@ -571,30 +619,15 @@ export default function Landing() {
               </div>
             </div>
 
-            <div
-              className="landing-hero-map"
-              style={{
-                height: 660,
-                position: 'relative',
-                background: LANDING_COLORS.plumMap,
-                borderRadius: '330px 0 0 330px',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                overflow: 'hidden',
-              }}
-            >
+            <div className="landing-hero-map">
               {loading ? (
-                <p style={{ color: LANDING_COLORS.cream }}>Hämtar karta...</p>
+                <p style={{ color: LANDING_COLORS.plum }}>Hämtar karta...</p>
               ) : error ? (
-                <p style={{ color: LANDING_COLORS.cream, padding: 10, textAlign: 'center', maxWidth: 460 }}>
+                <p style={{ color: LANDING_COLORS.plum, padding: 10, textAlign: 'center', maxWidth: 460 }}>
                   Kunde inte visa kartan: {error}
                 </p>
               ) : (
-                <div
-                  className="landing-hero-map-inner"
-                  style={{ width: '95%', height: '95%', marginLeft: '5%' }}
-                >
+                <div className="landing-hero-map-inner">
                   <MunicipalityMap
                     onMunicipalitySelect={(safeName) => {
                       const match = inSystemData.find((d) => d.safe_name === safeName)
@@ -623,9 +656,9 @@ export default function Landing() {
             overflow: 'hidden',
             marginBottom: 20,
             maskImage:
-              'linear-gradient(90deg, transparent, #000 36px, #000 calc(100% - 36px), transparent)',
+              'linear-gradient(90deg, transparent, hsl(0 0% 0%) 36px, hsl(0 0% 0%) calc(100% - 36px), transparent)',
             WebkitMaskImage:
-              'linear-gradient(90deg, transparent, #000 36px, #000 calc(100% - 36px), transparent)',
+              'linear-gradient(90deg, transparent, hsl(0 0% 0%) 36px, hsl(0 0% 0%) calc(100% - 36px), transparent)',
           }}
         >
           <div className="landing-track">
@@ -651,7 +684,7 @@ export default function Landing() {
                       style={{
                         fontSize: 11,
                         fontWeight: 700,
-                        color: LANDING_COLORS.plumTextDark,
+                        color: LANDING_COLORS.plum,
                         background: LANDING_COLORS.pillBg,
                         borderRadius: radii.pill,
                         padding: '3px 9px',
@@ -690,7 +723,7 @@ export default function Landing() {
             style={{
               background: 'transparent',
               border: 'none',
-              color: LANDING_COLORS.plumText,
+              color: LANDING_COLORS.plum,
               fontWeight: 700,
               fontSize: 14,
               borderBottom: `2px solid ${LANDING_COLORS.linkUnderline}`,
@@ -714,7 +747,7 @@ export default function Landing() {
                   title: 'Hitta förslag',
                   text: 'Sök din kommun eller bläddra nationellt',
                   bg: LANDING_COLORS.surface,
-                  color: LANDING_COLORS.plumTextDark,
+                  color: LANDING_COLORS.plum,
                   offsetClass: 'landing-step-offset-0',
                 },
                 {
@@ -722,15 +755,15 @@ export default function Landing() {
                   title: 'Läs förslaget',
                   text: 'Se status, kategori och antal röster',
                   bg: LANDING_COLORS.surface,
-                  color: LANDING_COLORS.plumTextDark,
+                  color: LANDING_COLORS.plum,
                   offsetClass: 'landing-step-offset-1',
                 },
                 {
                   number: '3',
                   title: 'Rösta — eller glo och sno',
                   text: 'Bor du här? Rösta direkt. Annars: glo och sno idén.',
-                  bg: LANDING_COLORS.plumMap,
-                  color: LANDING_COLORS.cream,
+                  bg: LANDING_COLORS.plum,
+                  color: LANDING_COLORS.beige,
                   offsetClass: 'landing-step-offset-2',
                 },
               ].map((step) => (
