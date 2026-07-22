@@ -23,15 +23,15 @@ const ROTATING_WORDS = [
 // ── Färger — ändra bara här ──────────────────────────────────────────
 const LANDING_COLORS = {
   // Beige (första blocket / hero)
-  beigeHero: 'hsl(0 0% 98%)',            // Hero-sektion & toppbar
-  beigeMap: 'hsl(0 0% 98%)',             // Halvcirkel bakom kartan
+  beigeHero: 'hsl(0, 0%, 97%)',            // Hero-sektion & toppbar
+  beigeMap: 'hsl(0, 0%, 97%)',             // Halvcirkel bakom kartan
   beige: 'hsl(29 63% 98%)',                // Allmän beige / kräm
 
   // Plommon (text på beige, mörka ytor)
-  plum: 'hsl(333 81% 24%)',                // Primär mörk plommontext
-  plumMuted: 'hsl(333 81% 24% / 0.78)',    // Sekundär text / nav-länkar på beige
-  plumFooter: 'hsl(333 81% 24%)',          // Footer-bakgrund
-  beigeOnPlum: 'hsl(29 63% 92%)',          // Ljus text på plommon (footer)
+  plum: 'hsl(333 81% 28%)',                // Primär mörk plommontext
+  plumMuted: 'hsl(333 81% 28% / 0.78)',    // Sekundär text / nav-länkar på beige
+  plumFooter: 'hsl(0, 0%, 97%)',          // Footer-bakgrund
+  beigeOnPlum: 'hsl(333 81% 28% / 0.78)',          // Ljus text på plommon (footer)
 
   // Orange accent
   orange: 'hsl(30 85% 65%)',               // Roterande ord, statistiksiffror
@@ -61,9 +61,6 @@ const LANDING_COLORS = {
   statusGreen: 'hsl(142 76% 36%)',
   statusRed: 'hsl(0 72% 51%)',
   statusGray: 'hsl(218 11% 65%)',
-
-  // Skuggor
-  shadowSearch: '0 6px 14px hsl(0 0% 0% / 0.15)',
 } as const
 // ─────────────────────────────────────────────────────────────────────
 
@@ -570,13 +567,12 @@ export default function Landing() {
                   style={{
                     width: '100%',
                     background: LANDING_COLORS.surfaceInput,
-                    border: 'none',
+                    border: `1px solid ${LANDING_COLORS.borderCard}`,
                     borderRadius: 14,
                     padding: '14px 16px',
                     fontSize: 15,
                     color: LANDING_COLORS.plum,
-                    outline: 'none',
-                    boxShadow: LANDING_COLORS.shadowSearch,
+                    outline: 'none'
                   }}
                 />
                 {showDropdown && filteredResults.length > 0 && (
