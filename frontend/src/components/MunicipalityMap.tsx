@@ -1,4 +1,5 @@
 import { useState, useMemo } from 'react'
+import { createPortal } from 'react-dom'
 import { useMunicipalityMap } from '../hooks/useMunicipalityMap'
 import { useTheme } from '../hooks/useTheme.tsx'
 import { getColors } from '../theme'
@@ -37,7 +38,7 @@ export function MunicipalityMap({ onMunicipalitySelect }: Props) {
 
     const width = maxX - minX;
     const height = maxY - minY;
-    const padding = Math.max(width, height) * 0.05;
+    const padding = Math.max(width, height) * 0.01;
     return `${minX - padding} ${minY - padding} ${width + padding * 2} ${height + padding * 2}`;
   }, [mapData]);
 
@@ -76,10 +77,10 @@ export function MunicipalityMap({ onMunicipalitySelect }: Props) {
                   isInSystem
                     ? isHovered
                       ? colors.accentAmber
-                      : 'hsl(38 92% 53% / 0.9)'
-                    : 'hsl(38 92% 53% / 0.3)'
+                      : 'hsl(38 92% 53% / 1)'
+                    : 'hsl(38 92% 53% / 0.2)'
                 }
-                stroke={ 'rgb(68, 12, 34)' }
+                stroke={ 'hsl(337 70% 16%)' }
                 strokeWidth={dynamicViewBox.includes('6000000') ? 1200 : 6}
                 style={{ cursor: isInSystem ? 'pointer' : 'default', transition: 'all 0.2s' }}
                 onClick={() => isInSystem && onMunicipalitySelect(municipality.safe_name)}
@@ -98,28 +99,32 @@ export function MunicipalityMap({ onMunicipalitySelect }: Props) {
         </g>
       </svg>
 
-      {/* Floating Tooltip Label */}
-      {hoveredMuni && (
-        <div style={{
-          position: 'fixed',
-          top: mousePos.y - 45, // Positioned above cursor
-          left: mousePos.x + 15,
-          pointerEvents: 'none', // Prevents mouse flickering
-          backgroundColor: colors.surfaceElevated,
-          color: colors.textDefault,
-          padding: '6px 12px',
-          borderRadius: '8px',
-          border: `1px solid ${colors.accentAmber}`,
-          boxShadow: '0 4px 12px rgba(0,0,0,0.15)',
-          zIndex: 2000,
-          fontSize: '14px',
-          fontWeight: 600,
-          whiteSpace: 'nowrap',
-          backdropFilter: 'blur(4px)'
-        }}>
-          {hoveredMuni.name}
-        </div>
-      )}
+      {/* Floating Tooltip Label — portaled so overflow/transform parents don't clip it */}
+      {hoveredMuni &&
+        createPortal(
+          <div
+            style={{
+              position: 'fixed',
+              top: mousePos.y - 45,
+              left: mousePos.x + 15,
+              pointerEvents: 'none',
+              backgroundColor: colors.surfaceElevated,
+              color: colors.textDefault,
+              padding: '6px 12px',
+              borderRadius: '8px',
+              border: `1px solid ${colors.accentAmber}`,
+              boxShadow: '0 4px 12px hsl(0 0% 0% / 0.15)',
+              zIndex: 10000,
+              fontSize: '14px',
+              fontWeight: 600,
+              whiteSpace: 'nowrap',
+              backdropFilter: 'blur(4px)',
+            }}
+          >
+            {hoveredMuni.name}
+          </div>,
+          document.body
+        )}
     </div>
   );
 }
