@@ -1,4 +1,3 @@
-import { useEffect } from 'react'
 import { useParams } from 'react-router-dom'
 import { useMunicipality } from '../contexts/MunicipalityContext'
 import { useProposals } from '../hooks/useProposals'
@@ -9,20 +8,17 @@ import { backgrounds, getColors, spacing, typography } from '../theme'
 
 export default function Proposals() {
   const { municipality_safe_name } = useParams()
-  const { properName, setMunicipality } = useMunicipality()
+  const { hemkommunName } = useMunicipality()
   const { inSystemData, loading: mapLoading, error: mapError } = useMunicipalityMap()
   const { active, loading, error } = useProposals(municipality_safe_name)
   const { themeMode } = useTheme()
   const colors = getColors(themeMode)
 
-  useEffect(() => {
-    if (municipality_safe_name && inSystemData.length > 0) {
-      const match = inSystemData.find(m => m.safe_name === municipality_safe_name)
-      if (match && match.proper_name !== properName) {
-        setMunicipality(match.safe_name, match.proper_name)
-      }
-    }
-  }, [municipality_safe_name, inSystemData, setMunicipality, properName])
+  const displayName =
+    hemkommunName ||
+    inSystemData.find((m) => m.safe_name === municipality_safe_name)?.proper_name ||
+    municipality_safe_name ||
+    ''
 
   const err = error || mapError
   if (loading || mapLoading) return <p style={{ color: colors.textDefault }}>Laddar...</p>
@@ -43,7 +39,7 @@ export default function Proposals() {
         }}
       />
       <div style={{ position: 'relative', zIndex: 1, minHeight: '100vh', color: colors.textDefault, fontFamily: typography.fontFamily }}>
-        <h1 style={{ padding: spacing.xl, margin: 0 }}>{properName}sförslag</h1>
+        <h1 style={{ padding: spacing.xl, margin: 0 }}>{displayName}sförslag</h1>
         {active.length === 0 ? (
           <p style={{ padding: `0 ${spacing.xl}px`, color: colors.textMuted }}>Inga aktiva förslag just nu.</p>
         ) : (
