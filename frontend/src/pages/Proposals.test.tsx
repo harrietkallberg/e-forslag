@@ -13,34 +13,34 @@ vi.mock('../lib/api', () => ({
 
 const mockProposal = {
   id: 'p1',
-  municipality_safe_name: 'stockholm',
+  municipality_safe_name: 'falun',
   matter_id: 'm1',
-  title: 'Fler cykelbanor i innerstan',
+  title: 'Fler cykelbanor längs Åsgatan',
   votes: 12,
   voting_active: true,
 }
 
 const mockAvslutat = {
   id: 'p2',
-  municipality_safe_name: 'stockholm',
+  municipality_safe_name: 'falun',
   matter_id: 'm2',
   title: 'Bevara äldre träd i parken',
-  description: 'Kommunen bör inte fälla friska träd i Vasaparken.',
+  description: 'Kommunen bör inte fälla friska träd i stadsparken.',
   votes: 40,
   voting_active: false,
   standardized_decision: 'Avslag',
 }
 
-const stockholmMunicipality = {
-  municipality_code: 180,
-  safe_name: 'stockholm',
-  proper_name: 'Stockholm',
+const falunMunicipality = {
+  municipality_code: 2080,
+  safe_name: 'falun',
+  proper_name: 'Falun',
   in_system: true,
   path: null,
-  lamnalank: 'https://stockholm.example/e-forslag/lamna',
+  lamnalank: 'https://falun.example/e-forslag/lamna',
 }
 
-function renderProposals(path = '/forslag/stockholm') {
+function renderProposals(path = '/forslag/falun') {
   return render(
     <ThemeProvider>
       <MunicipalityProvider>
@@ -58,7 +58,7 @@ describe('Proposals Hemkommun browse', () => {
   beforeEach(() => {
     localStorage.clear()
     vi.mocked(api.apiProposals).mockResolvedValue([mockProposal])
-    vi.mocked(api.apiMunicipalities).mockResolvedValue([stockholmMunicipality])
+    vi.mocked(api.apiMunicipalities).mockResolvedValue([falunMunicipality])
   })
 
   it('lists Aktiva förslag instead of presenting a swipe deck', async () => {
@@ -67,12 +67,12 @@ describe('Proposals Hemkommun browse', () => {
     await waitFor(() => {
       expect(screen.getByRole('list')).toBeInTheDocument()
     })
-    expect(screen.getByRole('listitem')).toHaveTextContent('Fler cykelbanor i innerstan')
+    expect(screen.getByRole('listitem')).toHaveTextContent('Fler cykelbanor längs Åsgatan')
     expect(screen.queryByRole('button', { name: /ångra|undo/i })).not.toBeInTheDocument()
   })
 
   it('does not write Hemkommun from the Kommunsida URL', async () => {
-    renderProposals('/forslag/stockholm')
+    renderProposals('/forslag/falun')
 
     await waitFor(() => {
       expect(screen.getByRole('list')).toBeInTheDocument()
@@ -95,10 +95,10 @@ describe('Proposals Hemkommun browse', () => {
 describe('Proposals Lämnalänk, Avslutade, Omföreslå (#25)', () => {
   beforeEach(() => {
     localStorage.clear()
-    localStorage.setItem('hemkommun', 'stockholm')
-    localStorage.setItem('hemkommunProper', 'Stockholm')
+    localStorage.setItem('hemkommun', 'falun')
+    localStorage.setItem('hemkommunProper', 'Falun')
     vi.mocked(api.apiProposals).mockResolvedValue([mockProposal])
-    vi.mocked(api.apiMunicipalities).mockResolvedValue([stockholmMunicipality])
+    vi.mocked(api.apiMunicipalities).mockResolvedValue([falunMunicipality])
     vi.stubGlobal(
       'open',
       vi.fn(() => null),
@@ -112,7 +112,7 @@ describe('Proposals Lämnalänk, Avslutade, Omföreslå (#25)', () => {
     renderProposals()
 
     const link = await screen.findByRole('link', { name: /lämna ett förslag/i })
-    expect(link).toHaveAttribute('href', 'https://stockholm.example/e-forslag/lamna')
+    expect(link).toHaveAttribute('href', 'https://falun.example/e-forslag/lamna')
   })
 
   it('defaults to Aktiva and can include Avslutade', async () => {
@@ -121,7 +121,7 @@ describe('Proposals Lämnalänk, Avslutade, Omföreslå (#25)', () => {
     await waitFor(() => {
       expect(api.apiProposals).toHaveBeenCalledWith(
         expect.objectContaining({
-          municipality_safe_name: 'stockholm',
+          municipality_safe_name: 'falun',
         }),
       )
     })
@@ -137,7 +137,7 @@ describe('Proposals Lämnalänk, Avslutade, Omföreslå (#25)', () => {
     await waitFor(() => {
       expect(api.apiProposals).toHaveBeenCalledWith(
         expect.objectContaining({
-          municipality_safe_name: 'stockholm',
+          municipality_safe_name: 'falun',
           include_avslutade: true,
         }),
       )
@@ -161,7 +161,7 @@ describe('Proposals Lämnalänk, Avslutade, Omföreslå (#25)', () => {
     fireEvent.click(screen.getByRole('button', { name: /omföreslå/i }))
 
     const confirm = await screen.findByRole('dialog')
-    expect(confirm).toHaveTextContent('Stockholm')
+    expect(confirm).toHaveTextContent('Falun')
     expect(confirm).toHaveTextContent(/lämnalänk|lämna ett förslag|öppnar/i)
 
     fireEvent.click(screen.getByRole('button', { name: /fortsätt|bekräfta|öppna/i }))
@@ -171,10 +171,10 @@ describe('Proposals Lämnalänk, Avslutade, Omföreslå (#25)', () => {
         expect.stringContaining('Bevara äldre träd i parken'),
       )
       expect(navigator.clipboard.writeText).toHaveBeenCalledWith(
-        expect.stringContaining('Kommunen bör inte fälla friska träd i Vasaparken.'),
+        expect.stringContaining('Kommunen bör inte fälla friska träd i stadsparken.'),
       )
       expect(vi.mocked(window.open).mock.calls[0]?.[0]).toBe(
-        'https://stockholm.example/e-forslag/lamna',
+        'https://falun.example/e-forslag/lamna',
       )
     })
   })

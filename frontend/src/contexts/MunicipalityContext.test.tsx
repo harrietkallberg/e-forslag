@@ -8,7 +8,7 @@ function HemkommunProbe() {
     <div>
       <p data-testid="hemkommun">{hemkommun || '(none)'}</p>
       <p data-testid="hemkommun-name">{hemkommunName || '(none)'}</p>
-      <button type="button" onClick={() => setHemkommun('stockholm', 'Stockholm')}>
+      <button type="button" onClick={() => setHemkommun('falun', 'Falun')}>
         Set Hemkommun
       </button>
     </div>
@@ -29,8 +29,8 @@ describe('Hemkommun store', () => {
 
     expect(screen.getByTestId('hemkommun')).toHaveTextContent('(none)')
     fireEvent.click(screen.getByRole('button', { name: /set hemkommun/i }))
-    expect(screen.getByTestId('hemkommun')).toHaveTextContent('stockholm')
-    expect(screen.getByTestId('hemkommun-name')).toHaveTextContent('Stockholm')
+    expect(screen.getByTestId('hemkommun')).toHaveTextContent('falun')
+    expect(screen.getByTestId('hemkommun-name')).toHaveTextContent('Falun')
   })
 
   it('persists Hemkommun across remounts', () => {
@@ -49,7 +49,7 @@ describe('Hemkommun store', () => {
       </MunicipalityProvider>,
     )
 
-    expect(screen.getByTestId('hemkommun')).toHaveTextContent('stockholm')
-    expect(screen.getByTestId('hemkommun-name')).toHaveTextContent('Stockholm')
+    expect(screen.getByTestId('hemkommun')).toHaveTextContent('falun')
+    expect(screen.getByTestId('hemkommun-name')).toHaveTextContent('Falun')
   })
 })
