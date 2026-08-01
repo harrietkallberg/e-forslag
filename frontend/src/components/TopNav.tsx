@@ -2,6 +2,7 @@ import { Link, useLocation } from 'react-router-dom'
 import { useTheme } from '../hooks/useTheme.tsx'
 import { useMunicipality } from '../contexts/MunicipalityContext'
 import { getColors, radii, shadows, spacing } from '../theme'
+import { HemkommunSwitcher } from './HemkommunSwitcher'
 
 export const TOP_NAV_HEIGHT = 70
 
@@ -53,7 +54,7 @@ export function ThemeToggle({ style = {} }: { style?: React.CSSProperties }) {
 export function TopNav() {
   const location = useLocation()
   const { themeMode } = useTheme()
-  const { municipality } = useMunicipality() // Access current safe_name
+  const { hemkommun } = useMunicipality()
   const colors = getColors(themeMode)
 
   /**
@@ -64,10 +65,10 @@ export function TopNav() {
 
   /**
    * Dynamic Pathing:
-   * If a municipality is selected, the 'Flöde' button takes you back to that specific view.
+   * If Hemkommun is set, the 'Flöde' button takes you back to that Kommunsida.
    * If not, it defaults to the base proposals route.
    */
-  const flodePath = municipality ? `/forslag/${municipality}` : '/forslag'
+  const flodePath = hemkommun ? `/forslag/${hemkommun}` : '/forslag'
 
   return (
     <nav
@@ -91,6 +92,8 @@ export function TopNav() {
         transition: 'background 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease',
       }}
     >
+      <HemkommunSwitcher />
+
       {/* Dynamic 'to' path and partial match for 'active' */}
       <TopNavLink 
         to={flodePath} 

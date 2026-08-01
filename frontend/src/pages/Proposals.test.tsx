@@ -20,11 +20,11 @@ const mockProposal = {
   voting_active: true,
 }
 
-function renderProposals() {
+function renderProposals(path = '/forslag/stockholm') {
   return render(
     <ThemeProvider>
       <MunicipalityProvider>
-        <MemoryRouter initialEntries={['/forslag/stockholm']}>
+        <MemoryRouter initialEntries={[path]}>
           <Routes>
             <Route path="/forslag/:municipality_safe_name" element={<Proposals />} />
           </Routes>
@@ -36,6 +36,7 @@ function renderProposals() {
 
 describe('Proposals Hemkommun browse', () => {
   beforeEach(() => {
+    localStorage.clear()
     vi.mocked(api.apiProposals).mockResolvedValue([mockProposal])
     vi.mocked(api.apiMunicipalities).mockResolvedValue([
       {
@@ -56,5 +57,25 @@ describe('Proposals Hemkommun browse', () => {
     })
     expect(screen.getByRole('listitem')).toHaveTextContent('Fler cykelbanor i innerstan')
     expect(screen.queryByRole('button', { name: /ångra|undo/i })).not.toBeInTheDocument()
+  })
+
+  it('does not write Hemkommun from the Kommunsida URL', async () => {
+    renderProposals('/forslag/stockholm')
+
+    await waitFor(() => {
+      expect(screen.getByRole('list')).toBeInTheDocument()
+    })
+    expect(localStorage.getItem('hemkommun')).toBeNull()
+    expect(localStorage.getItem('hemkommunProper')).toBeNull()
+  })
+
+  it('shows normalized Status for Aktiva förslag', async () => {
+    renderProposals()
+
+    await waitFor(() => {
+      expect(screen.getByRole('listitem')).toBeInTheDocument()
+    })
+    expect(screen.getByText('Röstning pågår')).toBeInTheDocument()
+    expect(screen.queryByText(/Aktiv:\s*Ja/i)).not.toBeInTheDocument()
   })
 })
