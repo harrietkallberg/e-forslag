@@ -29,21 +29,3 @@ export type MunicipalityMapData = {
   in_system: boolean
   path: string | null
 }
-
-export type SwipeDirection = 'left' | 'right'
-
-export type LikedProposal = {
-  id: string
-  user_id: string
-  proposal_id: string
-  municipality_safe_name: string
-}
-
-export type UserProposal = {
-  id: string
-  user_id: string
-  title: string
-  summary: string
-  municipality_safe_name: string
-  updated_at: string
-}
