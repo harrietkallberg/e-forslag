@@ -36,6 +36,18 @@ def _require(name: str) -> str:
     return val
 
 
+def resolve_write_mode(api_sync_url, sync_token):
+    """
+    Prefer HTTP admin-sync when both API_SYNC_URL and SYNC_TOKEN are set.
+    Otherwise write with the Supabase service role (what CI already has).
+    """
+    url = (api_sync_url or "").strip()
+    token = (sync_token or "").strip()
+    if url and token:
+        return "api"
+    return "direct"
+
+
 def post_rows(api_sync_url: str, token: str, municipality_safe_name: str, rows: list[dict]) -> None:
     resp = requests.post(
         api_sync_url,
@@ -50,17 +62,34 @@ def post_rows(api_sync_url: str, token: str, municipality_safe_name: str, rows: 
         raise RuntimeError(f"API sync failed ({resp.status_code}): {resp.text}")
 
 
+def upsert_rows_direct(supabase, rows: list[dict]) -> None:
+    supabase.table("proposals").upsert(
+        rows, on_conflict="municipality_safe_name,matter_id"
+    ).execute()
+
+
 def main():
     _load_env()
 
     supabase_url = _require("SUPABASE_URL")
     supabase_key = _require("SUPABASE_SERVICE_ROLE_KEY")
-    api_sync_url = _require("API_SYNC_URL")
-    sync_token = _require("SYNC_TOKEN")
+    api_sync_url = (os.environ.get("API_SYNC_URL") or "").strip()
+    sync_token = (os.environ.get("SYNC_TOKEN") or "").strip()
     only_municipality = (os.environ.get("MUNICIPALITY_SAFE_NAME") or "").strip() or None
+    mode = resolve_write_mode(api_sync_url, sync_token)
 
     # Only required if Göteborg is in_system; keep strict to avoid silent partial syncs.
     goteborg_api_key = os.environ.get("GOTEBORG_API_KEY")
+
+    if mode == "api":
+        logger.info("Write mode: API admin-sync (%s)", api_sync_url)
+    else:
+        if api_sync_url or sync_token:
+            logger.warning(
+                "API_SYNC_URL/SYNC_TOKEN incomplete; falling back to direct Supabase upsert"
+            )
+        else:
+            logger.info("Write mode: direct Supabase upsert (API_SYNC_URL unset)")
 
     supabase = create_client(supabase_url, supabase_key)
 
@@ -81,6 +110,7 @@ def main():
             return
 
     total_rows = 0
+    failures = 0
     pbar = tqdm(municipalities, desc="Syncing municipalities", unit="mun")
 
     for mun in pbar:
@@ -107,16 +137,22 @@ def main():
                 rows_to_save.append(row)
 
             if rows_to_save:
-                post_rows(api_sync_url, sync_token, safe_name, rows_to_save)
+                if mode == "api":
+                    post_rows(api_sync_url, sync_token, safe_name, rows_to_save)
+                else:
+                    upsert_rows_direct(supabase, rows_to_save)
                 count = len(rows_to_save)
                 total_rows += count
-                tqdm.write(f"✅ {proper_name}: {count} proposals synced via API")
+                tqdm.write(f"✅ {proper_name}: {count} proposals synced ({mode})")
             else:
                 tqdm.write(f"🔍 {proper_name}: No data found.")
         except Exception as e:
+            failures += 1
             tqdm.write(f"❌ {proper_name}: Sync failed. Error: {e}")
 
-    logger.info("Done. Total proposals synced via API: %s", total_rows)
+    logger.info("Done. Total proposals synced: %s (failures=%s)", total_rows, failures)
+    if failures:
+        raise SystemExit(f"{failures} municipalities failed to sync")
 
 
 if __name__ == "__main__":
