@@ -9,8 +9,8 @@ describe('planOmforesla', () => {
         description: 'Bygg cykelbanor längs Strandvägen.',
       },
       hemkommun: {
-        proper_name: 'Stockholm',
-        lamnalank: 'https://stockholm.example/lamna',
+        proper_name: 'Falun',
+        lamnalank: 'https://falun.example/lamna',
       },
     })
 

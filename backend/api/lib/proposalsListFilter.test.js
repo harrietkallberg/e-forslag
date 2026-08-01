@@ -5,7 +5,7 @@ import { votingActiveOnly } from './proposalsListFilter.js'
 describe('proposalsListFilter', () => {
   it('defaults to Aktiva only', () => {
     assert.equal(votingActiveOnly({}), true)
-    assert.equal(votingActiveOnly({ municipality_safe_name: 'stockholm' }), true)
+    assert.equal(votingActiveOnly({ municipality_safe_name: 'falun' }), true)
   })
 
   it('includes Avslutade when include_avslutade is requested', () => {

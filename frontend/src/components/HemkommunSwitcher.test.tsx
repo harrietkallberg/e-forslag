@@ -15,7 +15,7 @@ function renderSwitcher() {
   return render(
     <ThemeProvider>
       <MunicipalityProvider>
-        <MemoryRouter initialEntries={['/forslag/stockholm']}>
+        <MemoryRouter initialEntries={['/forslag/falun']}>
           <Routes>
             <Route
               path="/forslag/:municipality_safe_name"
@@ -36,20 +36,20 @@ function renderSwitcher() {
 describe('HemkommunSwitcher', () => {
   beforeEach(() => {
     localStorage.clear()
-    localStorage.setItem('hemkommun', 'stockholm')
-    localStorage.setItem('hemkommunProper', 'Stockholm')
+    localStorage.setItem('hemkommun', 'falun')
+    localStorage.setItem('hemkommunProper', 'Falun')
     vi.mocked(api.apiMunicipalities).mockResolvedValue([
       {
-        municipality_code: 180,
-        safe_name: 'stockholm',
-        proper_name: 'Stockholm',
+        municipality_code: 2080,
+        safe_name: 'falun',
+        proper_name: 'Falun',
         in_system: true,
         path: null,
       },
       {
-        municipality_code: 1480,
-        safe_name: 'goteborg',
-        proper_name: 'Göteborg',
+        municipality_code: 2180,
+        safe_name: 'gavle',
+        proper_name: 'Gävle',
         in_system: true,
         path: null,
       },
@@ -59,15 +59,15 @@ describe('HemkommunSwitcher', () => {
   it('changes Hemkommun and opens that Kommunsida', async () => {
     renderSwitcher()
 
-    fireEvent.click(screen.getByRole('button', { name: /byt hemkommun|stockholm/i }))
+    fireEvent.click(screen.getByRole('button', { name: /byt hemkommun|falun/i }))
     const input = await screen.findByPlaceholderText(/sök kommun/i)
-    fireEvent.change(input, { target: { value: 'Göte' } })
-    fireEvent.click(await screen.findByRole('button', { name: 'Göteborg' }))
+    fireEvent.change(input, { target: { value: 'Gäv' } })
+    fireEvent.click(await screen.findByRole('button', { name: 'Gävle' }))
 
     await waitFor(() => {
-      expect(localStorage.getItem('hemkommun')).toBe('goteborg')
+      expect(localStorage.getItem('hemkommun')).toBe('gavle')
     })
-    expect(localStorage.getItem('hemkommunProper')).toBe('Göteborg')
+    expect(localStorage.getItem('hemkommunProper')).toBe('Gävle')
     expect(screen.getByTestId('kommunsida')).toBeInTheDocument()
   })
 })
