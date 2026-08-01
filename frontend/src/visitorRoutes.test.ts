@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { visitorRoutePaths } from './visitorRoutes'
 
 describe('visitor route table', () => {
-  it('keeps Startsida and explore/proposal entry points', () => {
+  it('keeps Startsida, Kommunsida, and Hela Sverige (/utforska) entry points', () => {
     expect(visitorRoutePaths).toEqual(
       expect.arrayContaining([
         '/',
