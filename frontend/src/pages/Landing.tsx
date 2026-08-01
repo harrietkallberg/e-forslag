@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { useNavigate, Link } from 'react-router-dom'
+import { useNavigate, Link, Navigate } from 'react-router-dom'
 import { useMunicipalityMap } from '../hooks/useMunicipalityMap'
 import { useMunicipality } from '../contexts/MunicipalityContext'
 import { MunicipalityMap } from '../components/MunicipalityMap'
@@ -90,9 +90,9 @@ function getStatusMeta(p: Proposal): { label: string; color: string } {
 
 export default function Landing() {
   const navigate = useNavigate()
-  const { inSystemData, loading, error } = useMunicipalityMap()
+  const { mapData, inSystemData, loading, error } = useMunicipalityMap()
   const { proposals, loading: proposalsLoading } = useProposals(undefined, 1000)
-  const { setMunicipality } = useMunicipality() 
+  const { hemkommun, setHemkommun } = useMunicipality()
 
   const [searchQuery, setSearchQuery] = useState('')
   const [showDropdown, setShowDropdown] = useState(false)
@@ -112,13 +112,13 @@ export default function Landing() {
 
   const filteredResults = useMemo(() => {
     if (!searchQuery.trim()) return []
-    return inSystemData.filter((m) =>
+    return mapData.filter((m) =>
       m.proper_name.toLowerCase().includes(searchQuery.toLowerCase())
     )
-  }, [searchQuery, inSystemData])
+  }, [searchQuery, mapData])
 
   const handleSelect = (m: MunicipalityMapData) => {
-    setMunicipality(m.safe_name, m.proper_name)
+    setHemkommun(m.safe_name, m.proper_name)
     navigate(`/forslag/${m.safe_name}`)
   }
 
@@ -139,11 +139,16 @@ export default function Landing() {
     () => inSystemData.filter((m) => m.in_system).length,
     [inSystemData]
   )
+
   const proposalCount = proposals.length
   const totalVotes = useMemo(
     () => proposals.reduce((sum, p) => sum + (p.votes || 0), 0),
     [proposals]
   )
+
+  if (hemkommun) {
+    return <Navigate to={`/forslag/${hemkommun}`} replace />
+  }
 
   return (
     <div

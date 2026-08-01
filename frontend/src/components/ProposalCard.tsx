@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import type { Proposal } from '../types'
+import { statusLabel } from '../lib/status'
 import { useTheme } from '../hooks/useTheme.tsx'
 import { getColors, radii, shadows, spacing, typography } from '../theme'
 
@@ -213,7 +214,7 @@ export function ProposalCard({ proposal, compact, fixedHeight }: Props) {
       >
         <span>Kommun: {proposal.municipality_safe_name.toUpperCase()}</span>
         <span>Röster: {proposal.votes}</span>
-        <span>Aktiv: {proposal.voting_active ? 'Ja' : 'Nej'}</span>
+        <span>{statusLabel(proposal)}</span>
       </div>
     </article>
   )
