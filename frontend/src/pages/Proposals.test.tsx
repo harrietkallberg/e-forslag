@@ -198,3 +198,51 @@ describe('Proposals Lämnalänk, Avslutade, Omföreslå (#25)', () => {
     expect(window.open).not.toHaveBeenCalled()
   })
 })
+
+describe('Proposals Rösta via Röstlänk (#20)', () => {
+  beforeEach(() => {
+    localStorage.clear()
+    localStorage.setItem('hemkommun', 'falun')
+    localStorage.setItem('hemkommunProper', 'Falun')
+    vi.mocked(api.apiMunicipalities).mockResolvedValue([falunMunicipality])
+    vi.stubGlobal(
+      'open',
+      vi.fn(() => null),
+    )
+  })
+
+  it('opens Röstlänk when present on an Aktivt förslag', async () => {
+    vi.mocked(api.apiProposals).mockResolvedValue([
+      {
+        ...mockProposal,
+        rostlank: 'https://sjalvservice.falun.se/forslag/show/m1',
+      },
+    ])
+
+    renderProposals()
+
+    fireEvent.click(await screen.findByRole('button', { name: /^rösta\b/i }))
+
+    await waitFor(() => {
+      expect(vi.mocked(window.open).mock.calls[0]?.[0]).toBe(
+        'https://sjalvservice.falun.se/forslag/show/m1',
+      )
+    })
+  })
+
+  it('uses a soft fallback when Röstlänk is missing (no broken URL)', async () => {
+    vi.mocked(api.apiProposals).mockResolvedValue([
+      {
+        ...mockProposal,
+        rostlank: null,
+      },
+    ])
+
+    renderProposals()
+
+    const softCta = await screen.findByRole('button', { name: /^rösta\b/i })
+    expect(softCta).toBeDisabled()
+    expect(screen.queryByRole('link', { name: /^rösta\b/i })).not.toBeInTheDocument()
+    expect(window.open).not.toHaveBeenCalled()
+  })
+})
