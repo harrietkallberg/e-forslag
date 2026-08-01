@@ -46,7 +46,11 @@ def main():
             # 4. Normalize
             rows_to_save = []
             for item in raw_items:
-                row = normalize_for_db(item, municipality_safe_name=safe_name)
+                row = normalize_for_db(
+                    item,
+                    municipality_safe_name=safe_name,
+                    base_url=mun.get("base_url"),
+                )
                 row = apply_standardized_decision(row, context)
                 rows_to_save.append(row)
 
