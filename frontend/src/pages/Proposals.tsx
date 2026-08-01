@@ -130,7 +130,29 @@ export default function Proposals() {
             {active.map((proposal) => (
               <li key={proposal.id}>
                 <ProposalCard proposal={proposal} compact />
-                {!proposal.voting_active && lamnalank ? (
+                {proposal.voting_active ? (
+                  <button
+                    type="button"
+                    disabled={!proposal.rostlank}
+                    onClick={() => {
+                      if (!proposal.rostlank) return
+                      window.open(proposal.rostlank, '_blank', 'noopener,noreferrer')
+                    }}
+                    style={{
+                      marginTop: spacing.md,
+                      padding: `${spacing.sm}px ${spacing.lg}px`,
+                      borderRadius: radii.m,
+                      border: `1px solid ${colors.borderSubtle}`,
+                      background: proposal.rostlank ? colors.primary : colors.surfaceElevated,
+                      color: proposal.rostlank ? colors.textOnPrimary : colors.textMuted,
+                      cursor: proposal.rostlank ? 'pointer' : 'not-allowed',
+                      fontWeight: 600,
+                      opacity: proposal.rostlank ? 1 : 0.7,
+                    }}
+                  >
+                    Rösta
+                  </button>
+                ) : lamnalank ? (
                   <button
                     type="button"
                     onClick={() => setOmforeslaProposal(proposal)}

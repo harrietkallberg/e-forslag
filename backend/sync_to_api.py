@@ -85,7 +85,7 @@ def main():
 
     for mun in pbar:
         safe_name = mun["safe_name"]
-        proper_name = mun.get("name", safe_name)
+        proper_name = mun.get("proper_name") or mun.get("name") or safe_name
         try:
             context = fetch_municipality_context(supabase, safe_name)
 
@@ -98,7 +98,11 @@ def main():
 
             rows_to_save = []
             for item in raw_items:
-                row = normalize_for_db(item, municipality_safe_name=safe_name)
+                row = normalize_for_db(
+                    item,
+                    municipality_safe_name=safe_name,
+                    base_url=mun.get("base_url"),
+                )
                 row = apply_standardized_decision(row, context)
                 rows_to_save.append(row)
 
@@ -117,4 +121,3 @@ def main():
 
 if __name__ == "__main__":
     main()
-

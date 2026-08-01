@@ -20,6 +20,8 @@ export type Proposal = {
   standardized_decision?: string | null
   voting_active: boolean
   progress_num?: number
+  /** Public vote URL on the Kommun's system (readable matter page). */
+  rostlank?: string | null
 }
 
 export type MunicipalityMapData = {
