@@ -2,8 +2,8 @@ import { useEffect } from 'react'
 import { useParams } from 'react-router-dom'
 import { useMunicipality } from '../contexts/MunicipalityContext'
 import { useProposals } from '../hooks/useProposals'
-import { useMunicipalityMap } from '../hooks/useMunicipalityMap' // You need this to find the Proper Name
-import { CardStack } from '../components/CardStack'
+import { useMunicipalityMap } from '../hooks/useMunicipalityMap'
+import { ProposalCard } from '../components/ProposalCard'
 import { useTheme } from '../hooks/useTheme.tsx'
 import { backgrounds, getColors, spacing, typography } from '../theme'
 
@@ -15,17 +15,7 @@ export default function Proposals() {
   const { themeMode } = useTheme()
   const colors = getColors(themeMode)
 
-  // Lock page scrolling while the swipe deck is visible
   useEffect(() => {
-    const previousOverflow = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
-    return () => {
-      document.body.style.overflow = previousOverflow
-    }
-  }, [])
-
-  useEffect(() => {
-    // If we have a name in the URL, make sure the Context matches it
     if (municipality_safe_name && inSystemData.length > 0) {
       const match = inSystemData.find(m => m.safe_name === municipality_safe_name)
       if (match && match.proper_name !== properName) {
@@ -54,7 +44,27 @@ export default function Proposals() {
       />
       <div style={{ position: 'relative', zIndex: 1, minHeight: '100vh', color: colors.textDefault, fontFamily: typography.fontFamily }}>
         <h1 style={{ padding: spacing.xl, margin: 0 }}>{properName}sförslag</h1>
-        <CardStack proposals={active} />
+        {active.length === 0 ? (
+          <p style={{ padding: `0 ${spacing.xl}px`, color: colors.textMuted }}>Inga aktiva förslag just nu.</p>
+        ) : (
+          <ul
+            style={{
+              listStyle: 'none',
+              margin: 0,
+              padding: `0 ${spacing.xl}px ${spacing.xxxl}px`,
+              display: 'flex',
+              flexDirection: 'column',
+              gap: spacing.xl,
+              maxWidth: 920,
+            }}
+          >
+            {active.map((proposal) => (
+              <li key={proposal.id}>
+                <ProposalCard proposal={proposal} compact />
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
     </>
   )
