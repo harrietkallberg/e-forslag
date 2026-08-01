@@ -59,7 +59,7 @@ export function TopNav() {
 
   /**
    * Updated isActive: 
-   * Uses .startsWith() so '/forslag/stockholm' still counts as the '/forslag' tab.
+   * Uses .startsWith() so '/forslag/falun' still counts as the '/forslag' tab.
    */
   const isActive = (path: string) => location.pathname.startsWith(path)
 

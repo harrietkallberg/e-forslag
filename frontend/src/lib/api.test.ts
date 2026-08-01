@@ -31,17 +31,17 @@ describe('apiProposals Avslutade filter', () => {
   })
 
   it('defaults to Aktiva (does not request Avslutade)', async () => {
-    await api.apiProposals({ municipality_safe_name: 'stockholm' })
+    await api.apiProposals({ municipality_safe_name: 'falun' })
 
     expect(fetchMock).toHaveBeenCalledTimes(1)
     const url = String(fetchMock.mock.calls[0][0])
-    expect(url).toContain('municipality_safe_name=stockholm')
+    expect(url).toContain('municipality_safe_name=falun')
     expect(url).not.toContain('include_avslutade')
   })
 
   it('requests Avslutade when include_avslutade is set', async () => {
     await api.apiProposals({
-      municipality_safe_name: 'stockholm',
+      municipality_safe_name: 'falun',
       include_avslutade: true,
     })
 

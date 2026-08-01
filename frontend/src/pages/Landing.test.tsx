@@ -40,9 +40,9 @@ describe('Startsida Hemkommun', () => {
     vi.mocked(api.apiProposals).mockResolvedValue([])
     vi.mocked(api.apiMunicipalities).mockResolvedValue([
       {
-        municipality_code: 180,
-        safe_name: 'stockholm',
-        proper_name: 'Stockholm',
+        municipality_code: 2080,
+        safe_name: 'falun',
+        proper_name: 'Falun',
         in_system: true,
         path: 'M0 0',
       },
@@ -57,8 +57,8 @@ describe('Startsida Hemkommun', () => {
   })
 
   it('redirects / to Kommunsida when Hemkommun is already set', async () => {
-    localStorage.setItem('hemkommun', 'stockholm')
-    localStorage.setItem('hemkommunProper', 'Stockholm')
+    localStorage.setItem('hemkommun', 'falun')
+    localStorage.setItem('hemkommunProper', 'Falun')
 
     renderLanding('/')
 
@@ -71,14 +71,14 @@ describe('Startsida Hemkommun', () => {
     renderLanding('/')
 
     const input = await screen.findByPlaceholderText(/sök din kommun/i)
-    fireEvent.change(input, { target: { value: 'Stock' } })
-    fireEvent.click(await screen.findByRole('button', { name: 'Stockholm' }))
+    fireEvent.change(input, { target: { value: 'Fal' } })
+    fireEvent.click(await screen.findByRole('button', { name: 'Falun' }))
 
     await waitFor(() => {
       expect(screen.getByTestId('kommunsida')).toBeInTheDocument()
     })
-    expect(localStorage.getItem('hemkommun')).toBe('stockholm')
-    expect(localStorage.getItem('hemkommunProper')).toBe('Stockholm')
+    expect(localStorage.getItem('hemkommun')).toBe('falun')
+    expect(localStorage.getItem('hemkommunProper')).toBe('Falun')
   })
 
   it('offers non-Anslutna kommuner in search as Hemkommun candidates', async () => {
