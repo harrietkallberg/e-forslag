@@ -1,0 +1,20 @@
+import { describe, expect, it } from 'vitest'
+import { visitorRoutePaths } from './visitorRoutes'
+
+describe('visitor route table', () => {
+  it('keeps Startsida and explore/proposal entry points', () => {
+    expect(visitorRoutePaths).toEqual(
+      expect.arrayContaining([
+        '/',
+        '/forslag/:municipality_safe_name',
+        '/utforska',
+      ]),
+    )
+  })
+
+  it('does not expose Konto, Mina, or Uppladdning routes', () => {
+    expect(visitorRoutePaths).not.toContain('/mina')
+    expect(visitorRoutePaths).not.toContain('/konto')
+    expect(visitorRoutePaths).not.toContain('/uppladdning')
+  })
+})
