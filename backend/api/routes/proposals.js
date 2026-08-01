@@ -1,5 +1,6 @@
 import { Router } from 'express'
 import { supabase } from '../index.js'
+import { votingActiveOnly } from '../lib/proposalsListFilter.js'
 
 export const proposalsRouter = Router()
 
@@ -8,10 +9,11 @@ proposalsRouter.get('/', async (req, res) => {
     const municipalitySafeName = req.query.municipality_safe_name
     const limit = req.query.limit ? Number(req.query.limit) : undefined
 
-    let query = supabase
-      .from('proposals')
-      .select('*')
-      .eq('voting_active', true)
+    let query = supabase.from('proposals').select('*')
+
+    if (votingActiveOnly(req.query)) {
+      query = query.eq('voting_active', true)
+    }
 
     if (municipalitySafeName) {
       query = query.eq('municipality_safe_name', municipalitySafeName)

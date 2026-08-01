@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { MunicipalityProvider } from '../contexts/MunicipalityContext'
@@ -20,6 +20,26 @@ const mockProposal = {
   voting_active: true,
 }
 
+const mockAvslutat = {
+  id: 'p2',
+  municipality_safe_name: 'stockholm',
+  matter_id: 'm2',
+  title: 'Bevara äldre träd i parken',
+  description: 'Kommunen bör inte fälla friska träd i Vasaparken.',
+  votes: 40,
+  voting_active: false,
+  standardized_decision: 'Avslag',
+}
+
+const stockholmMunicipality = {
+  municipality_code: 180,
+  safe_name: 'stockholm',
+  proper_name: 'Stockholm',
+  in_system: true,
+  path: null,
+  lamnalank: 'https://stockholm.example/e-forslag/lamna',
+}
+
 function renderProposals(path = '/forslag/stockholm') {
   return render(
     <ThemeProvider>
@@ -38,15 +58,7 @@ describe('Proposals Hemkommun browse', () => {
   beforeEach(() => {
     localStorage.clear()
     vi.mocked(api.apiProposals).mockResolvedValue([mockProposal])
-    vi.mocked(api.apiMunicipalities).mockResolvedValue([
-      {
-        municipality_code: 180,
-        safe_name: 'stockholm',
-        proper_name: 'Stockholm',
-        in_system: true,
-        path: null,
-      },
-    ])
+    vi.mocked(api.apiMunicipalities).mockResolvedValue([stockholmMunicipality])
   })
 
   it('lists Aktiva förslag instead of presenting a swipe deck', async () => {
@@ -77,5 +89,112 @@ describe('Proposals Hemkommun browse', () => {
     })
     expect(screen.getByText('Röstning pågår')).toBeInTheDocument()
     expect(screen.queryByText(/Aktiv:\s*Ja/i)).not.toBeInTheDocument()
+  })
+})
+
+describe('Proposals Lämnalänk, Avslutade, Omföreslå (#25)', () => {
+  beforeEach(() => {
+    localStorage.clear()
+    localStorage.setItem('hemkommun', 'stockholm')
+    localStorage.setItem('hemkommunProper', 'Stockholm')
+    vi.mocked(api.apiProposals).mockResolvedValue([mockProposal])
+    vi.mocked(api.apiMunicipalities).mockResolvedValue([stockholmMunicipality])
+    vi.stubGlobal(
+      'open',
+      vi.fn(() => null),
+    )
+    Object.assign(navigator, {
+      clipboard: { writeText: vi.fn().mockResolvedValue(undefined) },
+    })
+  })
+
+  it('offers Lämna ett förslag via Hemkommun Lämnalänk', async () => {
+    renderProposals()
+
+    const link = await screen.findByRole('link', { name: /lämna ett förslag/i })
+    expect(link).toHaveAttribute('href', 'https://stockholm.example/e-forslag/lamna')
+  })
+
+  it('defaults to Aktiva and can include Avslutade', async () => {
+    renderProposals()
+
+    await waitFor(() => {
+      expect(api.apiProposals).toHaveBeenCalledWith(
+        expect.objectContaining({
+          municipality_safe_name: 'stockholm',
+        }),
+      )
+    })
+    expect(api.apiProposals).toHaveBeenCalledWith(
+      expect.not.objectContaining({ include_avslutade: true }),
+    )
+
+    const includeControl = await screen.findByRole('checkbox', {
+      name: /avslutade/i,
+    })
+    fireEvent.click(includeControl)
+
+    await waitFor(() => {
+      expect(api.apiProposals).toHaveBeenCalledWith(
+        expect.objectContaining({
+          municipality_safe_name: 'stockholm',
+          include_avslutade: true,
+        }),
+      )
+    })
+  })
+
+  it('Omföreslå copies title and text, shows Hemkommun, and opens Lämnalänk', async () => {
+    vi.mocked(api.apiProposals).mockImplementation(async (params) => {
+      if (params?.include_avslutade) return [mockProposal, mockAvslutat]
+      return [mockProposal]
+    })
+
+    renderProposals()
+
+    fireEvent.click(await screen.findByRole('checkbox', { name: /avslutade/i }))
+
+    await waitFor(() => {
+      expect(screen.getByText('Bevara äldre träd i parken')).toBeInTheDocument()
+    })
+
+    fireEvent.click(screen.getByRole('button', { name: /omföreslå/i }))
+
+    const confirm = await screen.findByRole('dialog')
+    expect(confirm).toHaveTextContent('Stockholm')
+    expect(confirm).toHaveTextContent(/lämnalänk|lämna ett förslag|öppnar/i)
+
+    fireEvent.click(screen.getByRole('button', { name: /fortsätt|bekräfta|öppna/i }))
+
+    await waitFor(() => {
+      expect(navigator.clipboard.writeText).toHaveBeenCalledWith(
+        expect.stringContaining('Bevara äldre träd i parken'),
+      )
+      expect(navigator.clipboard.writeText).toHaveBeenCalledWith(
+        expect.stringContaining('Kommunen bör inte fälla friska träd i Vasaparken.'),
+      )
+      expect(vi.mocked(window.open).mock.calls[0]?.[0]).toBe(
+        'https://stockholm.example/e-forslag/lamna',
+      )
+    })
+  })
+
+  it('lets the visitor dismiss Omföreslå without opening Lämnalänk', async () => {
+    vi.mocked(api.apiProposals).mockImplementation(async (params) => {
+      if (params?.include_avslutade) return [mockAvslutat]
+      return []
+    })
+
+    renderProposals()
+    fireEvent.click(await screen.findByRole('checkbox', { name: /avslutade/i }))
+    fireEvent.click(await screen.findByRole('button', { name: /omföreslå/i }))
+
+    expect(await screen.findByRole('dialog')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /avbryt|stäng|avböj/i }))
+
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    })
+    expect(window.open).not.toHaveBeenCalled()
   })
 })
