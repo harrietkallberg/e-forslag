@@ -4,11 +4,14 @@ const BASE_URL = (import.meta.env.VITE_API_BASE_URL as string) || 'http://localh
 export async function apiProposals(params?: {
   municipality_safe_name?: string
   limit?: number
+  /** When true, include Avslutade as well as Aktiva. Default remains Aktiva-only. */
+  include_avslutade?: boolean
 }): Promise<unknown[]> {
   const searchParams = new URLSearchParams()
   if (params?.municipality_safe_name)
     searchParams.set('municipality_safe_name', params.municipality_safe_name)
   if (params?.limit != null) searchParams.set('limit', String(params.limit))
+  if (params?.include_avslutade) searchParams.set('include_avslutade', 'true')
   const qs = searchParams.toString()
   const url = `${BASE_URL}/api/proposals${qs ? `?${qs}` : ''}`
   const res = await fetch(url)
