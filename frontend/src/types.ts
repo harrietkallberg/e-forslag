@@ -24,8 +24,10 @@ export type Proposal = {
 
 export type MunicipalityMapData = {
   municipality_code: number
-  safe_name: string 
-  proper_name: string 
+  safe_name: string
+  proper_name: string
   in_system: boolean
   path: string | null
+  /** Public leave-proposal URL on the Kommun's system (not a scrape feed). */
+  lamnalank?: string | null
 }

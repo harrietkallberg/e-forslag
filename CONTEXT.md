@@ -29,8 +29,8 @@ The best public URL Mitt Förslag can give for engaging with a specific Förslag
 _Avoid_: Login URL; provider checks in the UI
 
 **Lämnalänk**:
-The Kommun's public entry to leave a new proposal on its own e-förslag system. Used by Omföreslå and "Lämna ett förslag hos kommunen". Belongs to the Kommun; separate from Röstlänk.
-_Avoid_: Röstlänk, scrape/list feed URL
+The Kommun's public e-tjänst entry to leave a new proposal on its own system. For Anslutna kommuner on the standard provider it shares host and service id with that Kommun's list feeds, on a leave-specific path — not the scrape feed URLs themselves. Used by Omföreslå and "Lämna ett förslag hos kommunen". Belongs to the Kommun; separate from Röstlänk.
+_Avoid_: Login URL; scrape/list feed URL; provider checks in the UI
 
 **Omföreslå**:
 The shared engage-elsewhere flow: one primary action that copies a Förslag's title and text, confirms briefly, and opens the Hemkommun's Lämnalänk. The UI must show which Hemkommun will be opened so the visitor can correct it via the switcher before or instead of continuing. Used for Avslutade förslag at home and for Förslag from other kommuner on Hela Sverige ("glo och sno" is the friendly name for the same flow).
