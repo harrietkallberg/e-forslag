@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { useEffect, useState } from 'react'
+import { Link, useSearchParams } from 'react-router-dom'
 import { useMunicipality } from '../contexts/MunicipalityContext'
 import { useMunicipalityMap } from '../hooks/useMunicipalityMap'
 import { useProposals } from '../hooks/useProposals'
@@ -16,6 +16,7 @@ export default function Explore() {
   const { proposals, loading, error } = useProposals(undefined)
   const { mapData, loading: mapLoading } = useMunicipalityMap()
   const { hemkommun, hemkommunName } = useMunicipality()
+  const [searchParams] = useSearchParams()
   const [query, setQuery] = useState('')
   const [selected, setSelected] = useState<Proposal | null>(null)
   const [omforeslaProposal, setOmforeslaProposal] = useState<Proposal | null>(null)
@@ -25,6 +26,13 @@ export default function Explore() {
 
   const hemkommunRow = mapData.find((m) => m.safe_name === hemkommun)
   const lamnalank = hemkommunRow?.lamnalank ?? null
+  const deepLinkId = searchParams.get('forslag')
+
+  useEffect(() => {
+    if (!deepLinkId || proposals.length === 0) return
+    const match = proposals.find((p) => p.id === deepLinkId)
+    if (match) setSelected(match)
+  }, [deepLinkId, proposals])
 
   const getMunicipalityName = (code: string) => {
     return code ? code.charAt(0).toUpperCase() + code.slice(1).toLowerCase() : code
