@@ -670,7 +670,7 @@ export default function Landing() {
               return (
                 <button
                   key={`${item.id}-${idx}`}
-                  onClick={() => navigate(`/forslag/${item.municipality_safe_name}`)}
+                  onClick={() => navigate(`/utforska?forslag=${encodeURIComponent(item.id)}`)}
                   style={{
                     width: 300,
                     textAlign: 'left',

@@ -1,10 +1,11 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import { fireEvent } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { MunicipalityProvider } from '../contexts/MunicipalityContext'
 import { ThemeProvider } from '../hooks/useTheme.tsx'
 import * as api from '../lib/api'
+import Explore from './Explore'
 import Landing from './Landing'
 
 vi.mock('../lib/api', () => ({
@@ -24,6 +25,7 @@ function renderLanding(initialPath = '/') {
         <MemoryRouter initialEntries={[initialPath]}>
           <Routes>
             <Route path="/" element={<Landing />} />
+            <Route path="/utforska" element={<Explore />} />
             <Route
               path="/forslag/:municipality_safe_name"
               element={<div data-testid="kommunsida">Kommunsida</div>}
@@ -119,5 +121,62 @@ describe('Startsida Hemkommun', () => {
       expect(screen.getByTestId('kommunsida')).toBeInTheDocument()
     })
     expect(api.apiRecordEfterfragan).not.toHaveBeenCalled()
+  })
+})
+
+describe('Startsida trending (#23)', () => {
+  beforeEach(() => {
+    localStorage.clear()
+    vi.mocked(api.apiMunicipalities).mockResolvedValue([
+      {
+        municipality_code: 2180,
+        safe_name: 'gavle',
+        proper_name: 'Gävle',
+        in_system: true,
+        path: 'M0 0',
+        lamnalank: 'https://gavle.example/e-forslag/lamna',
+      },
+    ])
+    vi.mocked(api.apiProposals).mockResolvedValue([
+      {
+        id: 'trend-1',
+        municipality_safe_name: 'gavle',
+        matter_id: 'm-trend',
+        title: 'Offentliga schackbord i Seminarieparken',
+        description: 'Placera schackbord i parken för allmänheten.',
+        votes: 120,
+        voting_active: true,
+      },
+    ])
+    vi.mocked(api.apiRecordEfterfragan).mockReset()
+  })
+
+  it('opening a trending Förslag goes to Hela Sverige with that Förslag open', async () => {
+    renderLanding('/')
+
+    const cards = await screen.findAllByRole('button', {
+      name: /Offentliga schackbord i Seminarieparken/i,
+    })
+    fireEvent.click(cards[0])
+
+    const detail = await screen.findByRole('region', { name: /detalj|förslag/i })
+    expect(
+      within(detail).getByText(/Placera schackbord i parken/i),
+    ).toBeInTheDocument()
+    expect(screen.getByRole('searchbox', { name: /sök/i })).toBeInTheDocument()
+    expect(screen.queryByTestId('kommunsida')).not.toBeInTheDocument()
+    expect(localStorage.getItem('hemkommun')).toBeNull()
+  })
+
+  it('trending CTA opens Hela Sverige without writing Hemkommun', async () => {
+    renderLanding('/')
+
+    fireEvent.click(
+      await screen.findByRole('button', { name: /utforska alla förslag i sverige/i }),
+    )
+
+    expect(await screen.findByRole('searchbox', { name: /sök/i })).toBeInTheDocument()
+    expect(screen.queryByTestId('kommunsida')).not.toBeInTheDocument()
+    expect(localStorage.getItem('hemkommun')).toBeNull()
   })
 })
