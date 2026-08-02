@@ -1,8 +1,8 @@
-"""Regression: CI sync must not require API_SYNC_URL when Supabase creds exist."""
+"""CI write-mode selection + admin-sync API payload contract (#31)."""
 
 import unittest
 
-from sync_to_api import resolve_write_mode
+from sync_to_api import admin_sync_payload, resolve_write_mode
 
 
 class ResolveWriteModeTests(unittest.TestCase):
@@ -18,6 +18,35 @@ class ResolveWriteModeTests(unittest.TestCase):
         self.assertEqual(resolve_write_mode(None, None), "direct")
         self.assertEqual(resolve_write_mode("https://api.example/sync", ""), "direct")
         self.assertEqual(resolve_write_mode("", "token-only"), "direct")
+
+
+class AdminSyncPayloadTests(unittest.TestCase):
+    def test_api_payload_includes_explicit_active_ids_and_orphan_flag(self):
+        body = admin_sync_payload(
+            municipality_safe_name="ljusdal-2161",
+            rows=[{"matter_id": "a", "voting_active": True}],
+            active_matter_ids={"a"},
+            orphan_stamp_allowed=False,
+            base_url="https://sjalvservice.example.se/forslag/",
+        )
+        self.assertEqual(body["municipality_safe_name"], "ljusdal-2161")
+        self.assertEqual(body["rows"], [{"matter_id": "a", "voting_active": True}])
+        self.assertEqual(body["active_matter_ids"], ["a"])
+        self.assertIs(body["orphan_stamp_allowed"], False)
+        self.assertEqual(body["base_url"], "https://sjalvservice.example.se/forslag/")
+
+    def test_api_payload_sends_empty_rows_so_reconcile_still_runs(self):
+        body = admin_sync_payload(
+            municipality_safe_name="ljusdal-2161",
+            rows=[],
+            active_matter_ids=set(),
+            orphan_stamp_allowed=True,
+            base_url=None,
+        )
+        self.assertEqual(body["rows"], [])
+        self.assertEqual(body["active_matter_ids"], [])
+        self.assertIs(body["orphan_stamp_allowed"], True)
+        self.assertNotIn("base_url", body)
 
 
 if __name__ == "__main__":
