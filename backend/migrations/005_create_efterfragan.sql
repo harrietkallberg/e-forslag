@@ -10,3 +10,7 @@ CREATE TABLE IF NOT EXISTS efterfragan (
 
 CREATE INDEX IF NOT EXISTS idx_efterfragan_municipality
   ON efterfragan (municipality_safe_name);
+
+-- Lock down from anon/authenticated. The Node API uses the service role
+-- key, which bypasses RLS; no public policies on purpose (tokens stay private).
+ALTER TABLE efterfragan ENABLE ROW LEVEL SECURITY;
