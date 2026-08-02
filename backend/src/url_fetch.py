@@ -3,57 +3,14 @@ import time
 import logging
 import requests
 from bs4 import BeautifulSoup
+from dataclasses import dataclass
 from typing import List, Dict, Optional
+from tqdm import tqdm
 
 # Set up logging
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(levelname)s - %(message)s')
 logger = logging.getLogger(__name__)
 
-def fetch_list_proposals(api_url: str, page_type: str) -> List[Dict]:
-    """
-    Fetch and parse list page proposals. 
-    Does not perform logic normalization; just returns raw data with source hints.
-    """
-    try:
-        timestamp = int(time.time() * 1000)
-        api_url_with_timestamp = f"{api_url}?_={timestamp}"
-        
-        response = requests.get(api_url_with_timestamp, timeout=30)
-        response.raise_for_status()
-        json_data = response.json()
-        
-        rows = json_data.get('rows', [])
-        proposals = []
-        for row in rows:
-            if not isinstance(row, list) or len(row) < 4:
-                continue
-            
-            proposal_id = str(row[0]) if row[0] is not None else None
-            if not proposal_id:
-                continue
-                
-            if page_type == 'active':
-                proposals.append({
-                    'proposal_id': proposal_id,
-                    'title': row[1],
-                    'end_date': row[2],
-                    'votes': row[3],
-                    'voting_active': True,
-                    'progress_num': 2
-                })
-            else:  # archived
-                proposals.append({
-                    'proposal_id': proposal_id,
-                    'title': row[1],
-                    'raw_decision': row[2],  # Raw label to be mapped via DB context later
-                    'end_date': row[3],
-                    'votes': row[4],
-                    'voting_active': False
-                })
-        return proposals
-    except Exception as e:
-        logger.error(f"Error fetching {page_type} API: {e}")
-        return []
 
 def fetch_proposal_details(proposal_id: str, base_url: str) -> Optional[Dict]:
     """Fetch detail page for description and summary."""
@@ -78,10 +35,6 @@ def fetch_proposal_details(proposal_id: str, base_url: str) -> Optional[Dict]:
     except Exception as e:
         logger.error(f"Error details for {proposal_id}: {e}")
         return None
-
-# Inside src/url_fetch.py
-from dataclasses import dataclass
-from tqdm import tqdm
 
 
 @dataclass(frozen=True)
@@ -122,13 +75,8 @@ def fetch_municipality_lists(urls: dict, *, http_get=None) -> MunicipalityListFe
     )
 
 
-def _fetch_list_proposals_raising(api_url: str, page_type: str, http_get) -> List[Dict]:
-    timestamp = int(time.time() * 1000)
-    api_url_with_timestamp = f"{api_url}?_={timestamp}"
-    response = http_get(api_url_with_timestamp, timeout=30)
-    response.raise_for_status()
-    json_data = response.json()
-    rows = json_data.get("rows", [])
+def _parse_list_proposal_rows(rows, page_type: str) -> List[Dict]:
+    """Parse provider list-feed rows into raw proposal dicts with source hints."""
     proposals = []
     for row in rows:
         if not isinstance(row, list) or len(row) < 4:
@@ -159,6 +107,15 @@ def _fetch_list_proposals_raising(api_url: str, page_type: str, http_get) -> Lis
                 }
             )
     return proposals
+
+
+def _fetch_list_proposals_raising(api_url: str, page_type: str, http_get) -> List[Dict]:
+    timestamp = int(time.time() * 1000)
+    api_url_with_timestamp = f"{api_url}?_={timestamp}"
+    response = http_get(api_url_with_timestamp, timeout=30)
+    response.raise_for_status()
+    json_data = response.json()
+    return _parse_list_proposal_rows(json_data.get("rows", []), page_type)
 
 
 def fetch_municipality(municipality_safe_name: str, urls: dict) -> List[Dict]:
