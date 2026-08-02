@@ -49,7 +49,7 @@ The entry surface that explains the product and, on first visit, collects Hemkom
 _Avoid_: Browsing mode (on the Startsida)
 
 **Kommunsida**:
-The page for the visitor's Hemkommun only. When the Hemkommun is Ansluten: list Förslag (default Aktivt; visitor can include Avslutade), with deep links to vote or submit on the Kommun's own system. When it is not Ansluten: a short guide to how that Kommun handles e-förslag today, plus a link to engage on the Kommun's website — not a list of mirrored Förslag. Other kommuner do not get their own Kommunsida.
+The page for the visitor's Hemkommun only. When the Hemkommun is Ansluten: list Förslag (default Aktivt; visitor can include Avslutade), with deep links to vote or submit on the Kommun's own system. When it is not Ansluten: a short guide explaining that Mitt Förslag does not mirror Förslag for that Kommun (website out-link deferred until kommun URLs are collected — see issue tracker). Other kommuner do not get their own Kommunsida.
 _Avoid_: Per-municipality browse page for arbitrary kommuner
 
 **Ansluten kommun**:

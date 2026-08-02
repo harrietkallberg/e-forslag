@@ -4,6 +4,7 @@ import { useMunicipalityMap } from '../hooks/useMunicipalityMap'
 import { useMunicipality } from '../contexts/MunicipalityContext'
 import { MunicipalityMap } from '../components/MunicipalityMap'
 import { useProposals } from '../hooks/useProposals'
+import { recordEfterfraganIfNeeded } from '../lib/recordEfterfraganIfNeeded'
 import { radii } from '../theme'
 import type { MunicipalityMapData, Proposal } from '../types'
 
@@ -119,6 +120,7 @@ export default function Landing() {
 
   const handleSelect = (m: MunicipalityMapData) => {
     setHemkommun(m.safe_name, m.proper_name)
+    recordEfterfraganIfNeeded(m)
     navigate(`/forslag/${m.safe_name}`)
   }
 

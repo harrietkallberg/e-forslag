@@ -9,6 +9,7 @@ import { HemkommunSwitcher } from './HemkommunSwitcher'
 vi.mock('../lib/api', () => ({
   apiProposals: vi.fn(),
   apiMunicipalities: vi.fn(),
+  apiRecordEfterfragan: vi.fn(),
 }))
 
 function renderSwitcher() {
@@ -53,7 +54,16 @@ describe('HemkommunSwitcher', () => {
         in_system: true,
         path: null,
       },
+      {
+        municipality_code: 1280,
+        safe_name: 'malmo',
+        proper_name: 'Malmö',
+        in_system: false,
+        path: null,
+      },
     ])
+    vi.mocked(api.apiRecordEfterfragan).mockReset()
+    vi.mocked(api.apiRecordEfterfragan).mockResolvedValue({ recorded: true })
   })
 
   it('changes Hemkommun and opens that Kommunsida', async () => {
@@ -69,5 +79,22 @@ describe('HemkommunSwitcher', () => {
     })
     expect(localStorage.getItem('hemkommunProper')).toBe('Gävle')
     expect(screen.getByTestId('kommunsida')).toBeInTheDocument()
+    expect(api.apiRecordEfterfragan).not.toHaveBeenCalled()
+  })
+
+  it('records Efterfrågan when switching to a non-Ansluten Hemkommun', async () => {
+    renderSwitcher()
+
+    fireEvent.click(screen.getByRole('button', { name: /byt hemkommun|falun/i }))
+    const input = await screen.findByPlaceholderText(/sök kommun/i)
+    fireEvent.change(input, { target: { value: 'Malmö' } })
+    fireEvent.click(await screen.findByRole('button', { name: 'Malmö' }))
+
+    await waitFor(() => {
+      expect(api.apiRecordEfterfragan).toHaveBeenCalledWith(
+        expect.objectContaining({ municipality_safe_name: 'malmo' }),
+      )
+    })
+    expect(localStorage.getItem('hemkommun')).toBe('malmo')
   })
 })
