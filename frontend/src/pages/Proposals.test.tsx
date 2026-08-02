@@ -81,6 +81,18 @@ describe('Proposals Hemkommun browse', () => {
     expect(localStorage.getItem('hemkommunProper')).toBeNull()
   })
 
+  it('titles the page from the URL municipality, not saved Hemkommun (Greptile P1)', async () => {
+    localStorage.setItem('hemkommun', 'goteborg')
+    localStorage.setItem('hemkommunProper', 'Göteborg')
+
+    renderProposals('/forslag/falun')
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: /Falunsförslag/i }),
+    ).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: /Göteborgsförslag/i })).not.toBeInTheDocument()
+  })
+
   it('shows normalized Status for Aktiva förslag', async () => {
     renderProposals()
 
