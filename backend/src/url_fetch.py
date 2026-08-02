@@ -44,6 +44,14 @@ class MunicipalityListFetch:
     orphan_stamp_allowed: bool
 
 
+@dataclass(frozen=True)
+class MunicipalitySyncFetch:
+    proposals: List[Dict]
+    active_matter_ids: frozenset
+    archived_matter_ids: frozenset
+    orphan_stamp_allowed: bool
+
+
 def fetch_municipality_lists(urls: dict, *, http_get=None) -> MunicipalityListFetch:
     """
     Fetch active + archived list feeds for a Kommun.
@@ -118,19 +126,28 @@ def _fetch_list_proposals_raising(api_url: str, page_type: str, http_get) -> Lis
     return _parse_list_proposal_rows(json_data.get("rows", []), page_type)
 
 
-def fetch_municipality(municipality_safe_name: str, urls: dict) -> List[Dict]:
-    base_url = urls.get('base_url')
+def fetch_municipality_for_sync(municipality_safe_name: str, urls: dict) -> MunicipalitySyncFetch:
+    """Fetch list feeds + details, preserving active/archived sets for reconcile."""
+    base_url = urls.get("base_url")
     lists = fetch_municipality_lists(urls)
     all_proposals = list(lists.active) + list(lists.archived)
 
-    # Nested progress bar for fetching the actual content of each proposal
     detailed_proposals = []
     pbar = tqdm(all_proposals, desc="   ∟ Fetching details", leave=False, position=1)
-    
+
     for proposal in pbar:
-        details = fetch_proposal_details(proposal['proposal_id'], base_url)
+        details = fetch_proposal_details(proposal["proposal_id"], base_url)
         if details:
             proposal.update(details)
         detailed_proposals.append(proposal)
-            
-    return detailed_proposals
+
+    return MunicipalitySyncFetch(
+        proposals=detailed_proposals,
+        active_matter_ids=frozenset(
+            str(p["proposal_id"]) for p in lists.active if p.get("proposal_id") is not None
+        ),
+        archived_matter_ids=frozenset(
+            str(p["proposal_id"]) for p in lists.archived if p.get("proposal_id") is not None
+        ),
+        orphan_stamp_allowed=lists.orphan_stamp_allowed,
+    )

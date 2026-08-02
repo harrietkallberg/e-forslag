@@ -1,9 +1,9 @@
-"""Plan post-sync patches so leftovers leave Aktivt."""
+"""Plan and apply post-sync patches so leftovers leave Aktivt."""
 
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import AbstractSet, Mapping, Sequence
+from typing import AbstractSet, Mapping, MutableMapping, Optional, Protocol, Sequence
 
 from src.rostlank import attach_rostlank
 
@@ -20,6 +20,63 @@ class ReconcilePlan:
     orphan_stamp_matter_ids: frozenset[str]
     orphan_stamp_fields: Mapping[str, object]
     rostlank_by_matter_id: Mapping[str, str]
+
+
+class ProposalsStore(Protocol):
+    def upsert(self, municipality_safe_name: str, rows: Sequence[Mapping]) -> int: ...
+
+    def list_by_municipality(self, municipality_safe_name: str) -> Sequence[Mapping]: ...
+
+    def patch_matter(
+        self,
+        municipality_safe_name: str,
+        matter_id: str,
+        fields: Mapping[str, object],
+    ) -> None: ...
+
+
+class MemoryProposalsStore:
+    """In-memory proposals adapter for tests."""
+
+    def __init__(self, seed: Sequence[Mapping] | None = None):
+        self._rows: dict[tuple[str, str], dict] = {}
+        for row in seed or []:
+            key = (str(row["municipality_safe_name"]), str(row["matter_id"]))
+            self._rows[key] = dict(row)
+
+    def upsert(self, municipality_safe_name: str, rows: Sequence[Mapping]) -> int:
+        for row in rows:
+            matter_id = str(row["matter_id"])
+            key = (municipality_safe_name, matter_id)
+            merged = dict(self._rows.get(key) or {})
+            merged.update(dict(row))
+            merged["municipality_safe_name"] = municipality_safe_name
+            merged["matter_id"] = matter_id
+            self._rows[key] = merged
+        return len(rows)
+
+    def list_by_municipality(self, municipality_safe_name: str) -> list[dict]:
+        return [
+            dict(row)
+            for (mun, _), row in self._rows.items()
+            if mun == municipality_safe_name
+        ]
+
+    def patch_matter(
+        self,
+        municipality_safe_name: str,
+        matter_id: str,
+        fields: Mapping[str, object],
+    ) -> None:
+        key = (municipality_safe_name, str(matter_id))
+        existing = self._rows.get(key)
+        if existing is None:
+            return
+        existing.update(fields)
+
+    def get(self, municipality_safe_name: str, matter_id: str) -> Optional[dict]:
+        row = self._rows.get((municipality_safe_name, str(matter_id)))
+        return dict(row) if row is not None else None
 
 
 def plan_reconcile(
@@ -57,3 +114,102 @@ def plan_reconcile(
         orphan_stamp_fields=dict(ORPHAN_STAMP_FIELDS),
         rostlank_by_matter_id=rostlank_backfill,
     )
+
+
+def reconcile_municipality(
+    proposals: ProposalsStore,
+    *,
+    municipality_safe_name: str,
+    active_matter_ids: AbstractSet[str],
+    archived_matter_ids: AbstractSet[str],
+    orphan_stamp_allowed: bool,
+    base_url: Optional[str] = None,
+) -> ReconcilePlan:
+    """Apply left-active reconcile for one Kommun after a successful upsert."""
+    existing = [
+        {**row, "base_url": row.get("base_url") or base_url}
+        for row in proposals.list_by_municipality(municipality_safe_name)
+    ]
+    plan = plan_reconcile(
+        existing_rows=existing,
+        active_matter_ids=active_matter_ids,
+        archived_matter_ids=archived_matter_ids,
+        orphan_stamp_allowed=orphan_stamp_allowed,
+    )
+
+    patches: MutableMapping[str, dict] = {}
+    for matter_id in plan.deactivate_matter_ids:
+        patches.setdefault(matter_id, {})["voting_active"] = False
+    for matter_id in plan.orphan_stamp_matter_ids:
+        patches.setdefault(matter_id, {}).update(plan.orphan_stamp_fields)
+    for matter_id, link in plan.rostlank_by_matter_id.items():
+        patches.setdefault(matter_id, {})["rostlank"] = link
+
+    for matter_id, fields in patches.items():
+        proposals.patch_matter(municipality_safe_name, matter_id, fields)
+
+    return plan
+
+
+def sync_municipality_direct(
+    proposals: ProposalsStore,
+    *,
+    municipality_safe_name: str,
+    rows: Sequence[Mapping],
+    active_matter_ids: AbstractSet[str],
+    archived_matter_ids: AbstractSet[str],
+    orphan_stamp_allowed: bool,
+    base_url: Optional[str] = None,
+) -> ReconcilePlan:
+    """Upsert then reconcile leftovers on the direct Supabase write path."""
+    if rows:
+        proposals.upsert(municipality_safe_name, rows)
+    return reconcile_municipality(
+        proposals,
+        municipality_safe_name=municipality_safe_name,
+        active_matter_ids=active_matter_ids,
+        archived_matter_ids=archived_matter_ids,
+        orphan_stamp_allowed=orphan_stamp_allowed,
+        base_url=base_url,
+    )
+
+
+class SupabaseProposalsStore:
+    """Proposals adapter backed by the Supabase service-role client."""
+
+    def __init__(self, supabase):
+        self._supabase = supabase
+
+    def upsert(self, municipality_safe_name: str, rows: Sequence[Mapping]) -> int:
+        payload = [
+            {**dict(row), "municipality_safe_name": municipality_safe_name} for row in rows
+        ]
+        self._supabase.table("proposals").upsert(
+            payload, on_conflict="municipality_safe_name,matter_id"
+        ).execute()
+        return len(payload)
+
+    def list_by_municipality(self, municipality_safe_name: str) -> list[dict]:
+        resp = (
+            self._supabase.table("proposals")
+            .select(
+                "matter_id,voting_active,rostlank,progress_num,standardized_decision,raw_decision"
+            )
+            .eq("municipality_safe_name", municipality_safe_name)
+            .execute()
+        )
+        return list(resp.data or [])
+
+    def patch_matter(
+        self,
+        municipality_safe_name: str,
+        matter_id: str,
+        fields: Mapping[str, object],
+    ) -> None:
+        (
+            self._supabase.table("proposals")
+            .update(dict(fields))
+            .eq("municipality_safe_name", municipality_safe_name)
+            .eq("matter_id", str(matter_id))
+            .execute()
+        )

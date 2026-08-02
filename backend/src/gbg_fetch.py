@@ -9,24 +9,30 @@ API_URL = "https://eforslag.goteborg.se/api/matterstatistic"
 def fetch_goteborg(api_key: str) -> List[Dict]:
     """
     Fetch raw Göteborg API data (all proposals).
+    Soft-fails to [] for ad-hoc analysis scripts.
     """
     try:
-        r = requests.get(API_URL, headers={"x-apikey": api_key}, timeout=15)
-        r.raise_for_status()
-        data = r.json()
-        if isinstance(data, dict) and "Matter" in data:
-            return data["Matter"]
-        return data if isinstance(data, list) else []
+        return _fetch_goteborg_raising(api_key)
     except Exception as e:
         logger.error(f"Failed to fetch Göteborg data: {e}")
         return []
 
+
+def _fetch_goteborg_raising(api_key: str) -> List[Dict]:
+    r = requests.get(API_URL, headers={"x-apikey": api_key}, timeout=15)
+    r.raise_for_status()
+    data = r.json()
+    if isinstance(data, dict) and "Matter" in data:
+        return data["Matter"]
+    return data if isinstance(data, list) else []
+
+
 def fetch_goteborg_unified(api_key: str) -> List[Dict]:
     """
     Fetch and prepare Göteborg proposals for normalization.
-    Removes dependency on calculate_derived_fields.
+    Raises on HTTP/parse failure so sync cannot mass-Avslutade on outage.
     """
-    all_data = fetch_goteborg(api_key)
+    all_data = _fetch_goteborg_raising(api_key)
     active_status = "Samlar underskrifter"
     processed_proposals = []
     
@@ -35,7 +41,7 @@ def fetch_goteborg_unified(api_key: str) -> List[Dict]:
         is_active = (status == active_status)
         
         # We simplify the item so it looks like the URL-based fetchers
-        # Logic mapping happens later in fetch2.py
+        # Logic mapping happens later in the sync normalize path.
         processed_item = dict(item)
         processed_item['voting_active'] = is_active
         
