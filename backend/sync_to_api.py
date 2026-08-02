@@ -10,7 +10,8 @@ from tqdm import tqdm
 from src.helpers import fetch_municipality_context, apply_standardized_decision
 from src.normalize import normalize_for_db
 from src.gbg_fetch import fetch_goteborg_unified
-from src.url_fetch import fetch_municipality
+from src.reconcile import SupabaseProposalsStore, sync_municipality_direct
+from src.url_fetch import fetch_municipality_for_sync
 
 
 logging.basicConfig(level=logging.INFO)
@@ -62,10 +63,18 @@ def post_rows(api_sync_url: str, token: str, municipality_safe_name: str, rows: 
         raise RuntimeError(f"API sync failed ({resp.status_code}): {resp.text}")
 
 
-def upsert_rows_direct(supabase, rows: list[dict]) -> None:
-    supabase.table("proposals").upsert(
-        rows, on_conflict="municipality_safe_name,matter_id"
-    ).execute()
+def _matter_sets_from_goteborg(raw_items):
+    active = set()
+    archived = set()
+    for item in raw_items:
+        matter_id = str(item.get("proposal_id") or item.get("MatterId") or "")
+        if not matter_id:
+            continue
+        if item.get("voting_active"):
+            active.add(matter_id)
+        else:
+            archived.add(matter_id)
+    return active, archived
 
 
 def main():
@@ -92,6 +101,7 @@ def main():
             logger.info("Write mode: direct Supabase upsert (API_SYNC_URL unset)")
 
     supabase = create_client(supabase_url, supabase_key)
+    proposals_store = SupabaseProposalsStore(supabase)
 
     mun_resp = (
         supabase.table("municipalities")
@@ -123,8 +133,14 @@ def main():
                 if not goteborg_api_key:
                     raise ValueError("GOTEBORG_API_KEY is required to sync Göteborg")
                 raw_items = fetch_goteborg_unified(goteborg_api_key)
+                active_matter_ids, archived_matter_ids = _matter_sets_from_goteborg(raw_items)
+                orphan_stamp_allowed = True
             else:
-                raw_items = fetch_municipality(safe_name, urls=mun)
+                sync_fetch = fetch_municipality_for_sync(safe_name, urls=mun)
+                raw_items = sync_fetch.proposals
+                active_matter_ids = set(sync_fetch.active_matter_ids)
+                archived_matter_ids = set(sync_fetch.archived_matter_ids)
+                orphan_stamp_allowed = sync_fetch.orphan_stamp_allowed
 
             rows_to_save = []
             for item in raw_items:
@@ -136,11 +152,24 @@ def main():
                 row = apply_standardized_decision(row, context)
                 rows_to_save.append(row)
 
-            if rows_to_save:
-                if mode == "api":
-                    post_rows(api_sync_url, sync_token, safe_name, rows_to_save)
+            if mode == "direct":
+                sync_municipality_direct(
+                    proposals_store,
+                    municipality_safe_name=safe_name,
+                    rows=rows_to_save,
+                    active_matter_ids=active_matter_ids,
+                    archived_matter_ids=archived_matter_ids,
+                    orphan_stamp_allowed=orphan_stamp_allowed,
+                    base_url=mun.get("base_url"),
+                )
+                count = len(rows_to_save)
+                total_rows += count
+                if count:
+                    tqdm.write(f"✅ {proper_name}: {count} proposals synced ({mode})")
                 else:
-                    upsert_rows_direct(supabase, rows_to_save)
+                    tqdm.write(f"🔍 {proper_name}: No data found; reconcile applied ({mode})")
+            elif rows_to_save:
+                post_rows(api_sync_url, sync_token, safe_name, rows_to_save)
                 count = len(rows_to_save)
                 total_rows += count
                 tqdm.write(f"✅ {proper_name}: {count} proposals synced ({mode})")
