@@ -1,3 +1,5 @@
+import { getUserId } from './userId'
+
 // Set VITE_API_BASE_URL in frontend/.env.local (or .env) for the backend API URL. Vite loads .env.local automatically.
 const BASE_URL = (import.meta.env.VITE_API_BASE_URL as string) || 'http://localhost:3000'
 
@@ -29,4 +31,25 @@ export async function apiMunicipalities(): Promise<unknown[]> {
     throw new Error((err as { error?: string }).error || res.statusText)
   }
   return res.json()
+}
+
+/** Record Efterfrågan for a non-Ansluten Hemkommun (distinct anonymous client token). */
+export async function apiRecordEfterfragan(params: {
+  municipality_safe_name: string
+}): Promise<{ recorded: boolean }> {
+  const res = await fetch(`${BASE_URL}/api/efterfragan`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'X-Client-Token': getUserId(),
+    },
+    body: JSON.stringify({
+      municipality_safe_name: params.municipality_safe_name,
+    }),
+  })
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ error: res.statusText }))
+    throw new Error((err as { error?: string }).error || res.statusText)
+  }
+  return res.json() as Promise<{ recorded: boolean }>
 }

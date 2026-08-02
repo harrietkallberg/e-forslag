@@ -10,6 +10,7 @@ import Landing from './Landing'
 vi.mock('../lib/api', () => ({
   apiProposals: vi.fn(),
   apiMunicipalities: vi.fn(),
+  apiRecordEfterfragan: vi.fn(),
 }))
 
 vi.mock('../components/MunicipalityMap', () => ({
@@ -54,6 +55,8 @@ describe('Startsida Hemkommun', () => {
         path: null,
       },
     ])
+    vi.mocked(api.apiRecordEfterfragan).mockReset()
+    vi.mocked(api.apiRecordEfterfragan).mockResolvedValue({ recorded: true })
   })
 
   it('redirects / to Kommunsida when Hemkommun is already set', async () => {
@@ -88,5 +91,33 @@ describe('Startsida Hemkommun', () => {
     fireEvent.change(input, { target: { value: 'Malmö' } })
 
     expect(await screen.findByRole('button', { name: 'Malmö' })).toBeInTheDocument()
+  })
+
+  it('records Efterfrågan when setting a non-Ansluten Hemkommun', async () => {
+    renderLanding('/')
+
+    const input = await screen.findByPlaceholderText(/sök din kommun/i)
+    fireEvent.change(input, { target: { value: 'Malmö' } })
+    fireEvent.click(await screen.findByRole('button', { name: 'Malmö' }))
+
+    await waitFor(() => {
+      expect(api.apiRecordEfterfragan).toHaveBeenCalledWith(
+        expect.objectContaining({ municipality_safe_name: 'malmo' }),
+      )
+    })
+    expect(localStorage.getItem('hemkommun')).toBe('malmo')
+  })
+
+  it('does not record Efterfrågan when setting an Ansluten Hemkommun', async () => {
+    renderLanding('/')
+
+    const input = await screen.findByPlaceholderText(/sök din kommun/i)
+    fireEvent.change(input, { target: { value: 'Fal' } })
+    fireEvent.click(await screen.findByRole('button', { name: 'Falun' }))
+
+    await waitFor(() => {
+      expect(screen.getByTestId('kommunsida')).toBeInTheDocument()
+    })
+    expect(api.apiRecordEfterfragan).not.toHaveBeenCalled()
   })
 })

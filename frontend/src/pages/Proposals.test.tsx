@@ -199,6 +199,46 @@ describe('Proposals Lämnalänk, Avslutade, Omföreslå (#25)', () => {
   })
 })
 
+describe('Proposals Non-Ansluten guide (#22)', () => {
+  const malmoMunicipality = {
+    municipality_code: 1280,
+    safe_name: 'malmo',
+    proper_name: 'Malmö',
+    in_system: false,
+    path: null,
+    lamnalank: null,
+  }
+
+  beforeEach(() => {
+    localStorage.clear()
+    localStorage.setItem('hemkommun', 'malmo')
+    localStorage.setItem('hemkommunProper', 'Malmö')
+    vi.mocked(api.apiMunicipalities).mockResolvedValue([malmoMunicipality])
+    vi.mocked(api.apiProposals).mockResolvedValue([
+      {
+        id: 'should-not-show',
+        municipality_safe_name: 'malmo',
+        title: 'Ghost proposal',
+        votes: 1,
+        voting_active: true,
+      },
+    ])
+  })
+
+  it('shows a guide instead of a mirrored Förslag list', async () => {
+    renderProposals('/forslag/malmo')
+
+    expect(
+      await screen.findByText(/ännu inte ansluten|inte ansluten till mitt förslag/i),
+    ).toBeInTheDocument()
+    expect(screen.queryByRole('list')).not.toBeInTheDocument()
+    expect(screen.queryByText('Ghost proposal')).not.toBeInTheDocument()
+    expect(screen.queryByText(/inga aktiva förslag just nu/i)).not.toBeInTheDocument()
+    expect(screen.queryByRole('checkbox', { name: /avslutade/i })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: /lämna ett förslag/i })).not.toBeInTheDocument()
+  })
+})
+
 describe('Proposals Rösta via Röstlänk (#20)', () => {
   beforeEach(() => {
     localStorage.clear()
