@@ -80,18 +80,91 @@ def fetch_proposal_details(proposal_id: str, base_url: str) -> Optional[Dict]:
         return None
 
 # Inside src/url_fetch.py
+from dataclasses import dataclass
 from tqdm import tqdm
 
-def fetch_municipality(municipality_safe_name: str, urls: dict) -> List[Dict]:
-    active_url = urls.get('active_url')
-    archived_url = urls.get('archived_url')
-    base_url = urls.get('base_url')
-    
-    all_proposals = []
+
+@dataclass(frozen=True)
+class MunicipalityListFetch:
+    active: List[Dict]
+    archived: List[Dict]
+    orphan_stamp_allowed: bool
+
+
+def fetch_municipality_lists(urls: dict, *, http_get=None) -> MunicipalityListFetch:
+    """
+    Fetch active + archived list feeds for a Kommun.
+    Active HTTP/parse failure raises. Archived failure softens to [] and
+    orphan_stamp_allowed=False. Missing archived_url allows orphan stamp.
+    """
+    get = http_get or requests.get
+    active_url = urls.get("active_url")
+    archived_url = urls.get("archived_url")
+
+    active: List[Dict] = []
     if active_url:
-        all_proposals.extend(fetch_list_proposals(active_url, 'active'))
+        active = _fetch_list_proposals_raising(active_url, "active", get)
+
+    archived: List[Dict] = []
+    orphan_stamp_allowed = True
     if archived_url:
-        all_proposals.extend(fetch_list_proposals(archived_url, 'archived'))
+        try:
+            archived = _fetch_list_proposals_raising(archived_url, "archived", get)
+        except Exception as e:
+            logger.error(f"Error fetching archived API: {e}")
+            archived = []
+            orphan_stamp_allowed = False
+
+    return MunicipalityListFetch(
+        active=active,
+        archived=archived,
+        orphan_stamp_allowed=orphan_stamp_allowed,
+    )
+
+
+def _fetch_list_proposals_raising(api_url: str, page_type: str, http_get) -> List[Dict]:
+    timestamp = int(time.time() * 1000)
+    api_url_with_timestamp = f"{api_url}?_={timestamp}"
+    response = http_get(api_url_with_timestamp, timeout=30)
+    response.raise_for_status()
+    json_data = response.json()
+    rows = json_data.get("rows", [])
+    proposals = []
+    for row in rows:
+        if not isinstance(row, list) or len(row) < 4:
+            continue
+        proposal_id = str(row[0]) if row[0] is not None else None
+        if not proposal_id:
+            continue
+        if page_type == "active":
+            proposals.append(
+                {
+                    "proposal_id": proposal_id,
+                    "title": row[1],
+                    "end_date": row[2],
+                    "votes": row[3],
+                    "voting_active": True,
+                    "progress_num": 2,
+                }
+            )
+        else:
+            proposals.append(
+                {
+                    "proposal_id": proposal_id,
+                    "title": row[1],
+                    "raw_decision": row[2],
+                    "end_date": row[3],
+                    "votes": row[4],
+                    "voting_active": False,
+                }
+            )
+    return proposals
+
+
+def fetch_municipality(municipality_safe_name: str, urls: dict) -> List[Dict]:
+    base_url = urls.get('base_url')
+    lists = fetch_municipality_lists(urls)
+    all_proposals = list(lists.active) + list(lists.archived)
 
     # Nested progress bar for fetching the actual content of each proposal
     detailed_proposals = []
