@@ -20,30 +20,16 @@ export type Proposal = {
   standardized_decision?: string | null
   voting_active: boolean
   progress_num?: number
+  /** Public vote URL on the Kommun's system (readable matter page). */
+  rostlank?: string | null
 }
 
 export type MunicipalityMapData = {
   municipality_code: number
-  safe_name: string 
-  proper_name: string 
+  safe_name: string
+  proper_name: string
   in_system: boolean
   path: string | null
-}
-
-export type SwipeDirection = 'left' | 'right'
-
-export type LikedProposal = {
-  id: string
-  user_id: string
-  proposal_id: string
-  municipality_safe_name: string
-}
-
-export type UserProposal = {
-  id: string
-  user_id: string
-  title: string
-  summary: string
-  municipality_safe_name: string
-  updated_at: string
+  /** Public leave-proposal URL on the Kommun's system (not a scrape feed). */
+  lamnalank?: string | null
 }

@@ -1,5 +1,7 @@
 import { Router } from 'express'
 import { supabase } from '../index.js'
+import { votingActiveOnly } from '../lib/proposalsListFilter.js'
+import { toPublicProposal } from '../lib/toPublicProposal.js'
 
 export const proposalsRouter = Router()
 
@@ -8,10 +10,11 @@ proposalsRouter.get('/', async (req, res) => {
     const municipalitySafeName = req.query.municipality_safe_name
     const limit = req.query.limit ? Number(req.query.limit) : undefined
 
-    let query = supabase
-      .from('proposals')
-      .select('*')
-      .eq('voting_active', true)
+    let query = supabase.from('proposals').select('*')
+
+    if (votingActiveOnly(req.query)) {
+      query = query.eq('voting_active', true)
+    }
 
     if (municipalitySafeName) {
       query = query.eq('municipality_safe_name', municipalitySafeName)
@@ -26,7 +29,7 @@ proposalsRouter.get('/', async (req, res) => {
       res.status(500).json({ error: error.message })
       return
     }
-    res.json(data ?? [])
+    res.json((data ?? []).map(toPublicProposal))
   } catch (err) {
     res.status(500).json({ error: err.message })
   }

@@ -19,6 +19,7 @@ export function useMunicipalityMap() {
           proper_name: m.proper_name as string,
           safe_name: m.safe_name as string,
           path: (m.path as string) ?? null,
+          lamnalank: (m.lamnalank as string | null | undefined) ?? null,
         }))
         setMapData(formatted)
       } catch (err) {
