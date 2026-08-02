@@ -1,6 +1,5 @@
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { useMunicipality } from '../contexts/MunicipalityContext'
 import { useProposals } from '../hooks/useProposals'
 import { useMunicipalityMap } from '../hooks/useMunicipalityMap'
 import { ProposalCard } from '../components/ProposalCard'
@@ -54,7 +53,6 @@ function initialOf(name: string) {
 
 export default function Proposals() {
   const { municipality_safe_name } = useParams()
-  const { hemkommunName } = useMunicipality()
   const { mapData, inSystemData, loading: mapLoading, error: mapError } = useMunicipalityMap()
   const [includeAvslutade, setIncludeAvslutade] = useState(false)
   const [omforeslaProposal, setOmforeslaProposal] = useState<Proposal | null>(null)
@@ -71,11 +69,8 @@ export default function Proposals() {
     mapData.find((m) => m.safe_name === municipality_safe_name) ||
     inSystemData.find((m) => m.safe_name === municipality_safe_name)
 
-  const displayName =
-    hemkommunName ||
-    pageMunicipality?.proper_name ||
-    municipality_safe_name ||
-    ''
+  // Page municipality wins — Hemkommun is a visitor preference, not this Kommunsida's title.
+  const displayName = pageMunicipality?.proper_name || municipality_safe_name || ''
 
   const lamnalank = pageMunicipality?.lamnalank ?? null
   const isAnsluten = pageMunicipality?.in_system === true
