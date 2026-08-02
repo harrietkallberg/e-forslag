@@ -49,14 +49,49 @@ def resolve_write_mode(api_sync_url, sync_token):
     return "direct"
 
 
-def post_rows(api_sync_url: str, token: str, municipality_safe_name: str, rows: list[dict]) -> None:
+def admin_sync_payload(
+    *,
+    municipality_safe_name: str,
+    rows: list[dict],
+    active_matter_ids,
+    orphan_stamp_allowed: bool,
+    base_url=None,
+) -> dict:
+    """HTTP body for admin-sync: explicit active set + orphan-stamp flag (ADR 0002)."""
+    body = {
+        "municipality_safe_name": municipality_safe_name,
+        "rows": rows,
+        "active_matter_ids": sorted(str(m) for m in active_matter_ids),
+        "orphan_stamp_allowed": orphan_stamp_allowed,
+    }
+    if base_url:
+        body["base_url"] = base_url
+    return body
+
+
+def post_rows(
+    api_sync_url: str,
+    token: str,
+    municipality_safe_name: str,
+    rows: list[dict],
+    *,
+    active_matter_ids,
+    orphan_stamp_allowed: bool,
+    base_url=None,
+) -> None:
     resp = requests.post(
         api_sync_url,
         headers={
             "Authorization": f"Bearer {token}",
             "Content-Type": "application/json",
         },
-        json={"municipality_safe_name": municipality_safe_name, "rows": rows},
+        json=admin_sync_payload(
+            municipality_safe_name=municipality_safe_name,
+            rows=rows,
+            active_matter_ids=active_matter_ids,
+            orphan_stamp_allowed=orphan_stamp_allowed,
+            base_url=base_url,
+        ),
         timeout=60,
     )
     if resp.status_code >= 300:
@@ -168,13 +203,22 @@ def main():
                     tqdm.write(f"✅ {proper_name}: {count} proposals synced ({mode})")
                 else:
                     tqdm.write(f"🔍 {proper_name}: No data found; reconcile applied ({mode})")
-            elif rows_to_save:
-                post_rows(api_sync_url, sync_token, safe_name, rows_to_save)
+            else:
+                post_rows(
+                    api_sync_url,
+                    sync_token,
+                    safe_name,
+                    rows_to_save,
+                    active_matter_ids=active_matter_ids,
+                    orphan_stamp_allowed=orphan_stamp_allowed,
+                    base_url=mun.get("base_url"),
+                )
                 count = len(rows_to_save)
                 total_rows += count
-                tqdm.write(f"✅ {proper_name}: {count} proposals synced ({mode})")
-            else:
-                tqdm.write(f"🔍 {proper_name}: No data found.")
+                if count:
+                    tqdm.write(f"✅ {proper_name}: {count} proposals synced ({mode})")
+                else:
+                    tqdm.write(f"🔍 {proper_name}: No data found; reconcile applied ({mode})")
         except Exception as e:
             failures += 1
             tqdm.write(f"❌ {proper_name}: Sync failed. Error: {e}")

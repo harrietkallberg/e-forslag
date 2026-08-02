@@ -1,5 +1,6 @@
 import { Router } from 'express'
 import { supabase } from '../index.js'
+import { adminSync } from '../lib/adminSync.js'
 
 export const adminSyncRouter = Router()
 
@@ -7,6 +8,42 @@ function getBearerToken(req) {
   const auth = req.get('authorization') || ''
   const m = auth.match(/^Bearer\s+(.+)$/i)
   return m ? m[1].trim() : null
+}
+
+function createSupabaseProposalsStore() {
+  return {
+    async upsert(municipalitySafeName, incoming) {
+      if (incoming.length === 0) return 0
+      const normalizedRows = incoming.map((r) => ({
+        ...r,
+        municipality_safe_name: municipalitySafeName,
+      }))
+      const { data, error } = await supabase
+        .from('proposals')
+        .upsert(normalizedRows, { onConflict: 'municipality_safe_name,matter_id' })
+        .select('matter_id')
+      if (error) throw error
+      return (data ?? []).length
+    },
+    async listByMunicipality(municipalitySafeName) {
+      const { data, error } = await supabase
+        .from('proposals')
+        .select(
+          'matter_id, voting_active, rostlank, progress_num, standardized_decision, raw_decision',
+        )
+        .eq('municipality_safe_name', municipalitySafeName)
+      if (error) throw error
+      return data ?? []
+    },
+    async patchMatter(municipalitySafeName, matterId, fields) {
+      const { error } = await supabase
+        .from('proposals')
+        .update(fields)
+        .eq('municipality_safe_name', municipalitySafeName)
+        .eq('matter_id', matterId)
+      if (error) throw error
+    },
+  }
 }
 
 adminSyncRouter.post('/', async (req, res) => {
@@ -23,7 +60,13 @@ adminSyncRouter.post('/', async (req, res) => {
       return
     }
 
-    const { municipality_safe_name: municipalitySafeName, rows } = req.body || {}
+    const body = req.body || {}
+    const municipalitySafeName = body.municipality_safe_name
+    const rows = body.rows
+    const activeMatterIds = body.active_matter_ids
+    const orphanStampAllowed = body.orphan_stamp_allowed
+    const baseUrl = body.base_url ?? null
+
     if (!municipalitySafeName || typeof municipalitySafeName !== 'string') {
       res.status(400).json({ error: 'municipality_safe_name is required' })
       return
@@ -32,8 +75,16 @@ adminSyncRouter.post('/', async (req, res) => {
       res.status(400).json({ error: 'rows must be an array' })
       return
     }
-    if (rows.length === 0) {
-      res.status(200).json({ ok: true, upserted: 0 })
+    if (!Array.isArray(activeMatterIds)) {
+      res.status(400).json({ error: 'active_matter_ids must be an array' })
+      return
+    }
+    if (typeof orphanStampAllowed !== 'boolean') {
+      res.status(400).json({ error: 'orphan_stamp_allowed must be a boolean' })
+      return
+    }
+    if (baseUrl != null && typeof baseUrl !== 'string') {
+      res.status(400).json({ error: 'base_url must be a string when provided' })
       return
     }
     if (rows.length > 5000) {
@@ -41,24 +92,19 @@ adminSyncRouter.post('/', async (req, res) => {
       return
     }
 
-    const normalizedRows = rows.map((r) => ({
-      ...r,
-      municipality_safe_name: municipalitySafeName,
-    }))
+    const result = await adminSync(
+      { proposals: createSupabaseProposalsStore() },
+      {
+        municipalitySafeName,
+        rows,
+        activeMatterIds,
+        orphanStampAllowed,
+        baseUrl,
+      },
+    )
 
-    const { data, error } = await supabase
-      .from('proposals')
-      .upsert(normalizedRows, { onConflict: 'municipality_safe_name,matter_id' })
-      .select('matter_id')
-
-    if (error) {
-      res.status(500).json({ error: error.message })
-      return
-    }
-
-    res.json({ ok: true, upserted: (data ?? []).length })
+    res.json(result)
   } catch (err) {
     res.status(500).json({ error: err.message })
   }
 })
-
