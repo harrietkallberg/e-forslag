@@ -1,12 +1,15 @@
 from src.helpers import to_int, to_ts
+from src.rostlank import attach_rostlank
 
-def normalize_for_db(raw: dict, municipality_safe_name: str) -> dict:
+def normalize_for_db(raw: dict, municipality_safe_name: str, base_url: str = None) -> dict:
     """
     Unified normalization mapping raw keys to Supabase columns.
+    Attaches Röstlänk for the standard show-URL pattern when base_url is known.
     """
+    matter_id = str(raw.get("proposal_id") or raw.get("MatterId") or "")
     return {
         "municipality_safe_name": municipality_safe_name,
-        "matter_id": str(raw.get("proposal_id") or raw.get("MatterId") or ""),
+        "matter_id": matter_id,
         "title": raw.get("title") or raw.get("Rubrik"),
         "description": raw.get("description"), # URL-based
         "summary": raw.get("summary") or raw.get("Sammanfattning"), # GBG-based
@@ -17,5 +20,6 @@ def normalize_for_db(raw: dict, municipality_safe_name: str) -> dict:
         "raw_decision": raw.get("raw_decision"),
         "standardized_decision": raw.get("standardized_decision"),
         "voting_active": bool(raw.get("voting_active")),
-        "progress_num": raw.get("progress_num") 
+        "progress_num": raw.get("progress_num"),
+        "rostlank": attach_rostlank({"matter_id": matter_id, "base_url": base_url}),
     }

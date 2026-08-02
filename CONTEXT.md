@@ -1,0 +1,65 @@
+# Mitt Förslag
+
+A national discovery layer that aggregates and standardizes citizen proposals from Swedish municipalities' e-förslag systems, so more people can find and engage with local politics. Voting and submitting proposals happen on the municipality's own system; Mitt Förslag points there.
+
+## Language
+
+**Förslag**:
+A citizen proposal mirrored from a municipality's e-förslag system for discovery on Mitt Förslag. Mitt Förslag does not host the act of voting or submitting; those stay with the municipality.
+_Avoid_: User proposal, draft (not product concepts yet)
+
+**Aktivt förslag**:
+A Förslag that is currently open for voting on the Kommun's system. Kommunsida and filters default to these.
+_Avoid_: Open, live (as product terms)
+
+**Avslutat förslag**:
+A Förslag that is no longer open for voting on the Kommun's system — including decided, archived, rejected, too few votes, and abandoned cases the Kommun stopped listing as open without a formal archive outcome. Still shown when the visitor opts into that filter — useful to Omföreslå on one's Hemkommun.
+_Avoid_: Inactive, old (as the sole product term)
+
+**Status**:
+Where a Förslag sits in the municipal process, normalized across kommuner (e.g. röstning pågår, under beredning, beslutad, avslagen). Built from each Kommun's raw labels.
+_Avoid_: Kategori, category (for process position)
+
+**Ämne**:
+What a Förslag is about (park, trafik, bibliotek, …). Not built yet; when it exists it is a separate axis from Status.
+_Avoid_: Kategori, category (prefer Ämne when topic is meant)
+
+**Röstlänk**:
+The best public URL Mitt Förslag can give for engaging with a specific Förslag on the Kommun's system. Usually the readable matter page; for odd providers such as Göteborg, the shared portal where their proposals live. Attached when data is aggregated; may remain on Avslutade förslag; the UI only opens it.
+_Avoid_: Login URL; provider checks in the UI
+
+**Lämnalänk**:
+The Kommun's public e-tjänst entry to leave a new proposal on its own system. For Anslutna kommuner on the standard provider it shares host and service id with that Kommun's list feeds, on a leave-specific path — not the scrape feed URLs themselves. Used by Omföreslå and "Lämna ett förslag hos kommunen". Belongs to the Kommun; separate from Röstlänk.
+_Avoid_: Login URL; scrape/list feed URL; provider checks in the UI
+
+**Omföreslå**:
+The shared engage-elsewhere flow: one primary action that copies a Förslag's title and text, confirms briefly, and opens the Hemkommun's Lämnalänk. The UI must show which Hemkommun will be opened so the visitor can correct it via the switcher before or instead of continuing. Used for Avslutade förslag at home and for Förslag from other kommuner on Hela Sverige ("glo och sno" is the friendly name for the same flow).
+_Avoid_: Republish, repost; separate sno-flow vs omföreslå-flow; two-step copy-then-open as the default
+
+**Kommun**:
+A Swedish municipality whose proposals Mitt Förslag can aggregate and present. The Kommun owns the official channels for leaving and voting on Förslag.
+_Avoid_: City, council (as product terms)
+
+**Hemkommun**:
+The municipality the visitor declares as home. It is a soft preference (no login, no proof of residence), persisted client-side. First visit: set from the Startsida (search or map). Later changes: only via the switcher/search — never by browsing Hela Sverige. It drives the Kommunsida and which Förslag offer a direct vote link.
+_Avoid_: Selected municipality, aktuell kommun, last-visited kommun
+
+**Startsida**:
+The entry surface that explains the product and, on first visit, collects Hemkommun via search or map (both write Hemkommun and open the Kommunsida). If Hemkommun is already set, arriving at `/` goes straight to the Kommunsida. Hela Sverige is the non-committing national browse. Wrong pick is fixed via the switcher.
+_Avoid_: Browsing mode (on the Startsida)
+
+**Kommunsida**:
+The page for the visitor's Hemkommun only. When the Hemkommun is Ansluten: list Förslag (default Aktivt; visitor can include Avslutade), with deep links to vote or submit on the Kommun's own system. When it is not Ansluten: a short guide explaining that Mitt Förslag does not mirror Förslag for that Kommun (website out-link deferred until kommun URLs are collected — see issue tracker). Other kommuner do not get their own Kommunsida.
+_Avoid_: Per-municipality browse page for arbitrary kommuner
+
+**Ansluten kommun**:
+A Kommun whose Förslag Mitt Förslag currently aggregates and can list. The map only offers these as click targets; search can still choose any Kommun as Hemkommun.
+_Avoid_: in_system (storage label)
+
+**Efterfrågan**:
+A signal that visitors want a non-Ansluten Kommun connected. Counted as distinct anonymous client tokens (not raw set-events) that have had that Kommun as Hemkommun while it was non-Ansluten — for outreach ("N people looked for you here"), not as verified citizens.
+_Avoid_: User account, signup, waitlist (as names for this signal)
+
+**Hela Sverige**:
+The national exploration surface for Förslag across Anslutna kommuner. Inspiration and Omföreslå ("glo och sno") live here. Browsing here never changes Hemkommun.
+_Avoid_: Other municipality pages, secondary kommunsida

@@ -10,7 +10,8 @@ from tqdm import tqdm
 from src.helpers import fetch_municipality_context, apply_standardized_decision
 from src.normalize import normalize_for_db
 from src.gbg_fetch import fetch_goteborg_unified
-from src.url_fetch import fetch_municipality
+from src.reconcile import SupabaseProposalsStore, sync_municipality_direct
+from src.url_fetch import fetch_municipality_for_sync
 
 
 logging.basicConfig(level=logging.INFO)
@@ -36,18 +37,79 @@ def _require(name: str) -> str:
     return val
 
 
-def post_rows(api_sync_url: str, token: str, municipality_safe_name: str, rows: list[dict]) -> None:
+def resolve_write_mode(api_sync_url, sync_token):
+    """
+    Prefer HTTP admin-sync when both API_SYNC_URL and SYNC_TOKEN are set.
+    Otherwise write with the Supabase service role (what CI already has).
+    """
+    url = (api_sync_url or "").strip()
+    token = (sync_token or "").strip()
+    if url and token:
+        return "api"
+    return "direct"
+
+
+def admin_sync_payload(
+    *,
+    municipality_safe_name: str,
+    rows: list[dict],
+    active_matter_ids,
+    orphan_stamp_allowed: bool,
+    base_url=None,
+) -> dict:
+    """HTTP body for admin-sync: explicit active set + orphan-stamp flag (ADR 0002)."""
+    body = {
+        "municipality_safe_name": municipality_safe_name,
+        "rows": rows,
+        "active_matter_ids": sorted(str(m) for m in active_matter_ids),
+        "orphan_stamp_allowed": orphan_stamp_allowed,
+    }
+    if base_url:
+        body["base_url"] = base_url
+    return body
+
+
+def post_rows(
+    api_sync_url: str,
+    token: str,
+    municipality_safe_name: str,
+    rows: list[dict],
+    *,
+    active_matter_ids,
+    orphan_stamp_allowed: bool,
+    base_url=None,
+) -> None:
     resp = requests.post(
         api_sync_url,
         headers={
             "Authorization": f"Bearer {token}",
             "Content-Type": "application/json",
         },
-        json={"municipality_safe_name": municipality_safe_name, "rows": rows},
+        json=admin_sync_payload(
+            municipality_safe_name=municipality_safe_name,
+            rows=rows,
+            active_matter_ids=active_matter_ids,
+            orphan_stamp_allowed=orphan_stamp_allowed,
+            base_url=base_url,
+        ),
         timeout=60,
     )
     if resp.status_code >= 300:
         raise RuntimeError(f"API sync failed ({resp.status_code}): {resp.text}")
+
+
+def _matter_sets_from_goteborg(raw_items):
+    active = set()
+    archived = set()
+    for item in raw_items:
+        matter_id = str(item.get("proposal_id") or item.get("MatterId") or "")
+        if not matter_id:
+            continue
+        if item.get("voting_active"):
+            active.add(matter_id)
+        else:
+            archived.add(matter_id)
+    return active, archived
 
 
 def main():
@@ -55,14 +117,26 @@ def main():
 
     supabase_url = _require("SUPABASE_URL")
     supabase_key = _require("SUPABASE_SERVICE_ROLE_KEY")
-    api_sync_url = _require("API_SYNC_URL")
-    sync_token = _require("SYNC_TOKEN")
+    api_sync_url = (os.environ.get("API_SYNC_URL") or "").strip()
+    sync_token = (os.environ.get("SYNC_TOKEN") or "").strip()
     only_municipality = (os.environ.get("MUNICIPALITY_SAFE_NAME") or "").strip() or None
+    mode = resolve_write_mode(api_sync_url, sync_token)
 
     # Only required if Göteborg is in_system; keep strict to avoid silent partial syncs.
     goteborg_api_key = os.environ.get("GOTEBORG_API_KEY")
 
+    if mode == "api":
+        logger.info("Write mode: API admin-sync (%s)", api_sync_url)
+    else:
+        if api_sync_url or sync_token:
+            logger.warning(
+                "API_SYNC_URL/SYNC_TOKEN incomplete; falling back to direct Supabase upsert"
+            )
+        else:
+            logger.info("Write mode: direct Supabase upsert (API_SYNC_URL unset)")
+
     supabase = create_client(supabase_url, supabase_key)
+    proposals_store = SupabaseProposalsStore(supabase)
 
     mun_resp = (
         supabase.table("municipalities")
@@ -81,11 +155,12 @@ def main():
             return
 
     total_rows = 0
+    failures = 0
     pbar = tqdm(municipalities, desc="Syncing municipalities", unit="mun")
 
     for mun in pbar:
         safe_name = mun["safe_name"]
-        proper_name = mun.get("name", safe_name)
+        proper_name = mun.get("proper_name") or mun.get("name") or safe_name
         try:
             context = fetch_municipality_context(supabase, safe_name)
 
@@ -93,28 +168,65 @@ def main():
                 if not goteborg_api_key:
                     raise ValueError("GOTEBORG_API_KEY is required to sync Göteborg")
                 raw_items = fetch_goteborg_unified(goteborg_api_key)
+                active_matter_ids, archived_matter_ids = _matter_sets_from_goteborg(raw_items)
+                orphan_stamp_allowed = True
             else:
-                raw_items = fetch_municipality(safe_name, urls=mun)
+                sync_fetch = fetch_municipality_for_sync(safe_name, urls=mun)
+                raw_items = sync_fetch.proposals
+                active_matter_ids = set(sync_fetch.active_matter_ids)
+                archived_matter_ids = set(sync_fetch.archived_matter_ids)
+                orphan_stamp_allowed = sync_fetch.orphan_stamp_allowed
 
             rows_to_save = []
             for item in raw_items:
-                row = normalize_for_db(item, municipality_safe_name=safe_name)
+                row = normalize_for_db(
+                    item,
+                    municipality_safe_name=safe_name,
+                    base_url=mun.get("base_url"),
+                )
                 row = apply_standardized_decision(row, context)
                 rows_to_save.append(row)
 
-            if rows_to_save:
-                post_rows(api_sync_url, sync_token, safe_name, rows_to_save)
+            if mode == "direct":
+                sync_municipality_direct(
+                    proposals_store,
+                    municipality_safe_name=safe_name,
+                    rows=rows_to_save,
+                    active_matter_ids=active_matter_ids,
+                    archived_matter_ids=archived_matter_ids,
+                    orphan_stamp_allowed=orphan_stamp_allowed,
+                    base_url=mun.get("base_url"),
+                )
                 count = len(rows_to_save)
                 total_rows += count
-                tqdm.write(f"✅ {proper_name}: {count} proposals synced via API")
+                if count:
+                    tqdm.write(f"✅ {proper_name}: {count} proposals synced ({mode})")
+                else:
+                    tqdm.write(f"🔍 {proper_name}: No data found; reconcile applied ({mode})")
             else:
-                tqdm.write(f"🔍 {proper_name}: No data found.")
+                post_rows(
+                    api_sync_url,
+                    sync_token,
+                    safe_name,
+                    rows_to_save,
+                    active_matter_ids=active_matter_ids,
+                    orphan_stamp_allowed=orphan_stamp_allowed,
+                    base_url=mun.get("base_url"),
+                )
+                count = len(rows_to_save)
+                total_rows += count
+                if count:
+                    tqdm.write(f"✅ {proper_name}: {count} proposals synced ({mode})")
+                else:
+                    tqdm.write(f"🔍 {proper_name}: No data found; reconcile applied ({mode})")
         except Exception as e:
+            failures += 1
             tqdm.write(f"❌ {proper_name}: Sync failed. Error: {e}")
 
-    logger.info("Done. Total proposals synced via API: %s", total_rows)
+    logger.info("Done. Total proposals synced: %s (failures=%s)", total_rows, failures)
+    if failures:
+        raise SystemExit(f"{failures} municipalities failed to sync")
 
 
 if __name__ == "__main__":
     main()
-
