@@ -13,7 +13,7 @@ A Förslag that is currently open for voting on the Kommun's system. Kommunsida 
 _Avoid_: Open, live (as product terms)
 
 **Avslutat förslag**:
-A Förslag that is no longer open for voting (decided, archived, rejected, too few votes, etc.). Still shown when the visitor opts into that filter — useful to Omföreslå on one's Hemkommun.
+A Förslag that is no longer open for voting on the Kommun's system — including decided, archived, rejected, too few votes, and abandoned cases the Kommun stopped listing as open without a formal archive outcome. Still shown when the visitor opts into that filter — useful to Omföreslå on one's Hemkommun.
 _Avoid_: Inactive, old (as the sole product term)
 
 **Status**:
@@ -25,7 +25,7 @@ What a Förslag is about (park, trafik, bibliotek, …). Not built yet; when it 
 _Avoid_: Kategori, category (prefer Ämne when topic is meant)
 
 **Röstlänk**:
-The best public URL Mitt Förslag can give for engaging with a specific Förslag on the Kommun's system. Usually the readable matter page; for odd providers such as Göteborg, the shared portal where their proposals live. Attached when data is aggregated; the UI only opens it.
+The best public URL Mitt Förslag can give for engaging with a specific Förslag on the Kommun's system. Usually the readable matter page; for odd providers such as Göteborg, the shared portal where their proposals live. Attached when data is aggregated; may remain on Avslutade förslag; the UI only opens it.
 _Avoid_: Login URL; provider checks in the UI
 
 **Lämnalänk**:
