@@ -7,7 +7,7 @@
     "dev": "node --watch api/index.js",
     "start": "node api/index.js",
     "test": "node --test api/lib/*.test.js",
-    "test:aggregation": "python -m unittest src.test_rostlank test_sync_write_mode src.test_reconcile src.test_fetch_municipality_lists src.test_reconcile_municipality"
+    "test:aggregation": "python -m unittest src.test_rostlank test_sync_write_mode src.test_reconcile src.test_fetch_municipality_lists src.test_reconcile_municipality test_fetch2_retired"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.78.0",
