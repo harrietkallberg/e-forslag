@@ -1,0 +1,123 @@
+/**
+ * Admin-sync write path: upsert then reconcile leftovers so they leave Aktivt.
+ * Active set and orphan-stamp permission come from the caller — never inferred
+ * solely from payload voting_active (ADR 0002).
+ */
+
+const ORPHAN_STAMP_FIELDS = {
+  progress_num: 4,
+  standardized_decision: 'Avslag',
+  raw_decision: 'Ej längre listad',
+}
+
+/**
+ * In-memory proposals adapter for tests.
+ * @param {Array<Record<string, unknown>>} [seed]
+ */
+export function createMemoryProposalsStore(seed = []) {
+  /** @type {Map<string, Record<string, unknown>>} */
+  const rows = new Map()
+  for (const row of seed) {
+    rows.set(key(row.municipality_safe_name, row.matter_id), { ...row })
+  }
+
+  return {
+    async upsert(municipalitySafeName, incoming) {
+      for (const row of incoming) {
+        const matterId = String(row.matter_id)
+        const k = key(municipalitySafeName, matterId)
+        rows.set(k, {
+          ...rows.get(k),
+          ...row,
+          municipality_safe_name: municipalitySafeName,
+          matter_id: matterId,
+        })
+      }
+      return incoming.length
+    },
+    async listByMunicipality(municipalitySafeName) {
+      const out = []
+      for (const row of rows.values()) {
+        if (row.municipality_safe_name === municipalitySafeName) out.push({ ...row })
+      }
+      return out
+    },
+    async patchMatter(municipalitySafeName, matterId, fields) {
+      const k = key(municipalitySafeName, matterId)
+      const existing = rows.get(k)
+      if (!existing) return
+      rows.set(k, { ...existing, ...fields })
+    },
+    async get(municipalitySafeName, matterId) {
+      const row = rows.get(key(municipalitySafeName, matterId))
+      return row ? { ...row } : null
+    },
+  }
+}
+
+function key(municipalitySafeName, matterId) {
+  return `${municipalitySafeName}\0${matterId}`
+}
+
+function attachRostlank({ matter_id: matterId, base_url: baseUrl }) {
+  const id = String(matterId || '').trim()
+  const base = String(baseUrl || '').trim()
+  if (!id || !base) return null
+  return `${base.replace(/\/$/, '')}/show/${id}`
+}
+
+/**
+ * @param {{
+ *   proposals: {
+ *     upsert(municipalitySafeName: string, rows: object[]): Promise<number>,
+ *     listByMunicipality(municipalitySafeName: string): Promise<object[]>,
+ *     patchMatter(municipalitySafeName: string, matterId: string, fields: object): Promise<void>,
+ *   }
+ * }} deps
+ * @param {{
+ *   municipalitySafeName: string,
+ *   rows: object[],
+ *   activeMatterIds: Iterable<string>,
+ *   orphanStampAllowed: boolean,
+ *   baseUrl?: string | null,
+ * }} input
+ */
+export async function adminSync(
+  deps,
+  { municipalitySafeName, rows, activeMatterIds, orphanStampAllowed, baseUrl = null },
+) {
+  const upserted = await deps.proposals.upsert(municipalitySafeName, rows)
+  const existing = await deps.proposals.listByMunicipality(municipalitySafeName)
+  const active = new Set([...activeMatterIds].map(String))
+  const payloadIds = new Set(rows.map((r) => String(r.matter_id)))
+  // In this run's payload but not active ⇒ treated as archived hits (not orphans).
+  const archived = new Set([...payloadIds].filter((id) => !active.has(id)))
+
+  for (const row of existing) {
+    const matterId = String(row.matter_id)
+    /** @type {Record<string, unknown>} */
+    const patch = {}
+
+    if (!active.has(matterId)) {
+      if (row.voting_active) patch.voting_active = false
+    }
+
+    if (orphanStampAllowed && !active.has(matterId) && !archived.has(matterId)) {
+      Object.assign(patch, ORPHAN_STAMP_FIELDS)
+    }
+
+    if (!row.rostlank) {
+      const link = attachRostlank({
+        matter_id: matterId,
+        base_url: baseUrl,
+      })
+      if (link) patch.rostlank = link
+    }
+
+    if (Object.keys(patch).length > 0) {
+      await deps.proposals.patchMatter(municipalitySafeName, matterId, patch)
+    }
+  }
+
+  return { ok: true, upserted }
+}
