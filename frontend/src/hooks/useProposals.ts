@@ -2,7 +2,11 @@ import { useEffect, useState } from 'react'
 import { apiProposals } from '../lib/api'
 import type { Proposal } from '../types'
 
-export function useProposals(municipalitySafeName?: string, limit?: number) {
+export function useProposals(
+  municipalitySafeName?: string,
+  limit?: number,
+  includeAvslutade = false,
+) {
   const [active, setActive] = useState<Proposal[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -14,6 +18,7 @@ export function useProposals(municipalitySafeName?: string, limit?: number) {
         const data = await apiProposals({
           municipality_safe_name: municipalitySafeName,
           limit,
+          ...(includeAvslutade ? { include_avslutade: true } : {}),
         })
         setActive((data ?? []) as Proposal[])
         setError(null)
@@ -24,7 +29,7 @@ export function useProposals(municipalitySafeName?: string, limit?: number) {
       }
     }
     fetchProposals()
-  }, [municipalitySafeName, limit])
+  }, [municipalitySafeName, limit, includeAvslutade])
 
   return { active, loading, error, proposals: active }
 }
