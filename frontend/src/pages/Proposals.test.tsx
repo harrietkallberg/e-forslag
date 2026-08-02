@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { MunicipalityProvider } from '../contexts/MunicipalityContext'
@@ -236,6 +236,176 @@ describe('Proposals Non-Ansluten guide (#22)', () => {
     expect(screen.queryByText(/inga aktiva förslag just nu/i)).not.toBeInTheDocument()
     expect(screen.queryByRole('checkbox', { name: /avslutade/i })).not.toBeInTheDocument()
     expect(screen.queryByRole('link', { name: /lämna ett förslag/i })).not.toBeInTheDocument()
+  })
+})
+
+describe('Proposals sorts (#23)', () => {
+  beforeEach(() => {
+    localStorage.clear()
+    localStorage.setItem('hemkommun', 'falun')
+    localStorage.setItem('hemkommunProper', 'Falun')
+    vi.mocked(api.apiMunicipalities).mockResolvedValue([falunMunicipality])
+  })
+
+  it('defaults to Mest röstade and lists Förslag by votes descending', async () => {
+    vi.mocked(api.apiProposals).mockResolvedValue([
+      {
+        id: 'p-low',
+        municipality_safe_name: 'falun',
+        matter_id: 'm-low',
+        title: 'Få röster',
+        votes: 3,
+        voting_active: true,
+      },
+      {
+        id: 'p-high',
+        municipality_safe_name: 'falun',
+        matter_id: 'm-high',
+        title: 'Många röster',
+        votes: 50,
+        voting_active: true,
+      },
+    ])
+
+    renderProposals()
+
+    const items = await screen.findAllByRole('listitem')
+    expect(items[0]).toHaveTextContent('Många röster')
+    expect(items[1]).toHaveTextContent('Få röster')
+    expect(
+      screen.getByRole('button', { name: /sortera:\s*mest röstade/i }),
+    ).toBeInTheDocument()
+  })
+
+  it('visitor can sort by Nyast', async () => {
+    vi.mocked(api.apiProposals).mockResolvedValue([
+      {
+        id: 'p-old',
+        municipality_safe_name: 'falun',
+        matter_id: 'm-old',
+        title: 'Äldre förslag med många röster',
+        votes: 80,
+        end_date: '2026-03-01',
+        voting_active: true,
+      },
+      {
+        id: 'p-new',
+        municipality_safe_name: 'falun',
+        matter_id: 'm-new',
+        title: 'Nyare förslag med få röster',
+        votes: 5,
+        end_date: '2026-08-01',
+        voting_active: true,
+      },
+    ])
+
+    renderProposals()
+
+    const before = await screen.findAllByRole('listitem')
+    expect(before[0]).toHaveTextContent('Äldre förslag med många röster')
+
+    fireEvent.click(screen.getByRole('button', { name: /sortera:\s*mest röstade/i }))
+    fireEvent.click(await screen.findByRole('button', { name: /^nyast$/i }))
+
+    const after = await screen.findAllByRole('listitem')
+    expect(after[0]).toHaveTextContent('Nyare förslag med få röster')
+    expect(after[1]).toHaveTextContent('Äldre förslag med många röster')
+    expect(screen.getByRole('button', { name: /sortera:\s*nyast/i })).toBeInTheDocument()
+  })
+
+  it('visitor can sort by Snart stängande', async () => {
+    vi.mocked(api.apiProposals).mockResolvedValue([
+      {
+        id: 'p-later',
+        municipality_safe_name: 'falun',
+        matter_id: 'm-later',
+        title: 'Stänger senare',
+        votes: 90,
+        end_date: '2026-09-01',
+        voting_active: true,
+      },
+      {
+        id: 'p-soon',
+        municipality_safe_name: 'falun',
+        matter_id: 'm-soon',
+        title: 'Stänger snart',
+        votes: 4,
+        end_date: '2026-04-01',
+        voting_active: true,
+      },
+    ])
+
+    renderProposals()
+
+    const before = await screen.findAllByRole('listitem')
+    expect(before[0]).toHaveTextContent('Stänger senare')
+
+    fireEvent.click(screen.getByRole('button', { name: /sortera:\s*mest röstade/i }))
+    fireEvent.click(await screen.findByRole('button', { name: /^snart stängande$/i }))
+
+    const after = await screen.findAllByRole('listitem')
+    expect(after[0]).toHaveTextContent('Stänger snart')
+    expect(after[1]).toHaveTextContent('Stänger senare')
+    expect(
+      screen.getByRole('button', { name: /sortera:\s*snart stängande/i }),
+    ).toBeInTheDocument()
+  })
+})
+
+describe('Proposals list/detail (#23)', () => {
+  beforeEach(() => {
+    localStorage.clear()
+    localStorage.setItem('hemkommun', 'falun')
+    localStorage.setItem('hemkommunProper', 'Falun')
+    vi.mocked(api.apiMunicipalities).mockResolvedValue([falunMunicipality])
+    vi.mocked(api.apiProposals).mockResolvedValue([
+      {
+        ...mockProposal,
+        description: 'Bygg fler cykelbanor för tryggare pendling i centrum.',
+      },
+    ])
+  })
+
+  it('opening a Förslag shows detail on the Kommunsida without leaving the route', async () => {
+    renderProposals()
+
+    fireEvent.click(await screen.findByText('Fler cykelbanor längs Åsgatan'))
+
+    const detail = await screen.findByRole('region', { name: /detalj|förslag/i })
+    expect(
+      within(detail).getByText(/Bygg fler cykelbanor för tryggare pendling/i),
+    ).toBeInTheDocument()
+    // Still on Kommunsida: sort chrome remains available
+    expect(
+      screen.getByRole('button', { name: /sortera:\s*mest röstade/i }),
+    ).toBeInTheDocument()
+  })
+
+  it('inspecting Förslag detail does not write Hemkommun', async () => {
+    localStorage.clear()
+    vi.mocked(api.apiProposals).mockResolvedValue([
+      {
+        ...mockProposal,
+        description: 'Bygg fler cykelbanor för tryggare pendling i centrum.',
+      },
+    ])
+
+    renderProposals('/forslag/falun')
+
+    fireEvent.click(await screen.findByText('Fler cykelbanor längs Åsgatan'))
+    expect(await screen.findByRole('region', { name: /detalj|förslag/i })).toBeInTheDocument()
+
+    expect(localStorage.getItem('hemkommun')).toBeNull()
+    expect(localStorage.getItem('hemkommunProper')).toBeNull()
+  })
+
+  it('offers a path to Hela Sverige when the list is not enough', async () => {
+    renderProposals()
+
+    const link = await screen.findByRole('link', {
+      name: /utforska förslag i hela sverige/i,
+    })
+    expect(link).toHaveAttribute('href', '/utforska')
   })
 })
 
