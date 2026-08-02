@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { useMunicipality } from '../contexts/MunicipalityContext'
 import { useMunicipalityMap } from '../hooks/useMunicipalityMap'
 import { useTheme } from '../hooks/useTheme.tsx'
+import { recordEfterfraganIfNeeded } from '../lib/recordEfterfraganIfNeeded'
 import { getColors, radii, spacing } from '../theme'
 import type { MunicipalityMapData } from '../types'
 
@@ -24,6 +25,7 @@ export function HemkommunSwitcher() {
 
   const select = (m: MunicipalityMapData) => {
     setHemkommun(m.safe_name, m.proper_name)
+    recordEfterfraganIfNeeded(m)
     setOpen(false)
     setQuery('')
     navigate(`/forslag/${m.safe_name}`)
