@@ -192,4 +192,35 @@ describe('Startsida trending (#23)', () => {
     expect(screen.queryByTestId('kommunsida')).not.toBeInTheDocument()
     expect(localStorage.getItem('hemkommun')).toBeNull()
   })
+
+  it('shows Ämne on trending cards when present', async () => {
+    vi.mocked(api.apiProposals).mockResolvedValue([
+      {
+        id: 'trend-1',
+        municipality_safe_name: 'gavle',
+        matter_id: 'm-trend',
+        title: 'Offentliga schackbord i Seminarieparken',
+        description: 'Placera schackbord i parken för allmänheten.',
+        votes: 120,
+        voting_active: true,
+        amne: 'Kultur och fritid',
+      },
+    ])
+
+    renderLanding('/')
+
+    const cards = await screen.findAllByRole('button', {
+      name: /Offentliga schackbord i Seminarieparken/i,
+    })
+    expect(within(cards[0]).getByText('Kultur och fritid')).toBeInTheDocument()
+  })
+
+  it('omits Ämne on trending cards when absent', async () => {
+    renderLanding('/')
+
+    const cards = await screen.findAllByRole('button', {
+      name: /Offentliga schackbord i Seminarieparken/i,
+    })
+    expect(within(cards[0]).queryByText(/kultur|trafik|skola/i)).not.toBeInTheDocument()
+  })
 })

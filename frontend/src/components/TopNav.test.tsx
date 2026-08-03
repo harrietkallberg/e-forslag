@@ -5,11 +5,11 @@ import { MunicipalityProvider } from '../contexts/MunicipalityContext'
 import { ThemeProvider } from '../hooks/useTheme.tsx'
 import { TopNav } from './TopNav'
 
-function renderTopNav() {
+function renderTopNav(initialPath = '/') {
   return render(
     <ThemeProvider>
       <MunicipalityProvider>
-        <MemoryRouter>
+        <MemoryRouter initialEntries={[initialPath]}>
           <TopNav />
         </MemoryRouter>
       </MunicipalityProvider>
@@ -18,10 +18,25 @@ function renderTopNav() {
 }
 
 describe('TopNav', () => {
-  it('keeps discovery entry points', () => {
+  it('shows Hemkommun | Hela Sverige pill, not Flöde/Utforska links', () => {
+    localStorage.setItem('hemkommun', 'falun')
+    localStorage.setItem('hemkommunProper', 'Falun')
+
+    renderTopNav('/forslag/falun')
+
+    expect(screen.getByRole('link', { name: /hela sverige/i })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /gå till hemkommun \(falun\)/i })).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: /^flöde$/i })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: /^utforska$/i })).not.toBeInTheDocument()
+  })
+
+  it('offers inert Om projektet and Kontakt', () => {
     renderTopNav()
-    expect(screen.getByRole('link', { name: /flöde/i })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: /utforska/i })).toBeInTheDocument()
+
+    expect(screen.getByText(/om projektet/i)).toBeInTheDocument()
+    expect(screen.getByText(/kontakt/i)).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: /om projektet/i })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: /kontakt/i })).not.toBeInTheDocument()
   })
 
   it('logo goes to Startsida without clearing Hemkommun', () => {

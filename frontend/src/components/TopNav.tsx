@@ -1,7 +1,6 @@
-import { Link, useLocation } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 import { useTheme } from '../hooks/useTheme.tsx'
-import { useMunicipality } from '../contexts/MunicipalityContext'
-import { getColors, radii, shadows, spacing } from '../theme'
+import { brand, getColors, shadows, spacing } from '../theme'
 import { HemkommunSwitcher } from './HemkommunSwitcher'
 
 export const TOP_NAV_HEIGHT = 70
@@ -52,23 +51,8 @@ export function ThemeToggle({ style = {} }: { style?: React.CSSProperties }) {
 }
 
 export function TopNav() {
-  const location = useLocation()
   const { themeMode } = useTheme()
-  const { hemkommun } = useMunicipality()
   const colors = getColors(themeMode)
-
-  /**
-   * Updated isActive: 
-   * Uses .startsWith() so '/forslag/falun' still counts as the '/forslag' tab.
-   */
-  const isActive = (path: string) => location.pathname.startsWith(path)
-
-  /**
-   * Dynamic Pathing:
-   * If Hemkommun is set, the 'Flöde' button takes you back to that Kommunsida.
-   * If not, it defaults to the base proposals route.
-   */
-  const flodePath = hemkommun ? `/forslag/${hemkommun}` : '/forslag'
 
   return (
     <nav
@@ -84,111 +68,41 @@ export function TopNav() {
         borderBottom: `1px solid ${colors.borderGlass}`,
         display: 'flex',
         alignItems: 'center',
-        justifyContent: 'center',
-        gap: spacing.md,
+        justifyContent: 'space-between',
+        gap: spacing.lg,
         padding: `0 ${spacing.xxxl}px`,
         zIndex: 90,
         boxShadow: shadows.softSticky(themeMode),
         transition: 'background 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease',
+        fontFamily: brand.font,
+        color: brand.plum,
       }}
     >
       <Link
         to="/startsida"
         style={{
           textDecoration: 'none',
-          color: colors.textDefault,
+          color: brand.plum,
           fontWeight: 700,
-          fontSize: 16,
+          fontSize: 20,
           letterSpacing: '-0.02em',
-          marginRight: 'auto',
         }}
       >
         Mitt Förslag
       </Link>
 
-      <HemkommunSwitcher />
-
-      {/* Dynamic 'to' path and partial match for 'active' */}
-      <TopNavLink 
-        to={flodePath} 
-        active={isActive('/forslag')} 
-        icon={<HomeIcon />} 
-        label="Flöde" 
-        themeMode={themeMode} 
-        colors={colors} 
-      />
-      
-      <TopNavLink
-        to="/utforska"
-        active={isActive('/utforska')}
-        icon={<SearchIcon />}
-        label="Utforska"
-        themeMode={themeMode}
-        colors={colors}
-      />
+      <div
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          gap: 18,
+          fontSize: 14,
+        }}
+      >
+        <HemkommunSwitcher />
+        <span style={{ opacity: 0.9 }}>Om projektet</span>
+        <span style={{ opacity: 0.9 }}>Kontakt</span>
+      </div>
     </nav>
   )
 }
-
-function TopNavLink({
-  to,
-  active,
-  icon,
-  label,
-  themeMode,
-  colors,
-}: {
-  to: string
-  active: boolean
-  icon: React.ReactNode
-  label: string
-  themeMode: 'light' | 'dark'
-  colors: ReturnType<typeof getColors>
-}) {
-  return (
-    <Link
-      to={to}
-      style={{
-        display: 'flex',
-        flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: 'center',
-        gap: spacing.sm,
-        padding: `${spacing.sm}px ${spacing.lg}px`,
-        textDecoration: 'none',
-        color: active ? colors.textDefault : colors.primaryMuted,
-        background: active
-          ? themeMode === 'dark'
-            ? colors.surfaceGlassStrong
-            : colors.surfaceOverlay
-          : 'transparent',
-        borderRadius: radii.xl,
-        fontWeight: active ? 600 : 400,
-        transition: 'all 0.2s',
-        fontSize: 16,
-        borderBottom: active ? `2px solid ${colors.textDefault}` : '2px solid transparent',
-      }}
-      onMouseEnter={(e) => {
-        if (!active) {
-          e.currentTarget.style.background =
-            themeMode === 'dark' ? colors.surfaceGlassStrong : colors.surfaceOverlay
-          e.currentTarget.style.color = colors.primaryMutedStrong
-        }
-      }}
-      onMouseLeave={(e) => {
-        if (!active) {
-          e.currentTarget.style.background = 'transparent'
-          e.currentTarget.style.color = colors.primaryMuted
-        }
-      }}
-    >
-      <span style={{ display: 'flex', alignItems: 'center', width: 18, height: 18, color: 'inherit', flexShrink: 0 }}>
-        {icon}
-      </span>
-      <span>{label}</span>
-    </Link>
-  )
-}
-
-function HomeIcon() { return <svg width="18" height="18" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" style={{ width: '100%', height: '100%' }}><path d="M10 2L3 8V17H8V12H12V17H17V8L10 2Z" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" fill="none" /></svg> }
-function SearchIcon() { return <svg width="18" height="18" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" style={{ width: '100%', height: '100%' }}><circle cx="9" cy="9" r="6" stroke="currentColor" strokeWidth="1.5" fill="none" /><path d="M13.5 13.5L17 17" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" /></svg> }

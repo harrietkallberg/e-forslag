@@ -69,7 +69,7 @@ describe('HemkommunSwitcher', () => {
   it('changes Hemkommun and opens that Kommunsida', async () => {
     renderSwitcher()
 
-    fireEvent.click(screen.getByRole('button', { name: /byt hemkommun|falun/i }))
+    fireEvent.click(screen.getByRole('button', { name: /byt hemkommun \(falun\)/i }))
     const input = await screen.findByPlaceholderText(/sök kommun/i)
     fireEvent.change(input, { target: { value: 'Gäv' } })
     fireEvent.click(await screen.findByRole('button', { name: 'Gävle' }))
@@ -85,7 +85,7 @@ describe('HemkommunSwitcher', () => {
   it('records Efterfrågan when switching to a non-Ansluten Hemkommun', async () => {
     renderSwitcher()
 
-    fireEvent.click(screen.getByRole('button', { name: /byt hemkommun|falun/i }))
+    fireEvent.click(screen.getByRole('button', { name: /byt hemkommun \(falun\)/i }))
     const input = await screen.findByPlaceholderText(/sök kommun/i)
     fireEvent.change(input, { target: { value: 'Malmö' } })
     fireEvent.click(await screen.findByRole('button', { name: 'Malmö' }))
@@ -96,5 +96,28 @@ describe('HemkommunSwitcher', () => {
       )
     })
     expect(localStorage.getItem('hemkommun')).toBe('malmo')
+  })
+
+  it('opens Hela Sverige without writing Hemkommun', async () => {
+    render(
+      <ThemeProvider>
+        <MunicipalityProvider>
+          <MemoryRouter initialEntries={['/forslag/falun']}>
+            <Routes>
+              <Route
+                path="/forslag/:municipality_safe_name"
+                element={<HemkommunSwitcher />}
+              />
+              <Route path="/utforska" element={<div data-testid="explore">Hela Sverige</div>} />
+            </Routes>
+          </MemoryRouter>
+        </MunicipalityProvider>
+      </ThemeProvider>,
+    )
+
+    fireEvent.click(screen.getByRole('link', { name: /hela sverige/i }))
+
+    expect(await screen.findByTestId('explore')).toBeInTheDocument()
+    expect(localStorage.getItem('hemkommun')).toBe('falun')
   })
 })
