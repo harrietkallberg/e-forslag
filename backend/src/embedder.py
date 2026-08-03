@@ -32,13 +32,18 @@ class GatewayEmbedder:
         self._timeout = timeout
 
     def embed(self, text: str) -> Sequence[float]:
+        return self.embed_many([text])[0]
+
+    def embed_many(self, texts: Sequence[str]) -> list[list[float]]:
+        if not texts:
+            return []
         resp = requests.post(
             f"{self._base_url}/embeddings",
             headers={
                 "Authorization": f"Bearer {self._api_key}",
                 "Content-Type": "application/json",
             },
-            json={"model": self._model, "input": text},
+            json={"model": self._model, "input": list(texts)},
             timeout=self._timeout,
         )
         if resp.status_code >= 300:
@@ -47,8 +52,13 @@ class GatewayEmbedder:
             )
         data = resp.json()
         try:
-            return list(data["data"][0]["embedding"])
-        except (KeyError, IndexError, TypeError) as exc:
+            items = list(data["data"])
+            by_index = {
+                int(item.get("index", i)): list(item["embedding"])
+                for i, item in enumerate(items)
+            }
+            return [by_index[i] for i in range(len(texts))]
+        except (KeyError, IndexError, TypeError, ValueError) as exc:
             raise RuntimeError(f"Unexpected AI Gateway embeddings response: {data}") from exc
 
 
