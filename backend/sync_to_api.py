@@ -10,7 +10,7 @@ from tqdm import tqdm
 from src.helpers import fetch_municipality_context, apply_standardized_decision
 from src.normalize import normalize_for_db
 from src.gbg_fetch import fetch_goteborg_unified
-from src.amne import collect_promotions, prepare_sync_row
+from src.amne import collect_promotions, is_goteborg_municipality, prepare_sync_row
 from src.amnen_store import SupabaseAmnenStore
 from src.reconcile import SupabaseProposalsStore, sync_municipality_direct
 from src.url_fetch import fetch_municipality_for_sync
@@ -167,7 +167,7 @@ def main():
         try:
             context = fetch_municipality_context(supabase, safe_name)
 
-            if "goteborg" in safe_name:
+            if is_goteborg_municipality(safe_name):
                 if not goteborg_api_key:
                     raise ValueError("GOTEBORG_API_KEY is required to sync Göteborg")
                 raw_items = fetch_goteborg_unified(goteborg_api_key)
@@ -196,12 +196,12 @@ def main():
                 row = prepare_sync_row(
                     row,
                     existing=existing_state.get(str(row["matter_id"])),
-                    mirror_concerns="goteborg" in safe_name,
+                    mirror_concerns=is_goteborg_municipality(safe_name),
                 )
                 rows_to_save.append(row)
 
             # Promote new Göteborg Gäller labels into national amnen (no classify).
-            if "goteborg" in safe_name:
+            if is_goteborg_municipality(safe_name):
                 existing_labels = set(amnen_store.list_labels())
                 for label in collect_promotions(rows_to_save, existing_labels=existing_labels):
                     amnen_store.upsert_label(label)
