@@ -4,12 +4,12 @@ import { useMunicipality } from '../contexts/MunicipalityContext'
 import { useMunicipalityMap } from '../hooks/useMunicipalityMap'
 import { useProposals } from '../hooks/useProposals'
 import { ProposalCard } from '../components/ProposalCard'
+import { Forslagsdetalj } from '../components/Forslagsdetalj'
 import { OmforeslaDialog } from '../components/OmforeslaDialog'
 import { useTheme } from '../hooks/useTheme.tsx'
-import { backgrounds, getColors, radii, spacing, typography } from '../theme'
+import { backgrounds, brand, getColors, radii, spacing, typography } from '../theme'
 import { TOP_NAV_HEIGHT } from '../components/TopNav'
 import type { Proposal } from '../types'
-import { statusLabel } from '../lib/status'
 
 export default function Explore() {
   // Pass undefined to fetch all proposals across all municipalities
@@ -87,6 +87,16 @@ export default function Explore() {
           fontFamily: typography.fontFamily,
         }}
       >
+        <nav
+          aria-label="Brödsmula"
+          style={{ marginBottom: spacing.lg, fontSize: 14, color: brand.textMuted }}
+        >
+          <Link to="/startsida" style={{ color: brand.textMuted, textDecoration: 'none' }}>
+            Startsida
+          </Link>
+          {' / '}
+          <span style={{ color: brand.plumDark, fontWeight: 600 }}>Utforska</span>
+        </nav>
         <label
           style={{
             display: 'block',
@@ -133,64 +143,48 @@ export default function Explore() {
         )}
 
         {selected ? (
-          <section
-            role="region"
-            aria-label="Förslagsdetalj"
-            style={{
-              marginBottom: spacing.xl,
-              maxWidth: 720,
-              padding: spacing.xl,
-              borderRadius: radii.xl,
-              border: `1px solid ${colors.borderSubtle}`,
-              background: colors.surfaceElevated,
-            }}
-          >
-            <p style={{ margin: `0 0 ${spacing.sm}px`, color: colors.textMuted, fontSize: 14 }}>
-              {getMunicipalityName(selected.municipality_safe_name)} · {statusLabel(selected)}
-            </p>
-            <h2 style={{ margin: `0 0 ${spacing.md}px`, fontSize: 22 }}>{selected.title}</h2>
-            {selected.summary ? (
-              <p style={{ margin: `0 0 ${spacing.md}px`, lineHeight: 1.6 }}>{selected.summary}</p>
-            ) : null}
-            {selected.description ? (
-              <p style={{ margin: 0, lineHeight: 1.6, color: colors.textSubtle }}>
-                {selected.description}
-              </p>
-            ) : null}
-            <div style={{ display: 'flex', gap: spacing.md, marginTop: spacing.lg, flexWrap: 'wrap' }}>
-              <button
-                type="button"
-                onClick={() => setSelected(null)}
-                style={{
-                  padding: `${spacing.sm}px ${spacing.lg}px`,
-                  borderRadius: radii.m,
-                  border: `1px solid ${colors.borderSubtle}`,
-                  background: 'transparent',
-                  color: colors.textDefault,
-                  cursor: 'pointer',
-                }}
-              >
-                Tillbaka till listan
-              </button>
-              {!mapLoading ? (
+          <Forslagsdetalj
+            proposal={selected}
+            eyebrow={getMunicipalityName(selected.municipality_safe_name)}
+            onClose={() => setSelected(null)}
+            showProgress
+            style={{ marginBottom: spacing.xl, maxWidth: 720 }}
+            actions={
+              <>
                 <button
                   type="button"
-                  onClick={() => requestOmforesla(selected)}
+                  onClick={() => setSelected(null)}
                   style={{
                     padding: `${spacing.sm}px ${spacing.lg}px`,
                     borderRadius: radii.m,
                     border: `1px solid ${colors.borderSubtle}`,
-                    background: colors.surfaceElevated,
+                    background: 'transparent',
                     color: colors.textDefault,
                     cursor: 'pointer',
-                    fontWeight: 600,
                   }}
                 >
-                  Omföreslå
+                  Tillbaka till listan
                 </button>
-              ) : null}
-            </div>
-          </section>
+                {!mapLoading ? (
+                  <button
+                    type="button"
+                    onClick={() => requestOmforesla(selected)}
+                    style={{
+                      padding: `${spacing.sm}px ${spacing.lg}px`,
+                      borderRadius: radii.m,
+                      border: `1px solid ${colors.borderSubtle}`,
+                      background: colors.surfaceElevated,
+                      color: colors.textDefault,
+                      cursor: 'pointer',
+                      fontWeight: 600,
+                    }}
+                  >
+                    Omföreslå
+                  </button>
+                ) : null}
+              </>
+            }
+          />
         ) : null}
 
         <div
@@ -300,7 +294,7 @@ export default function Explore() {
                 Stäng
               </button>
               <Link
-                to="/"
+                to="/startsida"
                 onClick={() => setNeedsHemkommun(false)}
                 style={{
                   padding: `${spacing.sm}px ${spacing.lg}px`,

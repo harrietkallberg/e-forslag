@@ -93,6 +93,17 @@ describe('Proposals Hemkommun browse', () => {
     expect(screen.queryByRole('heading', { name: /Göteborgsförslag/i })).not.toBeInTheDocument()
   })
 
+  it('breadcrumb Startsida goes to /startsida without clearing Hemkommun', async () => {
+    localStorage.setItem('hemkommun', 'falun')
+    localStorage.setItem('hemkommunProper', 'Falun')
+
+    renderProposals('/forslag/falun')
+
+    const startsida = await screen.findByRole('link', { name: /^startsida$/i })
+    expect(startsida).toHaveAttribute('href', '/startsida')
+    expect(localStorage.getItem('hemkommun')).toBe('falun')
+  })
+
   it('shows normalized Status for Aktiva förslag', async () => {
     renderProposals()
 
@@ -176,7 +187,7 @@ describe('Proposals Lämnalänk, Avslutade, Omföreslå (#25)', () => {
     expect(confirm).toHaveTextContent('Falun')
     expect(confirm).toHaveTextContent(/lämnalänk|lämna ett förslag|öppnar/i)
 
-    fireEvent.click(screen.getByRole('button', { name: /fortsätt|bekräfta|öppna/i }))
+    fireEvent.click(screen.getByRole('button', { name: /omföreslå i falun/i }))
 
     await waitFor(() => {
       expect(navigator.clipboard.writeText).toHaveBeenCalledWith(
