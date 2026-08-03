@@ -11,7 +11,7 @@ from supabase import create_client
 
 from src.amne import DEFAULT_CLASSIFY_THRESHOLD, run_embed_classify
 from src.amnen_store import SupabaseAmnenStore
-from src.embedder import OpenAIEmbedder
+from src.embedder import DEFAULT_EMBEDDING_MODEL, GatewayEmbedder
 from src.reconcile import SupabaseProposalsStore
 
 logging.basicConfig(level=logging.INFO)
@@ -42,7 +42,10 @@ def main():
     supabase = create_client(_require("SUPABASE_URL"), _require("SUPABASE_SERVICE_ROLE_KEY"))
     proposals = SupabaseProposalsStore(supabase)
     amnen = SupabaseAmnenStore(supabase)
-    embedder = OpenAIEmbedder(os.environ.get("OPENAI_API_KEY") or "")
+    embedder = GatewayEmbedder(
+        _require("AI_GATEWAY_API_KEY"),
+        model=os.environ.get("AMNE_EMBEDDING_MODEL") or DEFAULT_EMBEDDING_MODEL,
+    )
     threshold = float(os.environ.get("AMNE_CLASSIFY_THRESHOLD") or DEFAULT_CLASSIFY_THRESHOLD)
 
     result = run_embed_classify(

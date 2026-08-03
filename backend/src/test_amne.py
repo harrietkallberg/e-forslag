@@ -376,3 +376,31 @@ class SyncDoesNotRequireClassifyTests(unittest.TestCase):
         self.assertEqual(stored["amne"], "Park")
         self.assertTrue(stored["needs_embed"])
         self.assertNotIn("embedding", stored)
+
+
+class GatewayEmbedderTests(unittest.TestCase):
+    def test_requires_ai_gateway_api_key(self):
+        from src.embedder import GatewayEmbedder
+
+        with self.assertRaisesRegex(ValueError, "AI_GATEWAY_API_KEY"):
+            GatewayEmbedder("")
+
+    def test_posts_to_vercel_gateway_with_openai_model(self):
+        from unittest.mock import MagicMock, patch
+
+        from src.embedder import DEFAULT_EMBEDDING_MODEL, GatewayEmbedder
+
+        mock_resp = MagicMock()
+        mock_resp.status_code = 200
+        mock_resp.json.return_value = {"data": [{"embedding": [0.1, 0.2, 0.3]}]}
+
+        with patch("src.embedder.requests.post", return_value=mock_resp) as post:
+            embedder = GatewayEmbedder("test-key")
+            vector = embedder.embed("Fler cykelbanor")
+
+        self.assertEqual(vector, [0.1, 0.2, 0.3])
+        args, kwargs = post.call_args
+        self.assertEqual(args[0], "https://ai-gateway.vercel.sh/v1/embeddings")
+        self.assertEqual(kwargs["json"]["model"], DEFAULT_EMBEDDING_MODEL)
+        self.assertEqual(kwargs["json"]["input"], "Fler cykelbanor")
+        self.assertEqual(kwargs["headers"]["Authorization"], "Bearer test-key")
