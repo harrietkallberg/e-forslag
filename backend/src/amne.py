@@ -7,7 +7,7 @@ import math
 from dataclasses import dataclass
 from typing import AbstractSet, Callable, Mapping, MutableMapping, Optional, Protocol, Sequence
 
-DEFAULT_CLASSIFY_THRESHOLD = 0.55
+DEFAULT_CLASSIFY_THRESHOLD = 0.45
 DEFAULT_EMBED_BATCH_SIZE = 100
 
 # Canonical Göteborg id for Ämne pipeline (ADR 0003 / #38). Exact match only —
