@@ -7,12 +7,16 @@ import math
 from dataclasses import dataclass
 from typing import AbstractSet, Callable, Mapping, MutableMapping, Optional, Protocol, Sequence
 
-DEFAULT_CLASSIFY_THRESHOLD = 0.45
+DEFAULT_CLASSIFY_THRESHOLD = 0.55
 DEFAULT_EMBED_BATCH_SIZE = 100
 
 # Canonical Göteborg id for Ämne pipeline (ADR 0003 / #38). Exact match only —
 # never substring, never bare `goteborg` (map drift is #41).
 GBG_MUNICIPALITY_SAFE_NAME = "goteborg-1480"
+
+# Residual Göteborg Gäller label — not a topic centroid. Mirror from concerns only;
+# never assign via cosine (ADR 0003: null on weak/unknown, not a junk drawer).
+COSINE_EXCLUDED_AMNEN = frozenset({"Övrigt/annat"})
 
 
 def is_goteborg_municipality(safe_name: object) -> bool:
@@ -96,11 +100,15 @@ def classify_amne(
     *,
     threshold: float = DEFAULT_CLASSIFY_THRESHOLD,
 ) -> Optional[str]:
-    """Nearest Ämne prototype strictly above threshold; weak matches stay null."""
+    """Nearest specific Ämne prototype strictly above threshold; else null.
+
+    Residual labels in ``COSINE_EXCLUDED_AMNEN`` (e.g. Övrigt/annat) are skipped —
+    they are not topic centroids and must only come from Göteborg Gäller.
+    """
     best_label: Optional[str] = None
     best_score = float("-inf")
     for label, prototype in prototypes.items():
-        if not prototype:
+        if label in COSINE_EXCLUDED_AMNEN or not prototype:
             continue
         score = cosine_similarity(embedding, prototype)
         if score > best_score:

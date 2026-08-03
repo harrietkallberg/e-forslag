@@ -250,6 +250,26 @@ class ClassifyAmneTests(unittest.TestCase):
             classify_amne([1.0, 0.0, 0.0], prototypes, threshold=1.0)
         )
 
+    def test_never_assigns_ovrig_annat_via_cosine(self):
+        prototypes = {
+            "Övrigt/annat": [1.0, 0.0, 0.0],
+            "Trafik": [0.0, 1.0, 0.0],
+        }
+        # Nearest overall is Övrigt/annat — must stay null, not residual bucket.
+        self.assertIsNone(
+            classify_amne([0.95, 0.05, 0.0], prototypes, threshold=0.5)
+        )
+
+    def test_assigns_specific_amne_when_ovrig_would_otherwise_win(self):
+        prototypes = {
+            "Övrigt/annat": [1.0, 0.0, 0.0],
+            "Trafik": [0.0, 1.0, 0.0],
+        }
+        self.assertEqual(
+            classify_amne([0.05, 0.95, 0.0], prototypes, threshold=0.5),
+            "Trafik",
+        )
+
 
 class RecordingEmbedder:
     def __init__(self, vectors_by_text):
