@@ -5,9 +5,10 @@ from __future__ import annotations
 import hashlib
 import math
 from dataclasses import dataclass
-from typing import AbstractSet, Mapping, MutableMapping, Optional, Protocol, Sequence
+from typing import AbstractSet, Callable, Mapping, MutableMapping, Optional, Protocol, Sequence
 
 DEFAULT_CLASSIFY_THRESHOLD = 0.55
+DEFAULT_EMBED_BATCH_SIZE = 100
 
 # Canonical Göteborg id for Ämne pipeline (ADR 0003 / #38). Exact match only —
 # never substring, never bare `goteborg` (map drift is #41).
@@ -188,6 +189,13 @@ class Embedder(Protocol):
     def embed(self, text: str) -> Sequence[float]: ...
 
 
+def _embed_texts(embedder: Embedder, texts: Sequence[str]) -> list[list[float]]:
+    embed_many = getattr(embedder, "embed_many", None)
+    if callable(embed_many):
+        return [list(v) for v in embed_many(texts)]
+    return [list(embedder.embed(text)) for text in texts]
+
+
 class AmnenStore(Protocol):
     def list_all(self) -> Sequence[Mapping]: ...
 
@@ -272,7 +280,9 @@ def run_embed_classify(
     embedder: Embedder,
     *,
     threshold: float = DEFAULT_CLASSIFY_THRESHOLD,
+    batch_size: int = DEFAULT_EMBED_BATCH_SIZE,
     exemplar_rows: Optional[Sequence[Mapping]] = None,
+    on_progress: Optional[Callable[[int, int, str], None]] = None,
 ) -> EmbedClassifyResult:
     """
     Separate job: embed queued Förslag; classify only when Ämne did not come
@@ -280,24 +290,46 @@ def run_embed_classify(
     classify so a first run can seed vocab then assign. Sync success must not
     depend on this (ADR 0003).
     """
+    if batch_size < 1:
+        raise ValueError("batch_size must be >= 1")
+
+    def report(done: int, total: int, phase: str) -> None:
+        if on_progress is not None:
+            on_progress(done, total, phase)
+
     embedded = 0
     classified = 0
     freshly_embedded: list[dict] = []
+    queued = list(proposals.list_needing_embed())
+    to_embed: list[Mapping] = []
 
-    for row in proposals.list_needing_embed():
-        municipality = str(row["municipality_safe_name"])
-        matter_id = str(row["matter_id"])
-        text = proposal_embed_text(
-            title=row.get("title"),
-            summary=row.get("summary"),
-            description=row.get("description"),
-        )
-        embedding = list(embedder.embed(text))
-        # Keep needs_embed true until classify (or GBG concerns skip) finishes
-        # so a mid-job failure can retry (ADR 0003).
-        proposals.patch_matter(municipality, matter_id, {"embedding": embedding})
-        freshly_embedded.append({**dict(row), "embedding": embedding})
-        embedded += 1
+    for row in queued:
+        if _has_embedding(row):
+            freshly_embedded.append(dict(row))
+            continue
+        to_embed.append(row)
+
+    embed_total = len(to_embed)
+    for start in range(0, embed_total, batch_size):
+        batch_rows = to_embed[start : start + batch_size]
+        texts = [
+            proposal_embed_text(
+                title=row.get("title"),
+                summary=row.get("summary"),
+                description=row.get("description"),
+            )
+            for row in batch_rows
+        ]
+        vectors = _embed_texts(embedder, texts)
+        for row, embedding in zip(batch_rows, vectors):
+            municipality = str(row["municipality_safe_name"])
+            matter_id = str(row["matter_id"])
+            # Keep needs_embed true until classify (or GBG concerns skip) finishes
+            # so a mid-job failure can retry (ADR 0003).
+            proposals.patch_matter(municipality, matter_id, {"embedding": embedding})
+            freshly_embedded.append({**dict(row), "embedding": embedding})
+            embedded += 1
+        report(embedded, embed_total, "embed")
 
     exemplars = list(exemplar_rows or []) + [
         row
@@ -313,6 +345,8 @@ def run_embed_classify(
         if row.get("label") and row.get("prototype")
     }
 
+    classify_total = len(freshly_embedded)
+    classify_done = 0
     for row in freshly_embedded:
         municipality = str(row["municipality_safe_name"])
         matter_id = str(row["matter_id"])
@@ -321,6 +355,8 @@ def run_embed_classify(
             row.get("concerns")
         ) is not None:
             proposals.patch_matter(municipality, matter_id, {"needs_embed": False})
+            classify_done += 1
+            report(classify_done, classify_total, "classify")
             continue
         assigned = classify_amne(row["embedding"], prototypes, threshold=threshold)
         proposals.patch_matter(
@@ -329,6 +365,8 @@ def run_embed_classify(
             {"amne": assigned, "needs_embed": False},
         )
         classified += 1
+        classify_done += 1
+        report(classify_done, classify_total, "classify")
 
     return EmbedClassifyResult(
         embedded=embedded,

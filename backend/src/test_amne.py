@@ -261,6 +261,19 @@ class RecordingEmbedder:
         return list(self.vectors_by_text[text])
 
 
+class BatchRecordingEmbedder:
+    def __init__(self, vectors_by_text):
+        self.vectors_by_text = dict(vectors_by_text)
+        self.batch_calls = []
+
+    def embed(self, text):
+        return self.embed_many([text])[0]
+
+    def embed_many(self, texts):
+        self.batch_calls.append(list(texts))
+        return [list(self.vectors_by_text[t]) for t in texts]
+
+
 class EmbedClassifyJobTests(unittest.TestCase):
     def test_embeds_queued_rows_and_classifies_without_concerns(self):
         proposals = MemoryProposalsStore(
@@ -295,6 +308,135 @@ class EmbedClassifyJobTests(unittest.TestCase):
         self.assertFalse(row["needs_embed"])
         self.assertEqual(result.embedded, 1)
         self.assertEqual(result.classified, 1)
+
+    def test_batches_via_embed_many_in_input_order(self):
+        proposals = MemoryProposalsStore(
+            [
+                {
+                    "municipality_safe_name": "umea-2480",
+                    "matter_id": "1",
+                    "title": "A",
+                    "summary": "Ett",
+                    "description": None,
+                    "concerns": None,
+                    "needs_embed": True,
+                },
+                {
+                    "municipality_safe_name": "umea-2480",
+                    "matter_id": "2",
+                    "title": "B",
+                    "summary": "Två",
+                    "description": None,
+                    "concerns": None,
+                    "needs_embed": True,
+                },
+            ]
+        )
+        amnen = MemoryAmnenStore(
+            [{"label": "Trafik", "prototype": [1.0, 0.0, 0.0]}]
+        )
+        embedder = BatchRecordingEmbedder(
+            {
+                "A\nEtt\n": [0.95, 0.05, 0.0],
+                "B\nTvå\n": [0.9, 0.1, 0.0],
+            }
+        )
+
+        result = run_embed_classify(
+            proposals, amnen, embedder, threshold=0.5, batch_size=10
+        )
+
+        self.assertEqual(embedder.batch_calls, [["A\nEtt\n", "B\nTvå\n"]])
+        self.assertEqual(result.embedded, 2)
+        self.assertEqual(proposals.get("umea-2480", "1")["embedding"], [0.95, 0.05, 0.0])
+        self.assertEqual(proposals.get("umea-2480", "2")["embedding"], [0.9, 0.1, 0.0])
+        self.assertEqual(proposals.get("umea-2480", "1")["amne"], "Trafik")
+        self.assertEqual(proposals.get("umea-2480", "2")["amne"], "Trafik")
+
+    def test_skips_gateway_when_queued_row_already_has_embedding(self):
+        proposals = MemoryProposalsStore(
+            [
+                {
+                    "municipality_safe_name": "umea-2480",
+                    "matter_id": "20",
+                    "title": "Redan",
+                    "summary": "Inbäddad",
+                    "description": None,
+                    "concerns": None,
+                    "needs_embed": True,
+                    "embedding": [0.95, 0.05, 0.0],
+                }
+            ]
+        )
+        amnen = MemoryAmnenStore(
+            [{"label": "Trafik", "prototype": [1.0, 0.0, 0.0]}]
+        )
+        embedder = BatchRecordingEmbedder({})
+
+        result = run_embed_classify(
+            proposals, amnen, embedder, threshold=0.5, batch_size=10
+        )
+
+        self.assertEqual(embedder.batch_calls, [])
+        self.assertEqual(result.embedded, 0)
+        self.assertEqual(result.classified, 1)
+        row = proposals.get("umea-2480", "20")
+        self.assertEqual(row["embedding"], [0.95, 0.05, 0.0])
+        self.assertEqual(row["amne"], "Trafik")
+        self.assertFalse(row["needs_embed"])
+
+    def test_reports_progress_for_embed_and_classify_phases(self):
+        proposals = MemoryProposalsStore(
+            [
+                {
+                    "municipality_safe_name": "umea-2480",
+                    "matter_id": "1",
+                    "title": "A",
+                    "summary": "Ett",
+                    "description": None,
+                    "concerns": None,
+                    "needs_embed": True,
+                },
+                {
+                    "municipality_safe_name": "umea-2480",
+                    "matter_id": "2",
+                    "title": "B",
+                    "summary": "Två",
+                    "description": None,
+                    "concerns": None,
+                    "needs_embed": True,
+                },
+            ]
+        )
+        amnen = MemoryAmnenStore(
+            [{"label": "Trafik", "prototype": [1.0, 0.0, 0.0]}]
+        )
+        embedder = BatchRecordingEmbedder(
+            {
+                "A\nEtt\n": [0.95, 0.05, 0.0],
+                "B\nTvå\n": [0.9, 0.1, 0.0],
+            }
+        )
+        events = []
+
+        run_embed_classify(
+            proposals,
+            amnen,
+            embedder,
+            threshold=0.5,
+            batch_size=1,
+            on_progress=lambda done, total, phase: events.append((done, total, phase)),
+        )
+
+        self.assertEqual(
+            events,
+            [
+                (1, 2, "embed"),
+                (2, 2, "embed"),
+                (1, 2, "classify"),
+                (2, 2, "classify"),
+            ],
+        )
 
     def test_does_not_reclassify_when_usable_concerns(self):
         proposals = MemoryProposalsStore(
@@ -461,8 +603,69 @@ class GatewayEmbedderTests(unittest.TestCase):
         args, kwargs = post.call_args
         self.assertEqual(args[0], "https://ai-gateway.vercel.sh/v1/embeddings")
         self.assertEqual(kwargs["json"]["model"], DEFAULT_EMBEDDING_MODEL)
-        self.assertEqual(kwargs["json"]["input"], "Fler cykelbanor")
+        self.assertEqual(kwargs["json"]["input"], ["Fler cykelbanor"])
         self.assertEqual(kwargs["headers"]["Authorization"], "Bearer test-key")
+
+    def test_embed_many_posts_batch_and_returns_vectors_in_input_order(self):
+        from unittest.mock import MagicMock, patch
+
+        from src.embedder import DEFAULT_EMBEDDING_MODEL, GatewayEmbedder
+
+        mock_resp = MagicMock()
+        mock_resp.status_code = 200
+        # API may return items out of order; index field is the authority.
+        mock_resp.json.return_value = {
+            "data": [
+                {"index": 1, "embedding": [0.0, 1.0]},
+                {"index": 0, "embedding": [1.0, 0.0]},
+            ]
+        }
+
+        with patch("src.embedder.requests.post", return_value=mock_resp) as post:
+            embedder = GatewayEmbedder("test-key")
+            vectors = embedder.embed_many(["första", "andra"])
+
+        self.assertEqual(vectors, [[1.0, 0.0], [0.0, 1.0]])
+        args, kwargs = post.call_args
+        self.assertEqual(args[0], "https://ai-gateway.vercel.sh/v1/embeddings")
+        self.assertEqual(kwargs["json"]["model"], DEFAULT_EMBEDDING_MODEL)
+        self.assertEqual(kwargs["json"]["input"], ["första", "andra"])
+        self.assertEqual(kwargs["headers"]["Authorization"], "Bearer test-key")
+
+    def test_embed_many_rejects_incomplete_indexes(self):
+        from unittest.mock import MagicMock, patch
+
+        from src.embedder import GatewayEmbedder
+
+        mock_resp = MagicMock()
+        mock_resp.status_code = 200
+        mock_resp.json.return_value = {
+            "data": [
+                {"index": 0, "embedding": [1.0, 0.0]},
+                {"index": 0, "embedding": [0.0, 1.0]},
+            ]
+        }
+
+        with patch("src.embedder.requests.post", return_value=mock_resp):
+            embedder = GatewayEmbedder("test-key")
+            with self.assertRaisesRegex(RuntimeError, "Duplicate embedding index|incomplete"):
+                embedder.embed_many(["första", "andra"])
+
+    def test_embed_many_rejects_count_mismatch(self):
+        from unittest.mock import MagicMock, patch
+
+        from src.embedder import GatewayEmbedder
+
+        mock_resp = MagicMock()
+        mock_resp.status_code = 200
+        mock_resp.json.return_value = {
+            "data": [{"index": 0, "embedding": [1.0, 0.0]}]
+        }
+
+        with patch("src.embedder.requests.post", return_value=mock_resp):
+            embedder = GatewayEmbedder("test-key")
+            with self.assertRaisesRegex(RuntimeError, "count mismatch"):
+                embedder.embed_many(["första", "andra"])
 
 
 class SupabasePaginationTests(unittest.TestCase):
