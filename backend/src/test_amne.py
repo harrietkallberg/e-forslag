@@ -632,6 +632,41 @@ class GatewayEmbedderTests(unittest.TestCase):
         self.assertEqual(kwargs["json"]["input"], ["första", "andra"])
         self.assertEqual(kwargs["headers"]["Authorization"], "Bearer test-key")
 
+    def test_embed_many_rejects_incomplete_indexes(self):
+        from unittest.mock import MagicMock, patch
+
+        from src.embedder import GatewayEmbedder
+
+        mock_resp = MagicMock()
+        mock_resp.status_code = 200
+        mock_resp.json.return_value = {
+            "data": [
+                {"index": 0, "embedding": [1.0, 0.0]},
+                {"index": 0, "embedding": [0.0, 1.0]},
+            ]
+        }
+
+        with patch("src.embedder.requests.post", return_value=mock_resp):
+            embedder = GatewayEmbedder("test-key")
+            with self.assertRaisesRegex(RuntimeError, "Duplicate embedding index|incomplete"):
+                embedder.embed_many(["första", "andra"])
+
+    def test_embed_many_rejects_count_mismatch(self):
+        from unittest.mock import MagicMock, patch
+
+        from src.embedder import GatewayEmbedder
+
+        mock_resp = MagicMock()
+        mock_resp.status_code = 200
+        mock_resp.json.return_value = {
+            "data": [{"index": 0, "embedding": [1.0, 0.0]}]
+        }
+
+        with patch("src.embedder.requests.post", return_value=mock_resp):
+            embedder = GatewayEmbedder("test-key")
+            with self.assertRaisesRegex(RuntimeError, "count mismatch"):
+                embedder.embed_many(["första", "andra"])
+
 
 class SupabasePaginationTests(unittest.TestCase):
     def test_fetch_all_pages_until_short_page(self):

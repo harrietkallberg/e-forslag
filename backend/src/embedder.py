@@ -53,13 +53,33 @@ class GatewayEmbedder:
         data = resp.json()
         try:
             items = list(data["data"])
-            by_index = {
-                int(item.get("index", i)): list(item["embedding"])
-                for i, item in enumerate(items)
-            }
-            return [by_index[i] for i in range(len(texts))]
+        except (KeyError, TypeError) as exc:
+            raise RuntimeError(f"Unexpected AI Gateway embeddings response: {data}") from exc
+        if len(items) != len(texts):
+            raise RuntimeError(
+                f"AI Gateway embeddings count mismatch: "
+                f"expected {len(texts)}, got {len(items)}"
+            )
+        by_index: dict[int, list[float]] = {}
+        try:
+            for i, item in enumerate(items):
+                idx = int(item["index"]) if "index" in item else i
+                if idx in by_index:
+                    raise RuntimeError(
+                        f"Duplicate embedding index {idx} in Gateway response"
+                    )
+                by_index[idx] = list(item["embedding"])
+        except RuntimeError:
+            raise
         except (KeyError, IndexError, TypeError, ValueError) as exc:
             raise RuntimeError(f"Unexpected AI Gateway embeddings response: {data}") from exc
+        expected = set(range(len(texts)))
+        if set(by_index) != expected:
+            raise RuntimeError(
+                f"AI Gateway embeddings indexes incomplete: "
+                f"got {sorted(by_index)}, expected {sorted(expected)}"
+            )
+        return [by_index[i] for i in range(len(texts))]
 
 
 # Back-compat alias for older imports / local scripts.
