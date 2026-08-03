@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { useNavigate, Link, Navigate } from 'react-router-dom'
+import { useNavigate, Link, Navigate, useLocation } from 'react-router-dom'
 import { useMunicipalityMap } from '../hooks/useMunicipalityMap'
 import { useMunicipality } from '../contexts/MunicipalityContext'
 import { MunicipalityMap } from '../components/MunicipalityMap'
@@ -91,6 +91,7 @@ function getStatusMeta(p: Proposal): { label: string; color: string } {
 
 export default function Landing() {
   const navigate = useNavigate()
+  const location = useLocation()
   const { mapData, inSystemData, loading, error } = useMunicipalityMap()
   const { proposals, loading: proposalsLoading } = useProposals(undefined, 1000)
   const { hemkommun, setHemkommun } = useMunicipality()
@@ -148,7 +149,8 @@ export default function Landing() {
     [proposals]
   )
 
-  if (hemkommun) {
+  // `/` is the home shortcut to Kommunsida; `/startsida` stays marketing (ADR 0004).
+  if (hemkommun && location.pathname === '/') {
     return <Navigate to={`/forslag/${hemkommun}`} replace />
   }
 
@@ -756,7 +758,7 @@ export default function Landing() {
                 {
                   number: '2',
                   title: 'Läs förslaget',
-                  text: 'Se status, kategori och antal röster',
+                  text: 'Se Status och antal röster',
                   bg: LANDING_COLORS.surface,
                   color: LANDING_COLORS.plum,
                   offsetClass: 'landing-step-offset-1',

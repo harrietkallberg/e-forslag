@@ -6,6 +6,7 @@ describe('visitor route table', () => {
     expect(visitorRoutePaths).toEqual(
       expect.arrayContaining([
         '/',
+        '/startsida',
         '/forslag/:municipality_safe_name',
         '/utforska',
       ]),

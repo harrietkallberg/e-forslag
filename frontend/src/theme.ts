@@ -133,6 +133,21 @@ export function getColors(themeMode: ThemeMode = 'light') {
 // Default export for backward compatibility (light mode)
 export const colors = lightColors
 
+/** Zip handoff palette (plum / cream / warm) for Startsida, Kommunsida, Hela Sverige. */
+export const brand = {
+  plum: '#6B1235',
+  plumDark: '#3B1530',
+  cream: '#F7EFE9',
+  warm: '#F2A65A',
+  page: '#F2F2F2',
+  border: '#EAE0E4',
+  pillBg: '#F3E7EE',
+  text: '#241019',
+  textMuted: '#7a6d74',
+  surface: '#FFFFFF',
+  font: '-apple-system, BlinkMacSystemFont, "Helvetica Neue", Helvetica, Arial, sans-serif',
+} as const
+
 export const radii = {
   s: 8,
   m: 10,
