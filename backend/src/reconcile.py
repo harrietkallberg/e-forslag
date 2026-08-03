@@ -3,8 +3,9 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import AbstractSet, Mapping, MutableMapping, Optional, Protocol, Sequence
+from typing import AbstractSet, Callable, Mapping, MutableMapping, Optional, Protocol, Sequence
 
+from src.amne import GBG_MUNICIPALITY_SAFE_NAME
 from src.rostlank import attach_rostlank
 
 ORPHAN_STAMP_FIELDS = {
@@ -12,6 +13,27 @@ ORPHAN_STAMP_FIELDS = {
     "standardized_decision": "Avslag",
     "raw_decision": "Ej längre listad",
 }
+
+# PostgREST/Supabase default max rows; page explicitly so catalogs >1000 work.
+_SUPABASE_PAGE_SIZE = 1000
+
+
+def _supabase_fetch_all(
+    build_query: Callable,
+    *,
+    page_size: int = _SUPABASE_PAGE_SIZE,
+) -> list[dict]:
+    """Execute a Supabase query builder in pages until a short page."""
+    rows: list[dict] = []
+    start = 0
+    while True:
+        resp = build_query().range(start, start + page_size - 1).execute()
+        batch = list(resp.data or [])
+        rows.extend(batch)
+        if len(batch) < page_size:
+            break
+        start += page_size
+    return rows
 
 
 @dataclass(frozen=True)
@@ -60,6 +82,37 @@ class MemoryProposalsStore:
             dict(row)
             for (mun, _), row in self._rows.items()
             if mun == municipality_safe_name
+        ]
+
+    def list_amne_sync_state(self, municipality_safe_name: str) -> list[dict]:
+        """Fields needed to prepare Ämne/content-hash on sync without clearing embeddings."""
+        return [
+            {
+                "matter_id": row.get("matter_id"),
+                "content_hash": row.get("content_hash"),
+                "needs_embed": row.get("needs_embed"),
+                "concerns": row.get("concerns"),
+                "amne": row.get("amne"),
+                "embedding": row.get("embedding"),
+            }
+            for row in self.list_by_municipality(municipality_safe_name)
+        ]
+
+    def list_needing_embed(self) -> list[dict]:
+        return [dict(row) for row in self._rows.values() if row.get("needs_embed")]
+
+    def list_gbg_exemplars(
+        self, municipality_safe_name: Optional[str] = None
+    ) -> list[dict]:
+        name = (
+            municipality_safe_name
+            if municipality_safe_name is not None
+            else GBG_MUNICIPALITY_SAFE_NAME
+        )
+        return [
+            dict(row)
+            for row in self.list_by_municipality(name)
+            if row.get("concerns") and row.get("embedding")
         ]
 
     def patch_matter(
@@ -199,6 +252,48 @@ class SupabaseProposalsStore:
             .execute()
         )
         return list(resp.data or [])
+
+    def list_amne_sync_state(self, municipality_safe_name: str) -> list[dict]:
+        """Fields needed to prepare Ämne/content-hash on sync without clearing embeddings."""
+        return _supabase_fetch_all(
+            lambda: (
+                self._supabase.table("proposals")
+                .select(
+                    "matter_id,content_hash,embedding,needs_embed,concerns,amne"
+                )
+                .eq("municipality_safe_name", municipality_safe_name)
+            )
+        )
+
+    def list_needing_embed(self) -> list[dict]:
+        return _supabase_fetch_all(
+            lambda: (
+                self._supabase.table("proposals")
+                .select(
+                    "municipality_safe_name,matter_id,title,summary,description,concerns,amne,needs_embed"
+                )
+                .eq("needs_embed", True)
+            )
+        )
+
+    def list_gbg_exemplars(
+        self, municipality_safe_name: Optional[str] = None
+    ) -> list[dict]:
+        name = (
+            municipality_safe_name
+            if municipality_safe_name is not None
+            else GBG_MUNICIPALITY_SAFE_NAME
+        )
+        rows = _supabase_fetch_all(
+            lambda: (
+                self._supabase.table("proposals")
+                .select("matter_id,concerns,embedding,amne")
+                .eq("municipality_safe_name", name)
+            )
+        )
+        return [
+            row for row in rows if row.get("concerns") and row.get("embedding")
+        ]
 
     def patch_matter(
         self,
