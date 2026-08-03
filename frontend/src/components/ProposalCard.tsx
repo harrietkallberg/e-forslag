@@ -1,14 +1,16 @@
 import type { Proposal } from '../types'
-import { statusLabel, statusTone } from '../lib/status'
+import { progressPercent, statusLabel, statusTone } from '../lib/status'
 import { useTheme } from '../hooks/useTheme.tsx'
-import { getColors, radii, shadows, spacing } from '../theme'
+import { brand, getColors, radii, shadows, spacing } from '../theme'
 
 type Props = {
   proposal: Proposal
   compact?: boolean
+  /** Kommun proper name — shown on Hela Sverige; omitted on Kommunsida. */
+  municipalityName?: string
 }
 
-export function ProposalCard({ proposal, compact }: Props) {
+export function ProposalCard({ proposal, compact, municipalityName }: Props) {
   const { themeMode } = useTheme()
   const colors = getColors(themeMode)
   const label = statusLabel(proposal)
@@ -19,46 +21,71 @@ export function ProposalCard({ proposal, compact }: Props) {
       <article
         style={{
           background: colors.surfaceElevated,
-          border: `1px solid ${colors.borderSubtle}`,
+          border: `1px solid ${brand.border}`,
           borderRadius: radii.xl,
-          padding: spacing.xl,
+          padding: '16px 18px',
           color: colors.textDefault,
           width: '100%',
           boxSizing: 'border-box',
           display: 'flex',
-          flexDirection: 'column',
-          gap: spacing.md,
+          alignItems: 'center',
+          gap: 16,
           boxShadow: shadows.softCardLight(themeMode),
         }}
       >
-        <h2
-          style={{
-            margin: 0,
-            fontSize: 15.5,
-            fontWeight: 600,
-            lineHeight: 1.35,
-            wordBreak: 'break-word',
-          }}
-        >
-          {proposal.title}
-        </h2>
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: spacing.md,
-            flexWrap: 'wrap',
-            fontSize: 12,
-          }}
-        >
-          <span
+        <div style={{ flex: 1, minWidth: 0 }}>
+          {proposal.amne ? (
+            <span
+              style={{
+                fontSize: 11,
+                fontWeight: 700,
+                color: brand.plumDark,
+                background: brand.pillBg,
+                borderRadius: 20,
+                padding: '3px 9px',
+              }}
+            >
+              {proposal.amne}
+            </span>
+          ) : null}
+          {municipalityName ? (
+            <div
+              style={{
+                fontSize: 12,
+                fontWeight: 600,
+                color: brand.textMuted,
+                marginTop: proposal.amne ? 6 : 0,
+              }}
+            >
+              {municipalityName}
+            </div>
+          ) : null}
+          <h2
+            style={{
+              margin: proposal.amne || municipalityName ? '8px 0 6px' : '0 0 6px',
+              fontSize: 15,
+              fontWeight: 600,
+              lineHeight: 1.35,
+              color: brand.text,
+              wordBreak: 'break-word',
+            }}
+          >
+            {proposal.title}
+          </h2>
+          <span style={{ fontSize: 12, color: '#8a7d84' }}>{proposal.votes} röster</span>
+        </div>
+        <div style={{ flex: '0 0 120px', textAlign: 'right' }}>
+          <div
             aria-label={`Status: ${label}`}
             style={{
               display: 'inline-flex',
               alignItems: 'center',
               gap: 6,
-              fontWeight: 600,
-              color: colors.textDefault,
+              fontSize: 12,
+              fontWeight: 700,
+              color: tone,
+              marginBottom: 8,
+              whiteSpace: 'nowrap',
             }}
           >
             <span
@@ -68,12 +95,34 @@ export function ProposalCard({ proposal, compact }: Props) {
                 height: 7,
                 borderRadius: '50%',
                 background: tone,
+                display: 'inline-block',
                 flexShrink: 0,
               }}
             />
             {label}
-          </span>
-          <span style={{ color: colors.textMuted }}>{proposal.votes} röster</span>
+          </div>
+          <div
+            role="progressbar"
+            aria-label="Statusprogress"
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={progressPercent(proposal)}
+            style={{
+              height: 5,
+              borderRadius: 3,
+              background: '#F0EDE9',
+              overflow: 'hidden',
+            }}
+          >
+            <div
+              style={{
+                height: '100%',
+                borderRadius: 3,
+                background: tone,
+                width: `${progressPercent(proposal)}%`,
+              }}
+            />
+          </div>
         </div>
       </article>
     )
