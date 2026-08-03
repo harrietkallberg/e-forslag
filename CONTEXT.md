@@ -21,7 +21,7 @@ Where a Förslag sits in the municipal process, normalized across kommuner (e.g.
 _Avoid_: Kategori, category (for process position)
 
 **Ämne**:
-What a Förslag is about (trafik, skola, park, …). Mitt Förslag owns the field and vocabulary. A Kommun-supplied topic label (e.g. Göteborg's Gäller / `concerns`) may be copied into Ämne when present; otherwise Mitt Förslag may assign one. The national vocabulary is seeded from Göteborg's small fixed label set and may grow when Göteborg introduces a new label. Optional — a Förslag can have none. Separate axis from Status; not a product surface yet.
+What a Förslag is about (trafik, skola, park, …). Mitt Förslag owns the field and vocabulary. A Kommun-supplied topic label (e.g. Göteborg's Gäller / `concerns`) may be copied into Ämne when present; otherwise Mitt Förslag may assign one. The national vocabulary is seeded from Göteborg's small fixed label set and may grow when Göteborg introduces a new label. Optional — a Förslag can have none. Separate axis from Status. Shown on proposal cards (Kommunsida, Hela Sverige, and Startsida trending) and Förslagsdetalj when present (design mocks may label this “kategori”; the product term is Ämne). Filter-by-Ämne is not a product surface yet.
 _Avoid_: Kategori, category, topic (as the product term); treating Ämne as required; reading `concerns` in the product as if it were Ämne; letting arbitrary non-Göteborg source strings expand the national vocabulary; conflating Ämne with Status
 
 **Röstlänk**:

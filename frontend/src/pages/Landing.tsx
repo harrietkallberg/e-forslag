@@ -684,7 +684,7 @@ export default function Landing() {
                     cursor: 'pointer',
                   }}
                 >
-                  <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginBottom: 10 }}>
+                  <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginBottom: 10, flexWrap: 'wrap' }}>
                     <span
                       style={{
                         fontSize: 11,
@@ -697,6 +697,20 @@ export default function Landing() {
                     >
                       {toMunicipalityLabel(item.municipality_safe_name)}
                     </span>
+                    {item.amne ? (
+                      <span
+                        style={{
+                          fontSize: 11,
+                          fontWeight: 700,
+                          color: LANDING_COLORS.plum,
+                          background: LANDING_COLORS.pillBg,
+                          borderRadius: radii.pill,
+                          padding: '3px 9px',
+                        }}
+                      >
+                        {item.amne}
+                      </span>
+                    ) : null}
                   </div>
                   <div style={{ fontSize: 15, fontWeight: 600, lineHeight: 1.35, color: LANDING_COLORS.textHeading, marginBottom: 8 }}>
                     {item.title}
