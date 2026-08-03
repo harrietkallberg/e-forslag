@@ -10,6 +10,8 @@ from tqdm import tqdm
 from src.helpers import fetch_municipality_context, apply_standardized_decision
 from src.normalize import normalize_for_db
 from src.gbg_fetch import fetch_goteborg_unified
+from src.amne import collect_promotions, prepare_sync_row
+from src.amnen_store import SupabaseAmnenStore
 from src.reconcile import SupabaseProposalsStore, sync_municipality_direct
 from src.url_fetch import fetch_municipality_for_sync
 
@@ -137,6 +139,7 @@ def main():
 
     supabase = create_client(supabase_url, supabase_key)
     proposals_store = SupabaseProposalsStore(supabase)
+    amnen_store = SupabaseAmnenStore(supabase)
 
     mun_resp = (
         supabase.table("municipalities")
@@ -178,6 +181,11 @@ def main():
                 orphan_stamp_allowed = sync_fetch.orphan_stamp_allowed
 
             rows_to_save = []
+            existing_state = {
+                str(row["matter_id"]): row
+                for row in proposals_store.list_amne_sync_state(safe_name)
+                if row.get("matter_id") is not None
+            }
             for item in raw_items:
                 row = normalize_for_db(
                     item,
@@ -185,7 +193,19 @@ def main():
                     base_url=mun.get("base_url"),
                 )
                 row = apply_standardized_decision(row, context)
+                row = prepare_sync_row(
+                    row,
+                    existing=existing_state.get(str(row["matter_id"])),
+                    mirror_concerns="goteborg" in safe_name,
+                )
                 rows_to_save.append(row)
+
+            # Promote new Göteborg Gäller labels into national amnen (no classify).
+            if "goteborg" in safe_name:
+                existing_labels = set(amnen_store.list_labels())
+                for label in collect_promotions(rows_to_save, existing_labels=existing_labels):
+                    amnen_store.upsert_label(label)
+                    existing_labels.add(label)
 
             if mode == "direct":
                 sync_municipality_direct(

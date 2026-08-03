@@ -62,6 +62,19 @@ class MemoryProposalsStore:
             if mun == municipality_safe_name
         ]
 
+    def list_amne_sync_state(self, municipality_safe_name: str) -> list[dict]:
+        return self.list_by_municipality(municipality_safe_name)
+
+    def list_needing_embed(self) -> list[dict]:
+        return [dict(row) for row in self._rows.values() if row.get("needs_embed")]
+
+    def list_gbg_exemplars(self, municipality_safe_name: str = "goteborg-1480") -> list[dict]:
+        return [
+            dict(row)
+            for row in self.list_by_municipality(municipality_safe_name)
+            if row.get("concerns") and row.get("embedding")
+        ]
+
     def patch_matter(
         self,
         municipality_safe_name: str,
@@ -199,6 +212,40 @@ class SupabaseProposalsStore:
             .execute()
         )
         return list(resp.data or [])
+
+    def list_amne_sync_state(self, municipality_safe_name: str) -> list[dict]:
+        """Fields needed to prepare Ämne/content-hash on sync without clearing embeddings."""
+        resp = (
+            self._supabase.table("proposals")
+            .select("matter_id,content_hash,embedding,needs_embed,concerns,amne")
+            .eq("municipality_safe_name", municipality_safe_name)
+            .execute()
+        )
+        return list(resp.data or [])
+
+    def list_needing_embed(self) -> list[dict]:
+        resp = (
+            self._supabase.table("proposals")
+            .select(
+                "municipality_safe_name,matter_id,title,summary,description,concerns,amne,needs_embed"
+            )
+            .eq("needs_embed", True)
+            .execute()
+        )
+        return list(resp.data or [])
+
+    def list_gbg_exemplars(self, municipality_safe_name: str = "goteborg-1480") -> list[dict]:
+        resp = (
+            self._supabase.table("proposals")
+            .select("matter_id,concerns,embedding,amne")
+            .eq("municipality_safe_name", municipality_safe_name)
+            .execute()
+        )
+        return [
+            row
+            for row in (resp.data or [])
+            if row.get("concerns") and row.get("embedding")
+        ]
 
     def patch_matter(
         self,
