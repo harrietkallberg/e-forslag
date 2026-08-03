@@ -206,8 +206,11 @@ export default function Explore() {
                 }}
                 style={{ cursor: 'pointer' }}
               >
-                <div>{getMunicipalityName(proposal.municipality_safe_name)}</div>
-                <ProposalCard proposal={proposal} compact />
+                <ProposalCard
+                  proposal={proposal}
+                  compact
+                  municipalityName={getMunicipalityName(proposal.municipality_safe_name)}
+                />
               </div>
               {!mapLoading ? (
                 <button
