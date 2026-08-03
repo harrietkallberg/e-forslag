@@ -270,7 +270,7 @@ class SupabaseProposalsStore:
             lambda: (
                 self._supabase.table("proposals")
                 .select(
-                    "municipality_safe_name,matter_id,title,summary,description,concerns,amne,needs_embed"
+                    "municipality_safe_name,matter_id,title,summary,description,concerns,amne,needs_embed,embedding"
                 )
                 .eq("needs_embed", True)
             )
