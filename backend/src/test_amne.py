@@ -6,11 +6,12 @@ from src.amne import (
     MemoryAmnenStore,
     classify_amne,
     collect_promotions,
+    is_goteborg_municipality,
     prepare_sync_row,
     promote_amne_label,
     run_embed_classify,
 )
-from src.reconcile import MemoryProposalsStore, sync_municipality_direct
+from src.reconcile import MemoryProposalsStore, _supabase_fetch_all, sync_municipality_direct
 
 
 class PrepareSyncRowAmneCopyTests(unittest.TestCase):
@@ -191,6 +192,35 @@ class PrepareSyncRowContentHashTests(unittest.TestCase):
         )
         self.assertTrue(row["needs_embed"])
 
+    def test_unchanged_text_preserves_pending_needs_embed(self):
+        """Second sync must not clear a queue flag the embed job has not finished."""
+        incoming = {
+            "matter_id": "6b",
+            "title": "Fler bänkar",
+            "summary": "Sätt ut bänkar",
+            "description": None,
+            "concerns": None,
+        }
+        first = prepare_sync_row(incoming, existing=None)
+        second = prepare_sync_row(
+            incoming,
+            existing={
+                "content_hash": first["content_hash"],
+                "embedding": [0.1, 0.2],
+                "needs_embed": True,
+            },
+        )
+        self.assertTrue(second["needs_embed"])
+
+
+class GoteborgMunicipalityIdentityTests(unittest.TestCase):
+    def test_only_goteborg_1480_is_goteborg(self):
+        self.assertTrue(is_goteborg_municipality("goteborg-1480"))
+        self.assertFalse(is_goteborg_municipality("goteborg"))
+        self.assertFalse(is_goteborg_municipality("nygoteborg-9999"))
+        self.assertFalse(is_goteborg_municipality("umea-2480"))
+        self.assertFalse(is_goteborg_municipality(None))
+
 
 class ClassifyAmneTests(unittest.TestCase):
     def test_assigns_nearest_amne_above_threshold(self):
@@ -298,6 +328,35 @@ class EmbedClassifyJobTests(unittest.TestCase):
         self.assertEqual(row["embedding"], [1.0, 0.0, 0.0])
         self.assertFalse(row["needs_embed"])
 
+    def test_non_gbg_with_concerns_still_classifies(self):
+        """Only Göteborg Gäller skips classify — other kommuner still cosine-assign."""
+        proposals = MemoryProposalsStore(
+            [
+                {
+                    "municipality_safe_name": "umea-2480",
+                    "matter_id": "11b",
+                    "title": "Ny skola",
+                    "summary": "Bygg skola",
+                    "description": None,
+                    "concerns": "Skola",
+                    "amne": None,
+                    "needs_embed": True,
+                    "content_hash": "def2",
+                }
+            ]
+        )
+        amnen = MemoryAmnenStore(
+            [{"label": "Trafik", "prototype": [1.0, 0.0, 0.0]}]
+        )
+        embedder = RecordingEmbedder({"Ny skola\nBygg skola\n": [0.95, 0.05, 0.0]})
+
+        result = run_embed_classify(proposals, amnen, embedder, threshold=0.5)
+
+        row = proposals.get("umea-2480", "11b")
+        self.assertEqual(row["amne"], "Trafik")
+        self.assertFalse(row["needs_embed"])
+        self.assertEqual(result.classified, 1)
+
     def test_weak_match_leaves_amne_null(self):
         proposals = MemoryProposalsStore(
             [
@@ -404,3 +463,73 @@ class GatewayEmbedderTests(unittest.TestCase):
         self.assertEqual(kwargs["json"]["model"], DEFAULT_EMBEDDING_MODEL)
         self.assertEqual(kwargs["json"]["input"], "Fler cykelbanor")
         self.assertEqual(kwargs["headers"]["Authorization"], "Bearer test-key")
+
+
+class SupabasePaginationTests(unittest.TestCase):
+    def test_fetch_all_pages_until_short_page(self):
+        pages = {
+            (0, 1): [{"id": 1}, {"id": 2}],
+            (2, 3): [{"id": 3}, {"id": 4}],
+            (4, 5): [{"id": 5}],
+        }
+        calls = []
+
+        class Query:
+            def range(self, start, end):
+                calls.append((start, end))
+                self._key = (start, end)
+                return self
+
+            def execute(self):
+                class Resp:
+                    pass
+
+                resp = Resp()
+                resp.data = pages[self._key]
+                return resp
+
+        rows = _supabase_fetch_all(lambda: Query(), page_size=2)
+        self.assertEqual([r["id"] for r in rows], [1, 2, 3, 4, 5])
+        self.assertEqual(calls, [(0, 1), (2, 3), (4, 5)])
+
+
+class MemoryAmneSyncStateTests(unittest.TestCase):
+    def test_sync_state_exposes_embedding_for_presence(self):
+        store = MemoryProposalsStore(
+            [
+                {
+                    "municipality_safe_name": "goteborg-1480",
+                    "matter_id": "1",
+                    "content_hash": "abc",
+                    "needs_embed": True,
+                    "embedding": [0.1],
+                    "concerns": "Trafik",
+                    "amne": "Trafik",
+                }
+            ]
+        )
+        state = store.list_amne_sync_state("goteborg-1480")
+        self.assertEqual(len(state), 1)
+        self.assertEqual(state[0]["embedding"], [0.1])
+        self.assertNotIn("has_embedding", state[0])
+
+    def test_gbg_exemplars_default_to_goteborg_1480_only(self):
+        store = MemoryProposalsStore(
+            [
+                {
+                    "municipality_safe_name": "goteborg-1480",
+                    "matter_id": "1",
+                    "concerns": "Trafik",
+                    "embedding": [1.0],
+                },
+                {
+                    "municipality_safe_name": "goteborg",
+                    "matter_id": "2",
+                    "concerns": "Skola",
+                    "embedding": [0.0, 1.0],
+                },
+            ]
+        )
+        exemplars = store.list_gbg_exemplars()
+        self.assertEqual(len(exemplars), 1)
+        self.assertEqual(exemplars[0]["matter_id"], "1")

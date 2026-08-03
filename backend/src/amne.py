@@ -9,6 +9,14 @@ from typing import AbstractSet, Mapping, MutableMapping, Optional, Protocol, Seq
 
 DEFAULT_CLASSIFY_THRESHOLD = 0.55
 
+# Canonical Göteborg id for Ämne pipeline (ADR 0003 / #38). Exact match only —
+# never substring, never bare `goteborg` (map drift is #41).
+GBG_MUNICIPALITY_SAFE_NAME = "goteborg-1480"
+
+
+def is_goteborg_municipality(safe_name: object) -> bool:
+    return str(safe_name or "") == GBG_MUNICIPALITY_SAFE_NAME
+
 
 def amne_from_concerns(concerns: object) -> Optional[str]:
     """Copy a usable Gäller/concerns label into product Ämne, else None."""
@@ -143,7 +151,13 @@ def prepare_sync_row(
     out["content_hash"] = content_hash
     previous_hash = (existing or {}).get("content_hash")
     text_changed = previous_hash != content_hash
-    needs_embed = bool(text_changed or not _has_embedding(existing))
+    # Preserve an already-queued flag across sync retries — only the embed/
+    # classify job clears needs_embed (ADR 0003 separable-job retry).
+    needs_embed = bool(
+        text_changed
+        or not _has_embedding(existing)
+        or (existing or {}).get("needs_embed")
+    )
     if mirror_concerns and amne is None and _has_embedding(existing):
         # Gäller cleared: keep embedding, but queue job so cosine can assign.
         needs_embed = True
@@ -261,9 +275,10 @@ def run_embed_classify(
     exemplar_rows: Optional[Sequence[Mapping]] = None,
 ) -> EmbedClassifyResult:
     """
-    Separate job: embed queued Förslag; classify only when no usable concerns.
-    Prototypes are refreshed from exemplars before classify so a first run can
-    seed vocab then assign. Sync success must not depend on this (ADR 0003).
+    Separate job: embed queued Förslag; classify only when Ämne did not come
+    from Göteborg Gäller. Prototypes are refreshed from exemplars before
+    classify so a first run can seed vocab then assign. Sync success must not
+    depend on this (ADR 0003).
     """
     embedded = 0
     classified = 0
@@ -278,14 +293,17 @@ def run_embed_classify(
             description=row.get("description"),
         )
         embedding = list(embedder.embed(text))
-        # Keep needs_embed true until classify (or concerns skip) finishes so a
-        # mid-job failure can retry (ADR 0003).
+        # Keep needs_embed true until classify (or GBG concerns skip) finishes
+        # so a mid-job failure can retry (ADR 0003).
         proposals.patch_matter(municipality, matter_id, {"embedding": embedding})
         freshly_embedded.append({**dict(row), "embedding": embedding})
         embedded += 1
 
     exemplars = list(exemplar_rows or []) + [
-        row for row in freshly_embedded if amne_from_concerns(row.get("concerns")) is not None
+        row
+        for row in freshly_embedded
+        if is_goteborg_municipality(row.get("municipality_safe_name"))
+        and amne_from_concerns(row.get("concerns")) is not None
     ]
     prototypes_updated = refresh_missing_prototypes(amnen, exemplars)
 
@@ -298,7 +316,10 @@ def run_embed_classify(
     for row in freshly_embedded:
         municipality = str(row["municipality_safe_name"])
         matter_id = str(row["matter_id"])
-        if amne_from_concerns(row.get("concerns")) is not None:
+        # Only Göteborg Gäller is a source label — non-GBG concerns still classify.
+        if is_goteborg_municipality(municipality) and amne_from_concerns(
+            row.get("concerns")
+        ) is not None:
             proposals.patch_matter(municipality, matter_id, {"needs_embed": False})
             continue
         assigned = classify_amne(row["embedding"], prototypes, threshold=threshold)
