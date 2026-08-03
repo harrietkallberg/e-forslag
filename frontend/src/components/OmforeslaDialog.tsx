@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import type { Proposal } from '../types'
 import { planOmforesla } from '../lib/omforesla'
 import { useTheme } from '../hooks/useTheme.tsx'
@@ -13,14 +14,24 @@ type Props = {
 export function OmforeslaDialog({ proposal, hemkommunName, lamnalank, onClose }: Props) {
   const { themeMode } = useTheme()
   const colors = getColors(themeMode)
+  const [copied, setCopied] = useState(false)
 
-  async function confirm() {
-    const plan = planOmforesla({
+  function plan() {
+    return planOmforesla({
       proposal,
       hemkommun: { proper_name: hemkommunName, lamnalank },
     })
-    await navigator.clipboard.writeText(plan.clipboardText)
-    window.open(plan.lamnalank, '_blank', 'noopener,noreferrer')
+  }
+
+  async function copyOnly() {
+    await navigator.clipboard.writeText(plan().clipboardText)
+    setCopied(true)
+  }
+
+  async function omforesla() {
+    const next = plan()
+    await navigator.clipboard.writeText(next.clipboardText)
+    window.open(next.lamnalank, '_blank', 'noopener,noreferrer')
     onClose()
   }
 
@@ -56,10 +67,22 @@ export function OmforeslaDialog({ proposal, hemkommunName, lamnalank, onClose }:
           Omföreslå
         </h2>
         <p style={{ margin: `0 0 ${spacing.lg}px`, lineHeight: 1.5, color: colors.textMuted }}>
-          Kopierar titel och text, sedan öppnar Lämnalänk för {hemkommunName} så du kan lämna
-          förslaget hos kommunen.
+          Steg 1: kopiera titel och text. Steg 2: öppna Lämnalänk för {hemkommunName} (kopierar
+          igen automatiskt).
         </p>
-        <div style={{ display: 'flex', gap: spacing.md, justifyContent: 'flex-end' }}>
+        {copied ? (
+          <p style={{ margin: `0 0 ${spacing.lg}px`, color: colors.accentGreen, fontSize: 14 }}>
+            Kopierat.
+          </p>
+        ) : null}
+        <div
+          style={{
+            display: 'flex',
+            gap: spacing.md,
+            justifyContent: 'flex-end',
+            flexWrap: 'wrap',
+          }}
+        >
           <button
             type="button"
             onClick={onClose}
@@ -76,7 +99,22 @@ export function OmforeslaDialog({ proposal, hemkommunName, lamnalank, onClose }:
           </button>
           <button
             type="button"
-            onClick={() => void confirm()}
+            onClick={() => void copyOnly()}
+            style={{
+              padding: `${spacing.sm}px ${spacing.lg}px`,
+              borderRadius: radii.m,
+              border: `1px solid ${colors.borderSubtle}`,
+              background: colors.surfaceElevated,
+              color: colors.textDefault,
+              cursor: 'pointer',
+              fontWeight: 600,
+            }}
+          >
+            Kopiera
+          </button>
+          <button
+            type="button"
+            onClick={() => void omforesla()}
             style={{
               padding: `${spacing.sm}px ${spacing.lg}px`,
               borderRadius: radii.m,
@@ -87,7 +125,7 @@ export function OmforeslaDialog({ proposal, hemkommunName, lamnalank, onClose }:
               fontWeight: 600,
             }}
           >
-            Fortsätt
+            Omföreslå i {hemkommunName}
           </button>
         </div>
       </div>
