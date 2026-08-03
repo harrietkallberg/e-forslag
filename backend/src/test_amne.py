@@ -24,6 +24,7 @@ class PrepareSyncRowAmneCopyTests(unittest.TestCase):
                 "concerns": "Trafik",
             },
             existing=None,
+            mirror_concerns=True,
         )
         self.assertEqual(row["amne"], "Trafik")
 
@@ -40,19 +41,42 @@ class PrepareSyncRowAmneCopyTests(unittest.TestCase):
         )
         self.assertNotIn("amne", row)
 
-    def test_gbg_mirror_clears_amne_when_concerns_empty(self):
+    def test_non_gbg_concerns_are_not_copied_into_amne(self):
         row = prepare_sync_row(
             {
-                "matter_id": "2b",
-                "title": "Ny park",
-                "summary": "Anlägg en park",
+                "matter_id": "2a",
+                "title": "Cykel",
+                "summary": "Bana",
                 "description": None,
-                "concerns": None,
+                "concerns": "Trafik",
             },
-            existing={"amne": "Park", "content_hash": "old", "embedding": [0.1]},
+            existing=None,
+            mirror_concerns=False,
+        )
+        self.assertNotIn("amne", row)
+
+    def test_gbg_mirror_clears_amne_when_concerns_empty(self):
+        incoming = {
+            "matter_id": "2b",
+            "title": "Ny park",
+            "summary": "Anlägg en park",
+            "description": None,
+            "concerns": None,
+        }
+        content_hash = prepare_sync_row(incoming, existing=None)["content_hash"]
+        row = prepare_sync_row(
+            incoming,
+            existing={
+                "amne": "Park",
+                "content_hash": content_hash,
+                "embedding": [0.1],
+                "needs_embed": False,
+            },
             mirror_concerns=True,
         )
         self.assertIsNone(row["amne"])
+        # Empty Gäller leaves no source label — queue classify (ADR 0003).
+        self.assertTrue(row["needs_embed"])
 
 
 class PromoteAmneLabelTests(unittest.TestCase):
@@ -106,7 +130,7 @@ class PrepareSyncRowContentHashTests(unittest.TestCase):
             "description": None,
             "concerns": "Park",
         }
-        first = prepare_sync_row(incoming, existing=None)
+        first = prepare_sync_row(incoming, existing=None, mirror_concerns=True)
         second = prepare_sync_row(
             incoming,
             existing={
@@ -114,6 +138,7 @@ class PrepareSyncRowContentHashTests(unittest.TestCase):
                 "embedding": [0.1, 0.2],
                 "needs_embed": False,
             },
+            mirror_concerns=True,
         )
         self.assertEqual(second["content_hash"], first["content_hash"])
         self.assertFalse(second["needs_embed"])
@@ -187,6 +212,12 @@ class ClassifyAmneTests(unittest.TestCase):
         # Orthogonal-ish weak match
         self.assertIsNone(
             classify_amne([0.2, 0.2, 0.9], prototypes, threshold=0.8)
+        )
+
+    def test_returns_null_when_score_equals_threshold(self):
+        prototypes = {"Trafik": [1.0, 0.0, 0.0]}
+        self.assertIsNone(
+            classify_amne([1.0, 0.0, 0.0], prototypes, threshold=1.0)
         )
 
 
