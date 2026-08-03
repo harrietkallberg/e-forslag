@@ -7,7 +7,7 @@ import { ProposalCard } from '../components/ProposalCard'
 import { Forslagsdetalj } from '../components/Forslagsdetalj'
 import { OmforeslaDialog } from '../components/OmforeslaDialog'
 import { useTheme } from '../hooks/useTheme.tsx'
-import { backgrounds, brand, getColors, radii, spacing, typography } from '../theme'
+import { backgrounds, getColors, radii, spacing, typography } from '../theme'
 import { TOP_NAV_HEIGHT } from '../components/TopNav'
 import type { Proposal } from '../types'
 
@@ -89,13 +89,13 @@ export default function Explore() {
       >
         <nav
           aria-label="Brödsmula"
-          style={{ marginBottom: spacing.lg, fontSize: 14, color: brand.textMuted }}
+          style={{ marginBottom: spacing.lg, fontSize: 14, color: colors.textMuted }}
         >
-          <Link to="/startsida" style={{ color: brand.textMuted, textDecoration: 'none' }}>
+          <Link to="/startsida" style={{ color: colors.textMuted, textDecoration: 'none' }}>
             Startsida
           </Link>
           {' / '}
-          <span style={{ color: brand.plumDark, fontWeight: 600 }}>Utforska</span>
+          <span style={{ color: colors.textDefault, fontWeight: 600 }}>Utforska</span>
         </nav>
         <label
           style={{
