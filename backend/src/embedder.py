@@ -32,13 +32,18 @@ class GatewayEmbedder:
         self._timeout = timeout
 
     def embed(self, text: str) -> Sequence[float]:
+        return self.embed_many([text])[0]
+
+    def embed_many(self, texts: Sequence[str]) -> list[list[float]]:
+        if not texts:
+            return []
         resp = requests.post(
             f"{self._base_url}/embeddings",
             headers={
                 "Authorization": f"Bearer {self._api_key}",
                 "Content-Type": "application/json",
             },
-            json={"model": self._model, "input": text},
+            json={"model": self._model, "input": list(texts)},
             timeout=self._timeout,
         )
         if resp.status_code >= 300:
@@ -47,9 +52,34 @@ class GatewayEmbedder:
             )
         data = resp.json()
         try:
-            return list(data["data"][0]["embedding"])
-        except (KeyError, IndexError, TypeError) as exc:
+            items = list(data["data"])
+        except (KeyError, TypeError) as exc:
             raise RuntimeError(f"Unexpected AI Gateway embeddings response: {data}") from exc
+        if len(items) != len(texts):
+            raise RuntimeError(
+                f"AI Gateway embeddings count mismatch: "
+                f"expected {len(texts)}, got {len(items)}"
+            )
+        by_index: dict[int, list[float]] = {}
+        try:
+            for i, item in enumerate(items):
+                idx = int(item["index"]) if "index" in item else i
+                if idx in by_index:
+                    raise RuntimeError(
+                        f"Duplicate embedding index {idx} in Gateway response"
+                    )
+                by_index[idx] = list(item["embedding"])
+        except RuntimeError:
+            raise
+        except (KeyError, IndexError, TypeError, ValueError) as exc:
+            raise RuntimeError(f"Unexpected AI Gateway embeddings response: {data}") from exc
+        expected = set(range(len(texts)))
+        if set(by_index) != expected:
+            raise RuntimeError(
+                f"AI Gateway embeddings indexes incomplete: "
+                f"got {sorted(by_index)}, expected {sorted(expected)}"
+            )
+        return [by_index[i] for i in range(len(texts))]
 
 
 # Back-compat alias for older imports / local scripts.

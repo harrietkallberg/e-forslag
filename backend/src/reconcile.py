@@ -266,15 +266,30 @@ class SupabaseProposalsStore:
         )
 
     def list_needing_embed(self) -> list[dict]:
-        return _supabase_fetch_all(
+        # Split so we do not pull 1536-d vectors for rows that still need text,
+        # nor title/summary/description for rows that only need classify.
+        needing_text = _supabase_fetch_all(
             lambda: (
                 self._supabase.table("proposals")
                 .select(
-                    "municipality_safe_name,matter_id,title,summary,description,concerns,amne,needs_embed"
+                    "municipality_safe_name,matter_id,title,summary,description,"
+                    "concerns,amne,needs_embed"
                 )
                 .eq("needs_embed", True)
+                .is_("embedding", "null")
             )
         )
+        needing_classify = _supabase_fetch_all(
+            lambda: (
+                self._supabase.table("proposals")
+                .select(
+                    "municipality_safe_name,matter_id,concerns,amne,needs_embed,embedding"
+                )
+                .eq("needs_embed", True)
+                .not_.is_("embedding", "null")
+            )
+        )
+        return list(needing_text) + list(needing_classify)
 
     def list_gbg_exemplars(
         self, municipality_safe_name: Optional[str] = None
