@@ -8,7 +8,7 @@ type Props = {
 
 export function Layout({ children }: Props) {
   const location = useLocation();
-  const isLandingPage = location.pathname === '/';
+  const isLandingPage = location.pathname === '/' || location.pathname === '/startsida';
 
   return (
     <div style={{
