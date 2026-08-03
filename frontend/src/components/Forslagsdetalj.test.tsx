@@ -40,6 +40,20 @@ describe('Förslagsdetalj shell', () => {
     expect(within(detail).getByText(/12 röster/i)).toBeInTheDocument()
   })
 
+  it('shows Ämne when present', () => {
+    renderDetail({ proposal: { ...proposal, amne: 'Trafik' } })
+
+    expect(screen.getByText('Trafik')).toBeInTheDocument()
+  })
+
+  it('omits Ämne when null or absent', () => {
+    renderDetail()
+    expect(screen.queryByText(/trafik|skola/i)).not.toBeInTheDocument()
+
+    renderDetail({ proposal: { ...proposal, amne: null } })
+    expect(screen.queryByText(/trafik|skola/i)).not.toBeInTheDocument()
+  })
+
   it('shows progress bar only in detail when requested', () => {
     const { rerender } = render(
       <ThemeProvider>
