@@ -179,4 +179,26 @@ describe('Hela Sverige Omföreslå (#21)', () => {
     expect(window.open).not.toHaveBeenCalled()
     expect(navigator.clipboard.writeText).not.toHaveBeenCalled()
   })
+
+  it('explains missing Lämnalänk when Hemkommun is set but has none (#35)', async () => {
+    localStorage.setItem('hemkommun', 'falun')
+    localStorage.setItem('hemkommunProper', 'Falun')
+    vi.mocked(api.apiMunicipalities).mockResolvedValue([
+      { ...falunMunicipality, lamnalank: null },
+      gavleMunicipality,
+    ])
+
+    renderExplore()
+
+    fireEvent.click(await screen.findByRole('button', { name: /omföreslå/i }))
+
+    const prompt = await screen.findByRole('dialog')
+    expect(prompt).toHaveTextContent(/lämnalänk/i)
+    expect(prompt).toHaveTextContent(/växlare|switcher/i)
+    expect(prompt).not.toHaveTextContent(/välj hemkommun först|sätt hemkommun/i)
+    expect(prompt).not.toHaveTextContent(/fortsätt|öppnar lämnalänk/i)
+
+    expect(window.open).not.toHaveBeenCalled()
+    expect(navigator.clipboard.writeText).not.toHaveBeenCalled()
+  })
 })

@@ -21,6 +21,7 @@ export default function Explore() {
   const [selected, setSelected] = useState<Proposal | null>(null)
   const [omforeslaProposal, setOmforeslaProposal] = useState<Proposal | null>(null)
   const [needsHemkommun, setNeedsHemkommun] = useState(false)
+  const [missingLamnalank, setMissingLamnalank] = useState(false)
   const { themeMode } = useTheme()
   const colors = getColors(themeMode)
 
@@ -54,7 +55,10 @@ export default function Explore() {
       setNeedsHemkommun(true)
       return
     }
-    if (!lamnalank) return
+    if (!lamnalank) {
+      setMissingLamnalank(true)
+      return
+    }
     setOmforeslaProposal(proposal)
   }
 
@@ -310,6 +314,61 @@ export default function Explore() {
               >
                 Till Startsida
               </Link>
+            </div>
+          </div>
+        </div>
+      ) : null}
+
+      {missingLamnalank ? (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="missing-lamnalank-title"
+          style={{
+            position: 'fixed',
+            inset: 0,
+            zIndex: 2000,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            background: 'rgba(0,0,0,0.4)',
+            padding: spacing.xl,
+          }}
+        >
+          <div
+            style={{
+              background: colors.surfaceElevated,
+              color: colors.textDefault,
+              borderRadius: radii.xl,
+              padding: spacing.xxl,
+              maxWidth: 440,
+              width: '100%',
+              fontFamily: typography.fontFamily,
+              boxShadow: '0 16px 40px rgba(0,0,0,0.2)',
+            }}
+          >
+            <h2 id="missing-lamnalank-title" style={{ margin: `0 0 ${spacing.md}px`, fontSize: 20 }}>
+              Ingen Lämnalänk
+            </h2>
+            <p style={{ margin: `0 0 ${spacing.lg}px`, lineHeight: 1.5, color: colors.textMuted }}>
+              Din Hemkommun saknar Lämnalänk just nu, så Omföreslå går inte. Byt Hemkommun via
+              växlaren om du vill lämna förslaget någon annanstans.
+            </p>
+            <div style={{ display: 'flex', gap: spacing.md, justifyContent: 'flex-end' }}>
+              <button
+                type="button"
+                onClick={() => setMissingLamnalank(false)}
+                style={{
+                  padding: `${spacing.sm}px ${spacing.lg}px`,
+                  borderRadius: radii.m,
+                  border: `1px solid ${colors.borderSubtle}`,
+                  background: 'transparent',
+                  color: colors.textDefault,
+                  cursor: 'pointer',
+                }}
+              >
+                Stäng
+              </button>
             </div>
           </div>
         </div>
