@@ -92,6 +92,20 @@ export function TopNav() {
         transition: 'background 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease',
       }}
     >
+      <Link
+        to="/startsida"
+        style={{
+          textDecoration: 'none',
+          color: colors.textDefault,
+          fontWeight: 700,
+          fontSize: 16,
+          letterSpacing: '-0.02em',
+          marginRight: 'auto',
+        }}
+      >
+        Mitt Förslag
+      </Link>
+
       <HemkommunSwitcher />
 
       {/* Dynamic 'to' path and partial match for 'active' */}
