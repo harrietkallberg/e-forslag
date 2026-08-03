@@ -7,12 +7,12 @@ import os
 from pathlib import Path
 
 from dotenv import load_dotenv
-from supabase import create_client
 
 from src.amne import DEFAULT_CLASSIFY_THRESHOLD, DEFAULT_EMBED_BATCH_SIZE, run_embed_classify
 from src.amnen_store import SupabaseAmnenStore
 from src.embedder import DEFAULT_EMBEDDING_MODEL, GatewayEmbedder
 from src.reconcile import SupabaseProposalsStore
+from src.supabase_client import create_service_client
 
 logging.basicConfig(level=logging.INFO)
 logging.getLogger("httpx").setLevel(logging.WARNING)
@@ -51,7 +51,9 @@ def _progress_logger(done: int, total: int, phase: str) -> None:
 
 def main():
     _load_env()
-    supabase = create_client(_require("SUPABASE_URL"), _require("SUPABASE_SERVICE_ROLE_KEY"))
+    supabase = create_service_client(
+        _require("SUPABASE_URL"), _require("SUPABASE_SERVICE_ROLE_KEY")
+    )
     proposals = SupabaseProposalsStore(supabase)
     amnen = SupabaseAmnenStore(supabase)
     embedder = GatewayEmbedder(

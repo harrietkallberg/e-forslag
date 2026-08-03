@@ -3,7 +3,7 @@ import json
 import pandas as pd
 from pathlib import Path
 from dotenv import load_dotenv
-from supabase import create_client
+from src.supabase_client import create_service_client
 
 class MunicipalityMigrator:
     def __init__(self):
@@ -14,9 +14,9 @@ class MunicipalityMigrator:
         env_path = self.project_root / ".env.local"
         load_dotenv(env_path)
         self.data_path = self.project_root / "data"
-        self.supabase = create_client(
-            os.environ["SUPABASE_URL"], 
-            os.environ["SUPABASE_SERVICE_ROLE_KEY"]
+        self.supabase = create_service_client(
+            os.environ["SUPABASE_URL"],
+            os.environ["SUPABASE_SERVICE_ROLE_KEY"],
         )
         
         # Initialize lookup storage
