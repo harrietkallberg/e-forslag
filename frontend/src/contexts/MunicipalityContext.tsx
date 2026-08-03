@@ -8,7 +8,18 @@ const LEGACY_SAFE_KEY = 'selectedMunicipality';
 const LEGACY_PROPER_KEY = 'selectedMunicipalityProper';
 
 function readStored(key: string, legacyKey: string): string {
-  return localStorage.getItem(key) || localStorage.getItem(legacyKey) || '';
+  const current = localStorage.getItem(key);
+  if (current) {
+    localStorage.removeItem(legacyKey);
+    return current;
+  }
+  const legacy = localStorage.getItem(legacyKey);
+  if (legacy) {
+    localStorage.setItem(key, legacy);
+    localStorage.removeItem(legacyKey);
+    return legacy;
+  }
+  return '';
 }
 
 interface MunicipalityContextType {
@@ -28,6 +39,8 @@ export const MunicipalityProvider: React.FC<{ children: React.ReactNode }> = ({ 
     setHemkommunName(proper);
     localStorage.setItem(HEMKOMMUN_KEY, safeName);
     localStorage.setItem(HEMKOMMUN_NAME_KEY, proper);
+    localStorage.removeItem(LEGACY_SAFE_KEY);
+    localStorage.removeItem(LEGACY_PROPER_KEY);
   };
 
   return (

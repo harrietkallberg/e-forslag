@@ -52,4 +52,59 @@ describe('Hemkommun store', () => {
     expect(screen.getByTestId('hemkommun')).toHaveTextContent('falun')
     expect(screen.getByTestId('hemkommun-name')).toHaveTextContent('Falun')
   })
+
+  it('removes legacy Hemkommun keys when Hemkommun is written (#35)', () => {
+    render(
+      <MunicipalityProvider>
+        <HemkommunProbe />
+      </MunicipalityProvider>,
+    )
+
+    // Stale leftovers that can coexist after a partial rename.
+    localStorage.setItem('selectedMunicipality', 'gavle')
+    localStorage.setItem('selectedMunicipalityProper', 'Gävle')
+
+    fireEvent.click(screen.getByRole('button', { name: /set hemkommun/i }))
+
+    expect(localStorage.getItem('hemkommun')).toBe('falun')
+    expect(localStorage.getItem('hemkommunProper')).toBe('Falun')
+    expect(localStorage.getItem('selectedMunicipality')).toBeNull()
+    expect(localStorage.getItem('selectedMunicipalityProper')).toBeNull()
+  })
+
+  it('migrates legacy Hemkommun keys on read and removes them (#35)', () => {
+    localStorage.setItem('selectedMunicipality', 'gavle')
+    localStorage.setItem('selectedMunicipalityProper', 'Gävle')
+
+    render(
+      <MunicipalityProvider>
+        <HemkommunProbe />
+      </MunicipalityProvider>,
+    )
+
+    expect(screen.getByTestId('hemkommun')).toHaveTextContent('gavle')
+    expect(screen.getByTestId('hemkommun-name')).toHaveTextContent('Gävle')
+    expect(localStorage.getItem('hemkommun')).toBe('gavle')
+    expect(localStorage.getItem('hemkommunProper')).toBe('Gävle')
+    expect(localStorage.getItem('selectedMunicipality')).toBeNull()
+    expect(localStorage.getItem('selectedMunicipalityProper')).toBeNull()
+  })
+
+  it('drops leftover legacy keys when new Hemkommun keys already exist (#35)', () => {
+    localStorage.setItem('hemkommun', 'falun')
+    localStorage.setItem('hemkommunProper', 'Falun')
+    localStorage.setItem('selectedMunicipality', 'gavle')
+    localStorage.setItem('selectedMunicipalityProper', 'Gävle')
+
+    render(
+      <MunicipalityProvider>
+        <HemkommunProbe />
+      </MunicipalityProvider>,
+    )
+
+    expect(screen.getByTestId('hemkommun')).toHaveTextContent('falun')
+    expect(screen.getByTestId('hemkommun-name')).toHaveTextContent('Falun')
+    expect(localStorage.getItem('selectedMunicipality')).toBeNull()
+    expect(localStorage.getItem('selectedMunicipalityProper')).toBeNull()
+  })
 })
