@@ -20,10 +20,15 @@ CREATE TABLE IF NOT EXISTS amnen (
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
+-- Lock down from anon/authenticated. Sync + embed/classify use the service
+-- role key, which bypasses RLS; no public policies on purpose (pipeline
+-- storage first — Ämne is not a visitor API contract yet).
+ALTER TABLE amnen ENABLE ROW LEVEL SECURITY;
+
 -- One-shot backfill: copy Göteborg Gäller into product Ämne and seed vocabulary.
 UPDATE proposals
 SET amne = NULLIF(BTRIM(concerns), '')
-WHERE municipality_safe_name LIKE '%goteborg%'
+WHERE municipality_safe_name = 'goteborg-1480'
   AND concerns IS NOT NULL
   AND NULLIF(BTRIM(concerns), '') IS NOT NULL
   AND amne IS NULL;
@@ -31,7 +36,7 @@ WHERE municipality_safe_name LIKE '%goteborg%'
 INSERT INTO amnen (label)
 SELECT DISTINCT NULLIF(BTRIM(concerns), '')
 FROM proposals
-WHERE municipality_safe_name LIKE '%goteborg%'
+WHERE municipality_safe_name = 'goteborg-1480'
   AND NULLIF(BTRIM(concerns), '') IS NOT NULL
 ON CONFLICT (label) DO NOTHING;
 
