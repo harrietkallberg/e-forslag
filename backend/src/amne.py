@@ -1,4 +1,4 @@
-"""Ämne: Mitt Förslag-owned topic on Förslag (ADR 0003)."""
+"""Ämne: Mitt Förslag-owned field on Förslag (ADR 0003)."""
 
 from __future__ import annotations
 
@@ -87,7 +87,7 @@ def classify_amne(
     *,
     threshold: float = DEFAULT_CLASSIFY_THRESHOLD,
 ) -> Optional[str]:
-    """Nearest Ämne prototype above threshold; weak matches stay null."""
+    """Nearest Ämne prototype strictly above threshold; weak matches stay null."""
     best_label: Optional[str] = None
     best_score = float("-inf")
     for label, prototype in prototypes.items():
@@ -97,7 +97,7 @@ def classify_amne(
         if score > best_score:
             best_score = score
             best_label = label
-    if best_label is None or best_score < threshold:
+    if best_label is None or best_score <= threshold:
         return None
     return best_label
 
@@ -120,20 +120,19 @@ def prepare_sync_row(
     mirror_concerns: bool = False,
 ) -> dict:
     """
-    Enrich a normalized Förslag row for sync: mirror concerns → amne when
-    usable; mark needs_embed when text is new/changed or embedding missing.
+    Enrich a normalized Förslag row for sync: when mirror_concerns (Göteborg),
+    amne always tracks current Gäller — including clearing when empty. Non-Göteborg
+    rows never copy concerns into amne. Mark needs_embed when text is new/changed,
+    embedding is missing, or Göteborg Gäller was cleared (classify queue).
     Does not embed or classify (separate job).
-
-    When mirror_concerns is True (Göteborg sync), amne always tracks current
-    Gäller — including clearing when concerns is empty.
     """
     out: MutableMapping = dict(row)
     amne = amne_from_concerns(out.get("concerns"))
     if mirror_concerns:
-        out["amne"] = amne
-    elif amne is not None:
+        # Göteborg: product Ämne always tracks current Gäller (including clear).
         out["amne"] = amne
     else:
+        # Non-Göteborg: never copy source concerns into Ämne — classify job assigns.
         out.pop("amne", None)
 
     content_hash = proposal_content_hash(
@@ -144,7 +143,11 @@ def prepare_sync_row(
     out["content_hash"] = content_hash
     previous_hash = (existing or {}).get("content_hash")
     text_changed = previous_hash != content_hash
-    out["needs_embed"] = bool(text_changed or not _has_embedding(existing))
+    needs_embed = bool(text_changed or not _has_embedding(existing))
+    if mirror_concerns and amne is None and _has_embedding(existing):
+        # Gäller cleared: keep embedding, but queue job so cosine can assign.
+        needs_embed = True
+    out["needs_embed"] = needs_embed
     # Sync must not clear a persisted embedding.
     out.pop("embedding", None)
     return dict(out)
@@ -275,12 +278,10 @@ def run_embed_classify(
             description=row.get("description"),
         )
         embedding = list(embedder.embed(text))
-        fields: dict = {
-            "embedding": embedding,
-            "needs_embed": False,
-        }
-        proposals.patch_matter(municipality, matter_id, fields)
-        freshly_embedded.append({**dict(row), **fields})
+        # Keep needs_embed true until classify (or concerns skip) finishes so a
+        # mid-job failure can retry (ADR 0003).
+        proposals.patch_matter(municipality, matter_id, {"embedding": embedding})
+        freshly_embedded.append({**dict(row), "embedding": embedding})
         embedded += 1
 
     exemplars = list(exemplar_rows or []) + [
@@ -295,13 +296,16 @@ def run_embed_classify(
     }
 
     for row in freshly_embedded:
+        municipality = str(row["municipality_safe_name"])
+        matter_id = str(row["matter_id"])
         if amne_from_concerns(row.get("concerns")) is not None:
+            proposals.patch_matter(municipality, matter_id, {"needs_embed": False})
             continue
         assigned = classify_amne(row["embedding"], prototypes, threshold=threshold)
         proposals.patch_matter(
-            str(row["municipality_safe_name"]),
-            str(row["matter_id"]),
-            {"amne": assigned},
+            municipality,
+            matter_id,
+            {"amne": assigned, "needs_embed": False},
         )
         classified += 1
 
