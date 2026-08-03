@@ -30,7 +30,8 @@ jobs:
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
-          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          AI_GATEWAY_API_KEY: ${{ secrets.AI_GATEWAY_API_KEY }}
           AMNE_CLASSIFY_THRESHOLD: ${{ vars.AMNE_CLASSIFY_THRESHOLD }}
+          AMNE_EMBEDDING_MODEL: ${{ vars.AMNE_EMBEDDING_MODEL }}
         run: |
           python embed_classify_amne.py
