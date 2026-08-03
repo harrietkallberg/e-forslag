@@ -4,7 +4,7 @@ from pathlib import Path
 
 import requests
 from dotenv import load_dotenv
-from supabase import create_client
+from src.supabase_client import create_service_client
 from tqdm import tqdm
 
 from src.helpers import fetch_municipality_context, apply_standardized_decision
@@ -137,7 +137,7 @@ def main():
         else:
             logger.info("Write mode: direct Supabase upsert (API_SYNC_URL unset)")
 
-    supabase = create_client(supabase_url, supabase_key)
+    supabase = create_service_client(supabase_url, supabase_key)
     proposals_store = SupabaseProposalsStore(supabase)
     amnen_store = SupabaseAmnenStore(supabase)
 
