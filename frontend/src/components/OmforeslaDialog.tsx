@@ -15,6 +15,7 @@ export function OmforeslaDialog({ proposal, hemkommunName, lamnalank, onClose }:
   const { themeMode } = useTheme()
   const colors = getColors(themeMode)
   const [copied, setCopied] = useState(false)
+  const [copyError, setCopyError] = useState<string | null>(null)
 
   function plan() {
     return planOmforesla({
@@ -26,13 +27,20 @@ export function OmforeslaDialog({ proposal, hemkommunName, lamnalank, onClose }:
   async function copyOnly() {
     await navigator.clipboard.writeText(plan().clipboardText)
     setCopied(true)
+    setCopyError(null)
   }
 
   async function omforesla() {
     const next = plan()
-    await navigator.clipboard.writeText(next.clipboardText)
+    let copiedOk = false
+    try {
+      await navigator.clipboard.writeText(next.clipboardText)
+      copiedOk = true
+    } catch {
+      setCopyError('Kunde inte kopiera. Använd Kopiera-knappen och klistra in manuellt.')
+    }
     window.open(next.lamnalank, '_blank', 'noopener,noreferrer')
-    onClose()
+    if (copiedOk) onClose()
   }
 
   return (
@@ -73,6 +81,11 @@ export function OmforeslaDialog({ proposal, hemkommunName, lamnalank, onClose }:
         {copied ? (
           <p style={{ margin: `0 0 ${spacing.lg}px`, color: colors.accentGreen, fontSize: 14 }}>
             Kopierat.
+          </p>
+        ) : null}
+        {copyError ? (
+          <p style={{ margin: `0 0 ${spacing.lg}px`, color: colors.errorText, fontSize: 14 }}>
+            {copyError}
           </p>
         ) : null}
         <div

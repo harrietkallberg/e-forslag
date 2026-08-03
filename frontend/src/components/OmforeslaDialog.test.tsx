@@ -80,4 +80,22 @@ describe('Omföreslå two-step dialog', () => {
       expect(onClose).toHaveBeenCalled()
     })
   })
+
+  it('Omföreslå still opens Lämnalänk when clipboard write fails', async () => {
+    const onClose = vi.fn()
+    Object.assign(navigator, {
+      clipboard: { writeText: vi.fn().mockRejectedValue(new Error('denied')) },
+    })
+    renderDialog(onClose)
+
+    fireEvent.click(screen.getByRole('button', { name: /omföreslå i falun/i }))
+
+    await waitFor(() => {
+      expect(vi.mocked(window.open).mock.calls[0]?.[0]).toBe(
+        'https://falun.example/lamna',
+      )
+    })
+    expect(screen.getByRole('dialog')).toHaveTextContent(/kunde inte kopiera/i)
+    expect(onClose).not.toHaveBeenCalled()
+  })
 })
