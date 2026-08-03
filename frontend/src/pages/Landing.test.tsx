@@ -25,6 +25,7 @@ function renderLanding(initialPath = '/') {
         <MemoryRouter initialEntries={[initialPath]}>
           <Routes>
             <Route path="/" element={<Landing />} />
+            <Route path="/startsida" element={<Landing />} />
             <Route path="/utforska" element={<Explore />} />
             <Route
               path="/forslag/:municipality_safe_name"
@@ -70,6 +71,18 @@ describe('Startsida Hemkommun', () => {
     await waitFor(() => {
       expect(screen.getByTestId('kommunsida')).toBeInTheDocument()
     })
+  })
+
+  it('keeps /startsida as Startsida without clearing Hemkommun', async () => {
+    localStorage.setItem('hemkommun', 'falun')
+    localStorage.setItem('hemkommunProper', 'Falun')
+
+    renderLanding('/startsida')
+
+    expect(await screen.findByPlaceholderText(/sök din kommun/i)).toBeInTheDocument()
+    expect(screen.queryByTestId('kommunsida')).not.toBeInTheDocument()
+    expect(localStorage.getItem('hemkommun')).toBe('falun')
+    expect(localStorage.getItem('hemkommunProper')).toBe('Falun')
   })
 
   it('sets Hemkommun from search and opens Kommunsida', async () => {

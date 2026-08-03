@@ -11,6 +11,7 @@ export default function App() {
       <Layout>
         <Routes>
           <Route path="/" element={<Landing />} />
+          <Route path="/startsida" element={<Landing />} />
           <Route path="/forslag/:municipality_safe_name" element={<Proposals />} />
           <Route path="/utforska" element={<Explore />} />
           <Route path="/pattern-test" element={<PatternTest />} />

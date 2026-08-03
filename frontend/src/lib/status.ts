@@ -11,3 +11,15 @@ export function statusLabel(proposal: Proposal): string {
   if (decision.includes('avslag') || decision.includes('utreds ej')) return 'Avslutad'
   return 'Avgjord'
 }
+
+/** Dot/progress color for Status — shared by cards and Förslagsdetalj. */
+export function statusTone(proposal: Proposal): string {
+  if (proposal.voting_active) return '#3B82F6'
+  if ((proposal.progress_num ?? 0) <= 1) return '#DC2626'
+  if (proposal.progress_num === 2) return '#3B82F6'
+  if (proposal.progress_num === 3) return '#D97706'
+  const decision = (proposal.standardized_decision || '').toLowerCase()
+  if (decision.includes('genomför')) return '#16A34A'
+  if (decision.includes('avslag') || decision.includes('utreds ej')) return '#DC2626'
+  return '#94A3B8'
+}

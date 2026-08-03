@@ -152,7 +152,7 @@ describe('Hela Sverige Omföreslå (#21)', () => {
     expect(confirm).toHaveTextContent('Falun')
     expect(confirm).toHaveTextContent(/lämnalänk|lämna ett förslag|öppnar/i)
 
-    fireEvent.click(screen.getByRole('button', { name: /fortsätt|bekräfta|öppna/i }))
+    fireEvent.click(screen.getByRole('button', { name: /omföreslå i falun/i }))
 
     await waitFor(() => {
       expect(navigator.clipboard.writeText).toHaveBeenCalledWith(

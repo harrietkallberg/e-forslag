@@ -24,6 +24,17 @@ describe('TopNav', () => {
     expect(screen.getByRole('link', { name: /utforska/i })).toBeInTheDocument()
   })
 
+  it('logo goes to Startsida without clearing Hemkommun', () => {
+    localStorage.setItem('hemkommun', 'falun')
+    localStorage.setItem('hemkommunProper', 'Falun')
+
+    renderTopNav()
+
+    const logo = screen.getByRole('link', { name: /mitt förslag/i })
+    expect(logo).toHaveAttribute('href', '/startsida')
+    expect(localStorage.getItem('hemkommun')).toBe('falun')
+  })
+
   it('does not expose Konto, Mina, or Uppladdning', () => {
     renderTopNav()
     expect(screen.queryByRole('link', { name: /mina/i })).not.toBeInTheDocument()

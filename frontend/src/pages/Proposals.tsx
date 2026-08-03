@@ -3,9 +3,10 @@ import { Link, useParams } from 'react-router-dom'
 import { useProposals } from '../hooks/useProposals'
 import { useMunicipalityMap } from '../hooks/useMunicipalityMap'
 import { ProposalCard } from '../components/ProposalCard'
+import { Forslagsdetalj } from '../components/Forslagsdetalj'
 import { OmforeslaDialog } from '../components/OmforeslaDialog'
 import { TOP_NAV_HEIGHT } from '../components/TopNav'
-import { statusLabel } from '../lib/status'
+import { brand } from '../theme'
 import type { Proposal } from '../types'
 
 type SortMode = 'mest-rostade' | 'nyast' | 'snart-stangande'
@@ -17,20 +18,6 @@ const SORT_LABELS: Record<SortMode, string> = {
 }
 
 const SORT_OPTIONS: SortMode[] = ['mest-rostade', 'nyast', 'snart-stangande']
-
-/** Handoff tokens shared with Startsida (plum / cream / warm accents). */
-const K = {
-  plum: '#6B1235',
-  plumDark: '#3B1530',
-  text: '#241019',
-  textMuted: '#7a6d74',
-  border: '#EAE0E4',
-  pillBg: '#F3E7EE',
-  cream: '#F7EFE9',
-  page: '#F2F2F2',
-  surface: '#FFFFFF',
-  font: '-apple-system, BlinkMacSystemFont, "Helvetica Neue", Helvetica, Arial, sans-serif',
-} as const
 
 function endDateTime(proposal: Proposal): number {
   return proposal.end_date ? Date.parse(proposal.end_date) : Number.POSITIVE_INFINITY
@@ -76,10 +63,10 @@ export default function Proposals() {
   const isAnsluten = pageMunicipality?.in_system === true
 
   const err = error || mapError
-  if (mapLoading) return <p style={{ color: K.text, fontFamily: K.font, padding: 24 }}>Laddar...</p>
+  if (mapLoading) return <p style={{ color: brand.text, fontFamily: brand.font, padding: 24 }}>Laddar...</p>
   if (mapError) {
     return (
-      <p style={{ color: '#c00', fontFamily: K.font, padding: 24 }}>
+      <p style={{ color: '#c00', fontFamily: brand.font, padding: 24 }}>
         Kunde inte hämta kommun: {mapError}
       </p>
     )
@@ -90,15 +77,15 @@ export default function Proposals() {
       <div
         style={{
           minHeight: '100vh',
-          background: K.page,
-          color: K.text,
-          fontFamily: K.font,
+          background: brand.page,
+          color: brand.text,
+          fontFamily: brand.font,
           padding: `calc(${TOP_NAV_HEIGHT}px + 24px) 24px 48px`,
           maxWidth: 920,
         }}
       >
         <h1 style={{ margin: 0 }}>{displayName}</h1>
-        <p style={{ color: K.textMuted, lineHeight: 1.5 }}>
+        <p style={{ color: brand.textMuted, lineHeight: 1.5 }}>
           Den här kommunen är ännu inte ansluten till Mitt Förslag. Vi speglar
           inga förslag här. Kontakta kommunen för att lämna eller rösta på
           medborgarförslag.
@@ -107,10 +94,10 @@ export default function Proposals() {
     )
   }
 
-  if (loading) return <p style={{ color: K.text, fontFamily: K.font, padding: 24 }}>Laddar...</p>
+  if (loading) return <p style={{ color: brand.text, fontFamily: brand.font, padding: 24 }}>Laddar...</p>
   if (err) {
     return (
-      <p style={{ color: '#c00', fontFamily: K.font, padding: 24 }}>
+      <p style={{ color: '#c00', fontFamily: brand.font, padding: 24 }}>
         Kunde inte hämta förslag: {err}
       </p>
     )
@@ -124,13 +111,20 @@ export default function Proposals() {
       <div
         style={{
           minHeight: '100vh',
-          background: K.page,
-          color: K.text,
-          fontFamily: K.font,
+          background: brand.page,
+          color: brand.text,
+          fontFamily: brand.font,
           paddingTop: TOP_NAV_HEIGHT,
         }}
       >
         <div style={{ maxWidth: 1180, margin: '0 auto', padding: '28px 24px 64px' }}>
+          <nav aria-label="Brödsmula" style={{ marginBottom: 16, fontSize: 14, color: brand.textMuted }}>
+            <Link to="/startsida" style={{ color: brand.textMuted, textDecoration: 'none' }}>
+              Startsida
+            </Link>
+            {' / '}
+            <span style={{ color: brand.plumDark, fontWeight: 600 }}>{displayName}</span>
+          </nav>
           <div
             style={{
               display: 'flex',
@@ -146,8 +140,8 @@ export default function Proposals() {
                 width: 56,
                 height: 56,
                 borderRadius: '50%',
-                background: K.plum,
-                color: K.cream,
+                background: brand.plum,
+                color: brand.cream,
                 display: 'grid',
                 placeItems: 'center',
                 fontWeight: 700,
@@ -161,7 +155,7 @@ export default function Proposals() {
               <h1 style={{ margin: '0 0 6px', fontSize: 28, letterSpacing: '-0.02em' }}>
                 {displayName}sförslag
               </h1>
-              <p style={{ margin: 0, color: K.textMuted, fontSize: 14 }}>
+              <p style={{ margin: 0, color: brand.textMuted, fontSize: 14 }}>
                 {activeCount} aktiva förslag
               </p>
             </div>
@@ -172,8 +166,8 @@ export default function Proposals() {
                 rel="noopener noreferrer"
                 style={{
                   alignSelf: 'center',
-                  color: K.cream,
-                  background: K.plum,
+                  color: brand.cream,
+                  background: brand.plum,
                   textDecoration: 'none',
                   fontWeight: 600,
                   padding: '12px 18px',
@@ -201,10 +195,10 @@ export default function Proposals() {
                 display: 'inline-flex',
                 alignItems: 'center',
                 gap: 8,
-                color: K.text,
+                color: brand.text,
                 cursor: 'pointer',
-                background: K.surface,
-                border: `1px solid ${K.border}`,
+                background: brand.surface,
+                border: `1px solid ${brand.border}`,
                 borderRadius: 999,
                 padding: '10px 16px',
                 fontSize: 14,
@@ -224,15 +218,15 @@ export default function Proposals() {
                 type="button"
                 onClick={() => setSortMenuOpen((open) => !open)}
                 style={{
-                  background: K.surface,
-                  border: `1px solid ${K.border}`,
+                  background: brand.surface,
+                  border: `1px solid ${brand.border}`,
                   borderRadius: 999,
                   padding: '10px 16px',
                   fontSize: 14,
                   fontWeight: 600,
-                  color: K.text,
+                  color: brand.text,
                   cursor: 'pointer',
-                  fontFamily: K.font,
+                  fontFamily: brand.font,
                 }}
               >
                 ⇅ Sortera: {SORT_LABELS[sortMode]} ▾
@@ -245,8 +239,8 @@ export default function Proposals() {
                     left: 0,
                     zIndex: 5,
                     minWidth: 220,
-                    background: K.surface,
-                    border: `1px solid ${K.border}`,
+                    background: brand.surface,
+                    border: `1px solid ${brand.border}`,
                     borderRadius: 14,
                     padding: 8,
                     boxShadow: '0 12px 28px hsl(0 0% 0% / 0.1)',
@@ -271,10 +265,10 @@ export default function Proposals() {
                           borderRadius: 10,
                           padding: '10px 12px',
                           fontSize: 14,
-                          fontFamily: K.font,
+                          fontFamily: brand.font,
                           cursor: 'pointer',
                           fontWeight: activeOption ? 700 : 500,
-                          color: activeOption ? K.plum : K.text,
+                          color: activeOption ? brand.plum : brand.text,
                         }}
                       >
                         {SORT_LABELS[option]}
@@ -304,7 +298,7 @@ export default function Proposals() {
               }}
             >
               {sorted.length === 0 ? (
-                <p style={{ color: K.textMuted }}>
+                <p style={{ color: brand.textMuted }}>
                   {includeAvslutade ? 'Inga förslag just nu.' : 'Inga aktiva förslag just nu.'}
                 </p>
               ) : (
@@ -334,8 +328,8 @@ export default function Proposals() {
                             cursor: 'pointer',
                             borderRadius: 14,
                             outline: isSelected
-                              ? `2px solid ${K.plumDark}`
-                              : `1px solid ${K.border}`,
+                              ? `2px solid ${brand.plumDark}`
+                              : `1px solid ${brand.border}`,
                             outlineOffset: 0,
                           }}
                         >
@@ -353,13 +347,13 @@ export default function Proposals() {
                               marginTop: 10,
                               padding: '8px 16px',
                               borderRadius: 10,
-                              border: `1px solid ${K.border}`,
-                              background: proposal.rostlank ? K.plum : K.surface,
-                              color: proposal.rostlank ? K.cream : K.textMuted,
+                              border: `1px solid ${brand.border}`,
+                              background: proposal.rostlank ? brand.plum : brand.surface,
+                              color: proposal.rostlank ? brand.cream : brand.textMuted,
                               cursor: proposal.rostlank ? 'pointer' : 'not-allowed',
                               fontWeight: 600,
                               opacity: proposal.rostlank ? 1 : 0.7,
-                              fontFamily: K.font,
+                              fontFamily: brand.font,
                             }}
                           >
                             Rösta
@@ -372,12 +366,12 @@ export default function Proposals() {
                               marginTop: 10,
                               padding: '8px 16px',
                               borderRadius: 10,
-                              border: `1px solid ${K.border}`,
-                              background: K.surface,
-                              color: K.text,
+                              border: `1px solid ${brand.border}`,
+                              background: brand.surface,
+                              color: brand.text,
                               cursor: 'pointer',
                               fontWeight: 600,
-                              fontFamily: K.font,
+                              fontFamily: brand.font,
                             }}
                           >
                             Omföreslå
@@ -391,9 +385,10 @@ export default function Proposals() {
             </div>
 
             {selected ? (
-              <section
-                role="region"
-                aria-label="Förslagsdetalj"
+              <Forslagsdetalj
+                proposal={selected}
+                onClose={() => setSelected(null)}
+                showProgress
                 style={{
                   flex: '1 1 360px',
                   position: 'sticky',
@@ -401,118 +396,75 @@ export default function Proposals() {
                   alignSelf: 'flex-start',
                   maxHeight: `calc(100vh - ${TOP_NAV_HEIGHT + 32}px)`,
                   overflowY: 'auto',
-                  padding: 24,
-                  borderRadius: 16,
-                  border: `1px solid ${K.border}`,
-                  background: K.surface,
+                  border: `1px solid ${brand.border}`,
+                  background: brand.surface,
                   boxShadow: '0 12px 28px hsl(0 0% 0% / 0.08)',
                 }}
-              >
-                <div
-                  style={{
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    gap: 12,
-                    alignItems: 'flex-start',
-                    marginBottom: 12,
-                  }}
-                >
-                  <p style={{ margin: 0, color: K.textMuted, fontSize: 14 }}>
-                    {statusLabel(selected)} · {selected.votes} röster
-                  </p>
-                  <button
-                    type="button"
-                    aria-label="Stäng detalj"
-                    onClick={() => setSelected(null)}
-                    style={{
-                      border: 'none',
-                      background: K.pillBg,
-                      color: K.plum,
-                      width: 32,
-                      height: 32,
-                      borderRadius: '50%',
-                      cursor: 'pointer',
-                      fontSize: 18,
-                      lineHeight: 1,
-                    }}
-                  >
-                    ×
-                  </button>
-                </div>
-                <h2 style={{ margin: '0 0 12px', fontSize: 22, lineHeight: 1.3 }}>
-                  {selected.title}
-                </h2>
-                {selected.summary ? (
-                  <p style={{ margin: '0 0 12px', lineHeight: 1.6 }}>{selected.summary}</p>
-                ) : null}
-                {selected.description ? (
-                  <p style={{ margin: 0, lineHeight: 1.6, color: K.textMuted }}>
-                    {selected.description}
-                  </p>
-                ) : null}
-                <div style={{ display: 'flex', gap: 10, marginTop: 20, flexWrap: 'wrap' }}>
-                  {selected.voting_active ? (
+                actions={
+                  <>
+                    {selected.voting_active ? (
+                      <button
+                        type="button"
+                        disabled={!selected.rostlank}
+                        onClick={() => {
+                          if (!selected.rostlank) return
+                          window.open(selected.rostlank, '_blank', 'noopener,noreferrer')
+                        }}
+                        style={{
+                          padding: '10px 16px',
+                          borderRadius: 10,
+                          border: `1px solid ${brand.border}`,
+                          background: selected.rostlank ? brand.plum : brand.surface,
+                          color: selected.rostlank ? brand.cream : brand.textMuted,
+                          cursor: selected.rostlank ? 'pointer' : 'not-allowed',
+                          fontWeight: 600,
+                          fontFamily: brand.font,
+                        }}
+                      >
+                        Rösta
+                      </button>
+                    ) : lamnalank ? (
+                      <button
+                        type="button"
+                        onClick={() => setOmforeslaProposal(selected)}
+                        style={{
+                          padding: '10px 16px',
+                          borderRadius: 10,
+                          border: `1px solid ${brand.border}`,
+                          background: brand.surface,
+                          color: brand.text,
+                          cursor: 'pointer',
+                          fontWeight: 600,
+                          fontFamily: brand.font,
+                        }}
+                      >
+                        Omföreslå
+                      </button>
+                    ) : null}
                     <button
                       type="button"
-                      disabled={!selected.rostlank}
-                      onClick={() => {
-                        if (!selected.rostlank) return
-                        window.open(selected.rostlank, '_blank', 'noopener,noreferrer')
-                      }}
+                      onClick={() => setSelected(null)}
                       style={{
                         padding: '10px 16px',
                         borderRadius: 10,
-                        border: `1px solid ${K.border}`,
-                        background: selected.rostlank ? K.plum : K.surface,
-                        color: selected.rostlank ? K.cream : K.textMuted,
-                        cursor: selected.rostlank ? 'pointer' : 'not-allowed',
-                        fontWeight: 600,
-                        fontFamily: K.font,
-                      }}
-                    >
-                      Rösta
-                    </button>
-                  ) : lamnalank ? (
-                    <button
-                      type="button"
-                      onClick={() => setOmforeslaProposal(selected)}
-                      style={{
-                        padding: '10px 16px',
-                        borderRadius: 10,
-                        border: `1px solid ${K.border}`,
-                        background: K.surface,
-                        color: K.text,
+                        border: `1px solid ${brand.border}`,
+                        background: 'transparent',
+                        color: brand.text,
                         cursor: 'pointer',
-                        fontWeight: 600,
-                        fontFamily: K.font,
+                        fontFamily: brand.font,
                       }}
                     >
-                      Omföreslå
+                      Tillbaka till listan
                     </button>
-                  ) : null}
-                  <button
-                    type="button"
-                    onClick={() => setSelected(null)}
-                    style={{
-                      padding: '10px 16px',
-                      borderRadius: 10,
-                      border: `1px solid ${K.border}`,
-                      background: 'transparent',
-                      color: K.text,
-                      cursor: 'pointer',
-                      fontFamily: K.font,
-                    }}
-                  >
-                    Tillbaka till listan
-                  </button>
-                </div>
-              </section>
+                  </>
+                }
+              />
             ) : null}
           </div>
 
-          <p style={{ marginTop: 36, color: K.textMuted, maxWidth: 920 }}>
+          <p style={{ marginTop: 36, color: brand.textMuted, maxWidth: 920 }}>
             Hittar du inget intressant?{' '}
-            <Link to="/utforska" style={{ color: K.plum, fontWeight: 700 }}>
+            <Link to="/utforska" style={{ color: brand.plum, fontWeight: 700 }}>
               Utforska förslag i hela Sverige istället!
             </Link>
           </p>
