@@ -41,8 +41,10 @@ def _progress_logger(done: int, total: int, phase: str) -> None:
     if total <= 0:
         return
     # Embed already advances per batch; classify is per-row — throttle that.
-    if phase == "classify" and done != total and done % 100 != 0:
-        return
+    if phase == "classify" and done != total:
+        step = max(1, total // 10)
+        if done % step != 0:
+            return
     pct = 100.0 * done / total
     logger.info("%s %s/%s (%.0f%%)", phase, done, total, pct)
 
