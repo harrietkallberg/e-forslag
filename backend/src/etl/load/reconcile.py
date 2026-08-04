@@ -14,9 +14,6 @@ ORPHAN_STAMP_FIELDS = {
     "raw_decision": "Ej längre listad",
 }
 
-# PostgREST/Supabase default max rows; page explicitly so catalogs >1000 work.
-_SUPABASE_PAGE_SIZE = 1000
-
 
 @dataclass(frozen=True)
 class ReconcilePlan:
