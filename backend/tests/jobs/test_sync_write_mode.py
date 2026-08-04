@@ -2,7 +2,7 @@
 
 import unittest
 
-from sync_to_api import admin_sync_payload, resolve_write_mode
+from jobs.sync_proposals import admin_sync_payload, resolve_write_mode
 
 
 class ResolveWriteModeTests(unittest.TestCase):

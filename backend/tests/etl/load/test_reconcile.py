@@ -2,7 +2,7 @@
 
 import unittest
 
-from src.reconcile import plan_reconcile
+from etl.load.reconcile import plan_reconcile
 
 
 class PlanReconcileTests(unittest.TestCase):
