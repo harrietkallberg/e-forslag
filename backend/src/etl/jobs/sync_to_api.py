@@ -18,6 +18,7 @@ from etl.load.amnen_store import SupabaseAmnenStore
 from etl.load.reconcile import sync_municipality_direct
 from etl.load.proposals_store import SupabaseProposalsStore
 
+from etl.municipalities import GBG_MUNICIPALITY_SAFE_NAME
 
 logging.basicConfig(level=logging.INFO)
 logging.getLogger("httpx").setLevel(logging.WARNING)
