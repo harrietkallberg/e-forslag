@@ -5,8 +5,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import AbstractSet, Callable, Mapping, MutableMapping, Optional, Protocol, Sequence
 
-from src.amne import GBG_MUNICIPALITY_SAFE_NAME
-from src.rostlank import attach_rostlank
+from etl.transform.amne import GBG_MUNICIPALITY_SAFE_NAME
+from etl.rostlank import attach_rostlank
 
 ORPHAN_STAMP_FIELDS = {
     "progress_num": 4,
