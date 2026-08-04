@@ -13,8 +13,7 @@ import requests
 from pathlib import Path
 from typing import Tuple, List
 from dotenv import load_dotenv
-from src.url_fetch import list_municipalities, read_municipality_urls
-from src.gbg_fetch import fetch_goteborg
+from etl.extract.gbg_fetch import fetch_goteborg
 from collections import Counter
 
 def load_category_files(backend_dir: Path) -> dict:

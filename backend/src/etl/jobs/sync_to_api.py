@@ -11,7 +11,7 @@ from etl.extract.gbg_fetch import fetch_goteborg_unified
 from etl.extract.url_fetch import fetch_municipality_for_sync
 
 from etl.transform.decision_mapping import fetch_municipality_context, apply_standardized_decision
-from etl.transform.normalize import normalize_for_db
+from etl.transform.normalize import normalize_for_db, attach_rostlank
 from etl.transform.amne import collect_promotions, is_goteborg_municipality, prepare_sync_row
 
 from etl.load.amnen_store import SupabaseAmnenStore
