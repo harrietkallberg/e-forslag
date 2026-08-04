@@ -8,7 +8,7 @@ import src
 from src.supabase_client import create_service_client
 from tqdm import tqdm
 
-from ../src.helpers import fetch_municipality_context, apply_standardized_decision
+from src.helpers import fetch_municipality_context, apply_standardized_decision
 from src.normalize import normalize_for_db
 from src.gbg_fetch import fetch_goteborg_unified
 from src.amne import collect_promotions, is_goteborg_municipality, prepare_sync_row
