@@ -25,6 +25,10 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r backend/requirements.txt
 
+      - name: Install backend package
+        working-directory: backend
+        run: pip install -e .
+
       - name: Run Ämne embed/classify job
         working-directory: backend/workflows
         env:
@@ -35,4 +39,4 @@ jobs:
           AMNE_EMBEDDING_MODEL: ${{ vars.AMNE_EMBEDDING_MODEL }}
           AMNE_EMBED_BATCH_SIZE: ${{ vars.AMNE_EMBED_BATCH_SIZE }}
         run: |
-          python embed_classify_amne.py
+          python workflows/embed_classify_amne.py
