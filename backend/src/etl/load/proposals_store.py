@@ -3,6 +3,10 @@ from typing import Callable, Mapping, Optional, Sequence
  
 from etl.municipalities import GBG_MUNICIPALITY_SAFE_NAME
 
+
+# PostgREST/Supabase default max rows; page explicitly so catalogs >1000 work.
+_SUPABASE_PAGE_SIZE = 1000
+
 def _supabase_fetch_all(
     build_query: Callable,
     *,
@@ -19,7 +23,7 @@ def _supabase_fetch_all(
             break
         start += page_size
     return rows
-    
+
 class SupabaseProposalsStore:
     """Proposals adapter backed by the Supabase service-role client."""
 
