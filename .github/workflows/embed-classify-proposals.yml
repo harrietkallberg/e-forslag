@@ -38,4 +38,4 @@ jobs:
           AMNE_CLASSIFY_THRESHOLD: ${{ vars.AMNE_CLASSIFY_THRESHOLD }}
           AMNE_EMBEDDING_MODEL: ${{ vars.AMNE_EMBEDDING_MODEL }}
           AMNE_EMBED_BATCH_SIZE: ${{ vars.AMNE_EMBED_BATCH_SIZE }}
-        run: etl-embed
+        run: embed-classify-proposals

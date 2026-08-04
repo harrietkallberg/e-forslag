@@ -1,10 +1,9 @@
 import os
 import logging
-from pathlib import Path
 
 import requests
-from dotenv import load_dotenv
 from tqdm import tqdm
+from etl.infra.settings import load_env
 from etl.infra.supabase_client import create_service_client
 
 from etl.extract.gbg_fetch import fetch_goteborg_unified
@@ -22,16 +21,6 @@ logging.basicConfig(level=logging.INFO)
 logging.getLogger("httpx").setLevel(logging.WARNING)
 logging.getLogger("httpcore").setLevel(logging.WARNING)
 logger = logging.getLogger(__name__)
-
-
-def _load_env():
-    backend_dir = Path(__file__).parent
-    env_local_path = backend_dir / ".env.local"
-    env_path = backend_dir / ".env"
-    if env_local_path.exists():
-        load_dotenv(env_local_path)
-    elif env_path.exists():
-        load_dotenv(env_path)
 
 
 def _require(name: str) -> str:
@@ -117,7 +106,7 @@ def _matter_sets_from_goteborg(raw_items):
 
 
 def main():
-    _load_env()
+    load_env()
 
     supabase_url = _require("SUPABASE_URL")
     supabase_key = _require("SUPABASE_SERVICE_ROLE_KEY")

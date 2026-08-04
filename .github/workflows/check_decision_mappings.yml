@@ -1,0 +1,43 @@
+name: Check decision mapping coverage
+
+on:
+  schedule:
+    # After daily sync (04:00 UTC) and embed/classify (05:30 UTC), so
+    # proposals.raw_decision reflects the latest fetch before checking coverage.
+    - cron: "0 7 * * *"
+  workflow_dispatch:
+
+jobs:
+  check-decision-mappings:
+    runs-on: ubuntu-latest
+    # This only reads + does a handful of small updates — nowhere near sync's
+    # detail-page crawl, so a short timeout is enough.
+    timeout-minutes: 30
+
+    steps:
+      - name: Check out repo
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r backend/requirements.txt
+
+      - name: Install backend package
+        working-directory: backend
+        run: pip install -e .
+
+      # Report-only: flags municipalities.missing_decision_map, never fails
+      # the workflow. Add --fail-on-missing here instead if you'd rather get
+      # a red run / cron-style failure email whenever something is flagged.
+      - name: Run decision mapping coverage check
+        working-directory: backend
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: check-decision-mappings
