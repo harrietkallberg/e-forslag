@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import Optional, Sequence
 
 
+
 class SupabaseAmnenStore:
     def __init__(self, supabase):
         self._supabase = supabase

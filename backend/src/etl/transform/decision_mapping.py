@@ -1,20 +1,6 @@
 from datetime import datetime
 from typing import Optional, Dict, Any
 
-def to_ts(val):
-    if not val: return None
-    try:
-        return datetime.fromisoformat(val).isoformat() + "Z"
-    except Exception:
-        return None
-
-def to_int(val):
-    if val is None: return None
-    try:
-        return int(str(val).strip())
-    except ValueError:
-        return None
-
 def fetch_municipality_context(supabase, safe_name):
     """Fetches Ground Truth (Threshold + Decision Mappings) from Supabase."""
     mun_res = supabase.table("municipalities").select("voting_threshold").eq("safe_name", safe_name).single().execute()

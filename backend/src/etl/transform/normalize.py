@@ -1,5 +1,18 @@
-from src.helpers import to_int, to_ts
 from src.rostlank import attach_rostlank
+
+def to_ts(val):
+    if not val: return None
+    try:
+        return datetime.fromisoformat(val).isoformat() + "Z"
+    except Exception:
+        return None
+
+def to_int(val):
+    if val is None: return None
+    try:
+        return int(str(val).strip())
+    except ValueError:
+        return None
 
 def normalize_for_db(raw: dict, municipality_safe_name: str, base_url: str = None) -> dict:
     """
