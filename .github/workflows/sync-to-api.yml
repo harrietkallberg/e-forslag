@@ -46,5 +46,4 @@ jobs:
           API_SYNC_URL: ${{ secrets.API_SYNC_URL }}
           SYNC_TOKEN: ${{ secrets.SYNC_TOKEN }}
           MUNICIPALITY_SAFE_NAME: ${{ github.event.inputs.municipality }}
-        run: |
-          python workflows/sync_to_api.py
+        run: etl-sync

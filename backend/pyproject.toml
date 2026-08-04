@@ -3,5 +3,9 @@ name = "nqg-backend"
 version = "0.1.0"
 
 [tool.setuptools.packages.find]
-where = ["."]
-include = ["src*", "workflows*"]
+where = ["src"]
+include = ["etl*"]
+
+[project.scripts]
+etl-sync = "etl.jobs.sync_to_api:main"
+etl-embed = "etl.jobs.embed_classify_amne:main"

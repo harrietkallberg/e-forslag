@@ -8,11 +8,14 @@ from pathlib import Path
 
 from dotenv import load_dotenv
 
-from src.amne import DEFAULT_CLASSIFY_THRESHOLD, DEFAULT_EMBED_BATCH_SIZE, run_embed_classify
-from src.amnen_store import SupabaseAmnenStore
-from src.embedder import DEFAULT_EMBEDDING_MODEL, GatewayEmbedder
-from src.reconcile import SupabaseProposalsStore
-from src.supabase_client import create_service_client
+from etl.transform.amne import DEFAULT_CLASSIFY_THRESHOLD, DEFAULT_EMBED_BATCH_SIZE, run_embed_classify
+
+from etl.infra.embedder import DEFAULT_EMBEDDING_MODEL, GatewayEmbedder
+from etl.infra.supabase_client import create_service_client
+
+from etl.load.proposals_store import SupabaseProposalsStore
+from etl.load.amnen_store import SupabaseAmnenStore
+from etl.load.reconcile import SupabaseProposalsStore
 
 logging.basicConfig(level=logging.INFO)
 logging.getLogger("httpx").setLevel(logging.WARNING)
@@ -21,7 +24,7 @@ logger = logging.getLogger(__name__)
 
 
 def _load_env():
-    backend_dir = Path(__file__).parent
+    backend_dir = Path(__file__).parent.parent.parent
     env_local_path = backend_dir / ".env.local"
     env_path = backend_dir / ".env"
     if env_local_path.exists():
