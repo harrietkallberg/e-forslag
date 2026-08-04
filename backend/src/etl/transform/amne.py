@@ -10,6 +10,10 @@ from typing import AbstractSet, Callable, Mapping, MutableMapping, Optional, Pro
 DEFAULT_CLASSIFY_THRESHOLD = 0.55
 DEFAULT_EMBED_BATCH_SIZE = 100
 
+# Canonical Göteborg id for Ämne pipeline (ADR 0003 / #38). Exact match only —
+# never substring, never bare `goteborg` (map drift is #41).
+GBG_MUNICIPALITY_SAFE_NAME = "goteborg-1480"
+
 # Residual Göteborg Gäller label — not a topic centroid. Mirror from concerns only;
 # never assign via cosine (ADR 0003: null on weak/unknown, not a junk drawer).
 COSINE_EXCLUDED_AMNEN = frozenset({"Övrigt/annat"})
