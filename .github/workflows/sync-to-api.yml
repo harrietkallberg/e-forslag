@@ -31,10 +31,14 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r backend/requirements.txt
 
+      - name: Install backend package
+        working-directory: backend
+        run: pip install -e .
+
       # Writes via API when API_SYNC_URL + SYNC_TOKEN are both set; otherwise
       # upserts directly with SUPABASE_SERVICE_ROLE_KEY (required either way to list kommuner).
       - name: Run sync (fetch + normalize) and upsert
-        working-directory: backend/workflows
+        working-directory: backend
         env:
           GOTEBORG_API_KEY: ${{ secrets.GOTEBORG_API_KEY }}
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
@@ -43,4 +47,4 @@ jobs:
           SYNC_TOKEN: ${{ secrets.SYNC_TOKEN }}
           MUNICIPALITY_SAFE_NAME: ${{ github.event.inputs.municipality }}
         run: |
-          python sync_to_api.py
+          python workflows/sync_to_api.py
