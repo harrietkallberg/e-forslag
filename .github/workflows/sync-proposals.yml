@@ -46,4 +46,4 @@ jobs:
           API_SYNC_URL: ${{ secrets.API_SYNC_URL }}
           SYNC_TOKEN: ${{ secrets.SYNC_TOKEN }}
           MUNICIPALITY_SAFE_NAME: ${{ github.event.inputs.municipality }}
-        run: etl-sync
+        run: sync-proposals

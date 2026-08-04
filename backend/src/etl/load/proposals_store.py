@@ -120,3 +120,78 @@ class SupabaseProposalsStore:
             .eq("matter_id", str(matter_id))
             .execute()
         )
+
+
+class MemoryProposalsStore:
+    """In-memory proposals adapter for tests."""
+
+    def __init__(self, seed: Sequence[Mapping] | None = None):
+        self._rows: dict[tuple[str, str], dict] = {}
+        for row in seed or []:
+            key = (str(row["municipality_safe_name"]), str(row["matter_id"]))
+            self._rows[key] = dict(row)
+
+    def upsert(self, municipality_safe_name: str, rows: Sequence[Mapping]) -> int:
+        for row in rows:
+            matter_id = str(row["matter_id"])
+            key = (municipality_safe_name, matter_id)
+            merged = dict(self._rows.get(key) or {})
+            merged.update(dict(row))
+            merged["municipality_safe_name"] = municipality_safe_name
+            merged["matter_id"] = matter_id
+            self._rows[key] = merged
+        return len(rows)
+
+    def list_by_municipality(self, municipality_safe_name: str) -> list[dict]:
+        return [
+            dict(row)
+            for (mun, _), row in self._rows.items()
+            if mun == municipality_safe_name
+        ]
+
+    def list_amne_sync_state(self, municipality_safe_name: str) -> list[dict]:
+        """Fields needed to prepare Ämne/content-hash on sync without clearing embeddings."""
+        return [
+            {
+                "matter_id": row.get("matter_id"),
+                "content_hash": row.get("content_hash"),
+                "needs_embed": row.get("needs_embed"),
+                "concerns": row.get("concerns"),
+                "amne": row.get("amne"),
+                "embedding": row.get("embedding"),
+            }
+            for row in self.list_by_municipality(municipality_safe_name)
+        ]
+
+    def list_needing_embed(self) -> list[dict]:
+        return [dict(row) for row in self._rows.values() if row.get("needs_embed")]
+
+    def list_gbg_exemplars(
+        self, municipality_safe_name: Optional[str] = None
+    ) -> list[dict]:
+        name = (
+            municipality_safe_name
+            if municipality_safe_name is not None
+            else GBG_MUNICIPALITY_SAFE_NAME
+        )
+        return [
+            dict(row)
+            for row in self.list_by_municipality(name)
+            if row.get("concerns") and row.get("embedding")
+        ]
+
+    def patch_matter(
+        self,
+        municipality_safe_name: str,
+        matter_id: str,
+        fields: Mapping[str, object],
+    ) -> None:
+        key = (municipality_safe_name, str(matter_id))
+        existing = self._rows.get(key)
+        if existing is None:
+            return
+        existing.update(fields)
+
+    def get(self, municipality_safe_name: str, matter_id: str) -> Optional[dict]:
+        row = self._rows.get((municipality_safe_name, str(matter_id)))
+        return dict(row) if row is not None else None

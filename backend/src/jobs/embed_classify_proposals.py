@@ -4,33 +4,20 @@ from __future__ import annotations
 
 import logging
 import os
-from pathlib import Path
-
-from dotenv import load_dotenv
 
 from etl.transform.amne import DEFAULT_CLASSIFY_THRESHOLD, DEFAULT_EMBED_BATCH_SIZE, run_embed_classify
 
 from etl.infra.embedder import DEFAULT_EMBEDDING_MODEL, GatewayEmbedder
+from etl.infra.settings import load_env
 from etl.infra.supabase_client import create_service_client
 
 from etl.load.proposals_store import SupabaseProposalsStore
 from etl.load.amnen_store import SupabaseAmnenStore
-from etl.load.reconcile import SupabaseProposalsStore
 
 logging.basicConfig(level=logging.INFO)
 logging.getLogger("httpx").setLevel(logging.WARNING)
 logging.getLogger("httpcore").setLevel(logging.WARNING)
 logger = logging.getLogger(__name__)
-
-
-def _load_env():
-    backend_dir = Path(__file__).parent.parent.parent
-    env_local_path = backend_dir / ".env.local"
-    env_path = backend_dir / ".env"
-    if env_local_path.exists():
-        load_dotenv(env_local_path)
-    elif env_path.exists():
-        load_dotenv(env_path)
 
 
 def _require(name: str) -> str:
@@ -53,7 +40,7 @@ def _progress_logger(done: int, total: int, phase: str) -> None:
 
 
 def main():
-    _load_env()
+    load_env()
     supabase = create_service_client(
         _require("SUPABASE_URL"), _require("SUPABASE_SERVICE_ROLE_KEY")
     )

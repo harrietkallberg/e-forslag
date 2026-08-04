@@ -1,3 +1,4 @@
 [console_scripts]
-etl-embed = etl.jobs.embed_classify_amne:main
-etl-sync = etl.jobs.sync_to_api:main
+check-decision-mappings = jobs.check_decision_mappings:main
+embed-classify-proposals = jobs.embed_classify_proposals:main
+sync-proposals = jobs.sync_proposals:main

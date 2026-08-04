@@ -7,20 +7,14 @@ import math
 from dataclasses import dataclass
 from typing import AbstractSet, Callable, Mapping, MutableMapping, Optional, Protocol, Sequence
 
+from etl.municipalities import GBG_MUNICIPALITY_SAFE_NAME, is_goteborg_municipality
+
 DEFAULT_CLASSIFY_THRESHOLD = 0.55
 DEFAULT_EMBED_BATCH_SIZE = 100
-
-# Canonical Göteborg id for Ämne pipeline (ADR 0003 / #38). Exact match only —
-# never substring, never bare `goteborg` (map drift is #41).
-GBG_MUNICIPALITY_SAFE_NAME = "goteborg-1480"
 
 # Residual Göteborg Gäller label — not a topic centroid. Mirror from concerns only;
 # never assign via cosine (ADR 0003: null on weak/unknown, not a junk drawer).
 COSINE_EXCLUDED_AMNEN = frozenset({"Övrigt/annat"})
-
-
-def is_goteborg_municipality(safe_name: object) -> bool:
-    return str(safe_name or "") == GBG_MUNICIPALITY_SAFE_NAME
 
 
 def amne_from_concerns(concerns: object) -> Optional[str]:
