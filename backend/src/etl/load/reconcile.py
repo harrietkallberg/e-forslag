@@ -3,9 +3,8 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import AbstractSet, Callable, Mapping, MutableMapping, Optional, Protocol, Sequence
+from typing import AbstractSet, Mapping, MutableMapping, Optional, Protocol, Sequence
 
-from etl.municipalities import GBG_MUNICIPALITY_SAFE_NAME
 from etl.transform.normalize import attach_rostlank
 
 ORPHAN_STAMP_FIELDS = {
@@ -13,6 +12,27 @@ ORPHAN_STAMP_FIELDS = {
     "standardized_decision": "Avslag",
     "raw_decision": "Ej längre listad",
 }
+
+
+class ProposalsStore(Protocol):
+    """Structural type for the proposals adapter this module depends on.
+
+    Matches both SupabaseProposalsStore and MemoryProposalsStore in
+    etl.load.proposals_store — kept here rather than imported from there to
+    avoid a load/reconcile <-> load/proposals_store import cycle.
+    """
+
+    def list_by_municipality(self, municipality_safe_name: str) -> list[dict]: ...
+
+    def upsert(self, municipality_safe_name: str, rows: Sequence[Mapping]) -> int: ...
+
+    def patch_matter(
+        self,
+        municipality_safe_name: str,
+        matter_id: str,
+        fields: Mapping[str, object],
+    ) -> None: ...
+
 
 @dataclass(frozen=True)
 class ReconcilePlan:
