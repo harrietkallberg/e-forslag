@@ -4,8 +4,8 @@ from pathlib import Path
 
 import requests
 from dotenv import load_dotenv
-from etl.infra.supabase_client import create_service_client
 from tqdm import tqdm
+from etl.infra.supabase_client import create_service_client
 
 from etl.extract.gbg_fetch import fetch_goteborg_unified
 from etl.extract.url_fetch import fetch_municipality_for_sync

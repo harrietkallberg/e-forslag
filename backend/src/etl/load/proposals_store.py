@@ -1,4 +1,8 @@
 
+from typing import Callable, Mapping, Optional, Sequence
+ 
+from etl.municipalities import GBG_MUNICIPALITY_SAFE_NAME
+
 class SupabaseProposalsStore:
     """Proposals adapter backed by the Supabase service-role client."""
 
