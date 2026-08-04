@@ -5,4 +5,5 @@ export const visitorRoutePaths = [
   '/forslag/:municipality_safe_name',
   '/utforska',
   '/pattern-test',
+  '/fancy-cat-ops',
 ] as const
