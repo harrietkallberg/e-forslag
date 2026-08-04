@@ -4,17 +4,19 @@ from pathlib import Path
 
 import requests
 from dotenv import load_dotenv
-import src
-from src.supabase_client import create_service_client
+from etl.infra.supabase_client import create_service_client
 from tqdm import tqdm
 
-from src.helpers import fetch_municipality_context, apply_standardized_decision
-from src.normalize import normalize_for_db
-from src.gbg_fetch import fetch_goteborg_unified
-from src.amne import collect_promotions, is_goteborg_municipality, prepare_sync_row
-from src.amnen_store import SupabaseAmnenStore
-from src.reconcile import SupabaseProposalsStore, sync_municipality_direct
-from src.url_fetch import fetch_municipality_for_sync
+from etl.extract.gbg_fetch import fetch_goteborg_unified
+from etl.extract.url_fetch import fetch_municipality_for_sync
+
+from etl.transform.decision_mapping import fetch_municipality_context, apply_standardized_decision
+from etl.transform.normalize import normalize_for_db
+from etl.transform.amne import collect_promotions, is_goteborg_municipality, prepare_sync_row
+
+from etl.load.amnen_store import SupabaseAmnenStore
+from etl.load.reconcile import sync_municipality_direct
+from etl.load.proposals_store import SupabaseProposalsStore
 
 
 logging.basicConfig(level=logging.INFO)
