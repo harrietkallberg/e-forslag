@@ -18,24 +18,6 @@ ORPHAN_STAMP_FIELDS = {
 _SUPABASE_PAGE_SIZE = 1000
 
 
-def _supabase_fetch_all(
-    build_query: Callable,
-    *,
-    page_size: int = _SUPABASE_PAGE_SIZE,
-) -> list[dict]:
-    """Execute a Supabase query builder in pages until a short page."""
-    rows: list[dict] = []
-    start = 0
-    while True:
-        resp = build_query().range(start, start + page_size - 1).execute()
-        batch = list(resp.data or [])
-        rows.extend(batch)
-        if len(batch) < page_size:
-            break
-        start += page_size
-    return rows
-
-
 @dataclass(frozen=True)
 class ReconcilePlan:
     deactivate_matter_ids: frozenset[str]
