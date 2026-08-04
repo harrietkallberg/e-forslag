@@ -11,7 +11,6 @@ import express from 'express'
 import cors from 'cors'
 import { createClient } from '@supabase/supabase-js'
 import { proposalsRouter } from './routes/proposals.js'
-import { userProposalsRouter } from './routes/user-proposals.js'
 import { municipalitiesRouter } from './routes/municipalities.js'
 import { efterfraganRouter } from './routes/efterfragan.js'
 import { adminSyncRouter } from './routes/admin-sync.js'
@@ -45,7 +44,6 @@ app.get('/api/health', (_req, res) => {
 })
 
 app.use('/api/proposals', proposalsRouter)
-app.use('/api/user-proposals', userProposalsRouter)
 app.use('/api/municipalities', municipalitiesRouter)
 app.use('/api/efterfragan', efterfraganRouter)
 app.use('/api/admin/sync', adminSyncRouter)

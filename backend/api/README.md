@@ -24,10 +24,7 @@ HTTP API that the frontend calls instead of Supabase directly. The API uses the 
 
 - `GET /api/health` – health check
 - `GET /api/proposals?municipality_safe_name=&limit=` – list active proposals
-- `GET /api/user-proposals` – list user’s proposals (requires `X-User-Id` header)
-- `POST /api/user-proposals` – create proposal (requires `X-User-Id`, body: `{ title, summary, municipality? }`)
-- `DELETE /api/user-proposals/:id` – delete proposal (requires `X-User-Id`)
-- `GET /api/municipalities` – list municipalities for map (from `municipalities_public` view)
+- `GET /api/municipalities` – list municipalities for map (from `municipalities` view)
 
 ## Frontend
 
