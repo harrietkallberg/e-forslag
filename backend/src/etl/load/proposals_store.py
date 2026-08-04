@@ -1,6 +1,5 @@
-
 from typing import Callable, Mapping, Optional, Sequence
- 
+
 from etl.municipalities import GBG_MUNICIPALITY_SAFE_NAME
 
 
@@ -40,15 +39,15 @@ class SupabaseProposalsStore:
         return len(payload)
 
     def list_by_municipality(self, municipality_safe_name: str) -> list[dict]:
-        resp = (
-            self._supabase.table("proposals")
-            .select(
-                "matter_id,voting_active,rostlank,progress_num,standardized_decision,raw_decision"
+        return _supabase_fetch_all(
+            lambda: (
+                self._supabase.table("proposals")
+                .select(
+                    "matter_id,voting_active,rostlank,progress_num,standardized_decision,raw_decision"
+                )
+                .eq("municipality_safe_name", municipality_safe_name)
             )
-            .eq("municipality_safe_name", municipality_safe_name)
-            .execute()
         )
-        return list(resp.data or [])
 
     def list_amne_sync_state(self, municipality_safe_name: str) -> list[dict]:
         """Fields needed to prepare Ämne/content-hash on sync without clearing embeddings."""
