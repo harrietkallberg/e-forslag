@@ -2,7 +2,8 @@
 
 import unittest
 
-from src.reconcile import MemoryProposalsStore, reconcile_municipality, sync_municipality_direct
+from etl.load.proposals_store import MemoryProposalsStore
+from etl.load.reconcile import reconcile_municipality, sync_municipality_direct
 
 
 class ReconcileMunicipalityTests(unittest.TestCase):

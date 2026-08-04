@@ -1,6 +1,6 @@
 import unittest
 
-from src.supabase_client import create_service_client
+from etl.infra.supabase_client import create_service_client
 
 
 class CreateServiceClientTests(unittest.TestCase):

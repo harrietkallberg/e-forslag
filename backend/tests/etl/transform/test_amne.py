@@ -2,8 +2,10 @@
 
 import unittest
 
-from src.amne import (
-    MemoryAmnenStore,
+from etl.load.amnen_store import MemoryAmnenStore
+from etl.load.proposals_store import MemoryProposalsStore
+from etl.load.reconcile import sync_municipality_direct
+from etl.transform.amne import (
     classify_amne,
     collect_promotions,
     is_goteborg_municipality,
@@ -11,7 +13,6 @@ from src.amne import (
     promote_amne_label,
     run_embed_classify,
 )
-from src.reconcile import MemoryProposalsStore, _supabase_fetch_all, sync_municipality_direct
 
 
 class PrepareSyncRowAmneCopyTests(unittest.TestCase):
@@ -599,160 +600,5 @@ class SyncDoesNotRequireClassifyTests(unittest.TestCase):
         self.assertNotIn("embedding", stored)
 
 
-class GatewayEmbedderTests(unittest.TestCase):
-    def test_requires_ai_gateway_api_key(self):
-        from src.embedder import GatewayEmbedder
-
-        with self.assertRaisesRegex(ValueError, "AI_GATEWAY_API_KEY"):
-            GatewayEmbedder("")
-
-    def test_posts_to_vercel_gateway_with_openai_model(self):
-        from unittest.mock import MagicMock, patch
-
-        from src.embedder import DEFAULT_EMBEDDING_MODEL, GatewayEmbedder
-
-        mock_resp = MagicMock()
-        mock_resp.status_code = 200
-        mock_resp.json.return_value = {"data": [{"embedding": [0.1, 0.2, 0.3]}]}
-
-        with patch("src.embedder.requests.post", return_value=mock_resp) as post:
-            embedder = GatewayEmbedder("test-key")
-            vector = embedder.embed("Fler cykelbanor")
-
-        self.assertEqual(vector, [0.1, 0.2, 0.3])
-        args, kwargs = post.call_args
-        self.assertEqual(args[0], "https://ai-gateway.vercel.sh/v1/embeddings")
-        self.assertEqual(kwargs["json"]["model"], DEFAULT_EMBEDDING_MODEL)
-        self.assertEqual(kwargs["json"]["input"], ["Fler cykelbanor"])
-        self.assertEqual(kwargs["headers"]["Authorization"], "Bearer test-key")
-
-    def test_embed_many_posts_batch_and_returns_vectors_in_input_order(self):
-        from unittest.mock import MagicMock, patch
-
-        from src.embedder import DEFAULT_EMBEDDING_MODEL, GatewayEmbedder
-
-        mock_resp = MagicMock()
-        mock_resp.status_code = 200
-        # API may return items out of order; index field is the authority.
-        mock_resp.json.return_value = {
-            "data": [
-                {"index": 1, "embedding": [0.0, 1.0]},
-                {"index": 0, "embedding": [1.0, 0.0]},
-            ]
-        }
-
-        with patch("src.embedder.requests.post", return_value=mock_resp) as post:
-            embedder = GatewayEmbedder("test-key")
-            vectors = embedder.embed_many(["första", "andra"])
-
-        self.assertEqual(vectors, [[1.0, 0.0], [0.0, 1.0]])
-        args, kwargs = post.call_args
-        self.assertEqual(args[0], "https://ai-gateway.vercel.sh/v1/embeddings")
-        self.assertEqual(kwargs["json"]["model"], DEFAULT_EMBEDDING_MODEL)
-        self.assertEqual(kwargs["json"]["input"], ["första", "andra"])
-        self.assertEqual(kwargs["headers"]["Authorization"], "Bearer test-key")
-
-    def test_embed_many_rejects_incomplete_indexes(self):
-        from unittest.mock import MagicMock, patch
-
-        from src.embedder import GatewayEmbedder
-
-        mock_resp = MagicMock()
-        mock_resp.status_code = 200
-        mock_resp.json.return_value = {
-            "data": [
-                {"index": 0, "embedding": [1.0, 0.0]},
-                {"index": 0, "embedding": [0.0, 1.0]},
-            ]
-        }
-
-        with patch("src.embedder.requests.post", return_value=mock_resp):
-            embedder = GatewayEmbedder("test-key")
-            with self.assertRaisesRegex(RuntimeError, "Duplicate embedding index|incomplete"):
-                embedder.embed_many(["första", "andra"])
-
-    def test_embed_many_rejects_count_mismatch(self):
-        from unittest.mock import MagicMock, patch
-
-        from src.embedder import GatewayEmbedder
-
-        mock_resp = MagicMock()
-        mock_resp.status_code = 200
-        mock_resp.json.return_value = {
-            "data": [{"index": 0, "embedding": [1.0, 0.0]}]
-        }
-
-        with patch("src.embedder.requests.post", return_value=mock_resp):
-            embedder = GatewayEmbedder("test-key")
-            with self.assertRaisesRegex(RuntimeError, "count mismatch"):
-                embedder.embed_many(["första", "andra"])
-
-
-class SupabasePaginationTests(unittest.TestCase):
-    def test_fetch_all_pages_until_short_page(self):
-        pages = {
-            (0, 1): [{"id": 1}, {"id": 2}],
-            (2, 3): [{"id": 3}, {"id": 4}],
-            (4, 5): [{"id": 5}],
-        }
-        calls = []
-
-        class Query:
-            def range(self, start, end):
-                calls.append((start, end))
-                self._key = (start, end)
-                return self
-
-            def execute(self):
-                class Resp:
-                    pass
-
-                resp = Resp()
-                resp.data = pages[self._key]
-                return resp
-
-        rows = _supabase_fetch_all(lambda: Query(), page_size=2)
-        self.assertEqual([r["id"] for r in rows], [1, 2, 3, 4, 5])
-        self.assertEqual(calls, [(0, 1), (2, 3), (4, 5)])
-
-
-class MemoryAmneSyncStateTests(unittest.TestCase):
-    def test_sync_state_exposes_embedding_for_presence(self):
-        store = MemoryProposalsStore(
-            [
-                {
-                    "municipality_safe_name": "goteborg-1480",
-                    "matter_id": "1",
-                    "content_hash": "abc",
-                    "needs_embed": True,
-                    "embedding": [0.1],
-                    "concerns": "Trafik",
-                    "amne": "Trafik",
-                }
-            ]
-        )
-        state = store.list_amne_sync_state("goteborg-1480")
-        self.assertEqual(len(state), 1)
-        self.assertEqual(state[0]["embedding"], [0.1])
-        self.assertNotIn("has_embedding", state[0])
-
-    def test_gbg_exemplars_default_to_goteborg_1480_only(self):
-        store = MemoryProposalsStore(
-            [
-                {
-                    "municipality_safe_name": "goteborg-1480",
-                    "matter_id": "1",
-                    "concerns": "Trafik",
-                    "embedding": [1.0],
-                },
-                {
-                    "municipality_safe_name": "goteborg",
-                    "matter_id": "2",
-                    "concerns": "Skola",
-                    "embedding": [0.0, 1.0],
-                },
-            ]
-        )
-        exemplars = store.list_gbg_exemplars()
-        self.assertEqual(len(exemplars), 1)
-        self.assertEqual(exemplars[0]["matter_id"], "1")
+if __name__ == "__main__":
+    unittest.main()

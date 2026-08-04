@@ -3,7 +3,7 @@
 import unittest
 from unittest.mock import Mock
 
-from src.url_fetch import fetch_municipality_lists
+from etl.extract.url_fetch import fetch_municipality_lists
 
 
 class FetchMunicipalityListsTests(unittest.TestCase):
