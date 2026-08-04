@@ -30,7 +30,7 @@ jobs:
         run: pip install -e .
 
       - name: Run Ämne embed/classify job
-        working-directory: backend/workflows
+        working-directory: backend
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
