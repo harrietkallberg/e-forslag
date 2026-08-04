@@ -1,15 +1,18 @@
 """
-Disaster-recovery backup: dump base_url + feed service number per municipality
-to a JSON file in the repo.
+Disaster-recovery backup: dump base_url + feed service number + voting
+threshold per municipality to a JSON file in the repo.
 
 Supabase is the only place this data lives right now (municipalities.base_url /
-active_url / archived_url). This script is NOT part of the daily pipeline and
-nothing reads its output back in — it exists purely so a Supabase mishap has a
-recovery path. Run it locally whenever municipality URLs change, and commit
-the resulting file.
+active_url / archived_url / voting_threshold). This script is NOT part of the
+daily pipeline and nothing reads its output back in — it exists purely so a
+Supabase mishap has a recovery path. Run it locally whenever municipality
+config changes, and commit the resulting file.
+
+voting_threshold_manually_verified is included as a flag, not a guarantee —
+it records whether *someone* verified the threshold at some point, not that
+this backup itself was re-checked against the kommun's current policy.
 
 Usage (from backend/):
-    pip install -e .
     python scripts/backup_municipality_urls.py
 """
 
@@ -73,6 +76,10 @@ def build_backup(rows: list[dict]) -> dict:
             "provider": "api" if is_goteborg else "url",
             "base_url": None if is_goteborg else row.get("base_url"),
             "service_number": service_number,
+            "voting_threshold": row.get("voting_threshold"),
+            "voting_threshold_manually_verified": row.get(
+                "voting_threshold_manually_verified"
+            ),
         }
 
     return {
@@ -90,7 +97,10 @@ def main() -> None:
 
     resp = (
         supabase.table("municipalities")
-        .select("safe_name, proper_name, base_url, active_url, archived_url")
+        .select(
+            "safe_name, proper_name, base_url, active_url, archived_url, "
+            "voting_threshold, voting_threshold_manually_verified"
+        )
         .eq("in_system", True)
         .execute()
     )
