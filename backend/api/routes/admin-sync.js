@@ -64,6 +64,7 @@ adminSyncRouter.post('/', async (req, res) => {
     const municipalitySafeName = body.municipality_safe_name
     const rows = body.rows
     const activeMatterIds = body.active_matter_ids
+    const archivedMatterIds = body.archived_matter_ids
     const orphanStampAllowed = body.orphan_stamp_allowed
     const baseUrl = body.base_url ?? null
 
@@ -77,6 +78,10 @@ adminSyncRouter.post('/', async (req, res) => {
     }
     if (!Array.isArray(activeMatterIds)) {
       res.status(400).json({ error: 'active_matter_ids must be an array' })
+      return
+    }
+    if (!Array.isArray(archivedMatterIds)) {
+      res.status(400).json({ error: 'archived_matter_ids must be an array' })
       return
     }
     if (typeof orphanStampAllowed !== 'boolean') {
@@ -98,6 +103,7 @@ adminSyncRouter.post('/', async (req, res) => {
         municipalitySafeName,
         rows,
         activeMatterIds,
+        archivedMatterIds,
         orphanStampAllowed,
         baseUrl,
       },

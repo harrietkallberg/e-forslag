@@ -133,6 +133,37 @@ describe('admin-sync reconcile', () => {
     assert.notEqual(row.raw_decision, 'Ej längre listad')
   })
 
+  it('does not orphan-stamp a matter that is archived per the client but has no row in the payload', async () => {
+    // Regression test: e.g. an archived-feed matter that yields only an id, with
+    // no scrapeable row this run. The server must trust the explicit
+    // archived_matter_ids from the client, not just "was it in rows".
+    const proposals = createMemoryProposalsStore([
+      {
+        municipality_safe_name: 'ljusdal-2161',
+        matter_id: 'archived-no-row',
+        voting_active: true,
+        raw_decision: 'Bifallen',
+        progress_num: 4,
+      },
+    ])
+
+    await adminSync(
+      { proposals },
+      {
+        municipalitySafeName: 'ljusdal-2161',
+        rows: [],
+        activeMatterIds: [],
+        archivedMatterIds: ['archived-no-row'],
+        orphanStampAllowed: true,
+      },
+    )
+
+    const row = await proposals.get('ljusdal-2161', 'archived-no-row')
+    assert.equal(row.voting_active, false)
+    assert.equal(row.raw_decision, 'Bifallen')
+    assert.notEqual(row.raw_decision, 'Ej längre listad')
+  })
+
   it('backfills null Röstlänk from baseUrl + matter_id when baseUrl is set', async () => {
     const proposals = createMemoryProposalsStore([
       {
