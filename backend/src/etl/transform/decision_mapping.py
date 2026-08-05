@@ -33,7 +33,14 @@ def apply_standardized_decision(proposal, context):
         proposal["standardized_decision"] = mapping["standardized_decision"]
         proposal["progress_num"] = mapping["progress_num"]
     else:
-        proposal["standardized_decision"] = "uncategorized"
+        # No decision_mappings row for this raw_decision — whether raw_decision
+        # is empty/not yet scraped, or it's real text nobody has mapped yet.
+        # standardized_decision must only ever hold a value from the
+        # standardized list, or null — never a synthetic "uncategorized"
+        # string. check_decision_mappings.py already flags municipalities
+        # with an unmapped (non-null) raw_decision so a real mapping gets
+        # added instead.
+        proposal["standardized_decision"] = None
         proposal["progress_num"] = UNCATEGORIZED_PROGRESS_NUM
 
     return proposal
