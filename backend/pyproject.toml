@@ -3,5 +3,10 @@ name = "nqg-backend"
 version = "0.1.0"
 
 [tool.setuptools.packages.find]
-where = ["."]
-include = ["src*", "workflows*"]
+where = ["src"]
+include = ["etl*", "jobs*"]
+
+[project.scripts]
+sync-proposals = "jobs.sync_proposals:main"
+embed-classify-proposals = "jobs.embed_classify_proposals:main"
+check-decision-mappings = "jobs.check_decision_mappings:main"
