@@ -47,14 +47,16 @@ def admin_sync_payload(
     municipality_safe_name: str,
     rows: list[dict],
     active_matter_ids,
+    archived_matter_ids,
     orphan_stamp_allowed: bool,
     base_url=None,
 ) -> dict:
-    """HTTP body for admin-sync: explicit active set + orphan-stamp flag (ADR 0002)."""
+    """HTTP body for admin-sync: explicit active/archived sets + orphan-stamp flag (ADR 0002)."""
     body = {
         "municipality_safe_name": municipality_safe_name,
         "rows": rows,
         "active_matter_ids": sorted(str(m) for m in active_matter_ids),
+        "archived_matter_ids": sorted(str(m) for m in archived_matter_ids),
         "orphan_stamp_allowed": orphan_stamp_allowed,
     }
     if base_url:
@@ -69,6 +71,7 @@ def post_rows(
     rows: list[dict],
     *,
     active_matter_ids,
+    archived_matter_ids,
     orphan_stamp_allowed: bool,
     base_url=None,
 ) -> None:
@@ -82,6 +85,7 @@ def post_rows(
             municipality_safe_name=municipality_safe_name,
             rows=rows,
             active_matter_ids=active_matter_ids,
+            archived_matter_ids=archived_matter_ids,
             orphan_stamp_allowed=orphan_stamp_allowed,
             base_url=base_url,
         ),
@@ -221,6 +225,7 @@ def main():
                     safe_name,
                     rows_to_save,
                     active_matter_ids=active_matter_ids,
+                    archived_matter_ids=archived_matter_ids,
                     orphan_stamp_allowed=orphan_stamp_allowed,
                     base_url=mun.get("base_url"),
                 )
