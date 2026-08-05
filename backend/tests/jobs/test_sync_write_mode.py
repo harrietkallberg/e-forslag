@@ -26,12 +26,14 @@ class AdminSyncPayloadTests(unittest.TestCase):
             municipality_safe_name="ljusdal-2161",
             rows=[{"matter_id": "a", "voting_active": True}],
             active_matter_ids={"a"},
+            archived_matter_ids={"b"},
             orphan_stamp_allowed=False,
             base_url="https://sjalvservice.example.se/forslag/",
         )
         self.assertEqual(body["municipality_safe_name"], "ljusdal-2161")
         self.assertEqual(body["rows"], [{"matter_id": "a", "voting_active": True}])
         self.assertEqual(body["active_matter_ids"], ["a"])
+        self.assertEqual(body["archived_matter_ids"], ["b"])
         self.assertIs(body["orphan_stamp_allowed"], False)
         self.assertEqual(body["base_url"], "https://sjalvservice.example.se/forslag/")
 
@@ -40,13 +42,29 @@ class AdminSyncPayloadTests(unittest.TestCase):
             municipality_safe_name="ljusdal-2161",
             rows=[],
             active_matter_ids=set(),
+            archived_matter_ids=set(),
             orphan_stamp_allowed=True,
             base_url=None,
         )
         self.assertEqual(body["rows"], [])
         self.assertEqual(body["active_matter_ids"], [])
+        self.assertEqual(body["archived_matter_ids"], [])
         self.assertIs(body["orphan_stamp_allowed"], True)
         self.assertNotIn("base_url", body)
+
+    def test_api_payload_lets_a_matter_be_archived_without_a_row_this_run(self):
+        # Regression coverage for the archived-feed-gives-only-an-id case: a
+        # matter can be in archived_matter_ids with no corresponding row, and
+        # it still has to reach the wire so admin-sync can skip the orphan
+        # stamp for it (see reconcile.py / adminSync.js).
+        body = admin_sync_payload(
+            municipality_safe_name="ljusdal-2161",
+            rows=[],
+            active_matter_ids=set(),
+            archived_matter_ids={"c", "a", "b"},
+            orphan_stamp_allowed=True,
+        )
+        self.assertEqual(body["archived_matter_ids"], ["a", "b", "c"])
 
 
 if __name__ == "__main__":
