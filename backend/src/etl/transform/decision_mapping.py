@@ -1,0 +1,39 @@
+from datetime import datetime
+from typing import Optional, Dict, Any
+
+ACTIVE_STANDARDIZED_DECISION = "Röstning pågår"
+ACTIVE_PROGRESS_NUM = 2
+UNCATEGORIZED_PROGRESS_NUM = 1
+
+
+def fetch_municipality_context(supabase, safe_name):
+    """Fetches Ground Truth (Threshold + Decision Mappings) from Supabase."""
+    mun_res = supabase.table("municipalities").select("voting_threshold").eq("safe_name", safe_name).single().execute()
+    map_res = supabase.table("decision_mappings").select("raw_decision, standardized_decision, progress_num").eq("municipality_safe_name", safe_name).execute()
+    return {
+        "threshold": mun_res.data.get("voting_threshold", 0) if mun_res.data else 0,
+        "mappings": {row['raw_decision']: row for row in map_res.data}
+    }
+
+def apply_standardized_decision(proposal, context):
+    """Applies DB-driven logic to a single proposal."""
+    # Still-open proposals never have a raw_decision to look up — they always
+    # mean the same thing, so stamp them directly instead of falling through
+    # to "uncategorized".
+    if proposal.get("voting_active"):
+        proposal["standardized_decision"] = ACTIVE_STANDARDIZED_DECISION
+        proposal["progress_num"] = ACTIVE_PROGRESS_NUM
+        return proposal
+
+    # Handle the various ways the raw decision text might be keyed
+    raw_label = (proposal.get("raw_decision") or proposal.get("decision_raw") or "").strip()
+    mapping = context["mappings"].get(raw_label)
+
+    if mapping:
+        proposal["standardized_decision"] = mapping["standardized_decision"]
+        proposal["progress_num"] = mapping["progress_num"]
+    else:
+        proposal["standardized_decision"] = "uncategorized"
+        proposal["progress_num"] = UNCATEGORIZED_PROGRESS_NUM
+
+    return proposal

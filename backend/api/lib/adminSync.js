@@ -78,20 +78,35 @@ function attachRostlank({ matter_id: matterId, base_url: baseUrl }) {
  *   municipalitySafeName: string,
  *   rows: object[],
  *   activeMatterIds: Iterable<string>,
+ *   archivedMatterIds?: Iterable<string>,
  *   orphanStampAllowed: boolean,
  *   baseUrl?: string | null,
  * }} input
  */
 export async function adminSync(
   deps,
-  { municipalitySafeName, rows, activeMatterIds, orphanStampAllowed, baseUrl = null },
+  {
+    municipalitySafeName,
+    rows,
+    activeMatterIds,
+    archivedMatterIds = [],
+    orphanStampAllowed,
+    baseUrl = null,
+  },
 ) {
   const upserted = await deps.proposals.upsert(municipalitySafeName, rows)
   const existing = await deps.proposals.listByMunicipality(municipalitySafeName)
   const active = new Set([...activeMatterIds].map(String))
+  const explicitArchived = new Set([...archivedMatterIds].map(String))
   const payloadIds = new Set(rows.map((r) => String(r.matter_id)))
-  // In this run's payload but not active ⇒ treated as archived hits (not orphans).
-  const archived = new Set([...payloadIds].filter((id) => !active.has(id)))
+  // Archived = explicitly told to us by the caller (ADR 0002; this is what lets a
+  // matter be archived without a full row this run — e.g. an archived-feed id with
+  // no scrapeable content), OR present in this run's payload (fetched successfully,
+  // so it's a known hit, not an unknown orphan). Either is enough to skip the
+  // "Ej längre listad" stamp.
+  const archived = new Set(
+    [...explicitArchived, ...payloadIds].filter((id) => !active.has(id)),
+  )
 
   for (const row of existing) {
     const matterId = String(row.matter_id)
