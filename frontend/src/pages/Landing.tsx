@@ -19,6 +19,7 @@ const ROTATING_WORDS = [
   'sonens',
   'farsans',
   'morsans',
+  'kollegans'
 ]
 
 // ── Färger — ändra bara här ──────────────────────────────────────────
