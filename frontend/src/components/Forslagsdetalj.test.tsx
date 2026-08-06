@@ -76,6 +76,36 @@ describe('Förslagsdetalj shell', () => {
     expect(screen.queryByRole('progressbar')).not.toBeInTheDocument()
   })
 
+  it('shows image thumbnails for image attachments', () => {
+    renderDetail({
+      proposal: {
+        ...proposal,
+        files: [{ name: 'skiss.png', url: 'https://example.com/skiss.png' }],
+      },
+    })
+
+    const img = screen.getByRole('img', { name: /skiss\.png/i })
+    expect(img).toHaveAttribute('src', 'https://example.com/skiss.png')
+  })
+
+  it('shows a file-icon link for non-image attachments', () => {
+    renderDetail({
+      proposal: {
+        ...proposal,
+        files: [{ name: 'rapport.pdf', url: 'https://example.com/rapport.pdf' }],
+      },
+    })
+
+    const link = screen.getByRole('link', { name: /rapport\.pdf/i })
+    expect(link).toHaveAttribute('href', 'https://example.com/rapport.pdf')
+    expect(screen.queryByRole('img', { name: /rapport\.pdf/i })).not.toBeInTheDocument()
+  })
+
+  it('omits the Bifogade filer section when there are no attachments', () => {
+    renderDetail()
+    expect(screen.queryByText(/bifogade filer/i)).not.toBeInTheDocument()
+  })
+
   it('renders context actions without inventing a detail route', () => {
     const onClose = vi.fn()
     renderDetail({

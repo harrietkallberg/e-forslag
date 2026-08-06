@@ -1,0 +1,103 @@
+"""
+Mirrors proposal attachment files ("Bifogade filer") from a municipality's
+own site into Supabase Storage, so public links don't depend on the source
+site staying up.
+
+Bucket layout (public bucket "proposal_files"):
+    proposal_files/{municipality_safe_name}/{matter_id}/{index}-{safe_filename}
+
+Lives in infra/ alongside embedder.py and supabase_client.py — like those,
+it's a thin wrapper around an external service, with no ETL business logic
+of its own.
+"""
+import re
+import logging
+import requests
+from typing import List, Dict, Optional
+
+logger = logging.getLogger(__name__)
+
+BUCKET_NAME = "proposal_files"
+_UNSAFE_CHARS = re.compile(r"[^a-zA-Z0-9._-]+")
+
+
+def _sanitize_filename(name: str) -> str:
+    """Collapse anything outside [a-zA-Z0-9._-] to underscores.
+
+    Storage keys tolerate spaces/åäö/etc, but URL-encoding surprises are a
+    common source of broken links downstream — safer to slugify the path
+    and keep the original human-readable name only in the DB record.
+    """
+    cleaned = _UNSAFE_CHARS.sub("_", name.strip())
+    return cleaned or "file"
+
+
+def mirror_proposal_files(
+    supabase,
+    municipality_safe_name: str,
+    matter_id: str,
+    files: List[Dict],
+    *,
+    http_get=None,
+) -> List[Dict]:
+    """
+    Downloads each {name, url} attachment (as returned by
+    fetch_proposal_details in url_fetch.py) and uploads it to Supabase
+    Storage.
+
+    Returns a new list, one entry per successfully mirrored file:
+        {
+            "name": original filename,
+            "source_url": the municipality's own URL (kept for provenance
+                           / fallback if the mirror upload ever failed),
+            "storage_path": path within the bucket,
+            "storage_url": public URL to the mirrored copy,
+        }
+
+    A file that fails to download or upload is logged and skipped rather
+    than raising — matches the "soften to []" pattern url_fetch.py already
+    uses for archived-feed failures, so one bad attachment doesn't fail the
+    whole proposal.
+    """
+    get = http_get or requests.get
+    mirrored: List[Dict] = []
+
+    for index, file_info in enumerate(files):
+        source_url = file_info.get("url")
+        name = file_info.get("name") or f"file-{index}"
+        if not source_url:
+            continue
+
+        safe_name = _sanitize_filename(name)
+        storage_path = f"{municipality_safe_name}/{matter_id}/{index}-{safe_name}"
+
+        try:
+            response = get(source_url, timeout=30)
+            response.raise_for_status()
+        except Exception as e:
+            logger.error(f"Error downloading attachment {source_url}: {e}")
+            continue
+
+        content_type = response.headers.get("content-type", "application/octet-stream")
+        try:
+            supabase.storage.from_(BUCKET_NAME).upload(
+                storage_path,
+                response.content,
+                file_options={"content-type": content_type, "upsert": "true"},
+            )
+        except Exception as e:
+            logger.error(f"Error uploading attachment {storage_path}: {e}")
+            continue
+
+        storage_url = supabase.storage.from_(BUCKET_NAME).get_public_url(storage_path)
+
+        mirrored.append(
+            {
+                "name": name,
+                "source_url": source_url,
+                "storage_path": storage_path,
+                "storage_url": storage_url,
+            }
+        )
+
+    return mirrored
