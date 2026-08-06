@@ -7,6 +7,11 @@ export type Municipality = {
   url?: string | null
 }
 
+export type ProposalFile = {
+  name: string
+  url: string
+}
+
 export type Proposal = {
   id: string
   municipality_safe_name: string // Updated to match your context/DB logic
@@ -24,6 +29,8 @@ export type Proposal = {
   amne?: string | null
   /** Public vote URL on the Kommun's system (readable matter page). */
   rostlank?: string | null
+  /** Bifogade filer — attachments mirrored into Supabase Storage. Empty/absent when none. */
+  files?: ProposalFile[]
 }
 
 export type MunicipalityMapData = {

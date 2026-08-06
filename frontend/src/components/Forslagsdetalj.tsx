@@ -4,6 +4,13 @@ import { progressPercent, statusLabel, statusTone } from '../lib/status'
 import { useTheme } from '../hooks/useTheme.tsx'
 import { brand, getColors, spacing } from '../theme'
 
+const IMAGE_EXTENSIONS = new Set(['png', 'jpg', 'jpeg', 'gif', 'webp', 'svg', 'bmp'])
+
+function isImageFile(name: string): boolean {
+  const ext = name.split('.').pop()?.toLowerCase()
+  return !!ext && IMAGE_EXTENSIONS.has(ext)
+}
+
 type Props = {
   proposal: Proposal
   onClose: () => void
@@ -171,6 +178,76 @@ export function Forslagsdetalj({
         <p style={{ margin: 0, fontSize: 14.5, lineHeight: 1.65, color: '#4a3a42' }}>
           {proposal.description}
         </p>
+      ) : null}
+
+      {proposal.files && proposal.files.length > 0 ? (
+        <div style={{ marginTop: 18 }}>
+          <h3
+            style={{
+              fontSize: 12,
+              fontWeight: 700,
+              textTransform: 'uppercase',
+              letterSpacing: 0.4,
+              color: brand.textMuted,
+              margin: '0 0 8px',
+            }}
+          >
+            Bifogade filer
+          </h3>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
+            {proposal.files.map((file) =>
+              isImageFile(file.name) ? (
+                <a
+                  key={file.url}
+                  href={file.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  title={file.name}
+                  style={{
+                    display: 'block',
+                    borderRadius: 8,
+                    overflow: 'hidden',
+                    border: `1px solid ${brand.border}`,
+                    flex: 'none',
+                  }}
+                >
+                  <img
+                    src={file.url}
+                    alt={file.name}
+                    style={{ width: 84, height: 84, objectFit: 'cover', display: 'block' }}
+                  />
+                </a>
+              ) : (
+                <a
+                  key={file.url}
+                  href={file.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 6,
+                    fontSize: 13,
+                    fontWeight: 600,
+                    color: brand.plumDark,
+                    textDecoration: 'none',
+                    border: `1px solid ${brand.border}`,
+                    borderRadius: 8,
+                    padding: '6px 10px',
+                    maxWidth: 200,
+                  }}
+                >
+                  <span aria-hidden style={{ fontSize: 14, flex: 'none' }}>
+                    📄
+                  </span>
+                  <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                    {file.name}
+                  </span>
+                </a>
+              ),
+            )}
+          </div>
+        </div>
       ) : null}
 
       {actions ? (

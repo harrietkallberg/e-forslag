@@ -46,4 +46,9 @@ def normalize_for_db(raw: dict, municipality_safe_name: str, base_url: str = Non
         "voting_active": bool(raw.get("voting_active")),
         "progress_num": raw.get("progress_num"),
         "rostlank": attach_rostlank({"matter_id": matter_id, "base_url": base_url}),
+        # Expected shape by this point: mirror_proposal_files (infra/storage_client.py)
+        # has already replaced the raw {name, url} pairs from url_fetch.py with
+        # {name, source_url, storage_path, storage_url} — normalize just passes
+        # whatever it's given through untouched.
+        "files": raw.get("files") or [],
     }

@@ -5,6 +5,7 @@ import requests
 from bs4 import BeautifulSoup
 from dataclasses import dataclass
 from typing import List, Dict, Optional
+from urllib.parse import urljoin
 from tqdm import tqdm
 
 # Set up logging
@@ -13,7 +14,7 @@ logger = logging.getLogger(__name__)
 
 
 def fetch_proposal_details(proposal_id: str, base_url: str) -> Optional[Dict]:
-    """Fetch detail page for description and summary."""
+    """Fetch detail page for description, summary, and attached files."""
     url = f"{base_url}/show/{proposal_id}"
     time.sleep(0.5) # Modest rate limiting
     try:
@@ -21,7 +22,7 @@ def fetch_proposal_details(proposal_id: str, base_url: str) -> Optional[Dict]:
         response.raise_for_status()
         soup = BeautifulSoup(response.text, 'lxml')
         
-        result = {'description': None, 'summary': None}
+        result = {'description': None, 'summary': None, 'files': []}
         
         # Helper to find text after specific strong tags
         for label, key in [("Beskrivning", "description"), ("Sammanfattning", "summary")]:
@@ -31,6 +32,23 @@ def fetch_proposal_details(proposal_id: str, base_url: str) -> Optional[Dict]:
                 if container:
                     text = re.sub(f'^{label}\\s*:?\\s*', '', container.get_text(strip=True), flags=re.I)
                     result[key] = text
+
+        # "Bifogade filer" (attached files) — a <strong> label followed by
+        # one <a href> per attachment inside the same container, e.g.:
+        #   <p><strong>Bifogade filer</strong><br><a href="/forslag/file/488861/0">name.png</a></p>
+        # hrefs are domain-relative, so resolve them against base_url.
+        files_tag = soup.find('strong', string=re.compile(r'^Bifogade filer', re.I))
+        if files_tag:
+            container = files_tag.find_parent(['p', 'div'])
+            if container:
+                result['files'] = [
+                    {
+                        'name': a.get_text(strip=True),
+                        'url': urljoin(base_url, a['href']),
+                    }
+                    for a in container.find_all('a', href=True)
+                ]
+
         return result
     except Exception as e:
         logger.error(f"Error details for {proposal_id}: {e}")

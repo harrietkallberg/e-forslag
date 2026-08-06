@@ -24,4 +24,34 @@ describe('toPublicProposal', () => {
     const pub = toPublicProposal(without)
     assert.equal(pub.rostlank, null)
   })
+
+  it('shapes files down to {name, url}, hiding internal provenance fields', () => {
+    const withFiles = {
+      ...row,
+      files: [
+        {
+          name: 'ChatGPT Image 17 juli 2026 23_45_01.png',
+          source_url: 'https://sjalvservice.gavle.se/forslag/file/488861/0',
+          storage_path: 'gavle/488861/0-ChatGPT_Image_17_juli_2026_23_45_01.png',
+          storage_url:
+            'https://xyz.supabase.co/storage/v1/object/public/proposal_files/gavle/488861/0-ChatGPT_Image_17_juli_2026_23_45_01.png',
+        },
+      ],
+    }
+
+    const pub = toPublicProposal(withFiles)
+    assert.deepEqual(pub.files, [
+      {
+        name: 'ChatGPT Image 17 juli 2026 23_45_01.png',
+        url: 'https://xyz.supabase.co/storage/v1/object/public/proposal_files/gavle/488861/0-ChatGPT_Image_17_juli_2026_23_45_01.png',
+      },
+    ])
+    assert.equal(pub.files[0].source_url, undefined)
+    assert.equal(pub.files[0].storage_path, undefined)
+  })
+
+  it('exposes an empty files array when the row has none', () => {
+    const pub = toPublicProposal(row)
+    assert.deepEqual(pub.files, [])
+  })
 })

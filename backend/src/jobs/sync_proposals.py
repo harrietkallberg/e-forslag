@@ -5,6 +5,7 @@ import requests
 from tqdm import tqdm
 from etl.infra.settings import load_env
 from etl.infra.supabase_client import create_service_client
+from etl.infra.storage_client import mirror_proposal_files
 
 from etl.extract.gbg_fetch import fetch_goteborg_unified
 from etl.extract.url_fetch import fetch_municipality_for_sync
@@ -182,6 +183,11 @@ def main():
                 if row.get("matter_id") is not None
             }
             for item in raw_items:
+                matter_id = str(item.get("proposal_id") or item.get("MatterId") or "")
+                if item.get("files") and matter_id:
+                    item["files"] = mirror_proposal_files(
+                        supabase, safe_name, matter_id, item["files"]
+                    )
                 row = normalize_for_db(
                     item,
                     municipality_safe_name=safe_name,
