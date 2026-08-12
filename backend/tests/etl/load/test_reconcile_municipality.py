@@ -5,6 +5,11 @@ import unittest
 from etl.load.proposals_store import MemoryProposalsStore
 from etl.load.reconcile import reconcile_municipality, sync_municipality_direct
 
+ORPHAN_FALLBACK = {
+    "standardized_decision": "Ej längre listad",
+    "progress_num": None,
+}
+
 
 class ReconcileMunicipalityTests(unittest.TestCase):
     def test_not_in_active_set_leaves_aktivt(self):
@@ -31,6 +36,7 @@ class ReconcileMunicipalityTests(unittest.TestCase):
             active_matter_ids={"still-active"},
             archived_matter_ids=set(),
             orphan_stamp_allowed=True,
+            orphan_fallback=ORPHAN_FALLBACK,
             base_url="https://sjalvservice.example.se/forslag/",
         )
 
@@ -65,6 +71,7 @@ class ReconcileMunicipalityTests(unittest.TestCase):
             active_matter_ids={"still-active"},
             archived_matter_ids=set(),
             orphan_stamp_allowed=True,
+            orphan_fallback=ORPHAN_FALLBACK,
             base_url="https://sjalvservice.example.se/forslag/",
         )
 
@@ -97,13 +104,41 @@ class ReconcileMunicipalityTests(unittest.TestCase):
             active_matter_ids=set(),
             archived_matter_ids=set(),
             orphan_stamp_allowed=True,
+            orphan_fallback=ORPHAN_FALLBACK,
             base_url="https://sjalvservice.example.se/forslag/",
         )
 
         orphan = store.get("ljusdal-2161", "orphan")
         self.assertFalse(orphan["voting_active"])
-        self.assertEqual(orphan["progress_num"], 4)
-        self.assertEqual(orphan["standardized_decision"], "Avslag")
+        self.assertIsNone(orphan["progress_num"])
+        self.assertEqual(orphan["standardized_decision"], "Ej längre listad")
+        self.assertEqual(orphan["raw_decision"], "Ej längre listad")
+
+    def test_orphan_preserves_leftover_status(self):
+        store = MemoryProposalsStore(
+            [
+                {
+                    "municipality_safe_name": "ljusdal-2161",
+                    "matter_id": "orphan",
+                    "voting_active": True,
+                    "standardized_decision": "Röstning pågår",
+                    "progress_num": 2,
+                }
+            ]
+        )
+
+        reconcile_municipality(
+            store,
+            municipality_safe_name="ljusdal-2161",
+            active_matter_ids=set(),
+            archived_matter_ids=set(),
+            orphan_stamp_allowed=True,
+            orphan_fallback=ORPHAN_FALLBACK,
+        )
+
+        orphan = store.get("ljusdal-2161", "orphan")
+        self.assertEqual(orphan["standardized_decision"], "Röstning pågår")
+        self.assertEqual(orphan["progress_num"], 2)
         self.assertEqual(orphan["raw_decision"], "Ej längre listad")
 
     def test_orphan_stamp_skipped_when_archived_fetch_failed(self):
@@ -125,13 +160,14 @@ class ReconcileMunicipalityTests(unittest.TestCase):
             active_matter_ids=set(),
             archived_matter_ids=set(),
             orphan_stamp_allowed=False,
+            orphan_fallback=ORPHAN_FALLBACK,
             base_url="https://sjalvservice.example.se/forslag/",
         )
 
         orphan = store.get("ljusdal-2161", "orphan")
         self.assertFalse(orphan["voting_active"])
         self.assertIsNone(orphan.get("raw_decision"))
-        self.assertNotEqual(orphan.get("standardized_decision"), "Avslag")
+        self.assertNotEqual(orphan.get("standardized_decision"), "Ej längre listad")
 
     def test_null_rostlank_backfilled_from_base_url(self):
         store = MemoryProposalsStore(
@@ -151,6 +187,7 @@ class ReconcileMunicipalityTests(unittest.TestCase):
             active_matter_ids=set(),
             archived_matter_ids=set(),
             orphan_stamp_allowed=True,
+            orphan_fallback=ORPHAN_FALLBACK,
             base_url="https://sjalvservice.example.se/forslag/",
         )
 
@@ -179,13 +216,14 @@ class ReconcileMunicipalityTests(unittest.TestCase):
             active_matter_ids=set(),
             archived_matter_ids={"archived-hit"},
             orphan_stamp_allowed=True,
+            orphan_fallback=ORPHAN_FALLBACK,
             base_url="https://sjalvservice.example.se/forslag/",
         )
 
         row = store.get("ljusdal-2161", "archived-hit")
         self.assertFalse(row["voting_active"])
         self.assertEqual(row["raw_decision"], "Beslutad")
-        self.assertNotEqual(row.get("standardized_decision"), "Avslag")
+        self.assertNotEqual(row.get("standardized_decision"), "Ej längre listad")
 
 
 if __name__ == "__main__":

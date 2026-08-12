@@ -2,6 +2,11 @@ import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { adminSync, createMemoryProposalsStore } from './adminSync.js'
 
+const ORPHAN_FALLBACK = {
+  standardized_decision: 'Ej längre listad',
+  progress_num: null,
+}
+
 describe('admin-sync reconcile', () => {
   it('after upsert, Förslag not in explicit active set leave Aktivt', async () => {
     const proposals = createMemoryProposalsStore([
@@ -35,6 +40,7 @@ describe('admin-sync reconcile', () => {
         ],
         activeMatterIds: ['still-active'],
         orphanStampAllowed: true,
+        orphanFallback: ORPHAN_FALLBACK,
       },
     )
 
@@ -61,13 +67,42 @@ describe('admin-sync reconcile', () => {
         rows: [],
         activeMatterIds: [],
         orphanStampAllowed: true,
+        orphanFallback: ORPHAN_FALLBACK,
       },
     )
 
     const orphan = await proposals.get('ljusdal-2161', 'orphan')
     assert.equal(orphan.voting_active, false)
-    assert.equal(orphan.progress_num, 4)
-    assert.equal(orphan.standardized_decision, 'Avslag')
+    assert.equal(orphan.progress_num, null)
+    assert.equal(orphan.standardized_decision, 'Ej längre listad')
+    assert.equal(orphan.raw_decision, 'Ej längre listad')
+  })
+
+  it('preserves leftover status when orphan stamping', async () => {
+    const proposals = createMemoryProposalsStore([
+      {
+        municipality_safe_name: 'ljusdal-2161',
+        matter_id: 'orphan',
+        voting_active: true,
+        standardized_decision: 'Röstning pågår',
+        progress_num: 2,
+      },
+    ])
+
+    await adminSync(
+      { proposals },
+      {
+        municipalitySafeName: 'ljusdal-2161',
+        rows: [],
+        activeMatterIds: [],
+        orphanStampAllowed: true,
+        orphanFallback: ORPHAN_FALLBACK,
+      },
+    )
+
+    const orphan = await proposals.get('ljusdal-2161', 'orphan')
+    assert.equal(orphan.standardized_decision, 'Röstning pågår')
+    assert.equal(orphan.progress_num, 2)
     assert.equal(orphan.raw_decision, 'Ej längre listad')
   })
 
@@ -90,6 +125,7 @@ describe('admin-sync reconcile', () => {
         rows: [],
         activeMatterIds: [],
         orphanStampAllowed: false,
+        orphanFallback: ORPHAN_FALLBACK,
       },
     )
 
@@ -124,6 +160,7 @@ describe('admin-sync reconcile', () => {
         ],
         activeMatterIds: [],
         orphanStampAllowed: true,
+        orphanFallback: ORPHAN_FALLBACK,
       },
     )
 
@@ -134,9 +171,6 @@ describe('admin-sync reconcile', () => {
   })
 
   it('does not orphan-stamp a matter that is archived per the client but has no row in the payload', async () => {
-    // Regression test: e.g. an archived-feed matter that yields only an id, with
-    // no scrapeable row this run. The server must trust the explicit
-    // archived_matter_ids from the client, not just "was it in rows".
     const proposals = createMemoryProposalsStore([
       {
         municipality_safe_name: 'ljusdal-2161',
@@ -155,6 +189,7 @@ describe('admin-sync reconcile', () => {
         activeMatterIds: [],
         archivedMatterIds: ['archived-no-row'],
         orphanStampAllowed: true,
+        orphanFallback: ORPHAN_FALLBACK,
       },
     )
 
@@ -181,6 +216,7 @@ describe('admin-sync reconcile', () => {
         rows: [],
         activeMatterIds: [],
         orphanStampAllowed: true,
+        orphanFallback: ORPHAN_FALLBACK,
         baseUrl: 'https://sjalvservice.example.se/forslag/',
       },
     )
@@ -209,6 +245,7 @@ describe('admin-sync reconcile', () => {
         rows: [],
         activeMatterIds: [],
         orphanStampAllowed: true,
+        orphanFallback: ORPHAN_FALLBACK,
       },
     )
 
@@ -217,8 +254,6 @@ describe('admin-sync reconcile', () => {
   })
 
   it('does not treat payload voting_active alone as the active set', async () => {
-    // Payload row claims voting_active=true but is omitted from activeMatterIds —
-    // reconcile must deactivate it; leftovers absent from the payload are orphans.
     const proposals = createMemoryProposalsStore([
       {
         municipality_safe_name: 'ljusdal-2161',
@@ -246,6 +281,7 @@ describe('admin-sync reconcile', () => {
         ],
         activeMatterIds: ['explicit-active'],
         orphanStampAllowed: true,
+        orphanFallback: ORPHAN_FALLBACK,
       },
     )
 

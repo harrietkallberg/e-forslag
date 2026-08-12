@@ -4,11 +4,7 @@
  * solely from payload voting_active (ADR 0002).
  */
 
-const ORPHAN_STAMP_FIELDS = {
-  progress_num: 4,
-  standardized_decision: 'Avslag',
-  raw_decision: 'Ej längre listad',
-}
+import { orphanPatchForRow } from './orphanStatus.js'
 
 /**
  * In-memory proposals adapter for tests.
@@ -67,6 +63,17 @@ function attachRostlank({ matter_id: matterId, base_url: baseUrl }) {
 }
 
 /**
+ * @param {Set<string>} active
+ * @param {Iterable<string>} explicitArchived
+ * @param {Set<string>} payloadIds
+ */
+function computeArchivedSet(active, explicitArchived, payloadIds) {
+  return new Set(
+    [...explicitArchived, ...payloadIds].filter((id) => !active.has(id)),
+  )
+}
+
+/**
  * @param {{
  *   proposals: {
  *     upsert(municipalitySafeName: string, rows: object[]): Promise<number>,
@@ -80,6 +87,7 @@ function attachRostlank({ matter_id: matterId, base_url: baseUrl }) {
  *   activeMatterIds: Iterable<string>,
  *   archivedMatterIds?: Iterable<string>,
  *   orphanStampAllowed: boolean,
+ *   orphanFallback: Record<string, unknown>,
  *   baseUrl?: string | null,
  * }} input
  */
@@ -91,6 +99,7 @@ export async function adminSync(
     activeMatterIds,
     archivedMatterIds = [],
     orphanStampAllowed,
+    orphanFallback,
     baseUrl = null,
   },
 ) {
@@ -99,14 +108,7 @@ export async function adminSync(
   const active = new Set([...activeMatterIds].map(String))
   const explicitArchived = new Set([...archivedMatterIds].map(String))
   const payloadIds = new Set(rows.map((r) => String(r.matter_id)))
-  // Archived = explicitly told to us by the caller (ADR 0002; this is what lets a
-  // matter be archived without a full row this run — e.g. an archived-feed id with
-  // no scrapeable content), OR present in this run's payload (fetched successfully,
-  // so it's a known hit, not an unknown orphan). Either is enough to skip the
-  // "Ej längre listad" stamp.
-  const archived = new Set(
-    [...explicitArchived, ...payloadIds].filter((id) => !active.has(id)),
-  )
+  const archived = computeArchivedSet(active, explicitArchived, payloadIds)
 
   for (const row of existing) {
     const matterId = String(row.matter_id)
@@ -118,7 +120,7 @@ export async function adminSync(
     }
 
     if (orphanStampAllowed && !active.has(matterId) && !archived.has(matterId)) {
-      Object.assign(patch, ORPHAN_STAMP_FIELDS)
+      Object.assign(patch, orphanPatchForRow(row, orphanFallback))
     }
 
     if (!row.rostlank) {

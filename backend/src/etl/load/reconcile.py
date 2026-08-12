@@ -5,13 +5,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import AbstractSet, Mapping, MutableMapping, Optional, Protocol, Sequence
 
+from etl.transform.decision_mapping import orphan_patch_for_row
 from etl.transform.normalize import attach_rostlank
-
-ORPHAN_STAMP_FIELDS = {
-    "progress_num": 4,
-    "standardized_decision": "Avslag",
-    "raw_decision": "Ej längre listad",
-}
 
 
 class ProposalsStore(Protocol):
@@ -38,25 +33,50 @@ class ProposalsStore(Protocol):
 class ReconcilePlan:
     deactivate_matter_ids: frozenset[str]
     orphan_stamp_matter_ids: frozenset[str]
-    orphan_stamp_fields: Mapping[str, object]
+    orphan_patches_by_matter_id: Mapping[str, Mapping[str, object]]
     rostlank_by_matter_id: Mapping[str, str]
+
+
+def _archived_matter_ids(
+    *,
+    active_matter_ids: AbstractSet[str],
+    archived_matter_ids: AbstractSet[str],
+    payload_matter_ids: AbstractSet[str],
+) -> set[str]:
+    active = set(active_matter_ids)
+    return (set(archived_matter_ids) | set(payload_matter_ids)) - active
+
 
 def plan_reconcile(
     *,
     existing_rows: Sequence[Mapping],
     active_matter_ids: AbstractSet[str],
     archived_matter_ids: AbstractSet[str],
+    payload_matter_ids: AbstractSet[str] | None = None,
     orphan_stamp_allowed: bool,
+    orphan_fallback: Mapping[str, object],
 ) -> ReconcilePlan:
-    existing_ids = {
-        str(row["matter_id"]) for row in existing_rows if row.get("matter_id") is not None
+    existing_by_id = {
+        str(row["matter_id"]): row
+        for row in existing_rows
+        if row.get("matter_id") is not None
     }
     active = set(active_matter_ids)
-    archived = set(archived_matter_ids)
-    deactivate = frozenset(existing_ids - active)
+    archived = _archived_matter_ids(
+        active_matter_ids=active_matter_ids,
+        archived_matter_ids=archived_matter_ids,
+        payload_matter_ids=payload_matter_ids or set(),
+    )
+    deactivate = frozenset(existing_by_id.keys() - active)
     orphans = frozenset()
     if orphan_stamp_allowed:
-        orphans = frozenset(existing_ids - active - archived)
+        orphans = frozenset(existing_by_id.keys() - active - archived)
+
+    orphan_patches: dict[str, dict] = {}
+    for matter_id in orphans:
+        patch = orphan_patch_for_row(existing_by_id[matter_id], orphan_fallback)
+        if patch:
+            orphan_patches[matter_id] = patch
 
     rostlank_backfill: dict[str, str] = {}
     for row in existing_rows:
@@ -73,7 +93,7 @@ def plan_reconcile(
     return ReconcilePlan(
         deactivate_matter_ids=deactivate,
         orphan_stamp_matter_ids=orphans,
-        orphan_stamp_fields=dict(ORPHAN_STAMP_FIELDS),
+        orphan_patches_by_matter_id=orphan_patches,
         rostlank_by_matter_id=rostlank_backfill,
     )
 
@@ -84,7 +104,9 @@ def reconcile_municipality(
     municipality_safe_name: str,
     active_matter_ids: AbstractSet[str],
     archived_matter_ids: AbstractSet[str],
+    payload_matter_ids: AbstractSet[str] | None = None,
     orphan_stamp_allowed: bool,
+    orphan_fallback: Mapping[str, object],
     base_url: Optional[str] = None,
 ) -> ReconcilePlan:
     """Apply left-active reconcile for one Kommun after a successful upsert."""
@@ -96,14 +118,16 @@ def reconcile_municipality(
         existing_rows=existing,
         active_matter_ids=active_matter_ids,
         archived_matter_ids=archived_matter_ids,
+        payload_matter_ids=payload_matter_ids,
         orphan_stamp_allowed=orphan_stamp_allowed,
+        orphan_fallback=orphan_fallback,
     )
 
     patches: MutableMapping[str, dict] = {}
     for matter_id in plan.deactivate_matter_ids:
         patches.setdefault(matter_id, {})["voting_active"] = False
-    for matter_id in plan.orphan_stamp_matter_ids:
-        patches.setdefault(matter_id, {}).update(plan.orphan_stamp_fields)
+    for matter_id, orphan_patch in plan.orphan_patches_by_matter_id.items():
+        patches.setdefault(matter_id, {}).update(orphan_patch)
     for matter_id, link in plan.rostlank_by_matter_id.items():
         patches.setdefault(matter_id, {})["rostlank"] = link
 
@@ -121,16 +145,22 @@ def sync_municipality_direct(
     active_matter_ids: AbstractSet[str],
     archived_matter_ids: AbstractSet[str],
     orphan_stamp_allowed: bool,
+    orphan_fallback: Mapping[str, object],
     base_url: Optional[str] = None,
 ) -> ReconcilePlan:
     """Upsert then reconcile leftovers on the direct Supabase write path."""
     if rows:
         proposals.upsert(municipality_safe_name, rows)
+    payload_matter_ids = {
+        str(row["matter_id"]) for row in rows if row.get("matter_id") is not None
+    }
     return reconcile_municipality(
         proposals,
         municipality_safe_name=municipality_safe_name,
         active_matter_ids=active_matter_ids,
         archived_matter_ids=archived_matter_ids,
+        payload_matter_ids=payload_matter_ids,
         orphan_stamp_allowed=orphan_stamp_allowed,
+        orphan_fallback=orphan_fallback,
         base_url=base_url,
     )

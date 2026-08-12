@@ -5,6 +5,7 @@ import { useMunicipality } from '../contexts/MunicipalityContext'
 import { MunicipalityMap } from '../components/MunicipalityMap'
 import { useProposals } from '../hooks/useProposals'
 import { recordEfterfraganIfNeeded } from '../lib/recordEfterfraganIfNeeded'
+import { statusMeta } from '../lib/status'
 import { radii } from '../theme'
 import type { MunicipalityMapData, Proposal } from '../types'
 
@@ -78,16 +79,8 @@ function toMunicipalityLabel(safeName: string) {
 }
 
 function getStatusMeta(p: Proposal): { label: string; color: string } {
-  if (p.voting_active) return { label: 'Röstning pågår', color: LANDING_COLORS.statusBlue }
-  if ((p.progress_num ?? 0) <= 1) return { label: 'Avvisad', color: LANDING_COLORS.statusRed }
-  if (p.progress_num === 2) return { label: 'Inkommen', color: LANDING_COLORS.statusBlue }
-  if (p.progress_num === 3) return { label: 'Under beredning', color: LANDING_COLORS.statusAmber }
-  const decision = (p.standardized_decision || '').toLowerCase()
-  if (decision.includes('genomför')) return { label: 'Genomförs', color: LANDING_COLORS.statusGreen }
-  if (decision.includes('avslag') || decision.includes('utreds ej')) {
-    return { label: 'Avslutad', color: LANDING_COLORS.statusRed }
-  }
-  return { label: 'Avgjord', color: LANDING_COLORS.statusGray }
+  const meta = statusMeta(p)
+  return { label: meta.label, color: meta.tone }
 }
 
 export default function Landing() {

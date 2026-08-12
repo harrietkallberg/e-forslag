@@ -10,7 +10,11 @@ from etl.infra.storage_client import mirror_proposal_files
 from etl.extract.gbg_fetch import fetch_goteborg_unified
 from etl.extract.url_fetch import fetch_municipality_for_sync
 
-from etl.transform.decision_mapping import fetch_municipality_context, apply_standardized_decision
+from etl.transform.decision_mapping import (
+    fetch_municipality_context,
+    apply_standardized_decision,
+    orphan_fallback_from_context,
+)
 from etl.transform.normalize import normalize_for_db, attach_rostlank
 from etl.transform.amne import collect_promotions, is_goteborg_municipality, prepare_sync_row
 
@@ -50,6 +54,7 @@ def admin_sync_payload(
     active_matter_ids,
     archived_matter_ids,
     orphan_stamp_allowed: bool,
+    orphan_fallback: dict,
     base_url=None,
 ) -> dict:
     """HTTP body for admin-sync: explicit active/archived sets + orphan-stamp flag (ADR 0002)."""
@@ -59,6 +64,7 @@ def admin_sync_payload(
         "active_matter_ids": sorted(str(m) for m in active_matter_ids),
         "archived_matter_ids": sorted(str(m) for m in archived_matter_ids),
         "orphan_stamp_allowed": orphan_stamp_allowed,
+        "orphan_fallback": orphan_fallback,
     }
     if base_url:
         body["base_url"] = base_url
@@ -74,6 +80,7 @@ def post_rows(
     active_matter_ids,
     archived_matter_ids,
     orphan_stamp_allowed: bool,
+    orphan_fallback: dict,
     base_url=None,
 ) -> None:
     resp = requests.post(
@@ -88,6 +95,7 @@ def post_rows(
             active_matter_ids=active_matter_ids,
             archived_matter_ids=archived_matter_ids,
             orphan_stamp_allowed=orphan_stamp_allowed,
+            orphan_fallback=orphan_fallback,
             base_url=base_url,
         ),
         timeout=60,
@@ -162,6 +170,7 @@ def main():
         proper_name = mun.get("proper_name") or mun.get("name") or safe_name
         try:
             context = fetch_municipality_context(supabase, safe_name)
+            orphan_fallback = orphan_fallback_from_context(context)
 
             if is_goteborg_municipality(safe_name):
                 if not goteborg_api_key:
@@ -216,6 +225,7 @@ def main():
                     active_matter_ids=active_matter_ids,
                     archived_matter_ids=archived_matter_ids,
                     orphan_stamp_allowed=orphan_stamp_allowed,
+                    orphan_fallback=orphan_fallback,
                     base_url=mun.get("base_url"),
                 )
                 count = len(rows_to_save)
@@ -233,6 +243,7 @@ def main():
                     active_matter_ids=active_matter_ids,
                     archived_matter_ids=archived_matter_ids,
                     orphan_stamp_allowed=orphan_stamp_allowed,
+                    orphan_fallback=orphan_fallback,
                     base_url=mun.get("base_url"),
                 )
                 count = len(rows_to_save)
