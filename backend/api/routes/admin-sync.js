@@ -66,6 +66,7 @@ adminSyncRouter.post('/', async (req, res) => {
     const activeMatterIds = body.active_matter_ids
     const archivedMatterIds = body.archived_matter_ids
     const orphanStampAllowed = body.orphan_stamp_allowed
+    const orphanFallback = body.orphan_fallback
     const baseUrl = body.base_url ?? null
 
     if (!municipalitySafeName || typeof municipalitySafeName !== 'string') {
@@ -88,6 +89,14 @@ adminSyncRouter.post('/', async (req, res) => {
       res.status(400).json({ error: 'orphan_stamp_allowed must be a boolean' })
       return
     }
+    if (
+      orphanFallback == null ||
+      typeof orphanFallback !== 'object' ||
+      Array.isArray(orphanFallback)
+    ) {
+      res.status(400).json({ error: 'orphan_fallback must be an object' })
+      return
+    }
     if (baseUrl != null && typeof baseUrl !== 'string') {
       res.status(400).json({ error: 'base_url must be a string when provided' })
       return
@@ -105,6 +114,7 @@ adminSyncRouter.post('/', async (req, res) => {
         activeMatterIds,
         archivedMatterIds,
         orphanStampAllowed,
+        orphanFallback,
         baseUrl,
       },
     )
