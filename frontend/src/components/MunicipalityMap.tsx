@@ -77,7 +77,7 @@ export function MunicipalityMap({ onMunicipalitySelect }: Props) {
                   isInSystem
                     ? isHovered
                       ? colors.accentAmber
-                      : 'hsl(333 81% 32% / 1)'
+                      : 'hsl(333 81% 34% / 1)'
                     : 'hsl(333 81% 14% / 1)'
                 }
                 stroke={ 'hsl(337 70% 16%)' }

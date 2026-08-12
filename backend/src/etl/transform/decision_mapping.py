@@ -1,9 +1,9 @@
-from datetime import datetime
-from typing import Optional, Dict, Any
+from typing import Any, Dict, Mapping, Optional
 
 ACTIVE_STANDARDIZED_DECISION = "Röstning pågår"
 ACTIVE_PROGRESS_NUM = 2
 UNCATEGORIZED_PROGRESS_NUM = 1
+ORPHAN_RAW_DECISION = "Ej längre listad"
 
 
 def fetch_municipality_context(supabase, safe_name):
@@ -14,6 +14,7 @@ def fetch_municipality_context(supabase, safe_name):
         "threshold": mun_res.data.get("voting_threshold", 0) if mun_res.data else 0,
         "mappings": {row['raw_decision']: row for row in map_res.data}
     }
+
 
 def apply_standardized_decision(proposal, context):
     """Applies DB-driven logic to a single proposal."""
@@ -44,3 +45,36 @@ def apply_standardized_decision(proposal, context):
         proposal["progress_num"] = UNCATEGORIZED_PROGRESS_NUM
 
     return proposal
+
+
+def orphan_fallback_from_context(context: Mapping[str, Any]) -> Dict[str, Any]:
+    """Resolve orphan status fields via decision_mappings, like any raw label."""
+    resolved = apply_standardized_decision(
+        {"voting_active": False, "raw_decision": ORPHAN_RAW_DECISION},
+        context,
+    )
+    return {
+        "standardized_decision": resolved["standardized_decision"],
+        "progress_num": resolved["progress_num"],
+    }
+
+
+def has_leftover_status(row: Mapping[str, Any]) -> bool:
+    """True when the row already has status from a prior active/archived listing."""
+    return row.get("standardized_decision") is not None or row.get("progress_num") is not None
+
+
+def orphan_patch_for_row(
+    existing_row: Mapping[str, Any],
+    orphan_fallback: Mapping[str, Any],
+) -> Dict[str, Any]:
+    """Patch fields for a true orphan; preserve leftover status when present."""
+    patch: Dict[str, Any] = {}
+    if not existing_row.get("raw_decision"):
+        patch["raw_decision"] = ORPHAN_RAW_DECISION
+    if not has_leftover_status(existing_row):
+        if "standardized_decision" in orphan_fallback:
+            patch["standardized_decision"] = orphan_fallback["standardized_decision"]
+        if "progress_num" in orphan_fallback:
+            patch["progress_num"] = orphan_fallback["progress_num"]
+    return patch
