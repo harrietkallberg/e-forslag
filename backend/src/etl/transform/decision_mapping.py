@@ -5,6 +5,29 @@ ACTIVE_PROGRESS_NUM = 2
 UNCATEGORIZED_PROGRESS_NUM = 1
 ORPHAN_RAW_DECISION = "Ej längre listad"
 
+NATIONAL_STATUS = frozenset(
+    {
+        "Avvisat utan publicering",
+        "Utreds ej, för få röster",
+        "Ej längre listad",
+        "Genomförs ej",
+        "Utredning pågår",
+        "Beslut fattat",
+        "Röstning pågår",
+        "Genomförs",
+    }
+)
+
+
+def unknown_national_status(decision_mappings: list) -> set:
+    """Return standardized_decision values that are not in the closed national set."""
+    unknown = set()
+    for row in decision_mappings:
+        name = row.get("standardized_decision")
+        if name and name not in NATIONAL_STATUS:
+            unknown.add(name)
+    return unknown
+
 
 def fetch_municipality_context(supabase, safe_name):
     """Fetches Ground Truth (Threshold + Decision Mappings) from Supabase."""
@@ -60,21 +83,19 @@ def orphan_fallback_from_context(context: Mapping[str, Any]) -> Dict[str, Any]:
 
 
 def has_leftover_status(row: Mapping[str, Any]) -> bool:
-    """True when the row already has status from a prior active/archived listing."""
-    return row.get("standardized_decision") is not None or row.get("progress_num") is not None
+    """True when leftover Status is already Avslutat (not empty or Röstning pågår)."""
+    leftover = row.get("standardized_decision")
+    return leftover not in (None, "", "Röstning pågår")
 
 
 def orphan_patch_for_row(
     existing_row: Mapping[str, Any],
     orphan_fallback: Mapping[str, Any],
 ) -> Dict[str, Any]:
-    """Patch fields for a true orphan; preserve leftover status when present."""
+    """Patch fields for a true orphan; never write progress_num (ADR 0002)."""
     patch: Dict[str, Any] = {}
     if not existing_row.get("raw_decision"):
         patch["raw_decision"] = ORPHAN_RAW_DECISION
     if not has_leftover_status(existing_row):
-        if "standardized_decision" in orphan_fallback:
-            patch["standardized_decision"] = orphan_fallback["standardized_decision"]
-        if "progress_num" in orphan_fallback:
-            patch["progress_num"] = orphan_fallback["progress_num"]
+        patch["standardized_decision"] = ORPHAN_RAW_DECISION
     return patch

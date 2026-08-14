@@ -147,7 +147,6 @@ export default function Explore() {
             proposal={selected}
             eyebrow={getMunicipalityName(selected.municipality_safe_name)}
             onClose={() => setSelected(null)}
-            showProgress
             style={{ marginBottom: spacing.xl, maxWidth: 720 }}
             actions={
               <>

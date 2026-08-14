@@ -65,12 +65,11 @@ class PlanReconcileTests(unittest.TestCase):
             plan.orphan_patches_by_matter_id["orphan"],
             {
                 "standardized_decision": "Ej längre listad",
-                "progress_num": None,
                 "raw_decision": "Ej längre listad",
             },
         )
 
-    def test_orphan_preserves_leftover_status(self):
+    def test_orphan_overwrites_leftover_rostning_pagar(self):
         plan = plan_reconcile(
             existing_rows=[
                 {
@@ -87,7 +86,10 @@ class PlanReconcileTests(unittest.TestCase):
         )
         self.assertEqual(
             plan.orphan_patches_by_matter_id["orphan"],
-            {"raw_decision": "Ej längre listad"},
+            {
+                "raw_decision": "Ej längre listad",
+                "standardized_decision": "Ej längre listad",
+            },
         )
 
     def test_orphan_stamp_skipped_when_not_allowed(self):

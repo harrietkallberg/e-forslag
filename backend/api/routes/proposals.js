@@ -1,6 +1,6 @@
 import { Router } from 'express'
 import { supabase } from '../index.js'
-import { votingActiveOnly } from '../lib/proposalsListFilter.js'
+import { visitorVisibleRows, votingActiveOnly } from '../lib/proposalsListFilter.js'
 import { toPublicProposal } from '../lib/toPublicProposal.js'
 
 export const proposalsRouter = Router()
@@ -29,7 +29,7 @@ proposalsRouter.get('/', async (req, res) => {
       res.status(500).json({ error: error.message })
       return
     }
-    res.json((data ?? []).map(toPublicProposal))
+    res.json(visitorVisibleRows(data ?? []).map(toPublicProposal))
   } catch (err) {
     res.status(500).json({ error: err.message })
   }
