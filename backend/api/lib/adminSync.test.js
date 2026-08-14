@@ -73,12 +73,12 @@ describe('admin-sync reconcile', () => {
 
     const orphan = await proposals.get('ljusdal-2161', 'orphan')
     assert.equal(orphan.voting_active, false)
-    assert.equal(orphan.progress_num, null)
     assert.equal(orphan.standardized_decision, 'Ej längre listad')
     assert.equal(orphan.raw_decision, 'Ej längre listad')
+    assert.equal('progress_num' in orphan, false)
   })
 
-  it('preserves leftover status when orphan stamping', async () => {
+  it('overwrites leftover Röstning pågår with Ej längre listad', async () => {
     const proposals = createMemoryProposalsStore([
       {
         municipality_safe_name: 'ljusdal-2161',
@@ -101,7 +101,7 @@ describe('admin-sync reconcile', () => {
     )
 
     const orphan = await proposals.get('ljusdal-2161', 'orphan')
-    assert.equal(orphan.standardized_decision, 'Röstning pågår')
+    assert.equal(orphan.standardized_decision, 'Ej längre listad')
     assert.equal(orphan.progress_num, 2)
     assert.equal(orphan.raw_decision, 'Ej längre listad')
   })

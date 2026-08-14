@@ -388,7 +388,6 @@ export default function Proposals() {
               <Forslagsdetalj
                 proposal={selected}
                 onClose={() => setSelected(null)}
-                showProgress
                 style={{
                   flex: '1 1 360px',
                   position: 'sticky',

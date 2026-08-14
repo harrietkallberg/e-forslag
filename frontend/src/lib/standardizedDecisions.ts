@@ -1,33 +1,50 @@
 /**
- * Visitor-facing Status metadata keyed by standardized_decision from decision_mappings.
- * Keep in sync when new standardized_decision values are added in Supabase.
+ * Closed national Status set (CONTEXT.md, ADR 0005).
+ * Visitor chips exist only for the six visible values.
  */
 export type StandardizedDecisionMeta = {
   /** Label shown on cards and Förslagsdetalj */
   label: string
-  /** Dot / progress-bar color */
+  /** Chip color */
   tone: string
-  /** Progress bar fill 0–100 when progress_num is unknown (null) */
-  fill: number
+}
+
+const VISITOR_STATUS_CHIP: Record<string, StandardizedDecisionMeta> = {
+  'Röstning pågår': { label: 'Röstning pågår', tone: '#2563EB' },
+  'Utredning pågår': { label: 'Utredning pågår', tone: '#D97706' },
+  'Beslut fattat': { label: 'Beslut fattat', tone: '#7DD3FC' },
+  Genomförs: { label: 'Genomförs', tone: '#16A34A' },
+  'Genomförs ej': { label: 'Genomförs ej', tone: '#DC2626' },
+  'Utreds ej, för få röster': {
+    label: 'Utreds ej, för få röster',
+    tone: '#9CA3AF',
+  },
+}
+
+const OMITTED_FROM_VISITOR = new Set([
+  'Avvisat utan publicering',
+  'Ej längre listad',
+])
+
+/**
+ * Old persisted Status → canonical visitor Status (CONTEXT.md).
+ * Chips always show the national label, not the former name.
+ */
+const LEGACY_TO_CANONICAL: Record<string, string> = {
+  inkommen: 'Röstning pågår',
+  'under beredning': 'Utredning pågår',
+  beslutad: 'Beslut fattat',
+  genomfört: 'Genomförs',
+  avslag: 'Genomförs ej',
+  avvisad: 'Genomförs ej',
+  'utreds ej': 'Utreds ej, för få röster',
+  'för få röster': 'Utreds ej, för få röster',
 }
 
 /** Canonical keys match decision_mappings.standardized_decision values exactly. */
-export const STANDARDIZED_DECISION_META: Record<string, StandardizedDecisionMeta> = {
-  'Röstning pågår': { label: 'Röstning pågår', tone: '#2563EB', fill: 50 },
-  Inkommen: { label: 'Inkommen', tone: '#2563EB', fill: 50 },
-  'Under beredning': { label: 'Under beredning', tone: '#D97706', fill: 75 },
-  Avvisad: { label: 'Avvisad', tone: '#DC2626', fill: 25 },
-  Avslag: { label: 'Avslutad', tone: '#DC2626', fill: 100 },
-  'Utreds ej': { label: 'Avslutad', tone: '#DC2626', fill: 100 },
-  Genomförs: { label: 'Genomförs', tone: '#16A34A', fill: 100 },
-  Genomfört: { label: 'Genomförs', tone: '#16A34A', fill: 100 },
-  'För få röster': { label: 'För få röster', tone: '#DC2626', fill: 100 },
-  Beslutad: { label: 'Beslutad', tone: '#9CA3AF', fill: 100 },
-  'Ej längre listad': { label: 'Ej längre listad', tone: '#9CA3AF', fill: 100 },
-}
 
 const metaByLowercase = Object.fromEntries(
-  Object.entries(STANDARDIZED_DECISION_META).map(([key, meta]) => [
+  Object.entries(VISITOR_STATUS_CHIP).map(([key, meta]) => [
     key.toLowerCase(),
     meta,
   ]),
@@ -39,16 +56,13 @@ export function lookupStandardizedDecision(
 ): StandardizedDecisionMeta | null {
   const key = (standardizedDecision || '').trim()
   if (!key) return null
-  return metaByLowercase[key.toLowerCase()] ?? null
+  if (OMITTED_FROM_VISITOR.has(key)) return null
+  const canonical = LEGACY_TO_CANONICAL[key.toLowerCase()] ?? key
+  return metaByLowercase[canonical.toLowerCase()] ?? null
 }
 
-/** Fallback when standardized_decision is set but not yet in the registry. */
-export function fallbackDecisionMeta(
-  standardizedDecision: string,
-): StandardizedDecisionMeta {
-  return {
-    label: standardizedDecision,
-    tone: '#9CA3AF',
-    fill: 100,
-  }
+export function isOmittedFromVisitor(
+  standardizedDecision: string | null | undefined,
+): boolean {
+  return OMITTED_FROM_VISITOR.has((standardizedDecision || '').trim())
 }

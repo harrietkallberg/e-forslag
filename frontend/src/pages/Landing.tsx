@@ -5,7 +5,7 @@ import { useMunicipality } from '../contexts/MunicipalityContext'
 import { MunicipalityMap } from '../components/MunicipalityMap'
 import { useProposals } from '../hooks/useProposals'
 import { recordEfterfraganIfNeeded } from '../lib/recordEfterfraganIfNeeded'
-import { statusMeta } from '../lib/status'
+import { statusChip } from '../lib/status'
 import { radii } from '../theme'
 import type { MunicipalityMapData, Proposal } from '../types'
 
@@ -78,9 +78,10 @@ function toMunicipalityLabel(safeName: string) {
     .join(' ')
 }
 
-function getStatusMeta(p: Proposal): { label: string; color: string } {
-  const meta = statusMeta(p)
-  return { label: meta.label, color: meta.tone }
+function getStatusMeta(p: Proposal): { label: string; color: string } | null {
+  const chip = statusChip(p)
+  if (!chip) return null
+  return { label: chip.label, color: chip.tone }
 }
 
 export default function Landing() {
@@ -710,18 +711,20 @@ export default function Landing() {
                     {item.title}
                   </div>
                   <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
-                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 12, fontWeight: 600 }}>
-                      <span
-                        style={{
-                          width: 7,
-                          height: 7,
-                          borderRadius: '50%',
-                          background: status.color,
-                          display: 'inline-block',
-                        }}
-                      />
-                      {status.label}
-                    </span>
+                    {status ? (
+                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 12, fontWeight: 600 }}>
+                        <span
+                          style={{
+                            width: 7,
+                            height: 7,
+                            borderRadius: '50%',
+                            background: status.color,
+                            display: 'inline-block',
+                          }}
+                        />
+                        {status.label}
+                      </span>
+                    ) : null}
                     <span style={{ fontSize: 12, color: LANDING_COLORS.textMeta }}>{item.votes || 0} röster</span>
                   </div>
                 </button>
