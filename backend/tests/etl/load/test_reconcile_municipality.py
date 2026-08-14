@@ -110,11 +110,11 @@ class ReconcileMunicipalityTests(unittest.TestCase):
 
         orphan = store.get("ljusdal-2161", "orphan")
         self.assertFalse(orphan["voting_active"])
-        self.assertIsNone(orphan["progress_num"])
         self.assertEqual(orphan["standardized_decision"], "Ej längre listad")
         self.assertEqual(orphan["raw_decision"], "Ej längre listad")
+        self.assertNotIn("progress_num", orphan)
 
-    def test_orphan_preserves_leftover_status(self):
+    def test_orphan_overwrites_leftover_rostning_pagar(self):
         store = MemoryProposalsStore(
             [
                 {
@@ -137,7 +137,7 @@ class ReconcileMunicipalityTests(unittest.TestCase):
         )
 
         orphan = store.get("ljusdal-2161", "orphan")
-        self.assertEqual(orphan["standardized_decision"], "Röstning pågår")
+        self.assertEqual(orphan["standardized_decision"], "Ej längre listad")
         self.assertEqual(orphan["progress_num"], 2)
         self.assertEqual(orphan["raw_decision"], "Ej längre listad")
 
