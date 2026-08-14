@@ -53,14 +53,14 @@ describe('compact ProposalCard', () => {
     expect(screen.queryByText(/trafik|skola/i)).not.toBeInTheDocument()
   })
 
-  it('shows Status progress bar', () => {
+  it('does not show a Status progress bar', () => {
     render(
       <ThemeProvider>
         <ProposalCard proposal={{ ...proposal, progress_num: 3 }} compact />
       </ThemeProvider>,
     )
 
-    expect(screen.getByRole('progressbar', { name: /statusprogress/i })).toBeInTheDocument()
+    expect(screen.queryByRole('progressbar')).not.toBeInTheDocument()
   })
 
   it('shows Kommun when municipalityName is provided', () => {

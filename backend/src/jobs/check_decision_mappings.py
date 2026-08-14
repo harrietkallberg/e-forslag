@@ -50,6 +50,7 @@ from collections import defaultdict
 
 from etl.infra.settings import load_env
 from etl.infra.supabase_client import create_service_client
+from etl.transform.decision_mapping import unknown_national_status
 
 
 def _require(name: str) -> str:
@@ -82,7 +83,7 @@ def fetch_finished_proposal_decisions(supabase) -> list[dict]:
 def fetch_decision_mappings(supabase) -> list[dict]:
     resp = (
         supabase.table("decision_mappings")
-        .select("municipality_safe_name, raw_decision")
+        .select("municipality_safe_name, raw_decision, standardized_decision")
         .execute()
     )
     return resp.data or []
@@ -148,6 +149,7 @@ def main() -> None:
         (newly_flagged if new_value else newly_cleared).append(safe_name)
 
     still_flagged = sorted(name for name, v in computed.items() if v)
+    unknown_status = sorted(unknown_national_status(decision_mappings))
 
     print(f"Checked {len(municipalities)} municipalities.")
     print(f"Currently flagged (missing_decision_map = true): {len(still_flagged)}")
@@ -157,8 +159,13 @@ def main() -> None:
         print(f"⚠ Newly flagged this run: {', '.join(sorted(newly_flagged))}")
     if newly_cleared:
         print(f"✅ Newly cleared this run: {', '.join(sorted(newly_cleared))}")
+    if unknown_status:
+        print(
+            "⚠ decision_mappings uses Status names outside the national set: "
+            + ", ".join(unknown_status)
+        )
 
-    if args.fail_on_missing and still_flagged:
+    if args.fail_on_missing and (still_flagged or unknown_status):
         sys.exit(1)
 
 
