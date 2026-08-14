@@ -88,4 +88,43 @@ describe('visitor Status chip', () => {
       tone: '#7DD3FC',
     })
   })
+
+  it('maps unconverted legacy Status to the canonical visitor chip', () => {
+    expect(statusChip(proposal({ standardized_decision: 'Avslag' }))).toEqual({
+      label: 'Genomförs ej',
+      tone: '#DC2626',
+    })
+    expect(statusChip(proposal({ standardized_decision: 'Beslutad' }))).toEqual({
+      label: 'Beslut fattat',
+      tone: '#7DD3FC',
+    })
+    expect(statusChip(proposal({ standardized_decision: 'Genomfört' }))).toEqual({
+      label: 'Genomförs',
+      tone: '#16A34A',
+    })
+    expect(statusChip(proposal({ standardized_decision: 'Inkommen' }))).toEqual({
+      label: 'Röstning pågår',
+      tone: '#2563EB',
+    })
+    expect(
+      statusChip(proposal({ standardized_decision: 'Under beredning' })),
+    ).toEqual({
+      label: 'Utredning pågår',
+      tone: '#D97706',
+    })
+    expect(statusChip(proposal({ standardized_decision: 'Avvisad' }))).toEqual({
+      label: 'Genomförs ej',
+      tone: '#DC2626',
+    })
+    expect(statusChip(proposal({ standardized_decision: 'Utreds ej' }))).toEqual({
+      label: 'Utreds ej, för få röster',
+      tone: '#9CA3AF',
+    })
+    expect(
+      statusChip(proposal({ standardized_decision: 'För få röster' })),
+    ).toEqual({
+      label: 'Utreds ej, för få röster',
+      tone: '#9CA3AF',
+    })
+  })
 })

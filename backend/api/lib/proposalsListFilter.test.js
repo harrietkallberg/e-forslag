@@ -1,6 +1,10 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { visitorVisibleRows, votingActiveOnly } from './proposalsListFilter.js'
+import {
+  applyVisitorVisibleFilter,
+  visitorVisibleRows,
+  votingActiveOnly,
+} from './proposalsListFilter.js'
 
 describe('proposalsListFilter', () => {
   it('defaults to Aktiva only', () => {
@@ -33,5 +37,36 @@ describe('proposalsListFilter', () => {
       visible.map((row) => row.matter_id),
       ['keep'],
     )
+  })
+
+  it('keeps Förslag with no Status', () => {
+    const visible = visitorVisibleRows([
+      { matter_id: 'keep', standardized_decision: null },
+    ])
+    assert.deepEqual(
+      visible.map((row) => row.matter_id),
+      ['keep'],
+    )
+  })
+
+  it('excludes omitted Status in SQL before limit, without dropping null Status', () => {
+    const calls = []
+    const query = {
+      or(filter) {
+        calls.push(filter)
+        return this
+      },
+      limit(n) {
+        this.n = n
+        return this
+      },
+    }
+    const limited = applyVisitorVisibleFilter(query).limit(10)
+    assert.equal(calls.length, 1)
+    assert.match(calls[0], /standardized_decision\.is\.null/)
+    assert.match(calls[0], /"Avvisat utan publicering"/)
+    assert.match(calls[0], /"Ej längre listad"/)
+    assert.match(calls[0], /standardized_decision\.not\.in\./)
+    assert.equal(limited.n, 10)
   })
 })
