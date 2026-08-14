@@ -1,6 +1,6 @@
 import type { CSSProperties, ReactNode } from 'react'
 import type { Proposal } from '../types'
-import { progressPercent, statusLabel, statusTone } from '../lib/status'
+import { statusChip } from '../lib/status'
 import { useTheme } from '../hooks/useTheme.tsx'
 import { brand, getColors, spacing } from '../theme'
 
@@ -17,8 +17,6 @@ type Props = {
   actions?: ReactNode
   /** Optional eyebrow above Status (e.g. municipality name on Hela Sverige). */
   eyebrow?: string
-  /** Progress bar in Förslagsdetalj (also shown on compact cards). */
-  showProgress?: boolean
   style?: CSSProperties
 }
 
@@ -27,13 +25,11 @@ export function Forslagsdetalj({
   onClose,
   actions,
   eyebrow,
-  showProgress = false,
   style,
 }: Props) {
   const { themeMode } = useTheme()
   const colors = getColors(themeMode)
-  const label = statusLabel(proposal)
-  const tone = statusTone(proposal)
+  const chip = statusChip(proposal)
 
   return (
     <section
@@ -114,60 +110,36 @@ export function Forslagsdetalj({
           display: 'flex',
           alignItems: 'center',
           gap: 14,
-          marginBottom: showProgress ? 18 : spacing.md,
+          marginBottom: spacing.md,
         }}
       >
-        <span
-          aria-label={`Status: ${label}`}
-          style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: 6,
-            fontSize: 13,
-            fontWeight: 700,
-            color: tone,
-          }}
-        >
+        {chip ? (
           <span
-            aria-hidden
+            aria-label={`Status: ${chip.label}`}
             style={{
-              width: 8,
-              height: 8,
-              borderRadius: '50%',
-              background: tone,
-              display: 'inline-block',
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 6,
+              fontSize: 13,
+              fontWeight: 700,
+              color: chip.tone,
             }}
-          />
-          {label}
-        </span>
+          >
+            <span
+              aria-hidden
+              style={{
+                width: 8,
+                height: 8,
+                borderRadius: '50%',
+                background: chip.tone,
+                display: 'inline-block',
+              }}
+            />
+            {chip.label}
+          </span>
+        ) : null}
         <span style={{ fontSize: 13, color: '#8a7d84' }}>{proposal.votes} röster</span>
       </div>
-
-      {showProgress ? (
-        <div
-          role="progressbar"
-          aria-valuemin={0}
-          aria-valuemax={100}
-          aria-valuenow={progressPercent(proposal)}
-          aria-label="Statusprogress"
-          style={{
-            height: 6,
-            borderRadius: 3,
-            background: '#F0EDE9',
-            marginBottom: 22,
-            overflow: 'hidden',
-          }}
-        >
-          <div
-            style={{
-              width: `${progressPercent(proposal)}%`,
-              height: '100%',
-              borderRadius: 3,
-              background: tone,
-            }}
-          />
-        </div>
-      ) : null}
 
       {proposal.summary ? (
         <p style={{ margin: '0 0 12px', fontSize: 14.5, lineHeight: 1.65, color: '#4a3a42' }}>

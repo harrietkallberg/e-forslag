@@ -1,5 +1,5 @@
 import type { Proposal } from '../types'
-import { progressPercent, statusLabel, statusTone } from '../lib/status'
+import { statusChip } from '../lib/status'
 import { useTheme } from '../hooks/useTheme.tsx'
 import { brand, getColors, radii, shadows, spacing } from '../theme'
 
@@ -13,8 +13,7 @@ type Props = {
 export function ProposalCard({ proposal, compact, municipalityName }: Props) {
   const { themeMode } = useTheme()
   const colors = getColors(themeMode)
-  const label = statusLabel(proposal)
-  const tone = statusTone(proposal)
+  const chip = statusChip(proposal)
 
   if (compact) {
     return (
@@ -75,54 +74,33 @@ export function ProposalCard({ proposal, compact, municipalityName }: Props) {
           <span style={{ fontSize: 12, color: '#8a7d84' }}>{proposal.votes} röster</span>
         </div>
         <div style={{ flex: '0 0 120px', textAlign: 'right' }}>
-          <div
-            aria-label={`Status: ${label}`}
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: 6,
-              fontSize: 12,
-              fontWeight: 700,
-              color: tone,
-              marginBottom: 8,
-              whiteSpace: 'nowrap',
-            }}
-          >
-            <span
-              aria-hidden
-              style={{
-                width: 7,
-                height: 7,
-                borderRadius: '50%',
-                background: tone,
-                display: 'inline-block',
-                flexShrink: 0,
-              }}
-            />
-            {label}
-          </div>
-          <div
-            role="progressbar"
-            aria-label="Statusprogress"
-            aria-valuemin={0}
-            aria-valuemax={100}
-            aria-valuenow={progressPercent(proposal)}
-            style={{
-              height: 5,
-              borderRadius: 3,
-              background: '#F0EDE9',
-              overflow: 'hidden',
-            }}
-          >
+          {chip ? (
             <div
+              aria-label={`Status: ${chip.label}`}
               style={{
-                height: '100%',
-                borderRadius: 3,
-                background: tone,
-                width: `${progressPercent(proposal)}%`,
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 6,
+                fontSize: 12,
+                fontWeight: 700,
+                color: chip.tone,
+                whiteSpace: 'nowrap',
               }}
-            />
-          </div>
+            >
+              <span
+                aria-hidden
+                style={{
+                  width: 7,
+                  height: 7,
+                  borderRadius: '50%',
+                  background: chip.tone,
+                  display: 'inline-block',
+                  flexShrink: 0,
+                }}
+              />
+              {chip.label}
+            </div>
+          ) : null}
         </div>
       </article>
     )
@@ -188,14 +166,18 @@ export function ProposalCard({ proposal, compact, municipalityName }: Props) {
         }}
       >
         <span
-          aria-label={`Status: ${label}`}
+          aria-label={chip ? `Status: ${chip.label}` : undefined}
           style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontWeight: 600 }}
         >
-          <span
-            aria-hidden
-            style={{ width: 7, height: 7, borderRadius: '50%', background: tone }}
-          />
-          {label}
+          {chip ? (
+            <>
+              <span
+                aria-hidden
+                style={{ width: 7, height: 7, borderRadius: '50%', background: chip.tone }}
+              />
+              {chip.label}
+            </>
+          ) : null}
         </span>
         <span>{proposal.votes} röster</span>
       </div>

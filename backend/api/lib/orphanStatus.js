@@ -5,10 +5,12 @@
 export const ORPHAN_RAW_DECISION = 'Ej längre listad'
 
 /**
+ * Leftover Status is standardized_decision only — not progress_num (ADR 0002).
  * @param {Record<string, unknown>} row
  */
 export function hasLeftoverStatus(row) {
-  return row.standardized_decision != null || row.progress_num != null
+  const leftover = row.standardized_decision
+  return leftover != null && leftover !== '' && leftover !== 'Röstning pågår'
 }
 
 /**
@@ -22,12 +24,7 @@ export function orphanPatchForRow(existingRow, orphanFallback) {
     patch.raw_decision = ORPHAN_RAW_DECISION
   }
   if (!hasLeftoverStatus(existingRow)) {
-    if ('standardized_decision' in orphanFallback) {
-      patch.standardized_decision = orphanFallback.standardized_decision
-    }
-    if ('progress_num' in orphanFallback) {
-      patch.progress_num = orphanFallback.progress_num
-    }
+    patch.standardized_decision = ORPHAN_RAW_DECISION
   }
   return patch
 }
