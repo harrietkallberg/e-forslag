@@ -9,16 +9,48 @@ A citizen proposal mirrored from a municipality's e-förslag system for discover
 _Avoid_: User proposal, draft (not product concepts yet)
 
 **Aktivt förslag**:
-A Förslag that is currently open for voting on the Kommun's system. Kommunsida and filters default to these.
-_Avoid_: Open, live (as product terms)
+A Förslag currently open for voting on the Kommun's system. Exactly those whose Status is Röstning pågår. Kommunsida and filters default to these.
+_Avoid_: Open, live (as product terms); any Status other than Röstning pågår as Aktivt
 
 **Avslutat förslag**:
-A Förslag that is no longer open for voting on the Kommun's system — including decided, archived, rejected, too few votes, and abandoned cases the Kommun stopped listing as open without a formal archive outcome. Still shown when the visitor opts into that filter — useful to Omföreslå on one's Hemkommun.
-_Avoid_: Inactive, old (as the sole product term)
+A Förslag that is no longer open for voting on the Kommun's system. Visitor lists show these when the filter includes Avslutade — useful to Omföreslå on one's Hemkommun — except Förslag whose Status is Avvisat utan publicering or Ej längre listad, which are omitted from all visitor surfaces.
+_Avoid_: Inactive, old (as the sole product term); listing abandoned or unpublished-rejected Förslag as Avslutade the visitor can see
 
 **Status**:
-Where a Förslag sits in the municipal process, normalized across kommuner (e.g. röstning pågår, under beredning, beslutad, avslagen). Built from each Kommun's raw labels.
-_Avoid_: Kategori, category (for process position)
+Where a Förslag sits in the municipal process. A closed national set of eight values (below). Each Kommun's raw labels map onto this set and can be remapped; the set itself does not vary by Kommun.
+_Avoid_: Kategori, category (for process position); treating a Kommun's raw label as Status; per-kommun Status vocabularies; Inkommen, Under beredning, Avvisad, Avslag, Beslutad, Genomfört, Utreds ej, För få röster (as product Status)
+
+**Röstning pågår**:
+Open for voting on the Kommun's system. Exactly Aktivt förslag.
+_Avoid_: Inkommen (old label)
+
+**Utredning pågår**:
+The Kommun is investigating after voting closed. Avslutat on Mitt Förslag.
+_Avoid_: Under beredning (old label)
+
+**Beslut fattat**:
+A municipal decision exists; Mitt Förslag does not know whether it will be implemented.
+_Avoid_: Beslutad (old label)
+
+**Genomförs**:
+The Kommun is implementing the Förslag.
+_Avoid_: Genomfört as a separate Status
+
+**Genomförs ej**:
+The Kommun has decided not to implement.
+_Avoid_: Avslag, Avvisad (old labels)
+
+**Utreds ej, för få röster**:
+The Kommun will not investigate, typically because too few people voted. Shown to visitors.
+_Avoid_: Utreds ej and För få röster as two Status values
+
+**Avvisat utan publicering**:
+Rejected without being published on the Kommun's system. Omitted from all visitor surfaces, including the public proposals API.
+_Avoid_: showing it as Avslutat the visitor can see
+
+**Ej längre listad**:
+The Kommun stopped listing the Förslag without a formal archive outcome. Omitted from all visitor surfaces, including the public proposals API.
+_Avoid_: visitor badge; listing it as Avslutat for Omföreslå
 
 **Ämne**:
 What a Förslag is about (trafik, skola, park, …). Mitt Förslag owns the field and vocabulary. A Kommun-supplied topic label (e.g. Göteborg's Gäller / `concerns`) may be copied into Ämne when present; otherwise Mitt Förslag may assign one. The national vocabulary is seeded from Göteborg's small fixed label set and may grow when Göteborg introduces a new label. Optional — a Förslag can have none. Separate axis from Status. Shown on proposal cards (Kommunsida, Hela Sverige, and Startsida trending) and Förslagsdetalj when present (design mocks may label this “kategori”; the product term is Ämne). Filter-by-Ämne is not a product surface yet.
@@ -61,8 +93,8 @@ A signal that visitors want a non-Ansluten Kommun connected. Counted as distinct
 _Avoid_: User account, signup, waitlist (as names for this signal)
 
 **Förslagsdetalj**:
-The inline inspect surface for a selected Förslag on Kommunsida or Hela Sverige — not a separate page or popup. One shared content shell (title, summary/description, Status, votes, optional progress bar); only the actions change by context (Rösta via Röstlänk, or Omföreslå). Closing returns to the same list or grid. Deep links may pre-select a Förslag (e.g. query on Hela Sverige) without inventing a detail route.
-_Avoid_: Proposal detail page; modal/popup as the default inspect; per-surface one-off detail layouts with different content structure
+The inline inspect surface for a selected Förslag on Kommunsida or Hela Sverige — not a separate page or popup. One shared content shell (title, summary/description, Status, votes); only the actions change by context (Rösta via Röstlänk, or Omföreslå). Closing returns to the same list or grid. Deep links may pre-select a Förslag (e.g. query on Hela Sverige) without inventing a detail route.
+_Avoid_: Proposal detail page; modal/popup as the default inspect; per-surface one-off detail layouts with different content structure; a progress bar as a second encoding of Status
 
 **Hela Sverige**:
 The national exploration surface for Förslag across Anslutna kommuner. Inspiration and Omföreslå ("glo och sno") live here. Browsing here never changes Hemkommun.

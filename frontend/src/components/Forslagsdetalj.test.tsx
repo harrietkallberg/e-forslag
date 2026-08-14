@@ -54,25 +54,8 @@ describe('Förslagsdetalj shell', () => {
     expect(screen.queryByText(/trafik|skola/i)).not.toBeInTheDocument()
   })
 
-  it('shows progress bar only in detail when requested', () => {
-    const { rerender } = render(
-      <ThemeProvider>
-        <Forslagsdetalj
-          proposal={proposal}
-          onClose={vi.fn()}
-          actions={null}
-          showProgress
-        />
-      </ThemeProvider>,
-    )
-
-    expect(screen.getByRole('progressbar')).toBeInTheDocument()
-
-    rerender(
-      <ThemeProvider>
-        <Forslagsdetalj proposal={proposal} onClose={vi.fn()} actions={null} />
-      </ThemeProvider>,
-    )
+  it('does not show a Status progress bar', () => {
+    renderDetail()
     expect(screen.queryByRole('progressbar')).not.toBeInTheDocument()
   })
 
