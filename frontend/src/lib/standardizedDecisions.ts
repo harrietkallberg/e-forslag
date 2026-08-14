@@ -26,6 +26,21 @@ const OMITTED_FROM_VISITOR = new Set([
   'Ej längre listad',
 ])
 
+/**
+ * Old persisted Status → canonical visitor Status (CONTEXT.md).
+ * Chips always show the national label, not the former name.
+ */
+const LEGACY_TO_CANONICAL: Record<string, string> = {
+  inkommen: 'Röstning pågår',
+  'under beredning': 'Utredning pågår',
+  beslutad: 'Beslut fattat',
+  genomfört: 'Genomförs',
+  avslag: 'Genomförs ej',
+  avvisad: 'Genomförs ej',
+  'utreds ej': 'Utreds ej, för få röster',
+  'för få röster': 'Utreds ej, för få röster',
+}
+
 /** Canonical keys match decision_mappings.standardized_decision values exactly. */
 
 const metaByLowercase = Object.fromEntries(
@@ -42,7 +57,8 @@ export function lookupStandardizedDecision(
   const key = (standardizedDecision || '').trim()
   if (!key) return null
   if (OMITTED_FROM_VISITOR.has(key)) return null
-  return metaByLowercase[key.toLowerCase()] ?? null
+  const canonical = LEGACY_TO_CANONICAL[key.toLowerCase()] ?? key
+  return metaByLowercase[canonical.toLowerCase()] ?? null
 }
 
 export function isOmittedFromVisitor(

@@ -1,6 +1,10 @@
 import { Router } from 'express'
 import { supabase } from '../index.js'
-import { visitorVisibleRows, votingActiveOnly } from '../lib/proposalsListFilter.js'
+import {
+  applyVisitorVisibleFilter,
+  visitorVisibleRows,
+  votingActiveOnly,
+} from '../lib/proposalsListFilter.js'
 import { toPublicProposal } from '../lib/toPublicProposal.js'
 
 export const proposalsRouter = Router()
@@ -19,6 +23,7 @@ proposalsRouter.get('/', async (req, res) => {
     if (municipalitySafeName) {
       query = query.eq('municipality_safe_name', municipalitySafeName)
     }
+    query = applyVisitorVisibleFilter(query)
     if (limit != null && limit > 0) {
       query = query.limit(limit)
     }
