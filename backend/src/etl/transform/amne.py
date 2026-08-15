@@ -8,6 +8,7 @@ from dataclasses import dataclass
 from typing import AbstractSet, Callable, Mapping, MutableMapping, Optional, Protocol, Sequence
 
 from etl.load.amnen_store import MemoryAmnenStore
+from etl.load.proposals_store import embedding_is_non_empty
 from etl.municipalities import GBG_MUNICIPALITY_SAFE_NAME, is_goteborg_municipality
 
 DEFAULT_CLASSIFY_THRESHOLD = 0.55
@@ -70,12 +71,9 @@ def proposal_content_hash(
 def _has_embedding(existing: Optional[Mapping]) -> bool:
     if not existing:
         return False
-    embedding = existing.get("embedding")
-    if embedding is None:
-        return False
-    if isinstance(embedding, Sequence) and not isinstance(embedding, (str, bytes)):
-        return len(embedding) > 0
-    return bool(embedding)
+    if "embedding" in existing:
+        return embedding_is_non_empty(existing.get("embedding"))
+    return bool(existing.get("has_embedding"))
 
 
 def cosine_similarity(a: Sequence[float], b: Sequence[float]) -> float:
