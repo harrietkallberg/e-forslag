@@ -6,6 +6,15 @@ from etl.municipalities import GBG_MUNICIPALITY_SAFE_NAME
 # PostgREST/Supabase default max rows; page explicitly so catalogs >1000 work.
 _SUPABASE_PAGE_SIZE = 1000
 
+
+def embedding_is_non_empty(embedding: object) -> bool:
+    if embedding is None:
+        return False
+    if isinstance(embedding, Sequence) and not isinstance(embedding, (str, bytes)):
+        return len(embedding) > 0
+    return bool(embedding)
+
+
 def _supabase_fetch_all(
     build_query: Callable,
     *,
@@ -50,12 +59,12 @@ class SupabaseProposalsStore:
         )
 
     def list_amne_sync_state(self, municipality_safe_name: str) -> list[dict]:
-        """Fields needed to prepare Ämne/content-hash on sync without clearing embeddings."""
+        """Fields needed to prepare Ämne/content-hash on sync without transferring embeddings."""
         return _supabase_fetch_all(
             lambda: (
                 self._supabase.table("proposals")
                 .select(
-                    "matter_id,content_hash,embedding,needs_embed,concerns,amne"
+                    "matter_id,content_hash,has_embedding,needs_embed,concerns,amne"
                 )
                 .eq("municipality_safe_name", municipality_safe_name)
             )
@@ -149,7 +158,7 @@ class MemoryProposalsStore:
         ]
 
     def list_amne_sync_state(self, municipality_safe_name: str) -> list[dict]:
-        """Fields needed to prepare Ämne/content-hash on sync without clearing embeddings."""
+        """Fields needed to prepare Ämne/content-hash on sync without transferring embeddings."""
         return [
             {
                 "matter_id": row.get("matter_id"),
@@ -157,7 +166,7 @@ class MemoryProposalsStore:
                 "needs_embed": row.get("needs_embed"),
                 "concerns": row.get("concerns"),
                 "amne": row.get("amne"),
-                "embedding": row.get("embedding"),
+                "has_embedding": embedding_is_non_empty(row.get("embedding")),
             }
             for row in self.list_by_municipality(municipality_safe_name)
         ]

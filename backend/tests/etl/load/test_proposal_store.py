@@ -9,6 +9,33 @@ from etl.load.proposals_store import (
 )
 
 
+def _select_recording_store():
+    selects = []
+
+    class Query:
+        def select(self, cols, *_a, **_kw):
+            selects.append(cols)
+            return self
+
+        def eq(self, *_a, **_kw):
+            return self
+
+        def range(self, start, end):
+            return self
+
+        def execute(self):
+            class Resp:
+                data = []
+
+            return Resp()
+
+    class FakeSupabase:
+        def table(self, _name):
+            return Query()
+
+    return SupabaseProposalsStore(FakeSupabase()), selects
+
+
 class SupabasePaginationTests(unittest.TestCase):
     def test_fetch_all_pages_until_short_page(self):
         pages = {
@@ -79,8 +106,27 @@ class SupabaseProposalsStoreListByMunicipalityTests(unittest.TestCase):
         self.assertEqual(calls, [(0, 999), (1000, 1999)])
 
 
+class SupabaseAmneSyncStateTests(unittest.TestCase):
+    def test_list_amne_sync_state_selects_presence_not_embedding_vector(self):
+        store, selects = _select_recording_store()
+        store.list_amne_sync_state("umea-2480")
+
+        self.assertEqual(len(selects), 1)
+        columns = [c.strip() for c in selects[0].split(",")]
+        self.assertIn("has_embedding", columns)
+        self.assertNotIn("embedding", columns)
+
+    def test_list_gbg_exemplars_still_selects_embedding_vectors(self):
+        store, selects = _select_recording_store()
+        store.list_gbg_exemplars()
+
+        self.assertEqual(len(selects), 1)
+        columns = [c.strip() for c in selects[0].split(",")]
+        self.assertIn("embedding", columns)
+
+
 class MemoryAmneSyncStateTests(unittest.TestCase):
-    def test_sync_state_exposes_embedding_for_presence(self):
+    def test_sync_state_exposes_presence_without_embedding_vector(self):
         store = MemoryProposalsStore(
             [
                 {
@@ -96,8 +142,43 @@ class MemoryAmneSyncStateTests(unittest.TestCase):
         )
         state = store.list_amne_sync_state("goteborg-1480")
         self.assertEqual(len(state), 1)
-        self.assertEqual(state[0]["embedding"], [0.1])
-        self.assertNotIn("has_embedding", state[0])
+        self.assertTrue(state[0]["has_embedding"])
+        self.assertNotIn("embedding", state[0])
+
+    def test_sync_state_reports_missing_embedding_as_absent(self):
+        store = MemoryProposalsStore(
+            [
+                {
+                    "municipality_safe_name": "umea-2480",
+                    "matter_id": "2",
+                    "content_hash": "abc",
+                    "needs_embed": False,
+                    "embedding": None,
+                    "concerns": None,
+                    "amne": None,
+                }
+            ]
+        )
+        state = store.list_amne_sync_state("umea-2480")
+        self.assertEqual(len(state), 1)
+        self.assertFalse(state[0]["has_embedding"])
+        self.assertNotIn("embedding", state[0])
+
+    def test_sync_state_treats_empty_embedding_as_absent(self):
+        store = MemoryProposalsStore(
+            [
+                {
+                    "municipality_safe_name": "umea-2480",
+                    "matter_id": "3",
+                    "content_hash": "abc",
+                    "needs_embed": False,
+                    "embedding": [],
+                }
+            ]
+        )
+        state = store.list_amne_sync_state("umea-2480")
+        self.assertFalse(state[0]["has_embedding"])
+        self.assertNotIn("embedding", state[0])
 
     def test_gbg_exemplars_default_to_goteborg_1480_only(self):
         store = MemoryProposalsStore(
