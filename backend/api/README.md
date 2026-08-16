@@ -9,7 +9,7 @@ HTTP API that the frontend calls instead of Supabase directly. The API uses the 
    - `SUPABASE_SERVICE_ROLE_KEY` – service role key (from Supabase dashboard)
    - `PORT` (optional, default 3000)
    - `CORS_ORIGIN` (optional, default `http://localhost:5173`)
-   - `ADMIN_SECRET` – shared secret for `/fancy-cat-ops` and `GET /api/admin/municipalities` (operator reads). Distinct from `SYNC_TOKEN`.
+   - `ADMIN_SECRET` – shared secret for `/fancy-cat-ops` and `GET /api/admin/municipalities` (operator reads). Distinct from `SYNC_TOKEN`. At least 32 characters.
    - `SYNC_TOKEN` – privileged proposal sync (GitHub Actions / ETL)
 
 2. Install and run:
