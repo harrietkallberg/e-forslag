@@ -17,7 +17,8 @@ export function createMemoryOpsMunicipalitiesStore(seed = []) {
 /**
  * Limiter identity for failed ADMIN_SECRET guesses.
  * Uses the TCP peer only — never req.ip / X-Forwarded-For — so callers cannot
- * rotate a forwarded address to reset the failure window.
+ * rotate a forwarded address to reset the failure window. A matching secret
+ * is never throttled, so a shared reverse-proxy address cannot lock operators out.
  */
 export function opsLimiterClientKey(req) {
   return req.socket?.remoteAddress || 'unknown'
@@ -92,16 +93,16 @@ export function toOpsMunicipality(row) {
  * @param {{ providedSecret: string | null | undefined, clientKey?: string }} input
  */
 export async function listOpsMunicipalities(deps, { providedSecret, clientKey }) {
-  if (deps.limiter?.isLimited(clientKey ?? '')) {
-    return { status: 429, body: { error: 'Too many attempts' } }
-  }
   if (!adminSecretConfigured(deps.adminSecret)) {
     return { status: 500, body: { error: 'Server missing ADMIN_SECRET' } }
   }
-  if (!secretsMatch(deps.adminSecret, providedSecret)) {
-    deps.limiter?.recordFailure(clientKey ?? '')
-    return { status: 401, body: { error: 'Unauthorized' } }
+  if (secretsMatch(deps.adminSecret, providedSecret)) {
+    const rows = await deps.municipalities.listAll()
+    return { status: 200, body: rows.map(toOpsMunicipality) }
   }
-  const rows = await deps.municipalities.listAll()
-  return { status: 200, body: rows.map(toOpsMunicipality) }
+  if (deps.limiter?.isLimited(clientKey ?? '')) {
+    return { status: 429, body: { error: 'Too many attempts' } }
+  }
+  deps.limiter?.recordFailure(clientKey ?? '')
+  return { status: 401, body: { error: 'Unauthorized' } }
 }
