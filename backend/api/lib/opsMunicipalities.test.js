@@ -1,10 +1,12 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import {
+  createFailedSecretLimiter,
   createMemoryOpsMunicipalitiesStore,
   listOpsMunicipalities,
 } from './opsMunicipalities.js'
 
+const ADMIN_SECRET = 'correct-secret-32-chars-minimum!'
 const FALUN = {
   municipality_code: 2080,
   safe_name: 'falun-2080',
@@ -33,7 +35,7 @@ describe('listOpsMunicipalities', () => {
     const municipalities = trackingStore([FALUN])
 
     const result = await listOpsMunicipalities(
-      { adminSecret: 'correct-secret', municipalities },
+      { adminSecret: ADMIN_SECRET, municipalities },
       { providedSecret: null },
     )
 
@@ -48,7 +50,7 @@ describe('listOpsMunicipalities', () => {
     const municipalities = trackingStore([FALUN])
 
     const result = await listOpsMunicipalities(
-      { adminSecret: 'correct-secret', municipalities },
+      { adminSecret: ADMIN_SECRET, municipalities },
       { providedSecret: 'wrong-secret' },
     )
 
@@ -86,8 +88,8 @@ describe('listOpsMunicipalities', () => {
     const municipalities = trackingStore([FALUN, malmo])
 
     const result = await listOpsMunicipalities(
-      { adminSecret: 'correct-secret', municipalities },
-      { providedSecret: 'correct-secret' },
+      { adminSecret: ADMIN_SECRET, municipalities },
+      { providedSecret: ADMIN_SECRET },
     )
 
     assert.equal(result.status, 200)
@@ -112,5 +114,61 @@ describe('listOpsMunicipalities', () => {
         archived_url: null,
       },
     ])
+  })
+
+  it('fails closed when ADMIN_SECRET is shorter than 32 characters', async () => {
+    const municipalities = trackingStore([FALUN])
+
+    const result = await listOpsMunicipalities(
+      { adminSecret: 'correct-secret', municipalities },
+      { providedSecret: 'correct-secret' },
+    )
+
+    assert.equal(result.status, 500)
+    assert.equal(municipalities.listed(), false)
+    const body = JSON.stringify(result.body)
+    assert.equal(body.includes('Falun'), false)
+  })
+
+  it('stops further secret guesses from a client after five failures', async () => {
+    const municipalities = trackingStore([FALUN])
+    const limiter = createFailedSecretLimiter({
+      maxFailures: 5,
+      windowMs: 60_000,
+      now: () => 0,
+    })
+    const deps = { adminSecret: ADMIN_SECRET, municipalities, limiter }
+    const input = { providedSecret: 'wrong-secret', clientKey: '203.0.113.10' }
+
+    for (let i = 0; i < 5; i += 1) {
+      const failed = await listOpsMunicipalities(deps, input)
+      assert.equal(failed.status, 401)
+    }
+
+    const limited = await listOpsMunicipalities(deps, input)
+    assert.equal(limited.status, 429)
+    assert.equal(municipalities.listed(), false)
+    const body = JSON.stringify(limited.body)
+    assert.equal(body.includes('Falun'), false)
+    assert.equal(body.includes('sjalvservice.falun.se'), false)
+  })
+
+  it('lets a client try again after the failure window ends', async () => {
+    const municipalities = trackingStore([FALUN])
+    let nowMs = 0
+    const limiter = createFailedSecretLimiter({
+      maxFailures: 2,
+      windowMs: 1_000,
+      now: () => nowMs,
+    })
+    const deps = { adminSecret: ADMIN_SECRET, municipalities, limiter }
+    const input = { providedSecret: 'wrong-secret', clientKey: '203.0.113.10' }
+
+    assert.equal((await listOpsMunicipalities(deps, input)).status, 401)
+    assert.equal((await listOpsMunicipalities(deps, input)).status, 401)
+    assert.equal((await listOpsMunicipalities(deps, input)).status, 429)
+
+    nowMs = 1_000
+    assert.equal((await listOpsMunicipalities(deps, input)).status, 401)
   })
 })

@@ -1,8 +1,13 @@
 import { Router } from 'express'
 import { supabase } from '../index.js'
-import { listOpsMunicipalities } from '../lib/opsMunicipalities.js'
+import {
+  createFailedSecretLimiter,
+  listOpsMunicipalities,
+} from '../lib/opsMunicipalities.js'
 
 export const adminMunicipalitiesRouter = Router()
+
+const failedSecretLimiter = createFailedSecretLimiter()
 
 function getBearerToken(req) {
   const auth = req.get('authorization') || ''
@@ -31,8 +36,12 @@ adminMunicipalitiesRouter.get('/', async (req, res) => {
       {
         adminSecret: process.env.ADMIN_SECRET,
         municipalities: createSupabaseOpsMunicipalitiesStore(),
+        limiter: failedSecretLimiter,
       },
-      { providedSecret: getBearerToken(req) },
+      {
+        providedSecret: getBearerToken(req),
+        clientKey: req.ip || req.socket?.remoteAddress || 'unknown',
+      },
     )
     res.status(result.status).json(result.body)
   } catch (err) {
