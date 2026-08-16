@@ -4,10 +4,47 @@
 
 import { timingSafeEqual } from 'node:crypto'
 
+export const MIN_ADMIN_SECRET_LENGTH = 32
+
 export function createMemoryOpsMunicipalitiesStore(seed = []) {
   return {
     async listAll() {
       return seed.map((row) => ({ ...row }))
+    },
+  }
+}
+
+/**
+ * In-memory failed-guess window. Rejects immediately (no sleep) once the
+ * client exceeds maxFailures in windowMs.
+ */
+export function createFailedSecretLimiter({
+  maxFailures = 5,
+  windowMs = 15 * 60 * 1000,
+  now = () => Date.now(),
+} = {}) {
+  /** @type {Map<string, number[]>} */
+  const failuresByClient = new Map()
+
+  function prune(clientKey, t) {
+    const cutoff = t - windowMs
+    const kept = (failuresByClient.get(clientKey) ?? []).filter((at) => at > cutoff)
+    if (kept.length === 0) failuresByClient.delete(clientKey)
+    else failuresByClient.set(clientKey, kept)
+    return kept
+  }
+
+  return {
+    isLimited(clientKey) {
+      if (!clientKey) return false
+      return prune(clientKey, now()).length >= maxFailures
+    },
+    recordFailure(clientKey) {
+      if (!clientKey) return
+      const t = now()
+      const kept = prune(clientKey, t)
+      kept.push(t)
+      failuresByClient.set(clientKey, kept)
     },
   }
 }
@@ -18,6 +55,10 @@ function secretsMatch(expected, provided) {
   const b = Buffer.from(provided)
   if (a.length !== b.length) return false
   return timingSafeEqual(a, b)
+}
+
+function adminSecretConfigured(secret) {
+  return typeof secret === 'string' && secret.length >= MIN_ADMIN_SECRET_LENGTH
 }
 
 /** Ops list shape: identity, Ansluten, and scrape feeds — not map geometry. */
@@ -37,14 +78,19 @@ export function toOpsMunicipality(row) {
  * @param {{
  *   adminSecret: string | null | undefined,
  *   municipalities: { listAll(): Promise<object[]> },
+ *   limiter?: { isLimited(clientKey: string): boolean, recordFailure(clientKey: string): void },
  * }} deps
- * @param {{ providedSecret: string | null | undefined }} input
+ * @param {{ providedSecret: string | null | undefined, clientKey?: string }} input
  */
-export async function listOpsMunicipalities(deps, { providedSecret }) {
-  if (!deps.adminSecret) {
+export async function listOpsMunicipalities(deps, { providedSecret, clientKey }) {
+  if (deps.limiter?.isLimited(clientKey ?? '')) {
+    return { status: 429, body: { error: 'Too many attempts' } }
+  }
+  if (!adminSecretConfigured(deps.adminSecret)) {
     return { status: 500, body: { error: 'Server missing ADMIN_SECRET' } }
   }
   if (!secretsMatch(deps.adminSecret, providedSecret)) {
+    deps.limiter?.recordFailure(clientKey ?? '')
     return { status: 401, body: { error: 'Unauthorized' } }
   }
   const rows = await deps.municipalities.listAll()
