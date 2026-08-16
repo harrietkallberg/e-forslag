@@ -4,6 +4,7 @@ import {
   createFailedSecretLimiter,
   createMemoryOpsMunicipalitiesStore,
   listOpsMunicipalities,
+  opsLimiterClientKey,
 } from './opsMunicipalities.js'
 
 const ADMIN_SECRET = 'correct-secret-32-chars-minimum!'
@@ -170,5 +171,21 @@ describe('listOpsMunicipalities', () => {
 
     nowMs = 1_000
     assert.equal((await listOpsMunicipalities(deps, input)).status, 401)
+  })
+})
+
+describe('opsLimiterClientKey', () => {
+  it('uses the TCP peer and ignores a forwarded address', () => {
+    assert.equal(
+      opsLimiterClientKey({
+        ip: '203.0.113.99',
+        socket: { remoteAddress: '192.0.2.10' },
+      }),
+      '192.0.2.10',
+    )
+  })
+
+  it('falls back to a shared bucket when the peer is missing', () => {
+    assert.equal(opsLimiterClientKey({ ip: '203.0.113.99' }), 'unknown')
   })
 })

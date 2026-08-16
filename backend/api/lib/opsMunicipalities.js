@@ -15,6 +15,15 @@ export function createMemoryOpsMunicipalitiesStore(seed = []) {
 }
 
 /**
+ * Limiter identity for failed ADMIN_SECRET guesses.
+ * Uses the TCP peer only — never req.ip / X-Forwarded-For — so callers cannot
+ * rotate a forwarded address to reset the failure window.
+ */
+export function opsLimiterClientKey(req) {
+  return req.socket?.remoteAddress || 'unknown'
+}
+
+/**
  * In-memory failed-guess window. Rejects immediately (no sleep) once the
  * client exceeds maxFailures in windowMs.
  */

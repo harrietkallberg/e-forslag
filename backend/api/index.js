@@ -37,7 +37,6 @@ if (!SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY) {
 export const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY)
 
 const app = express()
-app.set('trust proxy', 1)
 app.use(cors({ origin: CORS_ORIGIN, credentials: false }))
 app.use(express.json())
 
