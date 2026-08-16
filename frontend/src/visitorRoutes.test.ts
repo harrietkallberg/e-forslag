@@ -18,4 +18,8 @@ describe('visitor route table', () => {
     expect(visitorRoutePaths).not.toContain('/konto')
     expect(visitorRoutePaths).not.toContain('/uppladdning')
   })
+
+  it('does not include the ops page', () => {
+    expect(visitorRoutePaths).not.toContain('/fancy-cat-ops')
+  })
 })
