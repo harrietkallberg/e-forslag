@@ -172,6 +172,29 @@ describe('listOpsMunicipalities', () => {
     nowMs = 1_000
     assert.equal((await listOpsMunicipalities(deps, input)).status, 401)
   })
+
+  it('still lists kommuner for the correct secret after a client is limited', async () => {
+    const municipalities = trackingStore([FALUN])
+    const limiter = createFailedSecretLimiter({
+      maxFailures: 2,
+      windowMs: 60_000,
+      now: () => 0,
+    })
+    const deps = { adminSecret: ADMIN_SECRET, municipalities, limiter }
+    const failed = { providedSecret: 'wrong-secret', clientKey: '192.0.2.10' }
+
+    assert.equal((await listOpsMunicipalities(deps, failed)).status, 401)
+    assert.equal((await listOpsMunicipalities(deps, failed)).status, 401)
+    assert.equal((await listOpsMunicipalities(deps, failed)).status, 429)
+
+    const ok = await listOpsMunicipalities(deps, {
+      providedSecret: ADMIN_SECRET,
+      clientKey: '192.0.2.10',
+    })
+    assert.equal(ok.status, 200)
+    assert.equal(municipalities.listed(), true)
+    assert.equal(ok.body[0].proper_name, 'Falun')
+  })
 })
 
 describe('opsLimiterClientKey', () => {
