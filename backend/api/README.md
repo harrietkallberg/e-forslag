@@ -4,11 +4,13 @@ HTTP API that the frontend calls instead of Supabase directly. The API uses the 
 
 ## Setup
 
-1. Copy `.env.example` to `.env` and set:
+1. Copy `backend/.env.example` to `backend/.env` (or `.env.local`) and set:
    - `SUPABASE_URL` – your Supabase project URL
    - `SUPABASE_SERVICE_ROLE_KEY` – service role key (from Supabase dashboard)
    - `PORT` (optional, default 3000)
    - `CORS_ORIGIN` (optional, default `http://localhost:5173`)
+   - `ADMIN_SECRET` – shared secret for `/fancy-cat-ops` and `GET /api/admin/municipalities` (operator reads). Distinct from `SYNC_TOKEN`. At least 32 characters.
+   - `SYNC_TOKEN` – privileged proposal sync (GitHub Actions / ETL)
 
 2. Install and run:
 
@@ -25,6 +27,7 @@ HTTP API that the frontend calls instead of Supabase directly. The API uses the 
 - `GET /api/health` – health check
 - `GET /api/proposals?municipality_safe_name=&limit=` – list active proposals
 - `GET /api/municipalities` – list municipalities for map (from `municipalities` view)
+- `GET /api/admin/municipalities` – ops kommuner list (Bearer `ADMIN_SECRET`; includes feed URLs)
 
 ## Frontend
 

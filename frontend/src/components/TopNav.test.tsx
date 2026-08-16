@@ -57,4 +57,12 @@ describe('TopNav', () => {
     expect(screen.queryByRole('link', { name: /ladda upp/i })).not.toBeInTheDocument()
     expect(screen.queryByRole('link', { name: /uppladdning/i })).not.toBeInTheDocument()
   })
+
+  it('does not link to the ops page', () => {
+    renderTopNav()
+    expect(screen.queryByRole('link', { name: /ops|fancy-cat/i })).not.toBeInTheDocument()
+    expect(
+      screen.queryByRole('link', { name: /fancy-cat-ops/i }),
+    ).not.toBeInTheDocument()
+  })
 })

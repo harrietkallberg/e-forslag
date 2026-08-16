@@ -1,0 +1,214 @@
+import assert from 'node:assert/strict'
+import { describe, it } from 'node:test'
+import {
+  createFailedSecretLimiter,
+  createMemoryOpsMunicipalitiesStore,
+  listOpsMunicipalities,
+  opsLimiterClientKey,
+} from './opsMunicipalities.js'
+
+const ADMIN_SECRET = 'correct-secret-32-chars-minimum!'
+const FALUN = {
+  municipality_code: 2080,
+  safe_name: 'falun-2080',
+  proper_name: 'Falun',
+  in_system: true,
+  base_url: 'https://sjalvservice.falun.se/forslag/',
+  active_url: 'https://sjalvservice.falun.se/forslag/activedata/99',
+  archived_url: 'https://sjalvservice.falun.se/forslag/archiveddata/99',
+  coordinates: 'M0 0',
+}
+
+function trackingStore(seed) {
+  const inner = createMemoryOpsMunicipalitiesStore(seed)
+  let listed = false
+  return {
+    listed: () => listed,
+    async listAll() {
+      listed = true
+      return inner.listAll()
+    },
+  }
+}
+
+describe('listOpsMunicipalities', () => {
+  it('rejects a missing secret without listing kommuner', async () => {
+    const municipalities = trackingStore([FALUN])
+
+    const result = await listOpsMunicipalities(
+      { adminSecret: ADMIN_SECRET, municipalities },
+      { providedSecret: null },
+    )
+
+    assert.equal(result.status, 401)
+    assert.equal(municipalities.listed(), false)
+    const body = JSON.stringify(result.body)
+    assert.equal(body.includes('Falun'), false)
+    assert.equal(body.includes('sjalvservice.falun.se'), false)
+  })
+
+  it('rejects a wrong secret without listing kommuner', async () => {
+    const municipalities = trackingStore([FALUN])
+
+    const result = await listOpsMunicipalities(
+      { adminSecret: ADMIN_SECRET, municipalities },
+      { providedSecret: 'wrong-secret' },
+    )
+
+    assert.equal(result.status, 401)
+    assert.equal(municipalities.listed(), false)
+    const body = JSON.stringify(result.body)
+    assert.equal(body.includes('Falun'), false)
+    assert.equal(body.includes('sjalvservice.falun.se'), false)
+  })
+
+  it('fails closed when the server has no ADMIN_SECRET', async () => {
+    const municipalities = trackingStore([FALUN])
+
+    const result = await listOpsMunicipalities(
+      { adminSecret: null, municipalities },
+      { providedSecret: 'anything' },
+    )
+
+    assert.equal(result.status, 500)
+    assert.equal(municipalities.listed(), false)
+    const body = JSON.stringify(result.body)
+    assert.equal(body.includes('Falun'), false)
+  })
+
+  it('lists kommuner with feed URLs when the secret matches', async () => {
+    const malmo = {
+      municipality_code: 1280,
+      safe_name: 'malmo-1280',
+      proper_name: 'Malmö',
+      in_system: false,
+      base_url: null,
+      active_url: null,
+      archived_url: null,
+    }
+    const municipalities = trackingStore([FALUN, malmo])
+
+    const result = await listOpsMunicipalities(
+      { adminSecret: ADMIN_SECRET, municipalities },
+      { providedSecret: ADMIN_SECRET },
+    )
+
+    assert.equal(result.status, 200)
+    assert.equal(municipalities.listed(), true)
+    assert.deepEqual(result.body, [
+      {
+        municipality_code: 2080,
+        safe_name: 'falun-2080',
+        proper_name: 'Falun',
+        in_system: true,
+        base_url: 'https://sjalvservice.falun.se/forslag/',
+        active_url: 'https://sjalvservice.falun.se/forslag/activedata/99',
+        archived_url: 'https://sjalvservice.falun.se/forslag/archiveddata/99',
+      },
+      {
+        municipality_code: 1280,
+        safe_name: 'malmo-1280',
+        proper_name: 'Malmö',
+        in_system: false,
+        base_url: null,
+        active_url: null,
+        archived_url: null,
+      },
+    ])
+  })
+
+  it('fails closed when ADMIN_SECRET is shorter than 32 characters', async () => {
+    const municipalities = trackingStore([FALUN])
+
+    const result = await listOpsMunicipalities(
+      { adminSecret: 'correct-secret', municipalities },
+      { providedSecret: 'correct-secret' },
+    )
+
+    assert.equal(result.status, 500)
+    assert.equal(municipalities.listed(), false)
+    const body = JSON.stringify(result.body)
+    assert.equal(body.includes('Falun'), false)
+  })
+
+  it('stops further secret guesses from a client after five failures', async () => {
+    const municipalities = trackingStore([FALUN])
+    const limiter = createFailedSecretLimiter({
+      maxFailures: 5,
+      windowMs: 60_000,
+      now: () => 0,
+    })
+    const deps = { adminSecret: ADMIN_SECRET, municipalities, limiter }
+    const input = { providedSecret: 'wrong-secret', clientKey: '203.0.113.10' }
+
+    for (let i = 0; i < 5; i += 1) {
+      const failed = await listOpsMunicipalities(deps, input)
+      assert.equal(failed.status, 401)
+    }
+
+    const limited = await listOpsMunicipalities(deps, input)
+    assert.equal(limited.status, 429)
+    assert.equal(municipalities.listed(), false)
+    const body = JSON.stringify(limited.body)
+    assert.equal(body.includes('Falun'), false)
+    assert.equal(body.includes('sjalvservice.falun.se'), false)
+  })
+
+  it('lets a client try again after the failure window ends', async () => {
+    const municipalities = trackingStore([FALUN])
+    let nowMs = 0
+    const limiter = createFailedSecretLimiter({
+      maxFailures: 2,
+      windowMs: 1_000,
+      now: () => nowMs,
+    })
+    const deps = { adminSecret: ADMIN_SECRET, municipalities, limiter }
+    const input = { providedSecret: 'wrong-secret', clientKey: '203.0.113.10' }
+
+    assert.equal((await listOpsMunicipalities(deps, input)).status, 401)
+    assert.equal((await listOpsMunicipalities(deps, input)).status, 401)
+    assert.equal((await listOpsMunicipalities(deps, input)).status, 429)
+
+    nowMs = 1_000
+    assert.equal((await listOpsMunicipalities(deps, input)).status, 401)
+  })
+
+  it('still lists kommuner for the correct secret after a client is limited', async () => {
+    const municipalities = trackingStore([FALUN])
+    const limiter = createFailedSecretLimiter({
+      maxFailures: 2,
+      windowMs: 60_000,
+      now: () => 0,
+    })
+    const deps = { adminSecret: ADMIN_SECRET, municipalities, limiter }
+    const failed = { providedSecret: 'wrong-secret', clientKey: '192.0.2.10' }
+
+    assert.equal((await listOpsMunicipalities(deps, failed)).status, 401)
+    assert.equal((await listOpsMunicipalities(deps, failed)).status, 401)
+    assert.equal((await listOpsMunicipalities(deps, failed)).status, 429)
+
+    const ok = await listOpsMunicipalities(deps, {
+      providedSecret: ADMIN_SECRET,
+      clientKey: '192.0.2.10',
+    })
+    assert.equal(ok.status, 200)
+    assert.equal(municipalities.listed(), true)
+    assert.equal(ok.body[0].proper_name, 'Falun')
+  })
+})
+
+describe('opsLimiterClientKey', () => {
+  it('uses the TCP peer and ignores a forwarded address', () => {
+    assert.equal(
+      opsLimiterClientKey({
+        ip: '203.0.113.99',
+        socket: { remoteAddress: '192.0.2.10' },
+      }),
+      '192.0.2.10',
+    )
+  })
+
+  it('falls back to a shared bucket when the peer is missing', () => {
+    assert.equal(opsLimiterClientKey({ ip: '203.0.113.99' }), 'unknown')
+  })
+})
