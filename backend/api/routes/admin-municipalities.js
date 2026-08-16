@@ -3,6 +3,7 @@ import { supabase } from '../index.js'
 import {
   createFailedSecretLimiter,
   listOpsMunicipalities,
+  opsLimiterClientKey,
 } from '../lib/opsMunicipalities.js'
 
 export const adminMunicipalitiesRouter = Router()
@@ -40,7 +41,7 @@ adminMunicipalitiesRouter.get('/', async (req, res) => {
       },
       {
         providedSecret: getBearerToken(req),
-        clientKey: req.ip || req.socket?.remoteAddress || 'unknown',
+        clientKey: opsLimiterClientKey(req),
       },
     )
     res.status(result.status).json(result.body)
