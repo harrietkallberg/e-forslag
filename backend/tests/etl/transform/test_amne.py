@@ -80,6 +80,28 @@ class PrepareSyncRowAmneCopyTests(unittest.TestCase):
         # Empty Gäller leaves no source label — queue classify (ADR 0003).
         self.assertTrue(row["needs_embed"])
 
+    def test_gbg_mirror_queues_classify_from_presence_flag_without_vector(self):
+        incoming = {
+            "matter_id": "2c",
+            "title": "Ny park",
+            "summary": "Anlägg en park",
+            "description": None,
+            "concerns": None,
+        }
+        content_hash = prepare_sync_row(incoming, existing=None)["content_hash"]
+        row = prepare_sync_row(
+            incoming,
+            existing={
+                "amne": "Park",
+                "content_hash": content_hash,
+                "has_embedding": True,
+                "needs_embed": False,
+            },
+            mirror_concerns=True,
+        )
+        self.assertIsNone(row["amne"])
+        self.assertTrue(row["needs_embed"])
+
 
 class PromoteAmneLabelTests(unittest.TestCase):
     def test_new_galler_label_is_promoted(self):
@@ -212,6 +234,69 @@ class PrepareSyncRowContentHashTests(unittest.TestCase):
             },
         )
         self.assertTrue(second["needs_embed"])
+
+    def test_has_embedding_flag_skips_reembed_without_vector(self):
+        incoming = {
+            "matter_id": "6c",
+            "title": "Fler bänkar",
+            "summary": "Sätt ut bänkar",
+            "description": None,
+            "concerns": None,
+        }
+        content_hash = prepare_sync_row(incoming, existing=None)["content_hash"]
+        row = prepare_sync_row(
+            incoming,
+            existing={
+                "content_hash": content_hash,
+                "has_embedding": True,
+                "needs_embed": False,
+            },
+        )
+        self.assertFalse(row["needs_embed"])
+
+    def test_has_embedding_false_queues_embed_even_if_hash_matches(self):
+        incoming = {
+            "matter_id": "6d",
+            "title": "Stabil titel",
+            "summary": "Stabil text",
+            "description": None,
+            "concerns": None,
+        }
+        content_hash = prepare_sync_row(incoming, existing=None)["content_hash"]
+        row = prepare_sync_row(
+            incoming,
+            existing={
+                "content_hash": content_hash,
+                "has_embedding": False,
+                "needs_embed": False,
+            },
+        )
+        self.assertTrue(row["needs_embed"])
+
+    def test_sync_state_presence_is_enough_to_skip_reembed(self):
+        incoming = {
+            "matter_id": "6e",
+            "title": "Fler bänkar",
+            "summary": "Sätt ut bänkar",
+            "description": None,
+            "concerns": None,
+        }
+        content_hash = prepare_sync_row(incoming, existing=None)["content_hash"]
+        store = MemoryProposalsStore(
+            [
+                {
+                    "municipality_safe_name": "umea-2480",
+                    "matter_id": "6e",
+                    "content_hash": content_hash,
+                    "embedding": [0.1, 0.2],
+                    "needs_embed": False,
+                }
+            ]
+        )
+        state = store.list_amne_sync_state("umea-2480")
+        self.assertNotIn("embedding", state[0])
+        row = prepare_sync_row(incoming, existing=state[0])
+        self.assertFalse(row["needs_embed"])
 
 
 class GoteborgMunicipalityIdentityTests(unittest.TestCase):
