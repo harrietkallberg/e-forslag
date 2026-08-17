@@ -55,32 +55,13 @@ function createSupabaseOpsDecisionStore() {
         ...data,
       }
     },
-    async upsertMapping(row) {
-      const { error } = await supabase.from('decision_mappings').upsert(
-        {
-          municipality_safe_name: row.municipality_safe_name,
-          raw_decision: row.raw_decision,
-          standardized_decision: row.standardized_decision,
-          progress_num: row.progress_num,
-        },
-        { onConflict: 'municipality_safe_name,raw_decision' },
-      )
-      if (error) throw error
-    },
-    async deleteMapping(municipalitySafeName, rawDecision) {
-      const { error } = await supabase
-        .from('decision_mappings')
-        .delete()
-        .eq('municipality_safe_name', municipalitySafeName)
-        .eq('raw_decision', rawDecision)
-      if (error) throw error
-    },
-    async reapplyToProposals(municipalitySafeName, rawDecision, fields) {
-      const { error } = await supabase
-        .from('proposals')
-        .update(fields)
-        .eq('municipality_safe_name', municipalitySafeName)
-        .eq('raw_decision', rawDecision)
+    async applyMapping(row) {
+      const { error } = await supabase.rpc('apply_ops_decision_mapping', {
+        p_municipality_safe_name: row.municipality_safe_name,
+        p_raw_decision: row.raw_decision,
+        p_standardized_decision: row.standardized_decision,
+        p_progress_num: row.progress_num,
+      })
       if (error) throw error
     },
   }
