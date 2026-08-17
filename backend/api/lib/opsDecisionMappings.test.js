@@ -294,7 +294,7 @@ describe('upsertOpsDecisionMapping', () => {
   })
 
   it('does not keep a mapping when reapplication to Förslag fails', async () => {
-    const inner = createMemoryOpsDecisionStore({
+    const store = createMemoryOpsDecisionStore({
       proposals: [
         {
           municipality_safe_name: 'falun-2080',
@@ -305,11 +305,8 @@ describe('upsertOpsDecisionMapping', () => {
         },
       ],
     })
-    const store = {
-      ...inner,
-      async reapplyToProposals() {
-        throw new Error('proposals update failed')
-      },
+    store.reapplyToProposals = async () => {
+      throw new Error('proposals update failed')
     }
 
     await assert.rejects(
@@ -323,13 +320,13 @@ describe('upsertOpsDecisionMapping', () => {
       { message: 'proposals update failed' },
     )
 
-    const workspace = await getOpsDecisionWorkspace(authDeps(inner), {
+    const workspace = await getOpsDecisionWorkspace(authDeps(store), {
       providedSecret: ADMIN_SECRET,
       municipalitySafeName: 'falun-2080',
     })
     assert.deepEqual(workspace.body.mappings, [])
     assert.deepEqual(workspace.body.unmapped, ['Beslutad'])
-    const proposal = await inner.getProposal('falun-2080', 'a')
+    const proposal = await store.getProposal('falun-2080', 'a')
     assert.equal(proposal.standardized_decision, null)
   })
 })
