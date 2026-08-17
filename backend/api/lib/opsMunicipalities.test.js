@@ -104,6 +104,8 @@ describe('listOpsMunicipalities', () => {
         base_url: 'https://sjalvservice.falun.se/forslag/',
         active_url: 'https://sjalvservice.falun.se/forslag/activedata/99',
         archived_url: 'https://sjalvservice.falun.se/forslag/archiveddata/99',
+        voting_threshold: null,
+        voting_threshold_manually_verified: false,
       },
       {
         municipality_code: 1280,
@@ -113,6 +115,8 @@ describe('listOpsMunicipalities', () => {
         base_url: null,
         active_url: null,
         archived_url: null,
+        voting_threshold: null,
+        voting_threshold_manually_verified: false,
       },
     ])
   })

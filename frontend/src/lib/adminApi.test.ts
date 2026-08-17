@@ -1,8 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   apiAdminMunicipalities,
+  extractServiceId,
   getAdminSecret,
   setAdminSecret,
+  type OpsMunicipality,
 } from './adminApi'
 
 describe('admin secret storage', () => {
@@ -52,5 +54,23 @@ describe('apiAdminMunicipalities', () => {
     const [url, init] = fetchMock.mock.calls[0]
     expect(String(url)).toContain('/api/admin/municipalities')
     expect(init.headers.Authorization).toBe('Bearer ops-secret')
+  })
+})
+
+describe('extractServiceId', () => {
+  it('reads the service id from a standard feed URL', () => {
+    const kommun: OpsMunicipality = {
+      municipality_code: 2080,
+      safe_name: 'falun-2080',
+      proper_name: 'Falun',
+      in_system: true,
+      base_url: 'https://sjalvservice.falun.se/forslag/',
+      active_url: 'https://sjalvservice.falun.se/forslag/activedata/99',
+      archived_url: 'https://sjalvservice.falun.se/forslag/archiveddata/99',
+      voting_threshold: null,
+      voting_threshold_manually_verified: false,
+    }
+
+    expect(extractServiceId(kommun)).toBe('99')
   })
 })
