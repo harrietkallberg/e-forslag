@@ -1,2 +1,3 @@
 *.local
+*env.local
 listedURLS.txt

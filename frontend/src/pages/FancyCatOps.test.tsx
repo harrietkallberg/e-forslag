@@ -8,8 +8,17 @@ vi.mock('../lib/adminApi', () => ({
   getAdminSecret: vi.fn(),
   setAdminSecret: vi.fn(),
   apiAdminMunicipalities: vi.fn(),
+  apiAdminConnectKommun: vi.fn(),
   apiAdminDecisionWorkspace: vi.fn(),
   apiAdminUpsertDecisionMapping: vi.fn(),
+  extractServiceId: vi.fn((kommun: { active_url?: string | null }) => {
+    const feed = kommun.active_url || ''
+    const match = feed.match(/\/(?:activedata|archiveddata)\/(\d+)/)
+    return match?.[1] ?? ''
+  }),
+  isConnectFormKommun: vi.fn(
+    (kommun: { safe_name: string }) => kommun.safe_name !== 'goteborg-1480',
+  ),
   AVSLUTADE_MAPPING_TARGETS: [
     'Avvisat utan publicering',
     'Utreds ej, för få röster',
@@ -31,6 +40,8 @@ const FALUN = {
   base_url: 'https://sjalvservice.falun.se/forslag/',
   active_url: 'https://sjalvservice.falun.se/forslag/activedata/99',
   archived_url: 'https://sjalvservice.falun.se/forslag/archiveddata/99',
+  voting_threshold: 40,
+  voting_threshold_manually_verified: false,
   has_unmapped_decisions: true,
 }
 
@@ -38,6 +49,17 @@ const MALMO = {
   municipality_code: 1280,
   safe_name: 'malmo-1280',
   proper_name: 'Malmö',
+  in_system: false,
+  base_url: null,
+  active_url: null,
+  archived_url: null,
+  voting_threshold: null,
+  voting_threshold_manually_verified: false,
+  has_unmapped_decisions: false,
+}
+
+const MALMO_ANSLUTEN = {
+  ...MALMO,
   in_system: true,
   base_url: 'https://malmo.se/forslag/',
   active_url: 'https://malmo.se/forslag/activedata/99',
@@ -58,6 +80,7 @@ describe('FancyCatOps gate', () => {
     vi.mocked(adminApi.getAdminSecret).mockReturnValue(null)
     vi.mocked(adminApi.setAdminSecret).mockReset()
     vi.mocked(adminApi.apiAdminMunicipalities).mockReset()
+    vi.mocked(adminApi.apiAdminConnectKommun).mockReset()
     vi.mocked(adminApi.apiAdminDecisionWorkspace).mockReset()
     vi.mocked(adminApi.apiAdminUpsertDecisionMapping).mockReset()
   })
@@ -70,7 +93,7 @@ describe('FancyCatOps gate', () => {
     expect(screen.queryByText(/falun/i)).not.toBeInTheDocument()
   })
 
-  it('lists Anslutna kommuner after the operator pastes the secret', async () => {
+  it('lists kommuner after the operator pastes the secret', async () => {
     vi.mocked(adminApi.apiAdminMunicipalities).mockImplementation(async () => {
       vi.mocked(adminApi.getAdminSecret).mockReturnValue('ops-secret')
       return [FALUN]
@@ -83,12 +106,11 @@ describe('FancyCatOps gate', () => {
     fireEvent.click(screen.getByRole('button', { name: /lås upp/i }))
 
     await waitFor(() => {
-      expect(screen.getByRole('button', { name: /falun/i })).toBeInTheDocument()
+      expect(screen.getByRole('listitem')).toHaveTextContent('Falun')
     })
     expect(adminApi.setAdminSecret).toHaveBeenCalledWith('ops-secret')
-    expect(screen.getByRole('button', { name: /falun/i })).toHaveTextContent(
-      /omappade/i,
-    )
+    expect(screen.getByRole('listitem')).toHaveTextContent('Ansluten')
+    expect(screen.getByRole('button', { name: /falun/i })).toHaveTextContent(/omappade/i)
     expect(screen.queryByLabelText(/hemlighet|secret/i)).not.toBeInTheDocument()
   })
 
@@ -118,9 +140,65 @@ describe('FancyCatOps gate', () => {
     renderOps()
 
     await waitFor(() => {
-      expect(screen.getByRole('button', { name: /falun/i })).toBeInTheDocument()
+      expect(screen.getByRole('listitem')).toHaveTextContent('Falun')
     })
     expect(screen.queryByLabelText(/hemlighet|secret/i)).not.toBeInTheDocument()
+  })
+})
+
+describe('FancyCatOps connect', () => {
+  beforeEach(() => {
+    vi.mocked(adminApi.getAdminSecret).mockReturnValue('ops-secret')
+    vi.mocked(adminApi.apiAdminMunicipalities).mockResolvedValue([FALUN, MALMO])
+  })
+
+  it('shows a guiding example and standard-provider inputs after unlock', async () => {
+    renderOps()
+
+    await waitFor(() => {
+      expect(screen.getByRole('heading', { name: /anslut kommun/i })).toBeInTheDocument()
+    })
+    expect(screen.getByText(/gävle/i)).toBeInTheDocument()
+    expect(screen.getByLabelText(/base_url/i)).toBeInTheDocument()
+    expect(screen.getByLabelText(/service-id/i)).toBeInTheDocument()
+  })
+
+  it('submits connect and shows sync errors without clearing staged URLs', async () => {
+    vi.mocked(adminApi.apiAdminConnectKommun).mockResolvedValue({
+      ...MALMO,
+      base_url: 'https://sjalvservice.malmo.se/forslag/',
+      active_url: 'https://sjalvservice.malmo.se/forslag/activedata/42',
+      archived_url: 'https://sjalvservice.malmo.se/forslag/archiveddata/42',
+      sync_error: 'feed unreachable',
+    })
+
+    renderOps()
+
+    await waitFor(() => {
+      expect(screen.getByLabelText(/^kommun$/i)).toBeInTheDocument()
+    })
+
+    fireEvent.change(screen.getByLabelText(/^kommun$/i), {
+      target: { value: 'malmo-1280' },
+    })
+    fireEvent.change(screen.getByLabelText(/base_url/i), {
+      target: { value: 'https://sjalvservice.malmo.se/forslag/' },
+    })
+    fireEvent.change(screen.getByLabelText(/service-id/i), {
+      target: { value: '42' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: /spara och synka/i }))
+
+    await waitFor(() => {
+      expect(screen.getByText(/feed unreachable/i)).toBeInTheDocument()
+    })
+    expect(adminApi.apiAdminConnectKommun).toHaveBeenCalledWith(
+      'malmo-1280',
+      expect.objectContaining({
+        base_url: 'https://sjalvservice.malmo.se/forslag/',
+        service_id: '42',
+      }),
+    )
   })
 })
 
@@ -214,7 +292,7 @@ describe('FancyCatOps decision mapping workspace', () => {
       }>
       unmapped: string[]
     }) => void = () => {}
-    vi.mocked(adminApi.apiAdminMunicipalities).mockResolvedValue([FALUN, MALMO])
+    vi.mocked(adminApi.apiAdminMunicipalities).mockResolvedValue([FALUN, MALMO_ANSLUTEN])
     vi.mocked(adminApi.apiAdminDecisionWorkspace).mockImplementation(async (safeName) => {
       if (safeName === 'falun-2080') {
         return new Promise((resolve) => {
@@ -261,7 +339,7 @@ describe('FancyCatOps decision mapping workspace', () => {
       }>
       unmapped: string[]
     }) => void = () => {}
-    vi.mocked(adminApi.apiAdminMunicipalities).mockResolvedValue([FALUN, MALMO])
+    vi.mocked(adminApi.apiAdminMunicipalities).mockResolvedValue([FALUN, MALMO_ANSLUTEN])
     vi.mocked(adminApi.apiAdminDecisionWorkspace).mockImplementation(async (safeName) => {
       if (safeName === 'falun-2080') {
         return {

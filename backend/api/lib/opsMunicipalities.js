@@ -71,7 +71,18 @@ function adminSecretConfigured(secret) {
   return typeof secret === 'string' && secret.length >= MIN_ADMIN_SECRET_LENGTH
 }
 
-/** Ops list shape: identity, Ansluten, and scrape feeds — not map geometry. */
+/** Shared ADMIN_SECRET gate for ops writes. */
+export function verifyAdminSecret(deps, providedSecret) {
+  if (!adminSecretConfigured(deps.adminSecret)) {
+    return { ok: false, status: 500, body: { error: 'Server missing ADMIN_SECRET' } }
+  }
+  if (secretsMatch(deps.adminSecret, providedSecret)) {
+    return { ok: true }
+  }
+  return { ok: false, status: 401, body: { error: 'Unauthorized' } }
+}
+
+/** Ops list shape: identity, Ansluten, feeds, and voting threshold — not map geometry. */
 export function toOpsMunicipality(row) {
   return {
     municipality_code: row.municipality_code,
@@ -81,6 +92,8 @@ export function toOpsMunicipality(row) {
     base_url: row.base_url ?? null,
     active_url: row.active_url ?? null,
     archived_url: row.archived_url ?? null,
+    voting_threshold: row.voting_threshold ?? null,
+    voting_threshold_manually_verified: row.voting_threshold_manually_verified ?? false,
   }
 }
 

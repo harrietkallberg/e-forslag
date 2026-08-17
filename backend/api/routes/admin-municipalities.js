@@ -4,8 +4,10 @@ import {
   createFailedSecretLimiter,
   listOpsMunicipalities,
   opsLimiterClientKey,
-  toOpsMunicipality,
 } from '../lib/opsMunicipalities.js'
+import { connectKommun } from '../lib/connectKommun.js'
+import { createSupabaseConnectKommunStore } from '../lib/connectKommunStore.js'
+import { createOneKommunSyncRunner } from '../lib/runOneKommunSync.js'
 import { unmappedRawDecisions } from '../lib/opsDecisionMappings.js'
 
 export const adminMunicipalitiesRouter = Router()
@@ -46,14 +48,13 @@ async function enrichWithUnmappedFlags(rows) {
   const store = createSupabaseOpsDecisionStore()
   return Promise.all(
     rows.map(async (row) => {
-      const base = toOpsMunicipality(row)
-      if (!base.in_system) {
-        return { ...base, has_unmapped_decisions: false }
+      if (!row.in_system) {
+        return { ...row, has_unmapped_decisions: false }
       }
-      const mappings = await store.listMappings(base.safe_name)
-      const rawDecisions = await store.listProposalRawDecisions(base.safe_name)
+      const mappings = await store.listMappings(row.safe_name)
+      const rawDecisions = await store.listProposalRawDecisions(row.safe_name)
       return {
-        ...base,
+        ...row,
         has_unmapped_decisions:
           unmappedRawDecisions(mappings, rawDecisions).length > 0,
       }
@@ -67,7 +68,7 @@ function createSupabaseOpsMunicipalitiesStore() {
       const { data, error } = await supabase
         .from('municipalities')
         .select(
-          'municipality_code, safe_name, proper_name, in_system, base_url, active_url, archived_url',
+          'municipality_code, safe_name, proper_name, in_system, base_url, active_url, archived_url, voting_threshold, voting_threshold_manually_verified',
         )
         .order('proper_name')
       if (error) throw error
@@ -95,6 +96,34 @@ adminMunicipalitiesRouter.get('/', async (req, res) => {
     }
     const body = await enrichWithUnmappedFlags(result.body)
     res.status(200).json(body)
+  } catch (err) {
+    res.status(500).json({ error: err.message })
+  }
+})
+
+adminMunicipalitiesRouter.post('/:safeName/connect', async (req, res) => {
+  try {
+    const body = req.body || {}
+    const manualThreshold = body.voting_threshold
+    const result = await connectKommun(
+      {
+        adminSecret: process.env.ADMIN_SECRET,
+        store: createSupabaseConnectKommunStore(supabase),
+        sync: createOneKommunSyncRunner(),
+      },
+      {
+        providedSecret: getBearerToken(req),
+        safeName: req.params.safeName,
+        baseUrl: body.base_url,
+        serviceId: body.service_id,
+        manualVotingThreshold:
+          manualThreshold == null || manualThreshold === ''
+            ? null
+            : Number(manualThreshold),
+        votingThresholdManuallyVerified: body.voting_threshold_manually_verified === true,
+      },
+    )
+    res.status(result.status).json(result.body)
   } catch (err) {
     res.status(500).json({ error: err.message })
   }
