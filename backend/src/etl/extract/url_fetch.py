@@ -13,12 +13,19 @@ logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(levelname)s - %(
 logger = logging.getLogger(__name__)
 
 
-def fetch_proposal_details(proposal_id: str, base_url: str) -> Optional[Dict]:
+def fetch_proposal_details(
+    proposal_id: str,
+    base_url: str,
+    *,
+    http_get=None,
+    strict: bool = False,
+) -> Optional[Dict]:
     """Fetch detail page for description, summary, and attached files."""
     url = f"{base_url}/show/{proposal_id}"
     time.sleep(0.5) # Modest rate limiting
+    get = http_get or requests.get
     try:
-        response = requests.get(url, timeout=30)
+        response = get(url, timeout=30)
         response.raise_for_status()
         soup = BeautifulSoup(response.text, 'lxml')
         
@@ -51,6 +58,8 @@ def fetch_proposal_details(proposal_id: str, base_url: str) -> Optional[Dict]:
 
         return result
     except Exception as e:
+        if strict:
+            raise
         logger.error(f"Error details for {proposal_id}: {e}")
         return None
 
@@ -70,11 +79,12 @@ class MunicipalitySyncFetch:
     orphan_stamp_allowed: bool
 
 
-def fetch_municipality_lists(urls: dict, *, http_get=None) -> MunicipalityListFetch:
+def fetch_municipality_lists(urls: dict, *, http_get=None, strict: bool = False) -> MunicipalityListFetch:
     """
     Fetch active + archived list feeds for a Kommun.
     Active HTTP/parse failure raises. Archived failure softens to [] and
-    orphan_stamp_allowed=False. Missing archived_url allows orphan stamp.
+    orphan_stamp_allowed=False unless strict=True (ops connect). Missing
+    archived_url allows orphan stamp.
     """
     get = http_get or requests.get
     active_url = urls.get("active_url")
@@ -90,6 +100,8 @@ def fetch_municipality_lists(urls: dict, *, http_get=None) -> MunicipalityListFe
         try:
             archived = _fetch_list_proposals_raising(archived_url, "archived", get)
         except Exception as e:
+            if strict:
+                raise
             logger.error(f"Error fetching archived API: {e}")
             archived = []
             orphan_stamp_allowed = False
@@ -144,17 +156,28 @@ def _fetch_list_proposals_raising(api_url: str, page_type: str, http_get) -> Lis
     return _parse_list_proposal_rows(json_data.get("rows", []), page_type)
 
 
-def fetch_municipality_for_sync(municipality_safe_name: str, urls: dict) -> MunicipalitySyncFetch:
+def fetch_municipality_for_sync(
+    municipality_safe_name: str,
+    urls: dict,
+    *,
+    strict: bool = False,
+    http_get=None,
+) -> MunicipalitySyncFetch:
     """Fetch list feeds + details, preserving active/archived sets for reconcile."""
     base_url = urls.get("base_url")
-    lists = fetch_municipality_lists(urls)
+    lists = fetch_municipality_lists(urls, http_get=http_get, strict=strict)
     all_proposals = list(lists.active) + list(lists.archived)
 
     detailed_proposals = []
     pbar = tqdm(all_proposals, desc="   ∟ Fetching details", leave=False, position=1)
 
     for proposal in pbar:
-        details = fetch_proposal_details(proposal["proposal_id"], base_url)
+        details = fetch_proposal_details(
+            proposal["proposal_id"],
+            base_url,
+            http_get=http_get,
+            strict=strict,
+        )
         if details:
             proposal.update(details)
         detailed_proposals.append(proposal)

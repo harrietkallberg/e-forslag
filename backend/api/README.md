@@ -27,7 +27,8 @@ HTTP API that the frontend calls instead of Supabase directly. The API uses the 
 - `GET /api/health` – health check
 - `GET /api/proposals?municipality_safe_name=&limit=` – list active proposals
 - `GET /api/municipalities` – list municipalities for map (from `municipalities` view)
-- `GET /api/admin/municipalities` – ops kommuner list (Bearer `ADMIN_SECRET`; includes feed URLs)
+- `GET /api/admin/municipalities` – ops kommuner list (Bearer `ADMIN_SECRET`; includes feed URLs and voting threshold)
+- `POST /api/admin/municipalities/:safeName/connect` – staged connect: persist standard-provider feeds, run one-Kommun sync, flip Ansluten on success (Bearer `ADMIN_SECRET`). Body: `{ base_url, service_id, voting_threshold?, voting_threshold_manually_verified? }`.
 
 ## Frontend
 
