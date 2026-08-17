@@ -67,6 +67,14 @@ function createSupabaseOpsDecisionStore() {
       )
       if (error) throw error
     },
+    async deleteMapping(municipalitySafeName, rawDecision) {
+      const { error } = await supabase
+        .from('decision_mappings')
+        .delete()
+        .eq('municipality_safe_name', municipalitySafeName)
+        .eq('raw_decision', rawDecision)
+      if (error) throw error
+    },
     async reapplyToProposals(municipalitySafeName, rawDecision, fields) {
       const { error } = await supabase
         .from('proposals')
