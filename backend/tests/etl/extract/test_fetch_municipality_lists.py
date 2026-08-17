@@ -3,7 +3,7 @@
 import unittest
 from unittest.mock import Mock
 
-from etl.extract.url_fetch import fetch_municipality_lists
+from etl.extract.url_fetch import fetch_municipality_lists, fetch_proposal_details
 
 
 class FetchMunicipalityListsTests(unittest.TestCase):
@@ -70,6 +70,38 @@ class FetchMunicipalityListsTests(unittest.TestCase):
         )
         self.assertTrue(result.orphan_stamp_allowed)
         self.assertEqual(result.archived, [])
+
+    def test_archived_failure_raises_when_strict(self):
+        active_response = Mock()
+        active_response.raise_for_status = Mock()
+        active_response.json.return_value = {
+            "rows": [["101", "Title", "2026-01-01", 3]],
+        }
+
+        def http_get(url, timeout=30):
+            if "activedata" in url:
+                return active_response
+            raise Exception("archived down")
+
+        with self.assertRaises(Exception):
+            fetch_municipality_lists(
+                {
+                    "active_url": "https://example.se/forslag/activedata/1",
+                    "archived_url": "https://example.se/forslag/archiveddata/1",
+                },
+                http_get=http_get,
+                strict=True,
+            )
+
+    def test_proposal_detail_failure_raises_when_strict(self):
+        http_get = Mock(side_effect=Exception("show page down"))
+        with self.assertRaises(Exception):
+            fetch_proposal_details(
+                "101",
+                "https://example.se/forslag",
+                http_get=http_get,
+                strict=True,
+            )
 
     def test_active_parse_failure_raises(self):
         response = Mock()

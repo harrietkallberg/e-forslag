@@ -149,6 +149,71 @@ describe('connectKommun', () => {
     assert.match(result.body.error, /not supported/i)
   })
 
+  it('persists an operator-verified threshold when no archived Förslag exist', async () => {
+    const store = createMemoryConnectKommunStore([MALMO])
+
+    const result = await connectKommun(
+      { adminSecret: ADMIN_SECRET, store, sync: { async run() {} } },
+      {
+        providedSecret: ADMIN_SECRET,
+        safeName: 'malmo-1280',
+        baseUrl: 'https://sjalvservice.malmo.se/forslag/',
+        serviceId: '42',
+        manualVotingThreshold: 25,
+        votingThresholdManuallyVerified: true,
+      },
+    )
+
+    assert.equal(result.body.in_system, true)
+    assert.equal('threshold_inference' in result.body, false)
+    assert.equal(result.body.voting_threshold, 25)
+    assert.equal(result.body.voting_threshold_manually_verified, true)
+    const saved = await store.findBySafeName('malmo-1280')
+    assert.equal(saved.voting_threshold, 25)
+    assert.equal(saved.voting_threshold_manually_verified, true)
+  })
+
+  it('takes an already-Ansluten Kommun off Ansluten when reconfiguration sync fails', async () => {
+    const store = createMemoryConnectKommunStore([
+      {
+        ...MALMO,
+        in_system: true,
+        base_url: 'https://sjalvservice.malmo.se/forslag/',
+        active_url: 'https://sjalvservice.malmo.se/forslag/activedata/42',
+        archived_url: 'https://sjalvservice.malmo.se/forslag/archiveddata/42',
+      },
+    ])
+    const sync = {
+      async run() {
+        throw new Error('replacement feeds unreachable')
+      },
+    }
+
+    const result = await connectKommun(
+      { adminSecret: ADMIN_SECRET, store, sync },
+      {
+        providedSecret: ADMIN_SECRET,
+        safeName: 'malmo-1280',
+        baseUrl: 'https://sjalvservice.malmo.se/forslag/',
+        serviceId: '99',
+      },
+    )
+
+    assert.equal(result.status, 200)
+    assert.equal(result.body.in_system, false)
+    assert.match(result.body.sync_error, /replacement feeds unreachable/)
+    assert.equal(
+      result.body.active_url,
+      'https://sjalvservice.malmo.se/forslag/activedata/99',
+    )
+    const saved = await store.findBySafeName('malmo-1280')
+    assert.equal(saved.in_system, false)
+    assert.equal(
+      saved.active_url,
+      'https://sjalvservice.malmo.se/forslag/activedata/99',
+    )
+  })
+
   it('persists an operator-verified threshold when inference fails', async () => {
     const store = createMemoryConnectKommunStore([MALMO])
     store.seedArchivedProposals('malmo-1280', [

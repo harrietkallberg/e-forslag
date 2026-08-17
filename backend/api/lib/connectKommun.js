@@ -106,16 +106,13 @@ export async function connectKommun(deps, input) {
     return { status: 404, body: { error: 'Kommun not found' } }
   }
 
-  const wasAnsluten = existing.in_system === true
   const feeds = deriveStandardProviderFeeds(baseUrl, serviceId)
   await deps.store.updateFeedUrls(safeName, feeds)
 
   try {
     await deps.sync.run(safeName)
   } catch (err) {
-    if (!wasAnsluten) {
-      await deps.store.setInSystem(safeName, false)
-    }
+    await deps.store.setInSystem(safeName, false)
     const row = await deps.store.findBySafeName(safeName)
     return {
       status: 200,
@@ -132,17 +129,21 @@ export async function connectKommun(deps, input) {
   /** @type {Record<string, unknown>} */
   const extras = {}
 
+  const manualThreshold = input.manualVotingThreshold
+  const manualVerified = input.votingThresholdManuallyVerified === true
+  const hasManualThreshold =
+    manualVerified && manualThreshold != null && Number.isFinite(Number(manualThreshold))
+
+  if (hasManualThreshold) {
+    await deps.store.setVotingThreshold(safeName, Number(manualThreshold), true)
+    row = await deps.store.findBySafeName(safeName)
+  }
+
   if (proposals.length > 0) {
     const inferred = inferVotingThreshold(proposals)
     extras.threshold_inference = inferred.ok ? 'success' : 'fail'
 
-    const manualThreshold = input.manualVotingThreshold
-    const manualVerified = input.votingThresholdManuallyVerified === true
-
-    if (manualVerified && manualThreshold != null && Number.isFinite(Number(manualThreshold))) {
-      await deps.store.setVotingThreshold(safeName, Number(manualThreshold), true)
-      row = await deps.store.findBySafeName(safeName)
-    } else if (inferred.ok) {
+    if (!hasManualThreshold && inferred.ok) {
       await deps.store.setVotingThreshold(safeName, inferred.threshold, false)
       row = await deps.store.findBySafeName(safeName)
       extras.inferred_voting_threshold = inferred.threshold
