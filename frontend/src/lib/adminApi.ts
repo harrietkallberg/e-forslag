@@ -9,7 +9,27 @@ export type OpsMunicipality = {
   base_url: string | null
   active_url: string | null
   archived_url: string | null
+  voting_threshold: number | null
+  voting_threshold_manually_verified: boolean
   has_unmapped_decisions?: boolean
+}
+
+export type ConnectKommunResult = OpsMunicipality & {
+  sync_error?: string
+  threshold_inference?: 'success' | 'fail'
+  inferred_voting_threshold?: number
+}
+
+const GBG_SAFE_NAME = 'goteborg-1480'
+
+export function isConnectFormKommun(kommun: OpsMunicipality): boolean {
+  return kommun.safe_name !== GBG_SAFE_NAME
+}
+
+export function extractServiceId(kommun: OpsMunicipality): string {
+  const feed = kommun.active_url || kommun.archived_url || ''
+  const match = feed.match(/\/(?:activedata|archiveddata)\/(\d+)/)
+  return match?.[1] ?? ''
 }
 
 export type OpsDecisionMapping = {
@@ -49,6 +69,32 @@ export async function apiAdminMunicipalities(
   const headers: Record<string, string> = {}
   if (secret) headers.Authorization = `Bearer ${secret}`
   const res = await fetch(`${BASE_URL}/api/admin/municipalities`, { headers })
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ error: res.statusText }))
+    throw new Error((err as { error?: string }).error || res.statusText)
+  }
+  return res.json()
+}
+
+export async function apiAdminConnectKommun(
+  safeName: string,
+  body: {
+    base_url: string
+    service_id: string
+    voting_threshold?: number | null
+    voting_threshold_manually_verified?: boolean
+  },
+  secret: string | null = getAdminSecret(),
+): Promise<ConnectKommunResult> {
+  const headers: Record<string, string> = {
+    'Content-Type': 'application/json',
+  }
+  if (secret) headers.Authorization = `Bearer ${secret}`
+  const res = await fetch(`${BASE_URL}/api/admin/municipalities/${encodeURIComponent(safeName)}/connect`, {
+    method: 'POST',
+    headers,
+    body: JSON.stringify(body),
+  })
   if (!res.ok) {
     const err = await res.json().catch(() => ({ error: res.statusText }))
     throw new Error((err as { error?: string }).error || res.statusText)
