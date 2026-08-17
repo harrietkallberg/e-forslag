@@ -5,6 +5,9 @@ import {
   listOpsMunicipalities,
   opsLimiterClientKey,
 } from '../lib/opsMunicipalities.js'
+import { connectKommun } from '../lib/connectKommun.js'
+import { createSupabaseConnectKommunStore } from '../lib/connectKommunStore.js'
+import { createOneKommunSyncRunner } from '../lib/runOneKommunSync.js'
 
 export const adminMunicipalitiesRouter = Router()
 
@@ -22,7 +25,7 @@ function createSupabaseOpsMunicipalitiesStore() {
       const { data, error } = await supabase
         .from('municipalities')
         .select(
-          'municipality_code, safe_name, proper_name, in_system, base_url, active_url, archived_url',
+          'municipality_code, safe_name, proper_name, in_system, base_url, active_url, archived_url, voting_threshold, voting_threshold_manually_verified',
         )
         .order('proper_name')
       if (error) throw error
@@ -42,6 +45,34 @@ adminMunicipalitiesRouter.get('/', async (req, res) => {
       {
         providedSecret: getBearerToken(req),
         clientKey: opsLimiterClientKey(req),
+      },
+    )
+    res.status(result.status).json(result.body)
+  } catch (err) {
+    res.status(500).json({ error: err.message })
+  }
+})
+
+adminMunicipalitiesRouter.post('/:safeName/connect', async (req, res) => {
+  try {
+    const body = req.body || {}
+    const manualThreshold = body.voting_threshold
+    const result = await connectKommun(
+      {
+        adminSecret: process.env.ADMIN_SECRET,
+        store: createSupabaseConnectKommunStore(supabase),
+        sync: createOneKommunSyncRunner(),
+      },
+      {
+        providedSecret: getBearerToken(req),
+        safeName: req.params.safeName,
+        baseUrl: body.base_url,
+        serviceId: body.service_id,
+        manualVotingThreshold:
+          manualThreshold == null || manualThreshold === ''
+            ? null
+            : Number(manualThreshold),
+        votingThresholdManuallyVerified: body.voting_threshold_manually_verified === true,
       },
     )
     res.status(result.status).json(result.body)
