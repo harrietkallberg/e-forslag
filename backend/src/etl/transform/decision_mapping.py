@@ -2,7 +2,6 @@ from typing import Any, Dict, Mapping, Optional
 
 ACTIVE_STANDARDIZED_DECISION = "Röstning pågår"
 ACTIVE_PROGRESS_NUM = 2
-UNCATEGORIZED_PROGRESS_NUM = 1
 ORPHAN_RAW_DECISION = "Ej längre listad"
 
 NATIONAL_STATUS = frozenset(
@@ -52,10 +51,16 @@ def apply_standardized_decision(proposal, context):
     # Handle the various ways the raw decision text might be keyed
     raw_label = (proposal.get("raw_decision") or proposal.get("decision_raw") or "").strip()
     mapping = context["mappings"].get(raw_label)
+    existing_progress = proposal.get("progress_num")
 
     if mapping:
         proposal["standardized_decision"] = mapping["standardized_decision"]
-        proposal["progress_num"] = mapping["progress_num"]
+        if mapping["standardized_decision"] == "Avvisat utan publicering":
+            proposal["progress_num"] = None
+        elif mapping["standardized_decision"] == ORPHAN_RAW_DECISION:
+            proposal["progress_num"] = existing_progress
+        else:
+            proposal["progress_num"] = mapping["progress_num"]
     else:
         # No decision_mappings row for this raw_decision — whether raw_decision
         # is empty/not yet scraped, or it's real text nobody has mapped yet.
@@ -65,7 +70,7 @@ def apply_standardized_decision(proposal, context):
         # with an unmapped (non-null) raw_decision so a real mapping gets
         # added instead.
         proposal["standardized_decision"] = None
-        proposal["progress_num"] = UNCATEGORIZED_PROGRESS_NUM
+        proposal["progress_num"] = existing_progress
 
     return proposal
 
