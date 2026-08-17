@@ -36,6 +36,8 @@ export function createOneKommunSyncRunner({
         })
         child.on('error', reject)
         child.on('close', (code) => {
+          // SYNC_FORCE_IN_SYSTEM makes archived/detail fetch errors fail the job
+          // (non-zero exit) instead of softening, so exit 0 is a complete sync.
           if (code === 0) {
             resolve()
             return

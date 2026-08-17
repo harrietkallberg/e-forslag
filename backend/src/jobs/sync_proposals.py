@@ -221,7 +221,10 @@ def main():
                 active_matter_ids, archived_matter_ids = _matter_sets_from_goteborg(raw_items)
                 orphan_stamp_allowed = True
             else:
-                sync_fetch = fetch_municipality_for_sync(safe_name, urls=mun)
+                # Ops connect must not treat a softened archived/detail failure as success.
+                sync_fetch = fetch_municipality_for_sync(
+                    safe_name, urls=mun, strict=force_in_system
+                )
                 raw_items = sync_fetch.proposals
                 active_matter_ids = set(sync_fetch.active_matter_ids)
                 archived_matter_ids = set(sync_fetch.archived_matter_ids)
