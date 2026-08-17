@@ -70,6 +70,9 @@ export function createMemoryOpsDecisionStore({ mappings = [], proposals = [] } =
         ...row,
       })
     },
+    async deleteMapping(municipalitySafeName, rawDecision) {
+      mappingRows.delete(mappingKey(municipalitySafeName, rawDecision))
+    },
     async reapplyToProposals(municipalitySafeName, rawDecision, fields) {
       for (let i = 0; i < proposalRows.length; i += 1) {
         const row = proposalRows[i]
@@ -164,6 +167,7 @@ export async function getOpsDecisionWorkspace(
  *   store: {
  *     getMapping(municipalitySafeName: string, rawDecision: string): Promise<object | null>,
  *     upsertMapping(row: object): Promise<void>,
+ *     deleteMapping(municipalitySafeName: string, rawDecision: string): Promise<void>,
  *     reapplyToProposals(municipalitySafeName: string, rawDecision: string, fields: object): Promise<void>,
  *     listMappings(municipalitySafeName: string): Promise<object[]>,
  *     listProposalRawDecisions(municipalitySafeName: string): Promise<unknown[]>,
@@ -207,10 +211,16 @@ export async function upsertOpsDecisionMapping(
     progress_num: progressNum,
   }
   await deps.store.upsertMapping(row)
-  await deps.store.reapplyToProposals(municipalitySafeName, rawDecision, {
-    standardized_decision: standardizedDecision,
-    progress_num: progressNum,
-  })
+  try {
+    await deps.store.reapplyToProposals(municipalitySafeName, rawDecision, {
+      standardized_decision: standardizedDecision,
+      progress_num: progressNum,
+    })
+  } catch (err) {
+    if (existing) await deps.store.upsertMapping(existing)
+    else await deps.store.deleteMapping(municipalitySafeName, rawDecision)
+    throw err
+  }
 
   const mappings = await deps.store.listMappings(municipalitySafeName)
   const rawDecisions = await deps.store.listProposalRawDecisions(

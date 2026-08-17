@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import {
   apiAdminDecisionWorkspace,
   apiAdminMunicipalities,
@@ -44,6 +44,7 @@ export default function FancyCatOps() {
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
   const [savingRaw, setSavingRaw] = useState<string | null>(null)
+  const workspaceLoadId = useRef(0)
 
   useEffect(() => {
     if (!getAdminSecret()) return
@@ -68,6 +69,7 @@ export default function FancyCatOps() {
   }, [])
 
   async function loadWorkspace(kommun: OpsMunicipality) {
+    const loadId = ++workspaceLoadId.current
     setError(null)
     setLoading(true)
     setSelectedKommun(kommun)
@@ -75,6 +77,7 @@ export default function FancyCatOps() {
     setDraftStatus({})
     try {
       const data = await apiAdminDecisionWorkspace(kommun.safe_name)
+      if (loadId !== workspaceLoadId.current) return
       setWorkspace(data)
       const drafts: Record<string, string> = {}
       for (const mapping of data.mappings) {
@@ -85,10 +88,11 @@ export default function FancyCatOps() {
       }
       setDraftStatus(drafts)
     } catch (err) {
+      if (loadId !== workspaceLoadId.current) return
       setSelectedKommun(null)
       setError(err instanceof Error ? err.message : 'Kunde inte ladda mappningar')
     } finally {
-      setLoading(false)
+      if (loadId === workspaceLoadId.current) setLoading(false)
     }
   }
 
