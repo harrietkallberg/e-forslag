@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
+  apiAdminDecisionWorkspace,
   apiAdminMunicipalities,
   extractServiceId,
   getAdminSecret,
@@ -72,5 +73,35 @@ describe('extractServiceId', () => {
     }
 
     expect(extractServiceId(kommun)).toBe('99')
+  })
+})
+
+describe('apiAdminDecisionWorkspace', () => {
+  const fetchMock = vi.fn()
+
+  beforeEach(() => {
+    sessionStorage.clear()
+    fetchMock.mockReset()
+    vi.stubGlobal('fetch', fetchMock)
+  })
+
+  afterEach(() => {
+    sessionStorage.clear()
+    vi.unstubAllGlobals()
+  })
+
+  it('loads the decision mapping workspace for a Kommun', async () => {
+    setAdminSecret('ops-secret')
+    fetchMock.mockResolvedValue({
+      ok: true,
+      json: async () => ({ mappings: [], unmapped: ['Beslutad'] }),
+    })
+
+    const workspace = await apiAdminDecisionWorkspace('falun-2080')
+
+    expect(workspace.unmapped).toEqual(['Beslutad'])
+    const [url, init] = fetchMock.mock.calls[0]
+    expect(String(url)).toContain('/api/admin/decision-mappings/falun-2080')
+    expect(init.headers.Authorization).toBe('Bearer ops-secret')
   })
 })
