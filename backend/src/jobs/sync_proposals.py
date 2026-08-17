@@ -118,6 +118,55 @@ def _matter_sets_from_goteborg(raw_items):
     return active, archived
 
 
+def _truthy_env(name: str) -> bool:
+    return (os.environ.get(name) or "").strip().lower() in ("1", "true", "yes")
+
+
+def municipalities_for_sync(
+    supabase,
+    *,
+    only_municipality: str | None,
+    force_in_system: bool,
+) -> list[dict]:
+    """
+    Listed in_system kommuner for scheduled sync; staged connect uses
+    SYNC_FORCE_IN_SYSTEM so ops can sync before Ansluten flips (#51).
+    """
+    if force_in_system and only_municipality:
+        mun_resp = (
+            supabase.table("municipalities")
+            .select("*")
+            .eq("safe_name", only_municipality)
+            .execute()
+        )
+        municipalities = mun_resp.data or []
+        if not municipalities:
+            logger.info(
+                "No municipality row matched MUNICIPALITY_SAFE_NAME=%s (force sync)",
+                only_municipality,
+            )
+        return municipalities
+
+    mun_resp = (
+        supabase.table("municipalities")
+        .select("*")
+        .eq("in_system", True)
+        .execute()
+    )
+    municipalities = mun_resp.data or []
+    if not municipalities:
+        logger.info("No municipalities with in_system=true found; nothing to sync.")
+        return []
+    if only_municipality:
+        municipalities = [m for m in municipalities if m.get("safe_name") == only_municipality]
+        if not municipalities:
+            logger.info(
+                "No in_system municipality matched MUNICIPALITY_SAFE_NAME=%s",
+                only_municipality,
+            )
+    return municipalities
+
+
 def main():
     load_env()
 
@@ -126,6 +175,7 @@ def main():
     api_sync_url = (os.environ.get("API_SYNC_URL") or "").strip()
     sync_token = (os.environ.get("SYNC_TOKEN") or "").strip()
     only_municipality = (os.environ.get("MUNICIPALITY_SAFE_NAME") or "").strip() or None
+    force_in_system = _truthy_env("SYNC_FORCE_IN_SYSTEM")
     mode = resolve_write_mode(api_sync_url, sync_token)
 
     # Only required if Göteborg is in_system; keep strict to avoid silent partial syncs.
@@ -145,21 +195,13 @@ def main():
     proposals_store = SupabaseProposalsStore(supabase)
     amnen_store = SupabaseAmnenStore(supabase)
 
-    mun_resp = (
-        supabase.table("municipalities")
-        .select("*")
-        .eq("in_system", True)
-        .execute()
+    municipalities = municipalities_for_sync(
+        supabase,
+        only_municipality=only_municipality,
+        force_in_system=force_in_system,
     )
-    municipalities = mun_resp.data or []
     if not municipalities:
-        logger.info("No municipalities with in_system=true found; nothing to sync.")
         return
-    if only_municipality:
-        municipalities = [m for m in municipalities if m.get("safe_name") == only_municipality]
-        if not municipalities:
-            logger.info("No in_system municipality matched MUNICIPALITY_SAFE_NAME=%s", only_municipality)
-            return
 
     total_rows = 0
     failures = 0
