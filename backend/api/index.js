@@ -15,6 +15,7 @@ import { municipalitiesRouter } from './routes/municipalities.js'
 import { efterfraganRouter } from './routes/efterfragan.js'
 import { adminSyncRouter } from './routes/admin-sync.js'
 import { adminMunicipalitiesRouter } from './routes/admin-municipalities.js'
+import { adminDecisionMappingsRouter } from './routes/admin-decision-mappings.js'
 
 const SUPABASE_URL = process.env.SUPABASE_URL
 const SUPABASE_SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY
@@ -49,6 +50,7 @@ app.use('/api/municipalities', municipalitiesRouter)
 app.use('/api/efterfragan', efterfraganRouter)
 app.use('/api/admin/sync', adminSyncRouter)
 app.use('/api/admin/municipalities', adminMunicipalitiesRouter)
+app.use('/api/admin/decision-mappings', adminDecisionMappingsRouter)
 
 app.listen(PORT, () => {
   console.log(`API listening on http://localhost:${PORT}`)

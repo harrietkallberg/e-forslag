@@ -1,12 +1,16 @@
-import { useEffect, useMemo, useState, type FormEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import {
   apiAdminConnectKommun,
+  apiAdminDecisionWorkspace,
   apiAdminMunicipalities,
+  apiAdminUpsertDecisionMapping,
+  AVSLUTADE_MAPPING_TARGETS,
   extractServiceId,
   getAdminSecret,
   isConnectFormKommun,
   setAdminSecret,
   type ConnectKommunResult,
+  type OpsDecisionWorkspace,
   type OpsMunicipality,
 } from '../lib/adminApi'
 import { useTheme } from '../hooks/useTheme.tsx'
@@ -16,6 +20,27 @@ const CONNECT_EXAMPLE = {
   properName: 'Gävle',
   baseUrl: 'https://sjalvservice.gavle.se/forslag/',
   serviceId: '1274',
+}
+
+function MappingTargetsSelect({
+  id,
+  value,
+  onChange,
+}: {
+  id: string
+  value: string
+  onChange: (value: string) => void
+}) {
+  return (
+    <select id={id} value={value} onChange={(event) => onChange(event.target.value)}>
+      <option value="">Välj Status…</option>
+      {AVSLUTADE_MAPPING_TARGETS.map((status) => (
+        <option key={status} value={status}>
+          {status}
+        </option>
+      ))}
+    </select>
+  )
 }
 
 function ConnectKommunPanel({
@@ -179,8 +204,13 @@ export default function FancyCatOps() {
   const colors = getColors(themeMode)
   const [secret, setSecret] = useState('')
   const [kommuner, setKommuner] = useState<OpsMunicipality[] | null>(null)
+  const [selectedKommun, setSelectedKommun] = useState<OpsMunicipality | null>(null)
+  const [workspace, setWorkspace] = useState<OpsDecisionWorkspace | null>(null)
+  const [draftStatus, setDraftStatus] = useState<Record<string, string>>({})
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
+  const [savingRaw, setSavingRaw] = useState<string | null>(null)
+  const workspaceLoadId = useRef(0)
 
   useEffect(() => {
     if (!getAdminSecret()) return
@@ -204,6 +234,34 @@ export default function FancyCatOps() {
     }
   }, [])
 
+  async function loadWorkspace(kommun: OpsMunicipality) {
+    const loadId = ++workspaceLoadId.current
+    setError(null)
+    setLoading(true)
+    setSelectedKommun(kommun)
+    setWorkspace(null)
+    setDraftStatus({})
+    try {
+      const data = await apiAdminDecisionWorkspace(kommun.safe_name)
+      if (loadId !== workspaceLoadId.current) return
+      setWorkspace(data)
+      const drafts: Record<string, string> = {}
+      for (const mapping of data.mappings) {
+        drafts[mapping.raw_decision] = mapping.standardized_decision
+      }
+      for (const raw of data.unmapped) {
+        drafts[raw] = ''
+      }
+      setDraftStatus(drafts)
+    } catch (err) {
+      if (loadId !== workspaceLoadId.current) return
+      setSelectedKommun(null)
+      setError(err instanceof Error ? err.message : 'Kunde inte ladda mappningar')
+    } finally {
+      if (loadId === workspaceLoadId.current) setLoading(false)
+    }
+  }
+
   async function unlock(event: FormEvent) {
     event.preventDefault()
     setError(null)
@@ -217,6 +275,40 @@ export default function FancyCatOps() {
       setError(err instanceof Error ? err.message : 'Kunde inte låsa upp')
     } finally {
       setLoading(false)
+    }
+  }
+
+  async function saveMapping(rawDecision: string) {
+    if (!selectedKommun) return
+    const loadId = workspaceLoadId.current
+    const standardizedDecision = draftStatus[rawDecision]
+    if (!standardizedDecision) return
+    setError(null)
+    setSavingRaw(rawDecision)
+    try {
+      const data = await apiAdminUpsertDecisionMapping(
+        selectedKommun.safe_name,
+        rawDecision,
+        standardizedDecision,
+      )
+      if (loadId !== workspaceLoadId.current) return
+      setWorkspace(data)
+      const drafts: Record<string, string> = {}
+      for (const mapping of data.mappings) {
+        drafts[mapping.raw_decision] = mapping.standardized_decision
+      }
+      for (const raw of data.unmapped) {
+        drafts[raw] = ''
+      }
+      setDraftStatus(drafts)
+      const refreshed = await apiAdminMunicipalities()
+      if (loadId !== workspaceLoadId.current) return
+      setKommuner(refreshed)
+    } catch (err) {
+      if (loadId !== workspaceLoadId.current) return
+      setError(err instanceof Error ? err.message : 'Kunde inte spara mappning')
+    } finally {
+      setSavingRaw(null)
     }
   }
 
@@ -246,12 +338,103 @@ export default function FancyCatOps() {
           <ul>
             {kommuner.map((kommun) => (
               <li key={kommun.safe_name}>
-                {kommun.proper_name}
-                {' — '}
-                {kommun.in_system ? 'Ansluten' : 'Ej ansluten'}
+                {kommun.in_system ? (
+                  <button
+                    type="button"
+                    onClick={() => loadWorkspace(kommun)}
+                    aria-pressed={selectedKommun?.safe_name === kommun.safe_name}
+                  >
+                    {kommun.proper_name}
+                    {' — Ansluten'}
+                    {kommun.has_unmapped_decisions ? ' — omappade' : ''}
+                  </button>
+                ) : (
+                  <>
+                    {kommun.proper_name}
+                    {' — Ej ansluten'}
+                  </>
+                )}
               </li>
             ))}
           </ul>
+          {selectedKommun && workspace ? (
+            <section
+              aria-labelledby="ops-decision-heading"
+              style={{ marginTop: spacing.xl }}
+            >
+              <h2 id="ops-decision-heading" style={{ fontSize: 18 }}>
+                Beslutsmappning — {selectedKommun.proper_name}
+              </h2>
+              {workspace.mappings.length > 0 ? (
+                <div>
+                  <h3 style={{ fontSize: 16 }}>Befintliga mappningar</h3>
+                  <ul>
+                    {workspace.mappings.map((mapping) => (
+                      <li key={mapping.raw_decision}>
+                        <label htmlFor={`map-${mapping.raw_decision}`}>
+                          {mapping.raw_decision}
+                        </label>
+                        <MappingTargetsSelect
+                          id={`map-${mapping.raw_decision}`}
+                          value={draftStatus[mapping.raw_decision] ?? ''}
+                          onChange={(value) =>
+                            setDraftStatus((prev) => ({
+                              ...prev,
+                              [mapping.raw_decision]: value,
+                            }))
+                          }
+                        />
+                        <button
+                          type="button"
+                          disabled={
+                            savingRaw === mapping.raw_decision ||
+                            !draftStatus[mapping.raw_decision]
+                          }
+                          onClick={() => saveMapping(mapping.raw_decision)}
+                        >
+                          Spara
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ) : null}
+              {workspace.unmapped.length > 0 ? (
+                <div style={{ marginTop: spacing.lg }}>
+                  <h3 style={{ fontSize: 16 }}>Omappade råetiketter</h3>
+                  <ul>
+                    {workspace.unmapped.map((rawDecision) => (
+                      <li key={rawDecision}>
+                        <label htmlFor={`unmap-${rawDecision}`}>{rawDecision}</label>
+                        <MappingTargetsSelect
+                          id={`unmap-${rawDecision}`}
+                          value={draftStatus[rawDecision] ?? ''}
+                          onChange={(value) =>
+                            setDraftStatus((prev) => ({
+                              ...prev,
+                              [rawDecision]: value,
+                            }))
+                          }
+                        />
+                        <button
+                          type="button"
+                          disabled={
+                            savingRaw === rawDecision || !draftStatus[rawDecision]
+                          }
+                          onClick={() => saveMapping(rawDecision)}
+                        >
+                          Spara
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ) : null}
+              {workspace.mappings.length === 0 && workspace.unmapped.length === 0 ? (
+                <p>Inga råetiketter att mappa för den här kommunen.</p>
+              ) : null}
+            </section>
+          ) : null}
         </>
       ) : (
         <form onSubmit={unlock}>
@@ -270,6 +453,7 @@ export default function FancyCatOps() {
           {error ? <p>{error}</p> : null}
         </form>
       )}
+      {kommuner && error ? <p>{error}</p> : null}
     </div>
   )
 }
