@@ -87,22 +87,36 @@ export function toOpsMunicipality(row) {
 /**
  * @param {{
  *   adminSecret: string | null | undefined,
- *   municipalities: { listAll(): Promise<object[]> },
  *   limiter?: { isLimited(clientKey: string): boolean, recordFailure(clientKey: string): void },
  * }} deps
  * @param {{ providedSecret: string | null | undefined, clientKey?: string }} input
+ * @returns {{ status: number, body: { error: string } } | null} denial, or null when the secret matches
  */
-export async function listOpsMunicipalities(deps, { providedSecret, clientKey }) {
+export function authorizeOps(deps, { providedSecret, clientKey }) {
   if (!adminSecretConfigured(deps.adminSecret)) {
     return { status: 500, body: { error: 'Server missing ADMIN_SECRET' } }
   }
   if (secretsMatch(deps.adminSecret, providedSecret)) {
-    const rows = await deps.municipalities.listAll()
-    return { status: 200, body: rows.map(toOpsMunicipality) }
+    return null
   }
   if (deps.limiter?.isLimited(clientKey ?? '')) {
     return { status: 429, body: { error: 'Too many attempts' } }
   }
   deps.limiter?.recordFailure(clientKey ?? '')
   return { status: 401, body: { error: 'Unauthorized' } }
+}
+
+/**
+ * @param {{
+ *   adminSecret: string | null | undefined,
+ *   municipalities: { listAll(): Promise<object[]> },
+ *   limiter?: { isLimited(clientKey: string): boolean, recordFailure(clientKey: string): void },
+ * }} deps
+ * @param {{ providedSecret: string | null | undefined, clientKey?: string }} input
+ */
+export async function listOpsMunicipalities(deps, { providedSecret, clientKey }) {
+  const denied = authorizeOps(deps, { providedSecret, clientKey })
+  if (denied) return denied
+  const rows = await deps.municipalities.listAll()
+  return { status: 200, body: rows.map(toOpsMunicipality) }
 }

@@ -1,15 +1,38 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ThemeProvider } from '../hooks/useTheme.tsx'
+import { AVSLUTADE_MAPPING_TARGETS } from '../lib/adminApi'
 import FancyCatOps from './FancyCatOps'
 
 vi.mock('../lib/adminApi', () => ({
   getAdminSecret: vi.fn(),
   setAdminSecret: vi.fn(),
   apiAdminMunicipalities: vi.fn(),
+  apiAdminDecisionWorkspace: vi.fn(),
+  apiAdminUpsertDecisionMapping: vi.fn(),
+  AVSLUTADE_MAPPING_TARGETS: [
+    'Avvisat utan publicering',
+    'Utreds ej, för få röster',
+    'Ej längre listad',
+    'Genomförs ej',
+    'Utredning pågår',
+    'Beslut fattat',
+    'Genomförs',
+  ],
 }))
 
 import * as adminApi from '../lib/adminApi'
+
+const FALUN = {
+  municipality_code: 2080,
+  safe_name: 'falun-2080',
+  proper_name: 'Falun',
+  in_system: true,
+  base_url: 'https://sjalvservice.falun.se/forslag/',
+  active_url: 'https://sjalvservice.falun.se/forslag/activedata/99',
+  archived_url: 'https://sjalvservice.falun.se/forslag/archiveddata/99',
+  has_unmapped_decisions: true,
+}
 
 function renderOps() {
   return render(
@@ -24,6 +47,8 @@ describe('FancyCatOps gate', () => {
     vi.mocked(adminApi.getAdminSecret).mockReturnValue(null)
     vi.mocked(adminApi.setAdminSecret).mockReset()
     vi.mocked(adminApi.apiAdminMunicipalities).mockReset()
+    vi.mocked(adminApi.apiAdminDecisionWorkspace).mockReset()
+    vi.mocked(adminApi.apiAdminUpsertDecisionMapping).mockReset()
   })
 
   it('does not show kommuner before the operator pastes the secret', () => {
@@ -34,20 +59,10 @@ describe('FancyCatOps gate', () => {
     expect(screen.queryByText(/falun/i)).not.toBeInTheDocument()
   })
 
-  it('lists kommuner after the operator pastes the secret', async () => {
+  it('lists Anslutna kommuner after the operator pastes the secret', async () => {
     vi.mocked(adminApi.apiAdminMunicipalities).mockImplementation(async () => {
       vi.mocked(adminApi.getAdminSecret).mockReturnValue('ops-secret')
-      return [
-        {
-          municipality_code: 2080,
-          safe_name: 'falun-2080',
-          proper_name: 'Falun',
-          in_system: true,
-          base_url: 'https://sjalvservice.falun.se/forslag/',
-          active_url: 'https://sjalvservice.falun.se/forslag/activedata/99',
-          archived_url: 'https://sjalvservice.falun.se/forslag/archiveddata/99',
-        },
-      ]
+      return [FALUN]
     })
 
     renderOps()
@@ -57,10 +72,12 @@ describe('FancyCatOps gate', () => {
     fireEvent.click(screen.getByRole('button', { name: /lås upp/i }))
 
     await waitFor(() => {
-      expect(screen.getByRole('listitem')).toHaveTextContent('Falun')
+      expect(screen.getByRole('button', { name: /falun/i })).toBeInTheDocument()
     })
     expect(adminApi.setAdminSecret).toHaveBeenCalledWith('ops-secret')
-    expect(screen.getByRole('listitem')).toHaveTextContent('Ansluten')
+    expect(screen.getByRole('button', { name: /falun/i })).toHaveTextContent(
+      /omappade/i,
+    )
     expect(screen.queryByLabelText(/hemlighet|secret/i)).not.toBeInTheDocument()
   })
 
@@ -85,23 +102,95 @@ describe('FancyCatOps gate', () => {
 
   it('lists kommuner when a secret is already in sessionStorage', async () => {
     vi.mocked(adminApi.getAdminSecret).mockReturnValue('ops-secret')
-    vi.mocked(adminApi.apiAdminMunicipalities).mockResolvedValue([
-      {
-        municipality_code: 2080,
-        safe_name: 'falun-2080',
-        proper_name: 'Falun',
-        in_system: true,
-        base_url: 'https://sjalvservice.falun.se/forslag/',
-        active_url: 'https://sjalvservice.falun.se/forslag/activedata/99',
-        archived_url: 'https://sjalvservice.falun.se/forslag/archiveddata/99',
-      },
-    ])
+    vi.mocked(adminApi.apiAdminMunicipalities).mockResolvedValue([FALUN])
 
     renderOps()
 
     await waitFor(() => {
-      expect(screen.getByRole('listitem')).toHaveTextContent('Falun')
+      expect(screen.getByRole('button', { name: /falun/i })).toBeInTheDocument()
     })
     expect(screen.queryByLabelText(/hemlighet|secret/i)).not.toBeInTheDocument()
+  })
+})
+
+describe('FancyCatOps decision mapping workspace', () => {
+  beforeEach(() => {
+    vi.mocked(adminApi.getAdminSecret).mockReturnValue('ops-secret')
+    vi.mocked(adminApi.apiAdminMunicipalities).mockResolvedValue([FALUN])
+    vi.mocked(adminApi.apiAdminDecisionWorkspace).mockResolvedValue({
+      mappings: [
+        {
+          raw_decision: 'Avslag',
+          standardized_decision: 'Genomförs ej',
+          progress_num: 4,
+        },
+      ],
+      unmapped: ['Beslutad'],
+    })
+    vi.mocked(adminApi.apiAdminUpsertDecisionMapping).mockReset()
+  })
+
+  it('shows existing mappings and unmapped labels after picking a Kommun', async () => {
+    renderOps()
+
+    fireEvent.click(await screen.findByRole('button', { name: /falun/i }))
+
+    await waitFor(() => {
+      expect(screen.getByText(/beslutsmappning/i)).toBeInTheDocument()
+    })
+    expect(screen.getByText('Avslag')).toBeInTheDocument()
+    expect(screen.getByText('Beslutad')).toBeInTheDocument()
+    expect(screen.queryByLabelText(/progress_num/i)).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /ta bort/i })).not.toBeInTheDocument()
+  })
+
+  it('offers only the seven Avslutade Status values as mapping targets', async () => {
+    renderOps()
+    fireEvent.click(await screen.findByRole('button', { name: /falun/i }))
+
+    const unmappedSelect = await screen.findByLabelText('Beslutad')
+    const options = within(unmappedSelect).getAllByRole('option')
+    expect(options.map((option) => option.textContent)).toEqual([
+      'Välj Status…',
+      ...AVSLUTADE_MAPPING_TARGETS,
+    ])
+    expect(options.map((option) => option.textContent)).not.toContain('Röstning pågår')
+    expect(options.map((option) => option.textContent)).not.toContain('Avslag')
+  })
+
+  it('saves a mapping for an unmapped label', async () => {
+    vi.mocked(adminApi.apiAdminUpsertDecisionMapping).mockResolvedValue({
+      mappings: [
+        {
+          raw_decision: 'Avslag',
+          standardized_decision: 'Genomförs ej',
+          progress_num: 4,
+        },
+        {
+          raw_decision: 'Beslutad',
+          standardized_decision: 'Beslut fattat',
+          progress_num: null,
+        },
+      ],
+      unmapped: [],
+    })
+
+    renderOps()
+    fireEvent.click(await screen.findByRole('button', { name: /falun/i }))
+
+    const select = await screen.findByLabelText('Beslutad')
+    fireEvent.change(select, { target: { value: 'Beslut fattat' } })
+    const unmappedRow = select.closest('li')
+    expect(unmappedRow).not.toBeNull()
+    fireEvent.click(within(unmappedRow!).getByRole('button', { name: /^spara$/i }))
+
+    await waitFor(() => {
+      expect(adminApi.apiAdminUpsertDecisionMapping).toHaveBeenCalledWith(
+        'falun-2080',
+        'Beslutad',
+        'Beslut fattat',
+      )
+    })
+    expect(screen.queryByRole('heading', { name: /omappade råetiketter/i })).not.toBeInTheDocument()
   })
 })

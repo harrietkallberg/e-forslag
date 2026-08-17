@@ -9,7 +9,30 @@ export type OpsMunicipality = {
   base_url: string | null
   active_url: string | null
   archived_url: string | null
+  has_unmapped_decisions?: boolean
 }
+
+export type OpsDecisionMapping = {
+  raw_decision: string
+  standardized_decision: string
+  progress_num: number | null
+}
+
+export type OpsDecisionWorkspace = {
+  mappings: OpsDecisionMapping[]
+  unmapped: string[]
+}
+
+/** Avslutade Status values operators may map to (ADR 0005). Röstning pågår is excluded. */
+export const AVSLUTADE_MAPPING_TARGETS = [
+  'Avvisat utan publicering',
+  'Utreds ej, för få röster',
+  'Ej längre listad',
+  'Genomförs ej',
+  'Utredning pågår',
+  'Beslut fattat',
+  'Genomförs',
+] as const
 
 export function getAdminSecret(): string | null {
   const value = sessionStorage.getItem(ADMIN_SECRET_KEY)
@@ -26,6 +49,51 @@ export async function apiAdminMunicipalities(
   const headers: Record<string, string> = {}
   if (secret) headers.Authorization = `Bearer ${secret}`
   const res = await fetch(`${BASE_URL}/api/admin/municipalities`, { headers })
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ error: res.statusText }))
+    throw new Error((err as { error?: string }).error || res.statusText)
+  }
+  return res.json()
+}
+
+export async function apiAdminDecisionWorkspace(
+  municipalitySafeName: string,
+  secret: string | null = getAdminSecret(),
+): Promise<OpsDecisionWorkspace> {
+  const headers: Record<string, string> = {}
+  if (secret) headers.Authorization = `Bearer ${secret}`
+  const res = await fetch(
+    `${BASE_URL}/api/admin/decision-mappings/${encodeURIComponent(municipalitySafeName)}`,
+    { headers },
+  )
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ error: res.statusText }))
+    throw new Error((err as { error?: string }).error || res.statusText)
+  }
+  return res.json()
+}
+
+export async function apiAdminUpsertDecisionMapping(
+  municipalitySafeName: string,
+  rawDecision: string,
+  standardizedDecision: string,
+  secret: string | null = getAdminSecret(),
+): Promise<OpsDecisionWorkspace> {
+  const headers: Record<string, string> = {
+    'Content-Type': 'application/json',
+  }
+  if (secret) headers.Authorization = `Bearer ${secret}`
+  const res = await fetch(
+    `${BASE_URL}/api/admin/decision-mappings/${encodeURIComponent(municipalitySafeName)}`,
+    {
+      method: 'PUT',
+      headers,
+      body: JSON.stringify({
+        raw_decision: rawDecision,
+        standardized_decision: standardizedDecision,
+      }),
+    },
+  )
   if (!res.ok) {
     const err = await res.json().catch(() => ({ error: res.statusText }))
     throw new Error((err as { error?: string }).error || res.statusText)
