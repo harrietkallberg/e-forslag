@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ThemeProvider } from '../hooks/useTheme.tsx'
 import { AVSLUTADE_MAPPING_TARGETS } from '../lib/adminApi'
@@ -31,6 +31,17 @@ const FALUN = {
   base_url: 'https://sjalvservice.falun.se/forslag/',
   active_url: 'https://sjalvservice.falun.se/forslag/activedata/99',
   archived_url: 'https://sjalvservice.falun.se/forslag/archiveddata/99',
+  has_unmapped_decisions: true,
+}
+
+const MALMO = {
+  municipality_code: 1280,
+  safe_name: 'malmo-1280',
+  proper_name: 'Malmö',
+  in_system: true,
+  base_url: 'https://malmo.se/forslag/',
+  active_url: 'https://malmo.se/forslag/activedata/99',
+  archived_url: 'https://malmo.se/forslag/archiveddata/99',
   has_unmapped_decisions: true,
 }
 
@@ -192,5 +203,52 @@ describe('FancyCatOps decision mapping workspace', () => {
       )
     })
     expect(screen.queryByRole('heading', { name: /omappade råetiketter/i })).not.toBeInTheDocument()
+  })
+
+  it('does not show a late workspace under a later-selected Kommun', async () => {
+    let resolveFalun: (workspace: {
+      mappings: Array<{
+        raw_decision: string
+        standardized_decision: string
+        progress_num: number | null
+      }>
+      unmapped: string[]
+    }) => void = () => {}
+    vi.mocked(adminApi.apiAdminMunicipalities).mockResolvedValue([FALUN, MALMO])
+    vi.mocked(adminApi.apiAdminDecisionWorkspace).mockImplementation(async (safeName) => {
+      if (safeName === 'falun-2080') {
+        return new Promise((resolve) => {
+          resolveFalun = resolve
+        })
+      }
+      return { mappings: [], unmapped: ['Malmö-etikett'] }
+    })
+
+    renderOps()
+    fireEvent.click(await screen.findByRole('button', { name: /falun/i }))
+    fireEvent.click(await screen.findByRole('button', { name: /malmö/i }))
+
+    await waitFor(() => {
+      expect(screen.getByText(/beslutsmappning — malmö/i)).toBeInTheDocument()
+    })
+    expect(screen.getByText('Malmö-etikett')).toBeInTheDocument()
+
+    await act(async () => {
+      resolveFalun({
+        mappings: [
+          {
+            raw_decision: 'Avslag',
+            standardized_decision: 'Genomförs ej',
+            progress_num: 4,
+          },
+        ],
+        unmapped: ['Beslutad'],
+      })
+    })
+
+    expect(screen.getByText(/beslutsmappning — malmö/i)).toBeInTheDocument()
+    expect(screen.getByText('Malmö-etikett')).toBeInTheDocument()
+    expect(screen.queryByText('Avslag')).not.toBeInTheDocument()
+    expect(screen.queryByText('Beslutad')).not.toBeInTheDocument()
   })
 })
