@@ -114,6 +114,7 @@ export default function FancyCatOps() {
 
   async function saveMapping(rawDecision: string) {
     if (!selectedKommun) return
+    const loadId = workspaceLoadId.current
     const standardizedDecision = draftStatus[rawDecision]
     if (!standardizedDecision) return
     setError(null)
@@ -124,6 +125,7 @@ export default function FancyCatOps() {
         rawDecision,
         standardizedDecision,
       )
+      if (loadId !== workspaceLoadId.current) return
       setWorkspace(data)
       const drafts: Record<string, string> = {}
       for (const mapping of data.mappings) {
@@ -134,8 +136,10 @@ export default function FancyCatOps() {
       }
       setDraftStatus(drafts)
       const refreshed = await apiAdminMunicipalities()
+      if (loadId !== workspaceLoadId.current) return
       setKommuner(refreshed)
     } catch (err) {
+      if (loadId !== workspaceLoadId.current) return
       setError(err instanceof Error ? err.message : 'Kunde inte spara mappning')
     } finally {
       setSavingRaw(null)

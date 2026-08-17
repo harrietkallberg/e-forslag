@@ -251,4 +251,73 @@ describe('FancyCatOps decision mapping workspace', () => {
     expect(screen.queryByText('Avslag')).not.toBeInTheDocument()
     expect(screen.queryByText('Beslutad')).not.toBeInTheDocument()
   })
+
+  it('does not apply a late save under a later-selected Kommun', async () => {
+    let resolveSave: (workspace: {
+      mappings: Array<{
+        raw_decision: string
+        standardized_decision: string
+        progress_num: number | null
+      }>
+      unmapped: string[]
+    }) => void = () => {}
+    vi.mocked(adminApi.apiAdminMunicipalities).mockResolvedValue([FALUN, MALMO])
+    vi.mocked(adminApi.apiAdminDecisionWorkspace).mockImplementation(async (safeName) => {
+      if (safeName === 'falun-2080') {
+        return {
+          mappings: [
+            {
+              raw_decision: 'Avslag',
+              standardized_decision: 'Genomförs ej',
+              progress_num: 4,
+            },
+          ],
+          unmapped: ['Beslutad'],
+        }
+      }
+      return { mappings: [], unmapped: ['Malmö-etikett'] }
+    })
+    vi.mocked(adminApi.apiAdminUpsertDecisionMapping).mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          resolveSave = resolve
+        }),
+    )
+
+    renderOps()
+    fireEvent.click(await screen.findByRole('button', { name: /falun/i }))
+    const select = await screen.findByLabelText('Beslutad')
+    fireEvent.change(select, { target: { value: 'Beslut fattat' } })
+    const unmappedRow = select.closest('li')
+    expect(unmappedRow).not.toBeNull()
+    fireEvent.click(within(unmappedRow!).getByRole('button', { name: /^spara$/i }))
+
+    fireEvent.click(screen.getByRole('button', { name: /malmö/i }))
+    await waitFor(() => {
+      expect(screen.getByText(/beslutsmappning — malmö/i)).toBeInTheDocument()
+    })
+    expect(screen.getByText('Malmö-etikett')).toBeInTheDocument()
+
+    await act(async () => {
+      resolveSave({
+        mappings: [
+          {
+            raw_decision: 'Avslag',
+            standardized_decision: 'Genomförs ej',
+            progress_num: 4,
+          },
+          {
+            raw_decision: 'Beslutad',
+            standardized_decision: 'Beslut fattat',
+            progress_num: null,
+          },
+        ],
+        unmapped: [],
+      })
+    })
+
+    expect(screen.getByText(/beslutsmappning — malmö/i)).toBeInTheDocument()
+    expect(screen.getByText('Malmö-etikett')).toBeInTheDocument()
+    expect(screen.queryByText('Beslutad')).not.toBeInTheDocument()
+  })
 })
