@@ -5,6 +5,7 @@ import {
   visitorVisibleRows,
   votingActiveOnly,
 } from '../lib/proposalsListFilter.js'
+import { canonicalMunicipalitySafeName } from '../lib/municipalitySafeName.js'
 import { toPublicProposal } from '../lib/toPublicProposal.js'
 
 export const proposalsRouter = Router()
@@ -12,6 +13,8 @@ export const proposalsRouter = Router()
 proposalsRouter.get('/', async (req, res) => {
   try {
     const municipalitySafeName = req.query.municipality_safe_name
+      ? canonicalMunicipalitySafeName(req.query.municipality_safe_name)
+      : req.query.municipality_safe_name
     const limit = req.query.limit ? Number(req.query.limit) : undefined
 
     let query = supabase.from('proposals').select('*')

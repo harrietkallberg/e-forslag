@@ -1,5 +1,6 @@
 // src/contexts/MunicipalityContext.tsx
 import React, { createContext, useContext, useState } from 'react';
+import { canonicalMunicipalitySafeName } from '../lib/municipalitySafeName';
 
 const HEMKOMMUN_KEY = 'hemkommun';
 const HEMKOMMUN_NAME_KEY = 'hemkommunProper';
@@ -7,16 +8,23 @@ const HEMKOMMUN_NAME_KEY = 'hemkommunProper';
 const LEGACY_SAFE_KEY = 'selectedMunicipality';
 const LEGACY_PROPER_KEY = 'selectedMunicipalityProper';
 
+function persistSafeName(safeName: string): string {
+  const canonical = canonicalMunicipalitySafeName(safeName);
+  if (canonical) localStorage.setItem(HEMKOMMUN_KEY, canonical);
+  return canonical;
+}
+
 function readStored(key: string, legacyKey: string): string {
   const current = localStorage.getItem(key);
   if (current) {
     localStorage.removeItem(legacyKey);
-    return current;
+    return key === HEMKOMMUN_KEY ? persistSafeName(current) : current;
   }
   const legacy = localStorage.getItem(legacyKey);
   if (legacy) {
-    localStorage.setItem(key, legacy);
     localStorage.removeItem(legacyKey);
+    if (key === HEMKOMMUN_KEY) return persistSafeName(legacy);
+    localStorage.setItem(key, legacy);
     return legacy;
   }
   return '';
@@ -35,9 +43,9 @@ export const MunicipalityProvider: React.FC<{ children: React.ReactNode }> = ({ 
   const [hemkommunName, setHemkommunName] = useState(() => readStored(HEMKOMMUN_NAME_KEY, LEGACY_PROPER_KEY));
 
   const setHemkommun = (safeName: string, proper: string) => {
-    setHemkommunState(safeName);
+    const canonical = persistSafeName(safeName);
+    setHemkommunState(canonical);
     setHemkommunName(proper);
-    localStorage.setItem(HEMKOMMUN_KEY, safeName);
     localStorage.setItem(HEMKOMMUN_NAME_KEY, proper);
     localStorage.removeItem(LEGACY_SAFE_KEY);
     localStorage.removeItem(LEGACY_PROPER_KEY);

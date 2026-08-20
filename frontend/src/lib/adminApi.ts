@@ -1,3 +1,5 @@
+import { canonicalMunicipalitySafeName, GBG_MUNICIPALITY_SAFE_NAME } from './municipalitySafeName'
+
 const ADMIN_SECRET_KEY = 'fancy-cat-ops-secret'
 const BASE_URL = (import.meta.env.VITE_API_BASE_URL as string) || 'http://localhost:3000'
 
@@ -20,10 +22,8 @@ export type ConnectKommunResult = OpsMunicipality & {
   inferred_voting_threshold?: number
 }
 
-const GBG_SAFE_NAME = 'goteborg-1480'
-
 export function isConnectFormKommun(kommun: OpsMunicipality): boolean {
-  return kommun.safe_name !== GBG_SAFE_NAME
+  return canonicalMunicipalitySafeName(kommun.safe_name) !== GBG_MUNICIPALITY_SAFE_NAME
 }
 
 export function extractServiceId(kommun: OpsMunicipality): string {

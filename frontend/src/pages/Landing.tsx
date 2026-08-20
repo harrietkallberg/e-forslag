@@ -5,6 +5,7 @@ import { useMunicipality } from '../contexts/MunicipalityContext'
 import { MunicipalityMap } from '../components/MunicipalityMap'
 import { useProposals } from '../hooks/useProposals'
 import { recordEfterfraganIfNeeded } from '../lib/recordEfterfraganIfNeeded'
+import { canonicalMunicipalitySafeName, municipalitySafeNamesMatch } from '../lib/municipalitySafeName'
 import { statusChip } from '../lib/status'
 import { radii } from '../theme'
 import type { MunicipalityMapData, Proposal } from '../types'
@@ -115,9 +116,10 @@ export default function Landing() {
   }, [searchQuery, mapData])
 
   const handleSelect = (m: MunicipalityMapData) => {
-    setHemkommun(m.safe_name, m.proper_name)
-    recordEfterfraganIfNeeded(m)
-    navigate(`/forslag/${m.safe_name}`)
+    const safeName = canonicalMunicipalitySafeName(m.safe_name)
+    setHemkommun(safeName, m.proper_name)
+    recordEfterfraganIfNeeded({ ...m, safe_name: safeName })
+    navigate(`/forslag/${safeName}`)
   }
 
   const rotatingPair = useMemo(
@@ -630,7 +632,9 @@ export default function Landing() {
                 <div className="landing-hero-map-inner">
                   <MunicipalityMap
                     onMunicipalitySelect={(safeName) => {
-                      const match = inSystemData.find((d) => d.safe_name === safeName)
+                      const match = inSystemData.find((d) =>
+                        municipalitySafeNamesMatch(d.safe_name, safeName),
+                      )
                       if (match) handleSelect(match)
                     }}
                   />

@@ -90,6 +90,45 @@ describe('Hemkommun store', () => {
     expect(localStorage.getItem('selectedMunicipalityProper')).toBeNull()
   })
 
+  it('migrates stored Göteborg Hemkommun goteborg to goteborg-1480 (#41)', () => {
+    localStorage.setItem('hemkommun', 'goteborg')
+    localStorage.setItem('hemkommunProper', 'Göteborg')
+
+    render(
+      <MunicipalityProvider>
+        <HemkommunProbe />
+      </MunicipalityProvider>,
+    )
+
+    expect(screen.getByTestId('hemkommun')).toHaveTextContent('goteborg-1480')
+    expect(screen.getByTestId('hemkommun-name')).toHaveTextContent('Göteborg')
+    expect(localStorage.getItem('hemkommun')).toBe('goteborg-1480')
+  })
+
+  it('persists new Göteborg Hemkommun as goteborg-1480 (#41)', () => {
+    function SetGoteborgProbe() {
+      const { hemkommun, setHemkommun } = useMunicipality()
+      return (
+        <div>
+          <p data-testid="hemkommun">{hemkommun || '(none)'}</p>
+          <button type="button" onClick={() => setHemkommun('goteborg', 'Göteborg')}>
+            Set Göteborg
+          </button>
+        </div>
+      )
+    }
+
+    render(
+      <MunicipalityProvider>
+        <SetGoteborgProbe />
+      </MunicipalityProvider>,
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: /set göteborg/i }))
+    expect(screen.getByTestId('hemkommun')).toHaveTextContent('goteborg-1480')
+    expect(localStorage.getItem('hemkommun')).toBe('goteborg-1480')
+  })
+
   it('drops leftover legacy keys when new Hemkommun keys already exist (#35)', () => {
     localStorage.setItem('hemkommun', 'falun')
     localStorage.setItem('hemkommunProper', 'Falun')

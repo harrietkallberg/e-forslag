@@ -6,11 +6,12 @@
 import { deriveStandardProviderFeeds } from './standardProviderFeeds.js'
 import { inferVotingThreshold } from './inferVotingThreshold.js'
 import { verifyAdminSecret } from './opsMunicipalities.js'
+import { canonicalMunicipalitySafeName, GBG_MUNICIPALITY_SAFE_NAME } from './municipalitySafeName.js'
 
-export const GBG_MUNICIPALITY_SAFE_NAME = 'goteborg-1480'
+export { GBG_MUNICIPALITY_SAFE_NAME }
 
 export function isStandardProviderKommun(safeName) {
-  return safeName !== GBG_MUNICIPALITY_SAFE_NAME
+  return canonicalMunicipalitySafeName(safeName) !== GBG_MUNICIPALITY_SAFE_NAME
 }
 
 export function createMemoryConnectKommunStore(seed = []) {

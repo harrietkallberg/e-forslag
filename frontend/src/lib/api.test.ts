@@ -39,6 +39,15 @@ describe('apiProposals Avslutade filter', () => {
     expect(url).not.toContain('include_avslutade')
   })
 
+  it('requests Förslag for canonical Göteborg when the client still has goteborg (#41)', async () => {
+    await api.apiProposals({ municipality_safe_name: 'goteborg' })
+
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    const url = String(fetchMock.mock.calls[0][0])
+    expect(url).toContain('municipality_safe_name=goteborg-1480')
+    expect(url).not.toContain('municipality_safe_name=goteborg&')
+  })
+
   it('requests Avslutade when include_avslutade is set', async () => {
     await api.apiProposals({
       municipality_safe_name: 'falun',

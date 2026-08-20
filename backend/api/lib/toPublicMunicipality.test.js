@@ -42,4 +42,16 @@ describe('toPublicMunicipality', () => {
     assert.equal(Object.values(pub).includes(row.active_url), false)
     assert.equal(Object.values(pub).includes(row.archived_url), false)
   })
+
+  it('publishes Göteborg as goteborg-1480 even if the row still says goteborg (#41)', () => {
+    const pub = toPublicMunicipality({
+      municipality_code: 1480,
+      in_system: true,
+      proper_name: 'Göteborg',
+      safe_name: 'goteborg',
+      coordinates: 'M0 0',
+    })
+    assert.equal(pub.safe_name, 'goteborg-1480')
+    assert.equal(pub.proper_name, 'Göteborg')
+  })
 })

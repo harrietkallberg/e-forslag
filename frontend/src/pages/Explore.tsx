@@ -9,6 +9,7 @@ import { OmforeslaDialog } from '../components/OmforeslaDialog'
 import { useTheme } from '../hooks/useTheme.tsx'
 import { backgrounds, getColors, radii, spacing, typography } from '../theme'
 import { TOP_NAV_HEIGHT } from '../components/TopNav'
+import { municipalitySafeNamesMatch } from '../lib/municipalitySafeName'
 import type { Proposal } from '../types'
 
 export default function Explore() {
@@ -25,7 +26,7 @@ export default function Explore() {
   const { themeMode } = useTheme()
   const colors = getColors(themeMode)
 
-  const hemkommunRow = mapData.find((m) => m.safe_name === hemkommun)
+  const hemkommunRow = mapData.find((m) => municipalitySafeNamesMatch(m.safe_name, hemkommun))
   const lamnalank = hemkommunRow?.lamnalank ?? null
   const deepLinkId = searchParams.get('forslag')
 

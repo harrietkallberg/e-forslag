@@ -1,4 +1,5 @@
 import { getUserId } from './userId'
+import { canonicalMunicipalitySafeName } from './municipalitySafeName'
 
 // Set VITE_API_BASE_URL in frontend/.env.local (or .env) for the backend API URL. Vite loads .env.local automatically.
 const BASE_URL = (import.meta.env.VITE_API_BASE_URL as string) || 'http://localhost:3000'
@@ -11,7 +12,10 @@ export async function apiProposals(params?: {
 }): Promise<unknown[]> {
   const searchParams = new URLSearchParams()
   if (params?.municipality_safe_name)
-    searchParams.set('municipality_safe_name', params.municipality_safe_name)
+    searchParams.set(
+      'municipality_safe_name',
+      canonicalMunicipalitySafeName(params.municipality_safe_name),
+    )
   if (params?.limit != null) searchParams.set('limit', String(params.limit))
   if (params?.include_avslutade) searchParams.set('include_avslutade', 'true')
   const qs = searchParams.toString()
@@ -44,7 +48,7 @@ export async function apiRecordEfterfragan(params: {
       'X-Client-Token': getUserId(),
     },
     body: JSON.stringify({
-      municipality_safe_name: params.municipality_safe_name,
+      municipality_safe_name: canonicalMunicipalitySafeName(params.municipality_safe_name),
     }),
   })
   if (!res.ok) {

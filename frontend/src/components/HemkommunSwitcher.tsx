@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useMunicipality } from '../contexts/MunicipalityContext'
 import { useMunicipalityMap } from '../hooks/useMunicipalityMap'
 import { recordEfterfraganIfNeeded } from '../lib/recordEfterfraganIfNeeded'
+import { canonicalMunicipalitySafeName } from '../lib/municipalitySafeName'
 import { brand } from '../theme'
 import type { MunicipalityMapData } from '../types'
 
@@ -30,11 +31,12 @@ export function HemkommunSwitcher() {
   }, [query, mapData])
 
   const select = (m: MunicipalityMapData) => {
-    setHemkommun(m.safe_name, m.proper_name)
-    recordEfterfraganIfNeeded(m)
+    const safeName = canonicalMunicipalitySafeName(m.safe_name)
+    setHemkommun(safeName, m.proper_name)
+    recordEfterfraganIfNeeded({ ...m, safe_name: safeName })
     setSearching(false)
     setQuery('')
-    navigate(`/forslag/${m.safe_name}`)
+    navigate(`/forslag/${safeName}`)
   }
 
   const goHemkommun = () => {

@@ -1,6 +1,7 @@
 import { Router } from 'express'
 import { supabase } from '../index.js'
 import { countEfterfragan, recordEfterfragan } from '../lib/efterfragan.js'
+import { canonicalMunicipalitySafeName } from '../lib/municipalitySafeName.js'
 
 export const efterfraganRouter = Router()
 
@@ -54,7 +55,7 @@ efterfraganRouter.post('/', async (req, res) => {
   const clientToken = getClientToken(req)
   const municipalitySafeName =
     typeof req.body?.municipality_safe_name === 'string'
-      ? req.body.municipality_safe_name.trim()
+      ? canonicalMunicipalitySafeName(req.body.municipality_safe_name.trim())
       : ''
 
   if (!clientToken) {
@@ -83,7 +84,7 @@ efterfraganRouter.post('/', async (req, res) => {
 efterfraganRouter.get('/', async (req, res) => {
   const municipalitySafeName =
     typeof req.query.municipality_safe_name === 'string'
-      ? req.query.municipality_safe_name.trim()
+      ? canonicalMunicipalitySafeName(req.query.municipality_safe_name.trim())
       : ''
 
   if (!municipalitySafeName) {

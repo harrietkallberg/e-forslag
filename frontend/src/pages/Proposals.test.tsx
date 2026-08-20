@@ -93,6 +93,30 @@ describe('Proposals Hemkommun browse', () => {
     expect(screen.queryByRole('heading', { name: /Göteborgsförslag/i })).not.toBeInTheDocument()
   })
 
+  it('resolves a legacy /forslag/goteborg URL to canonical Göteborg (#41)', async () => {
+    vi.mocked(api.apiMunicipalities).mockResolvedValue([
+      {
+        municipality_code: 1480,
+        safe_name: 'goteborg-1480',
+        proper_name: 'Göteborg',
+        in_system: true,
+        path: null,
+      },
+    ])
+    vi.mocked(api.apiProposals).mockResolvedValue([])
+
+    renderProposals('/forslag/goteborg')
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: /Göteborgsförslag/i }),
+    ).toBeInTheDocument()
+    await waitFor(() => {
+      expect(api.apiProposals).toHaveBeenCalledWith(
+        expect.objectContaining({ municipality_safe_name: 'goteborg-1480' }),
+      )
+    })
+  })
+
   it('breadcrumb Startsida goes to /startsida without clearing Hemkommun', async () => {
     localStorage.setItem('hemkommun', 'falun')
     localStorage.setItem('hemkommunProper', 'Falun')

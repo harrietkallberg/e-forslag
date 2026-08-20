@@ -8,6 +8,10 @@ import { OmforeslaDialog } from '../components/OmforeslaDialog'
 import { TOP_NAV_HEIGHT } from '../components/TopNav'
 import { brand } from '../theme'
 import type { Proposal } from '../types'
+import {
+  canonicalMunicipalitySafeName,
+  municipalitySafeNamesMatch,
+} from '../lib/municipalitySafeName'
 
 type SortMode = 'mest-rostade' | 'nyast' | 'snart-stangande'
 
@@ -40,6 +44,7 @@ function initialOf(name: string) {
 
 export default function Proposals() {
   const { municipality_safe_name } = useParams()
+  const canonicalSafeName = canonicalMunicipalitySafeName(municipality_safe_name)
   const { mapData, inSystemData, loading: mapLoading, error: mapError } = useMunicipalityMap()
   const [includeAvslutade, setIncludeAvslutade] = useState(false)
   const [omforeslaProposal, setOmforeslaProposal] = useState<Proposal | null>(null)
@@ -47,14 +52,14 @@ export default function Proposals() {
   const [sortMode, setSortMode] = useState<SortMode>('mest-rostade')
   const [sortMenuOpen, setSortMenuOpen] = useState(false)
   const { active, loading, error } = useProposals(
-    municipality_safe_name,
+    canonicalSafeName || municipality_safe_name,
     undefined,
     includeAvslutade,
   )
 
   const pageMunicipality =
-    mapData.find((m) => m.safe_name === municipality_safe_name) ||
-    inSystemData.find((m) => m.safe_name === municipality_safe_name)
+    mapData.find((m) => municipalitySafeNamesMatch(m.safe_name, municipality_safe_name)) ||
+    inSystemData.find((m) => municipalitySafeNamesMatch(m.safe_name, municipality_safe_name))
 
   // Page municipality wins — Hemkommun is a visitor preference, not this Kommunsida's title.
   const displayName = pageMunicipality?.proper_name || municipality_safe_name || ''
