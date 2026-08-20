@@ -149,6 +149,30 @@ describe('connectKommun', () => {
     assert.match(result.body.error, /not supported/i)
   })
 
+  it('rejects legacy Göteborg safe_name goteborg as an odd provider (#41)', async () => {
+    const store = createMemoryConnectKommunStore([
+      {
+        municipality_code: 1480,
+        safe_name: 'goteborg',
+        proper_name: 'Göteborg',
+        in_system: true,
+      },
+    ])
+
+    const result = await connectKommun(
+      { adminSecret: ADMIN_SECRET, store, sync: { async run() {} } },
+      {
+        providedSecret: ADMIN_SECRET,
+        safeName: 'goteborg',
+        baseUrl: 'https://example.se/forslag/',
+        serviceId: '1',
+      },
+    )
+
+    assert.equal(result.status, 400)
+    assert.match(result.body.error, /not supported/i)
+  })
+
   it('persists an operator-verified threshold when no archived Förslag exist', async () => {
     const store = createMemoryConnectKommunStore([MALMO])
 

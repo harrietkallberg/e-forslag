@@ -1,3 +1,5 @@
+import { canonicalMunicipalitySafeName } from './municipalitySafeName.js'
+
 /**
  * Standard-provider leave entry from list-feed URLs.
  * `{host}/forslag/activedata|archiveddata/{id}` → `{host}/oversikt/overview/{id}`
@@ -23,7 +25,7 @@ export function toPublicMunicipality(row) {
     municipality_code: row.municipality_code,
     in_system: row.in_system,
     proper_name: row.proper_name,
-    safe_name: row.safe_name,
+    safe_name: canonicalMunicipalitySafeName(row.safe_name),
     path: row.coordinates ?? null,
     lamnalank: deriveLamnalank(row),
   }
