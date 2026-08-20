@@ -141,9 +141,12 @@ for code in municipality_codes:
     if numeric_code is None:
         print(f"Warning: Could not find numeric code for {code} ({proper_name})")
 
+# Canonical Göteborg id — keep in lockstep with etl.municipalities.GBG_MUNICIPALITY_SAFE_NAME (#41)
+GBG_MUNICIPALITY_SAFE_NAME = 'goteborg-1480'
+
 # Add Göteborg even though it's not in ListedURLS.txt (it uses API instead)
 # This ensures it's included in the map with proper name mapping
-if 'goteborg' not in municipality_name_map:
+if GBG_MUNICIPALITY_SAFE_NAME not in municipality_name_map:
     goteborg_proper_name = MUNICIPALITY_NAME_MAP.get('goteborg', 'Göteborg')
     goteborg_normalized = normalize_for_matching(goteborg_proper_name)
     
@@ -159,14 +162,14 @@ if 'goteborg' not in municipality_name_map:
                 goteborg_numeric_code = data['numeric_code']
                 break
     
-    municipality_name_map['goteborg'] = {
+    municipality_name_map[GBG_MUNICIPALITY_SAFE_NAME] = {
         'proper_name': goteborg_proper_name,
-        'safe_name': 'goteborg',
+        'safe_name': GBG_MUNICIPALITY_SAFE_NAME,
         'municipality_code': goteborg_numeric_code,
     }
     
     if goteborg_numeric_code is None:
-        print(f"Warning: Could not find numeric code for goteborg ({goteborg_proper_name})")
+        print(f"Warning: Could not find numeric code for {GBG_MUNICIPALITY_SAFE_NAME} ({goteborg_proper_name})")
     else:
         print(f"✓ Added Göteborg to municipality mapping (code: {goteborg_numeric_code})")
 

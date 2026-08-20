@@ -6,7 +6,8 @@ future municipality-level helpers rather than duplicating them per-module.
 """
 
 # Canonical Göteborg id for Ämne pipeline (ADR 0003 / #38). Exact match only —
-# never substring, never bare `goteborg` (map drift is #41).
+# never substring, never bare `goteborg` (legacy map/Hemkommun id is aliased
+# in the visitor API and client; DB rows are consolidated in #41).
 GBG_MUNICIPALITY_SAFE_NAME = "goteborg-1480"
 
 
