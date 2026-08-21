@@ -181,6 +181,51 @@ Before mutating production Ämne, shadow-run a representative sample across komm
 
 There is no known non-Göteborg ground truth, so use a manually reviewed qualitative benchmark rather than inventing an accuracy percentage. Ship only when the new classifier is clearly better or at least no worse and a defensible threshold can be selected.
 
+### Shadow review artifact
+
+The shadow system must produce a **nicely formatted Markdown review artifact** for manual inspection. Do not build an admin UI for this.
+
+Use a small, purpose-built evaluation table to persist shadow candidates/results separately from production `amne`. The production `amne` value must remain untouched during shadow evaluation.
+
+The Markdown report should be generated from that evaluation data and should prioritize reviewability over exhaustiveness. Do not dump the entire corpus into one giant table.
+
+At the top, include a compact summary with at least:
+
+- sample size
+- municipality coverage
+- count / percentage where candidate Ämne equals current Ämne
+- count / percentage where candidate Ämne differs
+- count / percentage candidate Ämne is null
+- `unsummarizable` count / rate by reason
+- candidate Ämne distribution
+- cosine-score summary and useful borderline bands around the candidate threshold(s)
+
+Then include focused review sections. At minimum:
+
+1. **Representative sample** across several kommuner, Ämnen, source lengths, and proposal styles.
+2. **Changed classifications** — every sampled case where candidate Ämne differs from current production Ämne.
+3. **Borderline scores** — cases near the threshold being evaluated.
+4. **Unsummarizable cases** — enough source context and reason code to judge whether rejection was justified.
+5. **Potentially suspicious cases** — e.g. very low/high scores, unusual municipality-specific patterns, or other cases the reporting script can flag deterministically.
+
+For each proposal row, include enough information to make a human judgment without querying Supabase manually. Prefer fields equivalent to:
+
+- Kommun
+- proposal identifier or stable reference
+- title
+- current production Ämne
+- candidate Ämne
+- cosine score
+- `classification_summary`
+- `public_summary`
+- summary status / unsummarizable reason when relevant
+
+Keep long source bodies out of the main table for readability. For changed, borderline, or unsummarizable cases, include a concise source excerpt or a separate expandable/detail-style Markdown section so the generated summaries can be checked against the source.
+
+The report should make it easy to review **summary quality and classifier quality separately**. A good Ämne assignment does not automatically mean the public summary is faithful, and vice versa.
+
+The reporting step may overwrite/regenerate its Markdown artifact as the shadow run changes; it is an evaluation artifact, not a long-term product record. The evaluation table is only for rollout analysis and can be removed or retired after the migration is accepted unless there is a clear later use.
+
 ## Future semantic search
 
 Out of scope now. `public_summary` is deliberately suitable for the future canonical representation:
@@ -216,9 +261,10 @@ Do not use raw descriptions as the primary semantic-search vector and do not cre
 14. As an operator, I want existing Ämne preserved through provider errors.
 15. As an operator, I want unsupported old classifications cleared after a positive unsummarizable outcome.
 16. As an operator, I want shadow evaluation before production replacement.
-17. As an operator, I want Anthropic summarization isolated from the embedding provider.
-18. As a developer, I want Anthropic credentials supplied only through environment/secrets.
-19. As a future semantic-search implementer, I want stable `title + public_summary` text ready to embed later.
+17. As an operator, I want a concise Markdown shadow report, so I can manually judge summaries, disagreements, borderline cases, and threshold quality without an admin UI.
+18. As an operator, I want Anthropic summarization isolated from the embedding provider.
+19. As a developer, I want Anthropic credentials supplied only through environment/secrets.
+20. As a future semantic-search implementer, I want stable `title + public_summary` text ready to embed later.
 
 ## Implementation Decisions
 
@@ -237,13 +283,16 @@ Do not use raw descriptions as the primary semantic-search vector and do not cre
 - Rebuild Göteborg prototypes while reusing Göteborg proposal embeddings.
 - Re-summarize/re-embed/reclassify every non-Göteborg proposal.
 - Shadow-evaluate and recalibrate threshold before replacing production Ämne.
+- Persist shadow candidates in a small evaluation table separate from production Ämne.
+- Generate a formatted Markdown review report with summary metrics plus representative, changed, borderline, unsummarizable, and suspicious cases.
+- Do not build an admin UI for shadow evaluation.
 - Do not build semantic-search embeddings now.
 
 ## Testing Decisions
 
 Prefer existing transform/job/store seams. Highest-value seam: staged background-pipeline behavior using deterministic summarizer/embedder doubles and asserting externally visible state/classification outcomes.
 
-Cover at least atomic summary persistence; title/description/version invalidation; model-only changes not forcing version migration; Anthropic provider/model configuration without credential exposure; no Gateway summarization; unsummarizable terminal behavior; two-attempt error behavior; old Ämne preservation on error; clearing on unsummarizable; no fallback representations; Göteborg bypass; prototype reuse; `Övrigt/annat` exclusion; shadow non-mutation; and proactive archived backfill.
+Cover at least atomic summary persistence; title/description/version invalidation; model-only changes not forcing version migration; Anthropic provider/model configuration without credential exposure; no Gateway summarization; unsummarizable terminal behavior; two-attempt error behavior; old Ämne preservation on error; clearing on unsummarizable; no fallback representations; Göteborg bypass; prototype reuse; `Övrigt/annat` exclusion; shadow non-mutation; proactive archived backfill; evaluation-table persistence separate from production Ämne; and Markdown report generation that includes disagreement, borderline, unsummarizable, and representative sections.
 
 ## Out of Scope
 
@@ -256,15 +305,16 @@ Cover at least atomic summary persistence; title/description/version invalidatio
 - Persistent per-proposal infrastructure error messages.
 - Assuming old cosine threshold remains valid.
 - Moving embeddings away from Vercel AI Gateway.
+- Building an admin UI for shadow review.
 
 ## Suggested skills
 
-- `/codebase-design` — map state machine and Anthropic interface onto existing Ämne boundaries.
-- `/tdd` — drive provider boundaries, state transitions, and migration behavior from high-level seams.
+- `/codebase-design` — map state machine, Anthropic interface, evaluation table, and Markdown report generation onto existing Ämne boundaries.
+- `/tdd` — drive provider boundaries, state transitions, shadow non-mutation, and migration behavior from high-level seams.
 - `/implement` — implement only after shadow/migration boundaries are explicit.
-- `/code-review` — review for mixed representations, secret leakage, accidental Gateway summarization, destructive migration, and retry bugs.
+- `/code-review` — review for mixed representations, secret leakage, accidental Gateway summarization, production-Ämne mutation during shadow mode, destructive migration, and retry bugs.
 - `/diagnosing-bugs` — use for unexpected shadow score/provider/pipeline behavior.
 
 ## Confirmation gate
 
-This handoff reflects the completed interview, including the provider decision: **Anthropic direct API for summarization using `ANTHROPIC_API_KEY`; Vercel AI Gateway remains for embeddings.** No further product decisions are intentionally left open.
+This handoff reflects the completed interview, including the provider decision and shadow-review decision: **Anthropic direct API for summarization using `ANTHROPIC_API_KEY`; Vercel AI Gateway remains for embeddings; shadow results are reviewed through a generated Markdown report backed by a small separate evaluation table.** No further product decisions are intentionally left open.
