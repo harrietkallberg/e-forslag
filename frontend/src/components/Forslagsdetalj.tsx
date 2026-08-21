@@ -89,7 +89,7 @@ export function Forslagsdetalj({
             flex: 'none',
           }}
         >
-          ✕
+          x
         </button>
       </div>
 
@@ -209,9 +209,6 @@ export function Forslagsdetalj({
                     maxWidth: 200,
                   }}
                 >
-                  <span aria-hidden style={{ fontSize: 14, flex: 'none' }}>
-                    📄
-                  </span>
                   <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                     {file.name}
                   </span>

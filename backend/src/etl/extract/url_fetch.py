@@ -169,7 +169,7 @@ def fetch_municipality_for_sync(
     all_proposals = list(lists.active) + list(lists.archived)
 
     detailed_proposals = []
-    pbar = tqdm(all_proposals, desc="   ∟ Fetching details", leave=False, position=1)
+    pbar = tqdm(all_proposals, desc="   Fetching details", leave=False, position=1)
 
     for proposal in pbar:
         details = fetch_proposal_details(

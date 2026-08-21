@@ -107,9 +107,6 @@ export function HemkommunSwitcher() {
         <div style={{ flex: 1, minWidth: 0 }}>
           {searching ? (
             <div style={{ ...activeSegment, justifyContent: 'flex-start' }}>
-              <span aria-hidden style={{ fontSize: 14 }}>
-                ⌕
-              </span>
               <input
                 type="text"
                 placeholder="Sök kommun…"
