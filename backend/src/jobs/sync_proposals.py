@@ -276,9 +276,9 @@ def main():
                 count = len(rows_to_save)
                 total_rows += count
                 if count:
-                    tqdm.write(f"✅ {proper_name}: {count} proposals synced ({mode})")
+                    tqdm.write(f"{proper_name}: {count} proposals synced ({mode})")
                 else:
-                    tqdm.write(f"🔍 {proper_name}: No data found; reconcile applied ({mode})")
+                    tqdm.write(f"{proper_name}: No data found; reconcile applied ({mode})")
             else:
                 post_rows(
                     api_sync_url,
@@ -294,12 +294,12 @@ def main():
                 count = len(rows_to_save)
                 total_rows += count
                 if count:
-                    tqdm.write(f"✅ {proper_name}: {count} proposals synced ({mode})")
+                    tqdm.write(f"{proper_name}: {count} proposals synced ({mode})")
                 else:
-                    tqdm.write(f"🔍 {proper_name}: No data found; reconcile applied ({mode})")
+                    tqdm.write(f"{proper_name}: No data found; reconcile applied ({mode})")
         except Exception as e:
             failures += 1
-            tqdm.write(f"❌ {proper_name}: Sync failed. Error: {e}")
+            tqdm.write(f"{proper_name}: Sync failed. Error: {e}")
 
     logger.info("Done. Total proposals synced: %s (failures=%s)", total_rows, failures)
     if failures:

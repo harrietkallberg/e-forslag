@@ -121,7 +121,7 @@ export function PatternTest() {
       <h2>Pattern Hook Test</h2>
       
       <div style={{ background: '#e0f2fe', padding: '20px', borderRadius: '8px', border: '2px solid #0284c7' }}>
-        <h3 style={{ marginTop: 0 }}>📐 Pattern Generation Order</h3>
+        <h3 style={{ marginTop: 0 }}>Pattern Generation Order</h3>
         <ol style={{ margin: '8px 0', paddingLeft: '20px' }}>
           <li><strong>Pick items:</strong> Select the specified number of rows and columns</li>
           <li><strong>Apply cutoff:</strong> If ycutoff/xcutoff is true, remove offset and cut at pattern edge (vertically/horizontally)</li>

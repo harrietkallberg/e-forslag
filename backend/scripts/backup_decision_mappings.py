@@ -93,7 +93,7 @@ def main() -> None:
     )
     rows = resp.data or []
     if not rows:
-        print("⚠ No decision mappings returned — refusing to overwrite backup.")
+        print("WARNING: No decision mappings returned — refusing to overwrite backup.")
         return
 
     backup = build_backup(rows)
@@ -109,11 +109,11 @@ def main() -> None:
         len(v) for v in backup["uncategorized_raw_decisions"].values()
     )
     print(
-        f"✅ Wrote {total_mappings} raw-decision mappings across "
+        f"Wrote {total_mappings} raw-decision mappings across "
         f"{len(backup['municipality_decision_mappings'])} municipalities to {OUTPUT_PATH}"
     )
     if total_uncategorized:
-        print(f"⚠ {total_uncategorized} raw decisions have no standardized_decision yet:")
+        print(f"WARNING: {total_uncategorized} raw decisions have no standardized_decision yet:")
         for safe_name, decisions in backup["uncategorized_raw_decisions"].items():
             print(f"    - {safe_name}: {', '.join(decisions)}")
 
