@@ -52,7 +52,8 @@ class SupabaseProposalsStore:
             lambda: (
                 self._supabase.table("proposals")
                 .select(
-                    "matter_id,voting_active,rostlank,progress_num,standardized_decision,raw_decision"
+                    "matter_id,voting_active,rostlank,progress_num,"
+                    "standardized_decision,raw_decision,files"
                 )
                 .eq("municipality_safe_name", municipality_safe_name)
             )

@@ -5,7 +5,10 @@ import requests
 from tqdm import tqdm
 from etl.infra.settings import load_env
 from etl.infra.supabase_client import create_service_client
-from etl.infra.storage_client import mirror_proposal_files
+from etl.transform.proposal_files import (
+    apply_proposal_files,
+    drop_mirrored_files_outside_keep_set,
+)
 
 from etl.extract.gbg_fetch import fetch_goteborg_unified
 from etl.extract.url_fetch import fetch_municipality_for_sync
@@ -238,16 +241,21 @@ def main():
             }
             for item in raw_items:
                 matter_id = str(item.get("proposal_id") or item.get("MatterId") or "")
-                if item.get("files") and matter_id:
-                    item["files"] = mirror_proposal_files(
-                        supabase, safe_name, matter_id, item["files"]
-                    )
                 row = normalize_for_db(
                     item,
                     municipality_safe_name=safe_name,
                     base_url=mun.get("base_url"),
                 )
                 row = apply_standardized_decision(row, context)
+                if matter_id:
+                    row["files"] = apply_proposal_files(
+                        supabase,
+                        safe_name,
+                        matter_id,
+                        row.get("files") or [],
+                        in_active_feed=matter_id in active_matter_ids,
+                        standardized_decision=row.get("standardized_decision"),
+                    )
                 row = prepare_sync_row(
                     row,
                     existing=existing_state.get(str(row["matter_id"])),
@@ -273,12 +281,6 @@ def main():
                     orphan_fallback=orphan_fallback,
                     base_url=mun.get("base_url"),
                 )
-                count = len(rows_to_save)
-                total_rows += count
-                if count:
-                    tqdm.write(f"{proper_name}: {count} proposals synced ({mode})")
-                else:
-                    tqdm.write(f"{proper_name}: No data found; reconcile applied ({mode})")
             else:
                 post_rows(
                     api_sync_url,
@@ -291,12 +293,20 @@ def main():
                     orphan_fallback=orphan_fallback,
                     base_url=mun.get("base_url"),
                 )
-                count = len(rows_to_save)
-                total_rows += count
-                if count:
-                    tqdm.write(f"{proper_name}: {count} proposals synced ({mode})")
-                else:
-                    tqdm.write(f"{proper_name}: No data found; reconcile applied ({mode})")
+
+            drop_mirrored_files_outside_keep_set(
+                supabase,
+                proposals_store,
+                safe_name,
+                active_matter_ids,
+            )
+
+            count = len(rows_to_save)
+            total_rows += count
+            if count:
+                tqdm.write(f"{proper_name}: {count} proposals synced ({mode})")
+            else:
+                tqdm.write(f"{proper_name}: No data found; reconcile applied ({mode})")
         except Exception as e:
             failures += 1
             tqdm.write(f"{proper_name}: Sync failed. Error: {e}")
