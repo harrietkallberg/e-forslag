@@ -7,13 +7,13 @@ Bucket layout (public bucket "proposal_files"):
     proposal_files/{municipality_safe_name}/{matter_id}/{index}-{safe_filename}
 
 Lives in infra/ alongside embedder.py and supabase_client.py — like those,
-it's a thin wrapper around an external service, with no ETL business logic
-of its own.
+it's a thin wrapper around an external service. Callers decide *whether*
+to keep a mirror (see etl.transform.proposal_files).
 """
 import re
 import logging
 import requests
-from typing import List, Dict, Optional
+from typing import Dict, List, Mapping, Optional, Sequence
 
 logger = logging.getLogger(__name__)
 
@@ -32,6 +32,37 @@ def _sanitize_filename(name: str) -> str:
     return cleaned or "file"
 
 
+def _source_url(file_info: Mapping) -> Optional[str]:
+    return file_info.get("url") or file_info.get("source_url") or None
+
+
+def provenance_only(files: Sequence[Mapping]) -> List[Dict]:
+    """Keep filename + Kommun URL; drop Storage fields so the public API cannot serve them."""
+    kept: List[Dict] = []
+    for index, file_info in enumerate(files or []):
+        source_url = _source_url(file_info)
+        name = file_info.get("name") or f"file-{index}"
+        if not source_url:
+            continue
+        kept.append({"name": name, "source_url": source_url})
+    return kept
+
+
+def drop_mirrored_files(supabase, files: Sequence[Mapping]) -> None:
+    """Delete mirrored objects. Missing paths or a failed remove are logged, not raised."""
+    paths = [
+        file_info["storage_path"]
+        for file_info in files or []
+        if file_info.get("storage_path")
+    ]
+    if not paths:
+        return
+    try:
+        supabase.storage.from_(BUCKET_NAME).remove(paths)
+    except Exception as e:
+        logger.error(f"Error removing mirrored attachments {paths}: {e}")
+
+
 def mirror_proposal_files(
     supabase,
     municipality_safe_name: str,
@@ -41,15 +72,14 @@ def mirror_proposal_files(
     http_get=None,
 ) -> List[Dict]:
     """
-    Downloads each {name, url} attachment (as returned by
-    fetch_proposal_details in url_fetch.py) and uploads it to Supabase
-    Storage.
+    Downloads each {name, url} or {name, source_url} attachment and uploads
+    it to Supabase Storage.
 
     Returns a new list, one entry per successfully mirrored file:
         {
             "name": original filename,
             "source_url": the municipality's own URL (kept for provenance
-                           / fallback if the mirror upload ever failed),
+                           / remirror if the Förslag becomes Aktivt again),
             "storage_path": path within the bucket,
             "storage_url": public URL to the mirrored copy,
         }
@@ -63,7 +93,7 @@ def mirror_proposal_files(
     mirrored: List[Dict] = []
 
     for index, file_info in enumerate(files):
-        source_url = file_info.get("url")
+        source_url = _source_url(file_info)
         name = file_info.get("name") or f"file-{index}"
         if not source_url:
             continue

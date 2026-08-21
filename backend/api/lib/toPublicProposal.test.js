@@ -10,7 +10,7 @@ describe('toPublicProposal', () => {
     title: 'Fler cykelbanor längs Åsgatan',
     votes: 12,
     voting_active: true,
-    standardized_decision: null,
+    standardized_decision: 'Röstning pågår',
     rostlank: 'https://sjalvservice.falun.se/forslag/show/1234',
   }
 
@@ -52,6 +52,24 @@ describe('toPublicProposal', () => {
 
   it('exposes an empty files array when the row has none', () => {
     const pub = toPublicProposal(row)
+    assert.deepEqual(pub.files, [])
+  })
+
+  it('hides Bifogade filer on Avslutade even if a mirror URL is still stored', () => {
+    const pub = toPublicProposal({
+      ...row,
+      voting_active: false,
+      standardized_decision: 'Utredning pågår',
+      files: [
+        {
+          name: 'skiss.png',
+          source_url: 'https://sjalvservice.gavle.se/forslag/file/1',
+          storage_path: 'gavle/1/0-skiss.png',
+          storage_url:
+            'https://xyz.supabase.co/storage/v1/object/public/proposal_files/gavle/1/0-skiss.png',
+        },
+      ],
+    })
     assert.deepEqual(pub.files, [])
   })
 })
