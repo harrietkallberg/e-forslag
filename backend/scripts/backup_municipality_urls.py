@@ -106,7 +106,7 @@ def main() -> None:
     )
     rows = resp.data or []
     if not rows:
-        print("⚠ No in_system municipalities returned — refusing to overwrite backup.")
+        print("WARNING: No in_system municipalities returned — refusing to overwrite backup.")
         return
 
     backup = build_backup(rows)
@@ -115,10 +115,10 @@ def main() -> None:
     with open(OUTPUT_PATH, "w", encoding="utf-8") as f:
         json.dump(backup, f, ensure_ascii=False, indent=2, sort_keys=True)
 
-    print(f"✅ Wrote {len(backup['municipalities'])} municipalities to {OUTPUT_PATH}")
+    print(f"Wrote {len(backup['municipalities'])} municipalities to {OUTPUT_PATH}")
     if backup["unresolved_safe_names"]:
         print(
-            "⚠ Could not extract a service number for: "
+            "WARNING: Could not extract a service number for: "
             + ", ".join(backup["unresolved_safe_names"])
         )
 

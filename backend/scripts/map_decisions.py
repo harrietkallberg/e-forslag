@@ -201,11 +201,11 @@ def main() -> None:
             supabase.table("municipalities").update(
                 {"missing_decision_map": False}
             ).eq("safe_name", safe_name).execute()
-            print(f"✅ {safe_name}: all mapped, flag cleared.")
+            print(f"{safe_name}: all mapped, flag cleared.")
         elif all_resolved and args.dry_run:
-            print(f"✅ {safe_name}: all mapped (dry run — flag not cleared).")
+            print(f"{safe_name}: all mapped (dry run — flag not cleared).")
         else:
-            print(f"⚠ {safe_name}: still has unmapped raw decisions, flag left as-is.")
+            print(f"WARNING: {safe_name}: still has unmapped raw decisions, flag left as-is.")
 
         if quit_all:
             print("\nQuit requested — stopping.")

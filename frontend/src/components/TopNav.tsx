@@ -43,9 +43,7 @@ export function ThemeToggle({ style = {} }: { style?: React.CSSProperties }) {
           fontSize: 12,
           color: themeMode === 'light' ? colors.textMuted : colors.accentAmber,
         }}
-      >
-        {themeMode === 'light' ? '☀️' : '🌙'}
-      </div>
+      />
     </button>
   )
 }

@@ -156,12 +156,12 @@ def main() -> None:
     if still_flagged:
         print("  " + ", ".join(still_flagged))
     if newly_flagged:
-        print(f"⚠ Newly flagged this run: {', '.join(sorted(newly_flagged))}")
+        print(f"Newly flagged this run: {', '.join(sorted(newly_flagged))}")
     if newly_cleared:
-        print(f"✅ Newly cleared this run: {', '.join(sorted(newly_cleared))}")
+        print(f"Newly cleared this run: {', '.join(sorted(newly_cleared))}")
     if unknown_status:
         print(
-            "⚠ decision_mappings uses Status names outside the national set: "
+            "WARNING: decision_mappings uses Status names outside the national set: "
             + ", ".join(unknown_status)
         )
 
