@@ -31,6 +31,20 @@ class FakeBucket:
     def get_public_url(self, path):
         return f"https://storage.example/{path}"
 
+    def list(self, path=""):
+        prefix = path.rstrip("/")
+        names = []
+        seen = set()
+        for key in self.objects:
+            if prefix and not key.startswith(prefix + "/"):
+                continue
+            rest = key[len(prefix) + 1 :] if prefix else key
+            name = rest.split("/", 1)[0]
+            if name not in seen:
+                seen.add(name)
+                names.append({"name": name})
+        return names
+
     def remove(self, paths):
         self.removed.extend(paths)
         for path in paths:
@@ -175,6 +189,27 @@ class ApplyProposalFilesTests(unittest.TestCase):
         self.assertEqual(out[0]["source_url"], "https://kommun.example/file/1")
         self.assertEqual(bucket.objects["gavle/488861/0-skiss.png"], b"png-bytes")
 
+    def test_removes_bucket_objects_by_matter_prefix_when_json_has_no_storage_path(self):
+        supabase, bucket = fake_supabase()
+        path = "gavle/488861/0-skiss.png"
+        bucket.objects[path] = b"png-bytes"
+
+        out = apply_proposal_files(
+            supabase,
+            "gavle",
+            "488861",
+            [{"name": "skiss.png", "url": "https://kommun.example/file/1"}],
+            in_active_feed=False,
+            standardized_decision="Utredning pågår",
+        )
+
+        self.assertEqual(
+            out,
+            [{"name": "skiss.png", "source_url": "https://kommun.example/file/1"}],
+        )
+        self.assertEqual(bucket.removed, [path])
+        self.assertNotIn(path, bucket.objects)
+
 
 class DropMirroredFilesOutsideKeepSetTests(unittest.TestCase):
     def test_strips_storage_for_row_no_longer_in_active_set(self):
@@ -229,6 +264,37 @@ class DropMirroredFilesOutsideKeepSetTests(unittest.TestCase):
         )
         self.assertEqual(still["files"][0]["storage_path"], "gavle/200/0-other.png")
         self.assertEqual(bucket.removed, [path])
+
+    def test_deletes_orphaned_objects_after_files_json_already_lost_storage_path(self):
+        path = "gavle/100/0-skiss.png"
+        supabase, bucket = fake_supabase()
+        bucket.objects[path] = b"png-bytes"
+        store = MemoryProposalsStore(
+            [
+                {
+                    "municipality_safe_name": "gavle",
+                    "matter_id": "100",
+                    "voting_active": False,
+                    "standardized_decision": "Utredning pågår",
+                    "files": [
+                        {
+                            "name": "skiss.png",
+                            "source_url": "https://kommun.example/file/1",
+                        }
+                    ],
+                }
+            ]
+        )
+
+        drop_mirrored_files_outside_keep_set(
+            supabase,
+            store,
+            "gavle",
+            active_matter_ids=set(),
+        )
+
+        self.assertEqual(bucket.removed, [path])
+        self.assertNotIn(path, bucket.objects)
 
 
 if __name__ == "__main__":

@@ -36,6 +36,23 @@ def _source_url(file_info: Mapping) -> Optional[str]:
     return file_info.get("url") or file_info.get("source_url") or None
 
 
+def _listed_object_paths(supabase, municipality_safe_name: str, matter_id: str) -> List[str]:
+    """Object keys under proposal_files/{municipality}/{matter_id}/."""
+    folder = f"{municipality_safe_name}/{matter_id}"
+    try:
+        entries = supabase.storage.from_(BUCKET_NAME).list(folder) or []
+    except Exception as e:
+        logger.error(f"Error listing mirrored attachments in {folder}: {e}")
+        return []
+    paths: List[str] = []
+    for entry in entries:
+        name = entry.get("name") if isinstance(entry, Mapping) else None
+        if not name or name == ".emptyFolderPlaceholder":
+            continue
+        paths.append(f"{folder}/{name}")
+    return paths
+
+
 def provenance_only(files: Sequence[Mapping]) -> List[Dict]:
     """Keep filename + Kommun URL; drop Storage fields so the public API cannot serve them."""
     kept: List[Dict] = []
@@ -48,13 +65,25 @@ def provenance_only(files: Sequence[Mapping]) -> List[Dict]:
     return kept
 
 
-def drop_mirrored_files(supabase, files: Sequence[Mapping]) -> None:
-    """Delete mirrored objects. Missing paths or a failed remove are logged, not raised."""
+def drop_mirrored_files(
+    supabase,
+    files: Sequence[Mapping],
+    *,
+    municipality_safe_name: str = "",
+    matter_id: str = "",
+) -> None:
+    """Delete mirrored objects. Missing paths or a failed remove are logged, not raised.
+
+    If the JSON no longer has storage_path (e.g. a prior sync already stripped it),
+    list the matter prefix in the bucket so orphaned objects still get removed.
+    """
     paths = [
         file_info["storage_path"]
         for file_info in files or []
         if file_info.get("storage_path")
     ]
+    if not paths and municipality_safe_name and matter_id:
+        paths = _listed_object_paths(supabase, municipality_safe_name, str(matter_id))
     if not paths:
         return
     try:

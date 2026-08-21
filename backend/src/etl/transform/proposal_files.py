@@ -44,7 +44,12 @@ def apply_proposal_files(
             file_list,
             http_get=http_get,
         )
-    drop_mirrored_files(supabase, file_list)
+    drop_mirrored_files(
+        supabase,
+        file_list,
+        municipality_safe_name=municipality_safe_name,
+        matter_id=str(matter_id),
+    )
     return provenance_only(file_list)
 
 
@@ -64,19 +69,17 @@ def drop_mirrored_files_outside_keep_set(
         ):
             continue
         files = row.get("files") or []
-        if not any(isinstance(f, dict) and f.get("storage_path") for f in files):
-            continue
-        proposals_store.patch_matter(
+        new_files = apply_proposal_files(
+            supabase,
             municipality_safe_name,
             matter_id,
-            {
-                "files": apply_proposal_files(
-                    supabase,
-                    municipality_safe_name,
-                    matter_id,
-                    files,
-                    in_active_feed=False,
-                    standardized_decision=row.get("standardized_decision"),
-                )
-            },
+            files,
+            in_active_feed=False,
+            standardized_decision=row.get("standardized_decision"),
         )
+        if new_files != files:
+            proposals_store.patch_matter(
+                municipality_safe_name,
+                matter_id,
+                {"files": new_files},
+            )
