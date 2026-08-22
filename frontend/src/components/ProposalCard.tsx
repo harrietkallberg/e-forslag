@@ -149,6 +149,7 @@ export function ProposalCard({ proposal, compact, municipalityName }: Props) {
             fontSize: 17,
             lineHeight: 1.6,
             color: colors.textSubtle,
+            whiteSpace: 'pre-wrap',
           }}
         >
           {proposal.description}
