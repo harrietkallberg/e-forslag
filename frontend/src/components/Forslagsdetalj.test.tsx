@@ -40,6 +40,14 @@ describe('Förslagsdetalj shell', () => {
     expect(within(detail).getByText(/12 röster/i)).toBeInTheDocument()
   })
 
+  it('renders preserved description line breaks', () => {
+    renderDetail({
+      proposal: { ...proposal, description: 'Första raden.\nAndra raden.' },
+    })
+
+    expect(screen.getByText(/Första raden/)).toHaveStyle({ whiteSpace: 'pre-wrap' })
+  })
+
   it('shows Ämne when present', () => {
     renderDetail({ proposal: { ...proposal, amne: 'Trafik' } })
 
