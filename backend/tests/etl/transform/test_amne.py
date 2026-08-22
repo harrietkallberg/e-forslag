@@ -6,11 +6,13 @@ from etl.load.amnen_store import MemoryAmnenStore
 from etl.load.proposals_store import MemoryProposalsStore
 from etl.load.reconcile import sync_municipality_direct
 from etl.transform.amne import (
+    CURRENT_SUMMARY_VERSION,
     classify_amne,
     collect_promotions,
     is_goteborg_municipality,
     prepare_sync_row,
     promote_amne_label,
+    proposal_summary_source_hash,
     run_embed_classify,
 )
 
@@ -135,13 +137,15 @@ class PrepareSyncRowContentHashTests(unittest.TestCase):
     def test_new_row_is_marked_needs_embed(self):
         row = prepare_sync_row(
             {
+                "municipality_safe_name": "goteborg-1480",
                 "matter_id": "3",
                 "title": "Fler bänkar",
                 "summary": "Sätt ut bänkar",
                 "description": None,
-                "concerns": None,
+                "concerns": "Park",
             },
             existing=None,
+            mirror_concerns=True,
         )
         self.assertTrue(row["needs_embed"])
         self.assertTrue(row["content_hash"])
@@ -171,23 +175,27 @@ class PrepareSyncRowContentHashTests(unittest.TestCase):
     def test_changed_text_marks_needs_embed(self):
         existing_hash = prepare_sync_row(
             {
+                "municipality_safe_name": "goteborg-1480",
                 "matter_id": "5",
                 "title": "Gammal titel",
                 "summary": "Gammal text",
                 "description": None,
-                "concerns": None,
+                "concerns": "Park",
             },
             existing=None,
+            mirror_concerns=True,
         )["content_hash"]
         row = prepare_sync_row(
             {
+                "municipality_safe_name": "goteborg-1480",
                 "matter_id": "5",
                 "title": "Ny titel",
                 "summary": "Ny text",
                 "description": None,
-                "concerns": None,
+                "concerns": "Park",
             },
             existing={"content_hash": existing_hash, "embedding": [0.1], "needs_embed": False},
+            mirror_concerns=True,
         )
         self.assertTrue(row["needs_embed"])
         self.assertNotEqual(row["content_hash"], existing_hash)
@@ -195,36 +203,41 @@ class PrepareSyncRowContentHashTests(unittest.TestCase):
     def test_missing_embedding_marks_needs_embed_even_if_hash_matches(self):
         hashed = prepare_sync_row(
             {
+                "municipality_safe_name": "goteborg-1480",
                 "matter_id": "6",
                 "title": "Stabil titel",
                 "summary": "Stabil text",
                 "description": None,
-                "concerns": None,
+                "concerns": "Park",
             },
             existing=None,
+            mirror_concerns=True,
         )
         row = prepare_sync_row(
             {
+                "municipality_safe_name": "goteborg-1480",
                 "matter_id": "6",
                 "title": "Stabil titel",
                 "summary": "Stabil text",
                 "description": None,
-                "concerns": None,
+                "concerns": "Park",
             },
             existing={"content_hash": hashed["content_hash"], "embedding": None, "needs_embed": False},
+            mirror_concerns=True,
         )
         self.assertTrue(row["needs_embed"])
 
     def test_unchanged_text_preserves_pending_needs_embed(self):
         """Second sync must not clear a queue flag the embed job has not finished."""
         incoming = {
+            "municipality_safe_name": "goteborg-1480",
             "matter_id": "6b",
             "title": "Fler bänkar",
             "summary": "Sätt ut bänkar",
             "description": None,
             "concerns": None,
         }
-        first = prepare_sync_row(incoming, existing=None)
+        first = prepare_sync_row(incoming, existing=None, mirror_concerns=True)
         second = prepare_sync_row(
             incoming,
             existing={
@@ -232,18 +245,22 @@ class PrepareSyncRowContentHashTests(unittest.TestCase):
                 "embedding": [0.1, 0.2],
                 "needs_embed": True,
             },
+            mirror_concerns=True,
         )
         self.assertTrue(second["needs_embed"])
 
     def test_has_embedding_flag_skips_reembed_without_vector(self):
         incoming = {
+            "municipality_safe_name": "goteborg-1480",
             "matter_id": "6c",
             "title": "Fler bänkar",
             "summary": "Sätt ut bänkar",
             "description": None,
-            "concerns": None,
+            "concerns": "Park",
         }
-        content_hash = prepare_sync_row(incoming, existing=None)["content_hash"]
+        content_hash = prepare_sync_row(
+            incoming, existing=None, mirror_concerns=True
+        )["content_hash"]
         row = prepare_sync_row(
             incoming,
             existing={
@@ -251,18 +268,22 @@ class PrepareSyncRowContentHashTests(unittest.TestCase):
                 "has_embedding": True,
                 "needs_embed": False,
             },
+            mirror_concerns=True,
         )
         self.assertFalse(row["needs_embed"])
 
     def test_has_embedding_false_queues_embed_even_if_hash_matches(self):
         incoming = {
+            "municipality_safe_name": "goteborg-1480",
             "matter_id": "6d",
             "title": "Stabil titel",
             "summary": "Stabil text",
             "description": None,
             "concerns": None,
         }
-        content_hash = prepare_sync_row(incoming, existing=None)["content_hash"]
+        content_hash = prepare_sync_row(
+            incoming, existing=None, mirror_concerns=True
+        )["content_hash"]
         row = prepare_sync_row(
             incoming,
             existing={
@@ -270,22 +291,26 @@ class PrepareSyncRowContentHashTests(unittest.TestCase):
                 "has_embedding": False,
                 "needs_embed": False,
             },
+            mirror_concerns=True,
         )
         self.assertTrue(row["needs_embed"])
 
     def test_sync_state_presence_is_enough_to_skip_reembed(self):
         incoming = {
+            "municipality_safe_name": "goteborg-1480",
             "matter_id": "6e",
             "title": "Fler bänkar",
             "summary": "Sätt ut bänkar",
             "description": None,
-            "concerns": None,
+            "concerns": "Park",
         }
-        content_hash = prepare_sync_row(incoming, existing=None)["content_hash"]
+        content_hash = prepare_sync_row(
+            incoming, existing=None, mirror_concerns=True
+        )["content_hash"]
         store = MemoryProposalsStore(
             [
                 {
-                    "municipality_safe_name": "umea-2480",
+                    "municipality_safe_name": "goteborg-1480",
                     "matter_id": "6e",
                     "content_hash": content_hash,
                     "embedding": [0.1, 0.2],
@@ -293,9 +318,187 @@ class PrepareSyncRowContentHashTests(unittest.TestCase):
                 }
             ]
         )
-        state = store.list_amne_sync_state("umea-2480")
+        state = store.list_amne_sync_state("goteborg-1480")
         self.assertNotIn("embedding", state[0])
-        row = prepare_sync_row(incoming, existing=state[0])
+        row = prepare_sync_row(incoming, existing=state[0], mirror_concerns=True)
+        self.assertFalse(row["needs_embed"])
+
+
+class PrepareSyncRowSummaryQueueTests(unittest.TestCase):
+    def test_summary_source_hash_covers_title_and_description_only(self):
+        hashed = proposal_summary_source_hash(
+            title="Fler bänkar",
+            description="Sätt ut bänkar i parken",
+        )
+        self.assertEqual(
+            hashed,
+            proposal_summary_source_hash(
+                title="Fler bänkar",
+                description="Sätt ut bänkar i parken",
+            ),
+        )
+        self.assertNotEqual(
+            hashed,
+            proposal_summary_source_hash(
+                title="Färre bänkar",
+                description="Sätt ut bänkar i parken",
+            ),
+        )
+        self.assertNotEqual(
+            hashed,
+            proposal_summary_source_hash(
+                title="Fler bänkar",
+                description="Sätt ut bänkar vid ån",
+            ),
+        )
+
+    def test_non_goteborg_new_row_is_queued_for_summary_not_embed_fallback(self):
+        row = prepare_sync_row(
+            {
+                "municipality_safe_name": "umea-2480",
+                "matter_id": "s1",
+                "title": "Fler bänkar",
+                "summary": "Kommunens korta text",
+                "description": "Sätt ut bänkar i parken",
+                "concerns": None,
+            },
+            existing=None,
+        )
+        self.assertEqual(row["summary_status"], "pending")
+        self.assertEqual(row["summary_attempts"], 0)
+        self.assertEqual(row["summary_version"], CURRENT_SUMMARY_VERSION)
+        self.assertEqual(
+            row["summary_source_hash"],
+            proposal_summary_source_hash(
+                title="Fler bänkar",
+                description="Sätt ut bänkar i parken",
+            ),
+        )
+        self.assertFalse(row["needs_embed"])
+
+    def test_goteborg_is_not_queued_for_llm_summary(self):
+        row = prepare_sync_row(
+            {
+                "municipality_safe_name": "goteborg-1480",
+                "matter_id": "s2",
+                "title": "Fler cykelbanor",
+                "summary": "Bygg ut cykelvägar",
+                "description": None,
+                "concerns": "Trafik",
+            },
+            existing=None,
+            mirror_concerns=True,
+        )
+        self.assertNotEqual(row.get("summary_status"), "pending")
+        self.assertTrue(row["needs_embed"])
+
+    def test_title_or_description_change_requeues_summary_and_resets_attempts(self):
+        incoming = {
+            "municipality_safe_name": "umea-2480",
+            "matter_id": "s3",
+            "title": "Ny titel",
+            "summary": "irrelevant",
+            "description": "Ny beskrivning",
+            "concerns": None,
+        }
+        row = prepare_sync_row(
+            incoming,
+            existing={
+                "summary_status": "complete",
+                "summary_version": CURRENT_SUMMARY_VERSION,
+                "summary_source_hash": proposal_summary_source_hash(
+                    title="Gammal titel",
+                    description="Gammal beskrivning",
+                ),
+                "summary_attempts": 2,
+                "amne": "Trafik",
+                "has_embedding": True,
+                "needs_embed": False,
+                "classification_summary": "Gammal klassificeringssammanfattning",
+                "public_summary": "Gammal besökarsammanfattning",
+                "summary_status_reason": None,
+            },
+        )
+        self.assertEqual(row["summary_status"], "pending")
+        self.assertEqual(row["summary_attempts"], 0)
+        self.assertFalse(row["needs_embed"])
+        self.assertIsNone(row["classification_summary"])
+        self.assertIsNone(row["public_summary"])
+        self.assertIsNone(row["summary_status_reason"])
+        self.assertNotIn("amne", row)
+
+    def test_stale_summary_version_requeues_even_when_source_is_unchanged(self):
+        incoming = {
+            "municipality_safe_name": "falun-2080",
+            "matter_id": "s4",
+            "title": "Fler bänkar",
+            "description": "Sätt ut bänkar",
+        }
+        source_hash = proposal_summary_source_hash(
+            title="Fler bänkar", description="Sätt ut bänkar"
+        )
+        row = prepare_sync_row(
+            incoming,
+            existing={
+                "summary_status": "complete",
+                "summary_version": CURRENT_SUMMARY_VERSION - 1,
+                "summary_source_hash": source_hash,
+                "has_embedding": True,
+                "needs_embed": False,
+            },
+        )
+        self.assertEqual(row["summary_status"], "pending")
+        self.assertEqual(row["summary_version"], CURRENT_SUMMARY_VERSION)
+        self.assertIsNone(row["classification_summary"])
+        self.assertIsNone(row["public_summary"])
+        self.assertIsNone(row["summary_status_reason"])
+
+    def test_complete_summary_with_current_version_is_not_requeued(self):
+        incoming = {
+            "municipality_safe_name": "falun-2080",
+            "matter_id": "s5",
+            "title": "Fler bänkar",
+            "description": "Sätt ut bänkar",
+        }
+        source_hash = proposal_summary_source_hash(
+            title="Fler bänkar", description="Sätt ut bänkar"
+        )
+        row = prepare_sync_row(
+            incoming,
+            existing={
+                "summary_status": "complete",
+                "summary_version": CURRENT_SUMMARY_VERSION,
+                "summary_source_hash": source_hash,
+                "has_embedding": True,
+                "needs_embed": False,
+            },
+        )
+        self.assertEqual(row["summary_status"], "complete")
+        self.assertFalse(row["needs_embed"])
+
+    def test_error_status_is_not_auto_requeued_until_source_changes(self):
+        incoming = {
+            "municipality_safe_name": "falun-2080",
+            "matter_id": "s6",
+            "title": "Fler bänkar",
+            "description": "Sätt ut bänkar",
+        }
+        source_hash = proposal_summary_source_hash(
+            title="Fler bänkar", description="Sätt ut bänkar"
+        )
+        row = prepare_sync_row(
+            incoming,
+            existing={
+                "summary_status": "error",
+                "summary_version": CURRENT_SUMMARY_VERSION,
+                "summary_source_hash": source_hash,
+                "summary_attempts": 2,
+                "amne": "Park",
+                "has_embedding": True,
+                "needs_embed": False,
+            },
+        )
+        self.assertEqual(row["summary_status"], "error")
         self.assertFalse(row["needs_embed"])
 
 
@@ -392,6 +595,8 @@ class EmbedClassifyJobTests(unittest.TestCase):
                     "description": None,
                     "concerns": None,
                     "needs_embed": True,
+                    "classification_summary": "Bygg cykelväg",
+                    "summary_status": "complete",
                     "content_hash": "abc",
                 }
             ]
@@ -399,7 +604,7 @@ class EmbedClassifyJobTests(unittest.TestCase):
         amnen = MemoryAmnenStore(
             [{"label": "Trafik", "prototype": [1.0, 0.0, 0.0]}]
         )
-        embedder = RecordingEmbedder({"Fler cyklar\nBygg cykelväg\n": [0.95, 0.05, 0.0]})
+        embedder = RecordingEmbedder({"Fler cyklar\nBygg cykelväg": [0.95, 0.05, 0.0]})
 
         result = run_embed_classify(
             proposals,
@@ -424,8 +629,10 @@ class EmbedClassifyJobTests(unittest.TestCase):
                     "title": "A",
                     "summary": "Ett",
                     "description": None,
-                    "concerns": None,
+                    "concerns": "Park",
                     "needs_embed": True,
+                    "classification_summary": "Ett",
+                    "summary_status": "complete",
                 },
                 {
                     "municipality_safe_name": "umea-2480",
@@ -433,8 +640,10 @@ class EmbedClassifyJobTests(unittest.TestCase):
                     "title": "B",
                     "summary": "Två",
                     "description": None,
-                    "concerns": None,
+                    "concerns": "Park",
                     "needs_embed": True,
+                    "classification_summary": "Två",
+                    "summary_status": "complete",
                 },
             ]
         )
@@ -443,8 +652,8 @@ class EmbedClassifyJobTests(unittest.TestCase):
         )
         embedder = BatchRecordingEmbedder(
             {
-                "A\nEtt\n": [0.95, 0.05, 0.0],
-                "B\nTvå\n": [0.9, 0.1, 0.0],
+                "A\nEtt": [0.95, 0.05, 0.0],
+                "B\nTvå": [0.9, 0.1, 0.0],
             }
         )
 
@@ -452,7 +661,7 @@ class EmbedClassifyJobTests(unittest.TestCase):
             proposals, amnen, embedder, threshold=0.5, batch_size=10
         )
 
-        self.assertEqual(embedder.batch_calls, [["A\nEtt\n", "B\nTvå\n"]])
+        self.assertEqual(embedder.batch_calls, [["A\nEtt", "B\nTvå"]])
         self.assertEqual(result.embedded, 2)
         self.assertEqual(proposals.get("umea-2480", "1")["embedding"], [0.95, 0.05, 0.0])
         self.assertEqual(proposals.get("umea-2480", "2")["embedding"], [0.9, 0.1, 0.0])
@@ -463,12 +672,13 @@ class EmbedClassifyJobTests(unittest.TestCase):
         proposals = MemoryProposalsStore(
             [
                 {
-                    "municipality_safe_name": "umea-2480",
+                    "municipality_safe_name": "goteborg-1480",
                     "matter_id": "20",
                     "title": "Redan",
                     "summary": "Inbäddad",
                     "description": None,
-                    "concerns": None,
+                    "concerns": "Trafik",
+                    "amne": "Trafik",
                     "needs_embed": True,
                     "embedding": [0.95, 0.05, 0.0],
                 }
@@ -485,8 +695,7 @@ class EmbedClassifyJobTests(unittest.TestCase):
 
         self.assertEqual(embedder.batch_calls, [])
         self.assertEqual(result.embedded, 0)
-        self.assertEqual(result.classified, 1)
-        row = proposals.get("umea-2480", "20")
+        row = proposals.get("goteborg-1480", "20")
         self.assertEqual(row["embedding"], [0.95, 0.05, 0.0])
         self.assertEqual(row["amne"], "Trafik")
         self.assertFalse(row["needs_embed"])
@@ -500,8 +709,10 @@ class EmbedClassifyJobTests(unittest.TestCase):
                     "title": "A",
                     "summary": "Ett",
                     "description": None,
-                    "concerns": None,
+                    "concerns": "Park",
                     "needs_embed": True,
+                    "classification_summary": "Ett",
+                    "summary_status": "complete",
                 },
                 {
                     "municipality_safe_name": "umea-2480",
@@ -509,8 +720,10 @@ class EmbedClassifyJobTests(unittest.TestCase):
                     "title": "B",
                     "summary": "Två",
                     "description": None,
-                    "concerns": None,
+                    "concerns": "Park",
                     "needs_embed": True,
+                    "classification_summary": "Två",
+                    "summary_status": "complete",
                 },
             ]
         )
@@ -519,8 +732,8 @@ class EmbedClassifyJobTests(unittest.TestCase):
         )
         embedder = BatchRecordingEmbedder(
             {
-                "A\nEtt\n": [0.95, 0.05, 0.0],
-                "B\nTvå\n": [0.9, 0.1, 0.0],
+                "A\nEtt": [0.95, 0.05, 0.0],
+                "B\nTvå": [0.9, 0.1, 0.0],
             }
         )
         events = []
@@ -589,6 +802,8 @@ class EmbedClassifyJobTests(unittest.TestCase):
                     "concerns": "Skola",
                     "amne": None,
                     "needs_embed": True,
+                    "classification_summary": "Bygg skola",
+                    "summary_status": "complete",
                     "content_hash": "def2",
                 }
             ]
@@ -596,7 +811,7 @@ class EmbedClassifyJobTests(unittest.TestCase):
         amnen = MemoryAmnenStore(
             [{"label": "Trafik", "prototype": [1.0, 0.0, 0.0]}]
         )
-        embedder = RecordingEmbedder({"Ny skola\nBygg skola\n": [0.95, 0.05, 0.0]})
+        embedder = RecordingEmbedder({"Ny skola\nBygg skola": [0.95, 0.05, 0.0]})
 
         result = run_embed_classify(proposals, amnen, embedder, threshold=0.5)
 
@@ -614,8 +829,10 @@ class EmbedClassifyJobTests(unittest.TestCase):
                     "title": "Okänt",
                     "summary": "Vagt",
                     "description": None,
-                    "concerns": None,
+                    "concerns": "Park",
                     "needs_embed": True,
+                    "classification_summary": "Vagt",
+                    "summary_status": "complete",
                     "content_hash": "ghi",
                 }
             ]
@@ -623,7 +840,7 @@ class EmbedClassifyJobTests(unittest.TestCase):
         amnen = MemoryAmnenStore(
             [{"label": "Trafik", "prototype": [1.0, 0.0, 0.0]}]
         )
-        embedder = RecordingEmbedder({"Okänt\nVagt\n": [0.0, 0.0, 1.0]})
+        embedder = RecordingEmbedder({"Okänt\nVagt": [0.0, 0.0, 1.0]})
 
         run_embed_classify(proposals, amnen, embedder, threshold=0.8)
 
