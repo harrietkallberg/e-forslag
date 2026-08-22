@@ -31,10 +31,8 @@ load_env()'s sibling get_settings() would require (GOTEBORG_API_KEY,
 AI_GATEWAY_API_KEY) aren't needed here, hence calling load_env() directly
 rather than going through get_settings().
 
-Note: each fetch below does a single .execute() with no pagination, matching
-the rest of the scripts in this repo. If proposals grows past ~1000 finished
-rows and Supabase truncates the response, this will need range()-based
-pagination added — flag it if that becomes a problem.
+Each read uses explicit range()-based pagination so Supabase's default
+approximately 1,000-row response limit cannot hide missing decision mappings.
 
 Usage (from backend/):
     check-decision-mappings [--fail-on-missing]              # after `pip install -e .`
@@ -60,33 +58,43 @@ def _require(name: str) -> str:
     return val
 
 
+def _fetch_all_pages(build_query, *, page_size: int = 1000) -> list[dict]:
+    rows: list[dict] = []
+    start = 0
+    while True:
+        response = build_query().range(start, start + page_size - 1).execute()
+        page = list(response.data or [])
+        rows.extend(page)
+        if len(page) < page_size:
+            return rows
+        start += page_size
+
+
 def fetch_municipalities(supabase) -> list[dict]:
-    resp = (
-        supabase.table("municipalities")
-        .select("safe_name, in_system, missing_decision_map")
-        .execute()
+    return _fetch_all_pages(
+        lambda: supabase.table("municipalities").select(
+            "safe_name, in_system, missing_decision_map"
+        ).order("safe_name")
     )
-    return resp.data or []
 
 
 def fetch_finished_proposal_decisions(supabase) -> list[dict]:
-    resp = (
-        supabase.table("proposals")
+    return _fetch_all_pages(
+        lambda: supabase.table("proposals")
         .select("municipality_safe_name, raw_decision")
         .eq("voting_active", False)
         .not_.is_("raw_decision", "null")
-        .execute()
+        .order("municipality_safe_name")
+        .order("matter_id")
     )
-    return resp.data or []
 
 
 def fetch_decision_mappings(supabase) -> list[dict]:
-    resp = (
-        supabase.table("decision_mappings")
-        .select("municipality_safe_name, raw_decision, standardized_decision")
-        .execute()
+    return _fetch_all_pages(
+        lambda: supabase.table("decision_mappings").select(
+            "municipality_safe_name, raw_decision, standardized_decision"
+        ).order("municipality_safe_name").order("raw_decision")
     )
-    return resp.data or []
 
 
 def compute_missing_map(
