@@ -121,6 +121,45 @@ class AmnePipelineTests(unittest.TestCase):
         self.assertEqual(result.embedded, 1)
         self.assertEqual(result.classified, 1)
 
+    def test_successful_summary_reembeds_instead_of_reusing_old_vector(self):
+        proposals = MemoryProposalsStore(
+            [
+                {
+                    "municipality_safe_name": "umea-2480",
+                    "matter_id": "10b",
+                    "title": "Fler cyklar",
+                    "description": "Bygg cykelväg längs älven så folk kan cykla till jobbet.",
+                    "amne": "Park",
+                    "summary_status": "pending",
+                    "summary_attempts": 0,
+                    "embedding": [0.0, 1.0, 0.0],
+                    "needs_embed": False,
+                }
+            ]
+        )
+        amnen = MemoryAmnenStore(
+            [{"label": "Trafik", "prototype": [1.0, 0.0, 0.0]}]
+        )
+        expected_text = proposal_embed_text(
+            title="Fler cyklar",
+            classification_summary="Bygg en cykelväg längs älven i Umeå.",
+            municipality_safe_name="umea-2480",
+        )
+        embedder = RecordingEmbedder({expected_text: [0.95, 0.05, 0.0]})
+
+        run_amne_pipeline(
+            proposals,
+            amnen,
+            embedder,
+            summarizer=FixedSummarizer(_complete_summaries()),
+            threshold=0.5,
+        )
+
+        row = proposals.get("umea-2480", "10b")
+        self.assertEqual(embedder.calls, [expected_text])
+        self.assertEqual(row["embedding"], [0.95, 0.05, 0.0])
+        self.assertEqual(row["amne"], "Trafik")
+
     def test_unsummarizable_clears_old_amne_and_does_not_embed(self):
         proposals = MemoryProposalsStore(
             [

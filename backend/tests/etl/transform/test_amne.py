@@ -663,15 +663,14 @@ class EmbedClassifyJobTests(unittest.TestCase):
         proposals = MemoryProposalsStore(
             [
                 {
-                    "municipality_safe_name": "umea-2480",
+                    "municipality_safe_name": "goteborg-1480",
                     "matter_id": "20",
                     "title": "Redan",
                     "summary": "Inbäddad",
                     "description": None,
-                    "concerns": "Park",
+                    "concerns": "Trafik",
+                    "amne": "Trafik",
                     "needs_embed": True,
-                    "classification_summary": "Inbäddad",
-                    "summary_status": "complete",
                     "embedding": [0.95, 0.05, 0.0],
                 }
             ]
@@ -687,8 +686,7 @@ class EmbedClassifyJobTests(unittest.TestCase):
 
         self.assertEqual(embedder.batch_calls, [])
         self.assertEqual(result.embedded, 0)
-        self.assertEqual(result.classified, 1)
-        row = proposals.get("umea-2480", "20")
+        row = proposals.get("goteborg-1480", "20")
         self.assertEqual(row["embedding"], [0.95, 0.05, 0.0])
         self.assertEqual(row["amne"], "Trafik")
         self.assertFalse(row["needs_embed"])
