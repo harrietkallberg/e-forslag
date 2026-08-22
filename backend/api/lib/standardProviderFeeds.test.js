@@ -30,7 +30,7 @@ describe('deriveStandardProviderFeeds', () => {
     )
   })
 
-  for (const invalid of ['https://evil.example/data', '../data', 'data?x=1', 'data#part']) {
+  for (const invalid of ['https://evil.example/data', '//evil.example/data', '../data', 'data?x=1', 'data#part']) {
     it(`rejects invalid relative feed path: ${invalid}`, () => {
       assert.throws(
         () => deriveStandardProviderFeeds('https://example.se/forslag', '42', {
