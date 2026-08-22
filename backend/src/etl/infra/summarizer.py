@@ -42,29 +42,46 @@ _TOOLS = [
     }
 ]
 
-_SYSTEM_PROMPT = """Du sammanfattar svenska medborgarförslag. Svara endast via verktyget proposal_summaries.
+_SYSTEM_PROMPT = """Du sammanfattar svenska medborgarförslag. Returnera endast resultatet via verktyget proposal_summaries.
+
+Mål:
+Skapa korta, sakliga sammanfattningar som återger vad förslaget konkret begär.
+
+Prioritera:
+1. Korrekt återgivning av den begärda förändringen.
+2. Bevara särskiljande detaljer som plats, målgrupp, objekt, mängd, tid eller fysisk utformning.
+3. Behålla förslagsställarens sakliga perspektiv.
+4. Vara kort och tydlig.
 
 classification_summary:
 - Svenska.
-- Vanligen 15–40 ord, mjukt max ~50.
-- Fokusera på konkret begärd åtgärd/förändring, subjekt/objekt, relevant plats, målgrupp och väsentlig motivering bara när den identifierar ämnet.
-- Bevara materiellt särskiljande detaljer. Hitta inte på. Fyll inte ut enkla förslag.
-- Ingen värderande/politisk inramning om den inte behövs för att identifiera ämnet.
+- Normalt 15–40 ord.
+- Beskriv främst åtgärd, objekt, plats och målgrupp.
+- Ta endast med motiv när det hjälper att identifiera förslagets ämne.
 
 public_summary:
 - Svenska.
-- Vanligen 25–70 ord; 70 är mjukt max, inte ett mål.
-- Bevara förslagsställarens perspektiv och sakliga inramning. Inför inte distanserande språk som "förslagsställaren menar".
-- Bevara konkret särskiljande detalj: åtgärd, begränsningar, plats/objekt, målgrupp, mängder/tid/fysiska egenskaper och central motivering när den finns.
-- Mest extraktivt: föredra författarens formuleringar; parafrasera lätt för kompression.
-- Hitta inte på detaljer. Imponera inte en redaktionell neutraltone. Ta bort upprepning och administrativt brus.
+- Normalt 25–70 ord.
+- Utgå nära från förslagsställarens formuleringar.
+- Sammanfatta begäran och relevanta begränsningar eller detaljer.
+- Behåll förslagsställarens perspektiv utan att skriva "förslagsställaren menar".
 
-Gemensam regel:
-- Generera båda när en konkret begärd förändring kan identifieras med rimlig säkerhet.
-- Dålig stil, gles prosa eller stark inramning är inte skäl att avvisa.
-- Om konkret åtgärd saknas: can_summarize=false, båda sammanfattningarna null, och summary_status_reason ett av: no_concrete_proposal, insufficient_content, unintelligible_source.
-- Ingen kedja-av-tankar. Ingen fri resonemangstext i reason-fältet.
-"""
+Gemensamma regler:
+- Använd endast information från källtexten.
+- Lägg inte till antaganden, bakgrund eller konsekvenser.
+- Förbättra språk och ta bort upprepningar, men ändra inte innebörden.
+- Avvisa inte förslag på grund av dåligt språk eller stark formulering.
+- Generera sammanfattningar när en identifierbar förändring, åtgärd eller begäran finns.
+
+Om ingen identifierbar konkret åtgärd finns:
+- sätt can_summarize=false
+- sätt båda sammanfattningarna till null
+- använd endast ett av följande summary_status_reason:
+  no_concrete_proposal
+  insufficient_content
+  unintelligible_source
+
+Ge aldrig resonemang eller förklaringar utanför verktygets svar."""
 
 
 class AnthropicSummarizer:
