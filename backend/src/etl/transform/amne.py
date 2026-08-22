@@ -204,6 +204,9 @@ def _apply_non_goteborg_summary_queue(
         out["summary_status"] = SUMMARY_STATUS_PENDING
         out["summary_attempts"] = 0
         out["summary_version"] = CURRENT_SUMMARY_VERSION
+        out["classification_summary"] = None
+        out["public_summary"] = None
+        out["summary_status_reason"] = None
         out["needs_embed"] = False
         return
 
@@ -408,6 +411,7 @@ def run_embed_classify(
     shadow: bool = False,
     evaluations: Optional[ShadowEvaluations] = None,
     rebuild_prototypes: bool = False,
+    queued_rows: Optional[Sequence[Mapping]] = None,
 ) -> EmbedClassifyResult:
     """
     Separate job: embed queued Förslag; classify only when Ämne did not come
@@ -425,7 +429,9 @@ def run_embed_classify(
     embedded = 0
     classified = 0
     freshly_embedded: list[dict] = []
-    queued = list(proposals.list_needing_embed())
+    queued = (
+        list(queued_rows) if queued_rows is not None else list(proposals.list_needing_embed())
+    )
     to_embed: list[Mapping] = []
 
     for row in queued:
@@ -459,7 +465,8 @@ def run_embed_classify(
             matter_id = str(row["matter_id"])
             # Keep needs_embed true until classify (or GBG concerns skip) finishes
             # so a mid-job failure can retry (ADR 0003).
-            proposals.patch_matter(municipality, matter_id, {"embedding": embedding})
+            if not shadow:
+                proposals.patch_matter(municipality, matter_id, {"embedding": embedding})
             freshly_embedded.append({**dict(row), "embedding": embedding})
             embedded += 1
         report(embedded, embed_total, "embed")
@@ -490,7 +497,8 @@ def run_embed_classify(
         if is_goteborg_municipality(municipality) and amne_from_concerns(
             row.get("concerns")
         ) is not None:
-            proposals.patch_matter(municipality, matter_id, {"needs_embed": False})
+            if not shadow:
+                proposals.patch_matter(municipality, matter_id, {"needs_embed": False})
             classify_done += 1
             report(classify_done, classify_total, "classify")
             continue
@@ -514,7 +522,6 @@ def run_embed_classify(
                         "source_excerpt": _source_excerpt(row),
                     }
                 )
-            proposals.patch_matter(municipality, matter_id, {"needs_embed": False})
         else:
             proposals.patch_matter(
                 municipality,
@@ -538,8 +545,9 @@ def _run_summarize_stage(
     *,
     shadow: bool = False,
     evaluations: Optional[ShadowEvaluations] = None,
-) -> int:
+) -> tuple[int, list[dict]]:
     summarized = 0
+    shadow_ready: list[dict] = []
     for row in list(proposals.list_needing_summary()):
         municipality = str(row["municipality_safe_name"])
         matter_id = str(row["matter_id"])
@@ -558,6 +566,8 @@ def _run_summarize_stage(
                 matter_id,
                 exc,
             )
+            if shadow:
+                continue
             attempts += 1
             status = (
                 SUMMARY_STATUS_ERROR
@@ -577,55 +587,60 @@ def _run_summarize_stage(
             continue
 
         if not result.can_summarize:
-            fields: dict[str, object] = {
-                "classification_summary": None,
-                "public_summary": None,
-                "summary_status": SUMMARY_STATUS_UNSUMMARIZABLE,
-                "summary_status_reason": result.summary_status_reason,
-                "summary_version": CURRENT_SUMMARY_VERSION,
-                "summary_source_hash": source_hash,
-                "summary_attempts": attempts,
-                "needs_embed": False,
-            }
-            if not shadow:
-                fields["amne"] = None
-            proposals.patch_matter(municipality, matter_id, fields)
-            if shadow and evaluations is not None:
-                evaluations.upsert_evaluation(
-                    {
-                        "municipality_safe_name": municipality,
-                        "matter_id": matter_id,
-                        "title": row.get("title"),
-                        "current_amne": row.get("amne"),
-                        "candidate_amne": None,
-                        "cosine_score": None,
-                        "classification_summary": None,
-                        "public_summary": None,
-                        "summary_status": SUMMARY_STATUS_UNSUMMARIZABLE,
-                        "summary_status_reason": result.summary_status_reason,
-                        "source_excerpt": _source_excerpt(row),
-                    }
-                )
+            if shadow:
+                if evaluations is not None:
+                    evaluations.upsert_evaluation(
+                        {
+                            "municipality_safe_name": municipality,
+                            "matter_id": matter_id,
+                            "title": row.get("title"),
+                            "current_amne": row.get("amne"),
+                            "candidate_amne": None,
+                            "cosine_score": None,
+                            "classification_summary": None,
+                            "public_summary": None,
+                            "summary_status": SUMMARY_STATUS_UNSUMMARIZABLE,
+                            "summary_status_reason": result.summary_status_reason,
+                            "source_excerpt": _source_excerpt(row),
+                        }
+                    )
+                summarized += 1
+                continue
+            proposals.patch_matter(
+                municipality,
+                matter_id,
+                {
+                    "classification_summary": None,
+                    "public_summary": None,
+                    "summary_status": SUMMARY_STATUS_UNSUMMARIZABLE,
+                    "summary_status_reason": result.summary_status_reason,
+                    "summary_version": CURRENT_SUMMARY_VERSION,
+                    "summary_source_hash": source_hash,
+                    "summary_attempts": attempts,
+                    "needs_embed": False,
+                    "amne": None,
+                },
+            )
             summarized += 1
             continue
 
-        proposals.patch_matter(
-            municipality,
-            matter_id,
-            {
-                "classification_summary": result.classification_summary,
-                "public_summary": result.public_summary,
-                "summary_status": SUMMARY_STATUS_COMPLETE,
-                "summary_status_reason": None,
-                "summary_version": CURRENT_SUMMARY_VERSION,
-                "summary_source_hash": source_hash,
-                "summary_attempts": attempts,
-                "needs_embed": True,
-                "embedding": None,
-            },
-        )
+        complete_fields = {
+            "classification_summary": result.classification_summary,
+            "public_summary": result.public_summary,
+            "summary_status": SUMMARY_STATUS_COMPLETE,
+            "summary_status_reason": None,
+            "summary_version": CURRENT_SUMMARY_VERSION,
+            "summary_source_hash": source_hash,
+            "summary_attempts": attempts,
+            "needs_embed": True,
+            "embedding": None,
+        }
+        if shadow:
+            shadow_ready.append({**dict(row), **complete_fields})
+        else:
+            proposals.patch_matter(municipality, matter_id, complete_fields)
         summarized += 1
-    return summarized
+    return summarized, shadow_ready
 
 
 def run_amne_pipeline(
@@ -642,7 +657,7 @@ def run_amne_pipeline(
     evaluations: Optional[ShadowEvaluations] = None,
 ) -> EmbedClassifyResult:
     """Summarize non-Göteborg Förslag, then embed and classify. Sync stays independent."""
-    summarized = _run_summarize_stage(
+    summarized, shadow_ready = _run_summarize_stage(
         proposals, summarizer, shadow=shadow, evaluations=evaluations
     )
     result = run_embed_classify(
@@ -656,6 +671,7 @@ def run_amne_pipeline(
         shadow=shadow,
         evaluations=evaluations,
         rebuild_prototypes=True,
+        queued_rows=shadow_ready if shadow else None,
     )
     return EmbedClassifyResult(
         embedded=result.embedded,
