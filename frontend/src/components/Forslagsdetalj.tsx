@@ -147,7 +147,7 @@ export function Forslagsdetalj({
         </p>
       ) : null}
       {proposal.description ? (
-        <p style={{ margin: 0, fontSize: 14.5, lineHeight: 1.65, color: '#4a3a42' }}>
+        <p style={{ margin: 0, fontSize: 14.5, lineHeight: 1.65, color: '#4a3a42', whiteSpace: 'pre-wrap' }}>
           {proposal.description}
         </p>
       ) : null}
