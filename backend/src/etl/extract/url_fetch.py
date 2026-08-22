@@ -129,6 +129,9 @@ def fetch_municipality_lists(urls: dict, *, http_get=None, strict: bool = False)
     active_url = urls.get("active_url")
     archived_url = urls.get("archived_url")
 
+    if not isinstance(active_url, str) or not active_url.strip():
+        raise ValueError("An active proposal feed URL is required")
+
     active: List[Dict] = []
     if active_url:
         active = _fetch_list_proposals_raising(active_url, "active", get)
@@ -192,7 +195,13 @@ def _fetch_list_proposals_raising(api_url: str, page_type: str, http_get) -> Lis
     response = http_get(api_url_with_timestamp, timeout=30)
     response.raise_for_status()
     json_data = response.json()
-    return _parse_list_proposal_rows(json_data.get("rows", []), page_type)
+    rows = json_data.get("rows")
+    if not isinstance(rows, list):
+        raise ValueError(f"Invalid {page_type} proposal feed: expected a rows list")
+    proposals = _parse_list_proposal_rows(rows, page_type)
+    if rows and not proposals:
+        raise ValueError(f"Invalid {page_type} proposal feed: no usable proposal rows")
+    return proposals
 
 
 def fetch_municipality_for_sync(
@@ -217,7 +226,8 @@ def fetch_municipality_for_sync(
             http_get=http_get,
             strict=strict,
         )
-        if details:
+        proposal["_detail_fetch_succeeded"] = details is not None
+        if details is not None:
             proposal.update(details)
         detailed_proposals.append(proposal)
 

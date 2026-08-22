@@ -107,6 +107,14 @@ class SupabaseProposalsStoreListByMunicipalityTests(unittest.TestCase):
 
 
 class SupabaseAmneSyncStateTests(unittest.TestCase):
+    def test_sync_state_selects_existing_detail_content_and_attachment_metadata(self):
+        store, selects = _select_recording_store()
+
+        store.list_amne_sync_state("umea-2480")
+
+        columns = {column.strip() for column in selects[0].split(",")}
+        self.assertTrue({"description", "summary", "files"}.issubset(columns))
+
     def test_list_amne_sync_state_selects_presence_not_embedding_vector(self):
         store, selects = _select_recording_store()
         store.list_amne_sync_state("umea-2480")
@@ -128,6 +136,26 @@ class SupabaseAmneSyncStateTests(unittest.TestCase):
 
 
 class MemoryAmneSyncStateTests(unittest.TestCase):
+    def test_sync_state_exposes_existing_detail_content_and_attachment_metadata(self):
+        files = [{"name": "proposal.pdf", "source_url": "https://example.se/file/1"}]
+        store = MemoryProposalsStore(
+            [
+                {
+                    "municipality_safe_name": "umea-2480",
+                    "matter_id": "existing",
+                    "description": "Previously fetched description",
+                    "summary": "Previously fetched source summary",
+                    "files": files,
+                }
+            ]
+        )
+
+        state = store.list_amne_sync_state("umea-2480")[0]
+
+        self.assertEqual(state["description"], "Previously fetched description")
+        self.assertEqual(state["summary"], "Previously fetched source summary")
+        self.assertEqual(state["files"], files)
+
     def test_sync_state_exposes_presence_without_embedding_vector(self):
         store = MemoryProposalsStore(
             [

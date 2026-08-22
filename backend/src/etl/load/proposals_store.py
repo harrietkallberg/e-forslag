@@ -66,7 +66,8 @@ class SupabaseProposalsStore:
                 self._supabase.table("proposals")
                 .select(
                     "matter_id,content_hash,has_embedding,needs_embed,concerns,amne,"
-                    "summary_status,summary_version,summary_source_hash,summary_attempts"
+                    "summary_status,summary_version,summary_source_hash,summary_attempts,"
+                    "description,summary,files"
                 )
                 .eq("municipality_safe_name", municipality_safe_name)
             )
@@ -191,6 +192,9 @@ class MemoryProposalsStore:
                 "summary_version": row.get("summary_version"),
                 "summary_source_hash": row.get("summary_source_hash"),
                 "summary_attempts": row.get("summary_attempts"),
+                "description": row.get("description"),
+                "summary": row.get("summary"),
+                "files": row.get("files"),
             }
             for row in self.list_by_municipality(municipality_safe_name)
         ]
