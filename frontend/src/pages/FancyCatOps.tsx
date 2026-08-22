@@ -119,8 +119,8 @@ function ConnectKommunPanel({
         Standard e-tjänst: ange <code>base_url</code> och service-id. Exempel (
         {CONNECT_EXAMPLE.properName}): base{' '}
         <code>{CONNECT_EXAMPLE.baseUrl}</code>, service-id{' '}
-        <code>{CONNECT_EXAMPLE.serviceId}</code> → activedata/archiveddata under samma
-        host.
+        <code>{CONNECT_EXAMPLE.serviceId}</code> → relativa feed-sökvägar under samma
+        host (standard: activedata/archiveddata).
       </p>
       <form onSubmit={save}>
         <label htmlFor="connect-kommun">Kommun</label>
@@ -154,6 +154,24 @@ function ConnectKommunPanel({
           inputMode="numeric"
           value={serviceId}
           onChange={(event) => setServiceId(event.target.value)}
+          required
+          style={{ display: 'block', width: '100%', marginTop: spacing.sm, marginBottom: spacing.md }}
+        />
+
+        <label htmlFor="connect-active-feed-path">Aktiv feed-sökväg</label>
+        <input
+          id="connect-active-feed-path"
+          value={activeFeedPath}
+          onChange={(event) => setActiveFeedPath(event.target.value)}
+          required
+          style={{ display: 'block', width: '100%', marginTop: spacing.sm, marginBottom: spacing.md }}
+        />
+
+        <label htmlFor="connect-archived-feed-path">Arkiverad feed-sökväg</label>
+        <input
+          id="connect-archived-feed-path"
+          value={archivedFeedPath}
+          onChange={(event) => setArchivedFeedPath(event.target.value)}
           required
           style={{ display: 'block', width: '100%', marginTop: spacing.sm, marginBottom: spacing.md }}
         />
