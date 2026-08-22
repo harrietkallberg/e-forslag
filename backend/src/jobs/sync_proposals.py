@@ -4,10 +4,12 @@ import logging
 import requests
 from tqdm import tqdm
 from etl.infra.settings import load_env
+from etl.infra.storage_client import drop_mirrored_files
 from etl.infra.supabase_client import create_service_client
 from etl.transform.proposal_files import (
     apply_proposal_files,
     drop_mirrored_files_outside_keep_set,
+    keeps_mirrored_files,
 )
 
 from etl.extract.gbg_fetch import fetch_goteborg_unified
@@ -48,6 +50,68 @@ def resolve_write_mode(api_sync_url, sync_token):
     if url and token:
         return "api"
     return "direct"
+
+
+def prepare_proposal_for_sync(
+    row,
+    *,
+    existing,
+    detail_fetch_succeeded,
+    supabase,
+    in_active_feed,
+    mirror_concerns=False,
+):
+    """Prepare trusted list data without mistaking unavailable details for empty details."""
+    prepared = dict(row)
+    if not detail_fetch_succeeded:
+        existing_has_known_details = bool(
+            existing
+            and (
+                existing.get("content_hash") is not None
+                or existing.get("description") is not None
+                or existing.get("summary") is not None
+                or existing.get("files")
+            )
+        )
+        if not existing_has_known_details:
+            for field in ("description", "summary", "files"):
+                prepared.pop(field, None)
+            return prepared
+        for field in ("description", "summary", "files"):
+            prepared[field] = existing.get(field)
+
+    should_apply_files = detail_fetch_succeeded or not keeps_mirrored_files(
+        in_active_feed=in_active_feed,
+        standardized_decision=prepared.get("standardized_decision"),
+    )
+    if prepared.get("matter_id") and should_apply_files:
+        prepared["files"] = apply_proposal_files(
+            supabase,
+            prepared["municipality_safe_name"],
+            str(prepared["matter_id"]),
+            prepared.get("files") or [],
+            in_active_feed=in_active_feed,
+            standardized_decision=prepared.get("standardized_decision"),
+        )
+        if detail_fetch_succeeded and existing and not mirror_concerns:
+            retained_paths = {
+                file_info.get("storage_path")
+                for file_info in prepared["files"]
+                if file_info.get("storage_path")
+            }
+            removed_files = [
+                file_info
+                for file_info in existing.get("files") or []
+                if file_info.get("storage_path") not in retained_paths
+                and file_info.get("storage_path")
+            ]
+            if removed_files:
+                drop_mirrored_files(supabase, removed_files)
+
+    if not detail_fetch_succeeded:
+        return prepared
+
+    return prepare_sync_row(prepared, existing=existing, mirror_concerns=mirror_concerns)
 
 
 def admin_sync_payload(
@@ -247,18 +311,12 @@ def main():
                     base_url=mun.get("base_url"),
                 )
                 row = apply_standardized_decision(row, context)
-                if matter_id:
-                    row["files"] = apply_proposal_files(
-                        supabase,
-                        safe_name,
-                        matter_id,
-                        row.get("files") or [],
-                        in_active_feed=matter_id in active_matter_ids,
-                        standardized_decision=row.get("standardized_decision"),
-                    )
-                row = prepare_sync_row(
+                row = prepare_proposal_for_sync(
                     row,
                     existing=existing_state.get(str(row["matter_id"])),
+                    detail_fetch_succeeded=item.get("_detail_fetch_succeeded", True),
+                    supabase=supabase,
+                    in_active_feed=matter_id in active_matter_ids,
                     mirror_concerns=is_goteborg_municipality(safe_name),
                 )
                 rows_to_save.append(row)

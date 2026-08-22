@@ -226,7 +226,8 @@ def fetch_municipality_for_sync(
             http_get=http_get,
             strict=strict,
         )
-        if details:
+        proposal["_detail_fetch_succeeded"] = details is not None
+        if details is not None:
             proposal.update(details)
         detailed_proposals.append(proposal)
 
