@@ -13,8 +13,12 @@ vi.mock('../lib/adminApi', () => ({
   apiAdminUpsertDecisionMapping: vi.fn(),
   extractServiceId: vi.fn((kommun: { active_url?: string | null }) => {
     const feed = kommun.active_url || ''
-    const match = feed.match(/\/(?:activedata|archiveddata)\/(\d+)/)
-    return match?.[1] ?? ''
+    return feed.split('/').filter(Boolean).at(-1) ?? ''
+  }),
+  extractFeedPath: vi.fn((feed: string | null, _base: string | null, fallback: string) => {
+    if (!feed) return fallback
+    const parts = feed.split('/').filter(Boolean)
+    return parts.at(-2) ?? fallback
   }),
   isConnectFormKommun: vi.fn(
     (kommun: { safe_name: string }) => kommun.safe_name !== 'goteborg-1480',
@@ -161,6 +165,8 @@ describe('FancyCatOps connect', () => {
     expect(screen.getByText(/gävle/i)).toBeInTheDocument()
     expect(screen.getByLabelText(/base_url/i)).toBeInTheDocument()
     expect(screen.getByLabelText(/service-id/i)).toBeInTheDocument()
+    expect(screen.getByLabelText(/aktiv feed-sökväg/i)).toHaveValue('activedata')
+    expect(screen.getByLabelText(/arkiverad feed-sökväg/i)).toHaveValue('archiveddata')
   })
 
   it('submits connect and shows sync errors without clearing staged URLs', async () => {
@@ -187,6 +193,12 @@ describe('FancyCatOps connect', () => {
     fireEvent.change(screen.getByLabelText(/service-id/i), {
       target: { value: '42' },
     })
+    fireEvent.change(screen.getByLabelText(/aktiv feed-sökväg/i), {
+      target: { value: 'feeds/activeproposaldata' },
+    })
+    fireEvent.change(screen.getByLabelText(/arkiverad feed-sökväg/i), {
+      target: { value: 'feeds/archivedproposaldata' },
+    })
     fireEvent.click(screen.getByRole('button', { name: /spara och synka/i }))
 
     await waitFor(() => {
@@ -197,6 +209,8 @@ describe('FancyCatOps connect', () => {
       expect.objectContaining({
         base_url: 'https://sjalvservice.malmo.se/forslag/',
         service_id: '42',
+        active_feed_path: 'feeds/activeproposaldata',
+        archived_feed_path: 'feeds/archivedproposaldata',
       }),
     )
   })

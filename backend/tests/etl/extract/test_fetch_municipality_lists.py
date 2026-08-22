@@ -103,6 +103,51 @@ class FetchMunicipalityListsTests(unittest.TestCase):
                 strict=True,
             )
 
+    def test_proposal_description_preserves_source_line_breaks(self):
+        response = Mock()
+        response.raise_for_status = Mock()
+        response.text = """
+            <div>
+              <strong>Beskrivning:</strong><br>
+              Första raden.<br>
+              Andra raden.<p>Tredje stycket.</p>
+            </div>
+        """
+
+        result = fetch_proposal_details(
+            "101",
+            "https://example.se/forslag",
+            http_get=Mock(return_value=response),
+        )
+
+        self.assertEqual(
+            result["description"],
+            "Första raden.\nAndra raden.\nTredje stycket.",
+        )
+
+    def test_proposal_description_keeps_inline_markup_on_same_line(self):
+        response = Mock()
+        response.raise_for_status = Mock()
+        response.text = """
+            <div>
+              <strong>Beskrivning:</strong><br>
+              Första <strong>viktiga</strong> meningen med <a href="/mer">länk</a>.<br>
+              Andra <em>tydliga</em> raden.
+              <p>Tredje <span>stycket</span>.</p>
+            </div>
+        """
+
+        result = fetch_proposal_details(
+            "101",
+            "https://example.se/forslag",
+            http_get=Mock(return_value=response),
+        )
+
+        self.assertEqual(
+            result["description"],
+            "Första viktiga meningen med länk.\nAndra tydliga raden.\nTredje stycket.",
+        )
+
     def test_active_parse_failure_raises(self):
         response = Mock()
         response.raise_for_status = Mock()
