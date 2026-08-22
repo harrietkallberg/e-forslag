@@ -37,7 +37,7 @@ def fetch_proposal_details(
             if tag:
                 container = tag.find_parent(['p', 'div'])
                 if container:
-                    text = re.sub(f'^{label}\\s*:?\\s*', '', container.get_text(strip=True), flags=re.I)
+                    text = re.sub(f'^{label}\\s*:?\\s*', '', container.get_text(separator='\n', strip=True), flags=re.I)
                     result[key] = text
 
         # "Bifogade filer" (attached files) — a <strong> label followed by
