@@ -1,7 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
+  apiAdminConnectKommun,
   apiAdminDecisionWorkspace,
   apiAdminMunicipalities,
+  extractFeedPath,
   extractServiceId,
   getAdminSecret,
   setAdminSecret,
@@ -73,6 +75,36 @@ describe('extractServiceId', () => {
     }
 
     expect(extractServiceId(kommun)).toBe('99')
+    expect(extractFeedPath(kommun.active_url, kommun.base_url, 'activedata')).toBe('activedata')
+  })
+
+  it('reads nested custom feed paths', () => {
+    expect(
+      extractFeedPath(
+        'https://example.se/forslag/feeds/activeproposaldata/42',
+        'https://example.se/forslag/',
+        'activedata',
+      ),
+    ).toBe('feeds/activeproposaldata')  })
+})
+
+describe('apiAdminConnectKommun', () => {
+  it('sends configurable feed paths', async () => {
+    setAdminSecret('ops-secret')
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: async () => ({}) })
+    vi.stubGlobal('fetch', fetchMock)
+
+    await apiAdminConnectKommun('malmo-1280', {
+      base_url: 'https://example.se/forslag/',
+      service_id: '42',
+      active_feed_path: 'activeproposaldata',
+      archived_feed_path: 'archivedproposaldata',
+    })
+
+    const body = JSON.parse(fetchMock.mock.calls[0][1].body)
+    expect(body.active_feed_path).toBe('activeproposaldata')
+    expect(body.archived_feed_path).toBe('archivedproposaldata')
+    vi.unstubAllGlobals()
   })
 })
 
