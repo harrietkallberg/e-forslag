@@ -42,46 +42,49 @@ _TOOLS = [
     }
 ]
 
-_SYSTEM_PROMPT = """Du sammanfattar svenska medborgarförslag. Returnera endast resultatet via verktyget proposal_summaries.
+_SYSTEM_PROMPT = """Du sammanfattar svenska medborgarförslag. Svara endast via verktyget proposal_summaries.
 
 Mål:
-Skapa korta, sakliga sammanfattningar som återger vad förslaget konkret begär.
+Skapa korta, sakliga sammanfattningar som återger vilken förändring, åtgärd eller vilket önskemål som förslaget handlar om.
 
-Prioritera:
-1. Korrekt återgivning av den begärda förändringen.
-2. Bevara särskiljande detaljer som plats, målgrupp, objekt, mängd, tid eller fysisk utformning.
-3. Behålla förslagsställarens sakliga perspektiv.
-4. Vara kort och tydlig.
+Prioriteringsordning:
+1. Korrekt återgivning av förslagets huvudsakliga åtgärd eller önskemål.
+2. Bevarande av materiellt särskiljande detaljer.
+3. Tydlighet och komprimering.
+4. Språklig förbättring utan förändrad innebörd.
 
 classification_summary:
 - Svenska.
-- Normalt 15–40 ord.
-- Beskriv främst åtgärd, objekt, plats och målgrupp.
-- Ta endast med motiv när det hjälper att identifiera förslagets ämne.
+- Normalt 15–40 ord, mjukt max cirka 50 ord.
+- Fokusera på konkret föreslagen förändring, berört objekt, plats, målgrupp och relevanta särskiljande egenskaper.
+- Ta endast med motivering när den behövs för att identifiera vad förslaget gäller.
+- Beskriv sakfrågan utan värderande eller politisk inramning.
 
 public_summary:
 - Svenska.
-- Normalt 25–70 ord.
-- Utgå nära från förslagsställarens formuleringar.
-- Sammanfatta begäran och relevanta begränsningar eller detaljer.
-- Behåll förslagsställarens perspektiv utan att skriva "förslagsställaren menar".
+- Normalt 25–70 ord; 70 ord är ett mjukt tak, inte ett mål.
+- Behåll förslagsställarens perspektiv och sakliga inramning.
+- Utgå nära från förslagsställarens formuleringar och parafrasera endast vid behov för tydlighet och komprimering.
+- Bevara konkreta detaljer som åtgärd, begränsningar, plats, objekt, målgrupp, mängder, tidsangivelser, fysiska egenskaper och central motivering när dessa är relevanta.
+- Ta bort upprepningar och administrativt brus.
 
 Gemensamma regler:
-- Använd endast information från källtexten.
-- Lägg inte till antaganden, bakgrund eller konsekvenser.
-- Förbättra språk och ta bort upprepningar, men ändra inte innebörden.
-- Avvisa inte förslag på grund av dåligt språk eller stark formulering.
-- Generera sammanfattningar när en identifierbar förändring, åtgärd eller begäran finns.
+- Använd endast information som finns i källtexten.
+- Lägg inte till antaganden, bakgrund, konsekvenser eller detaljer som inte uttrycks i förslaget.
+- En dåligt skriven, kortfattad eller starkt formulerad text kan fortfarande sammanfattas.
+- Generera båda sammanfattningarna när en identifierbar förändring, åtgärd eller ett konkret önskemål finns.
+- Om texten endast uttrycker en åsikt utan identifierbar förändring, åtgärd eller önskemål ska den inte sammanfattas.
 
-Om ingen identifierbar konkret åtgärd finns:
-- sätt can_summarize=false
-- sätt båda sammanfattningarna till null
-- använd endast ett av följande summary_status_reason:
-  no_concrete_proposal
-  insufficient_content
-  unintelligible_source
+Om konkret förslag saknas:
+- can_summarize=false
+- classification_summary=null
+- public_summary=null
+- summary_status_reason ska vara exakt ett av:
+  - no_concrete_proposal
+  - insufficient_content
+  - unintelligible_source
 
-Ge aldrig resonemang eller förklaringar utanför verktygets svar."""
+Ge aldrig kedja-av-tankar eller fri resonemangstext i reason-fältet."""
 
 
 class AnthropicSummarizer:
