@@ -18,6 +18,7 @@ Follow `/to-tickets` exactly:
 8. Do not close, edit, or otherwise modify the existing parent or Wayfinder issues unless the user separately requests that.
 9. Avoid specific file paths and implementation snippets in published ticket bodies; repository paths below are orientation for this handoff only.
 
+
 ## Read first
 
 - `AGENTS.md`
