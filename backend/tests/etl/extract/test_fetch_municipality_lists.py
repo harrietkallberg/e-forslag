@@ -192,6 +192,66 @@ class FetchMunicipalityListsTests(unittest.TestCase):
 
 
 class FetchMunicipalityForSyncTests(unittest.TestCase):
+    def test_strict_municipality_sync_fails_when_a_detail_page_is_unavailable(self):
+        active_response = Mock()
+        active_response.raise_for_status = Mock()
+        active_response.json.return_value = {
+            "rows": [["failed", "Temporarily unavailable", "2026-01-01", 3]]
+        }
+
+        def http_get(url, timeout=30):
+            if "activedata" in url:
+                return active_response
+            raise ConnectionError("detail page temporarily unavailable")
+
+        with self.assertRaisesRegex(ConnectionError, "temporarily unavailable"):
+            fetch_municipality_for_sync(
+                "ljusdal-2161",
+                {
+                    "active_url": "https://example.se/forslag/activedata/1",
+                    "base_url": "https://example.se/forslag",
+                },
+                strict=True,
+                http_get=http_get,
+            )
+
+    def test_failed_details_are_distinguished_from_successfully_empty_details(self):
+        active_response = Mock()
+        active_response.raise_for_status = Mock()
+        active_response.json.return_value = {
+            "rows": [
+                ["failed", "Temporarily unavailable", "2026-01-01", 3],
+                ["empty", "Genuinely empty", "2026-01-02", 4],
+            ]
+        }
+        empty_detail_response = Mock()
+        empty_detail_response.raise_for_status = Mock()
+        empty_detail_response.text = "<html><body>No proposal details</body></html>"
+
+        def http_get(url, timeout=30):
+            if "activedata" in url:
+                return active_response
+            if url.endswith("/failed"):
+                raise ConnectionError("detail page temporarily unavailable")
+            return empty_detail_response
+
+        fetched = fetch_municipality_for_sync(
+            "ljusdal-2161",
+            {
+                "active_url": "https://example.se/forslag/activedata/1",
+                "base_url": "https://example.se/forslag",
+            },
+            http_get=http_get,
+        )
+
+        proposals = {row["proposal_id"]: row for row in fetched.proposals}
+        self.assertFalse(proposals["failed"]["_detail_fetch_succeeded"])
+        self.assertTrue(proposals["empty"]["_detail_fetch_succeeded"])
+        self.assertIsNone(proposals["empty"]["description"])
+        self.assertIsNone(proposals["empty"]["summary"])
+        self.assertEqual(proposals["empty"]["files"], [])
+        self.assertEqual(fetched.active_matter_ids, frozenset({"failed", "empty"}))
+
     def test_unusable_active_feed_does_not_orphan_existing_forslag(self):
         existing = {
             "municipality_safe_name": "ljusdal-2161",
