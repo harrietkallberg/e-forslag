@@ -82,6 +82,8 @@ function toConnectResponse(row, extras = {}) {
  *   safeName: string,
  *   baseUrl: string,
  *   serviceId: string,
+ *   activeFeedPath?: string,
+ *   archivedFeedPath?: string,
  *   manualVotingThreshold?: number | null,
  *   votingThresholdManuallyVerified?: boolean,
  * }} input
@@ -107,7 +109,18 @@ export async function connectKommun(deps, input) {
     return { status: 404, body: { error: 'Kommun not found' } }
   }
 
-  const feeds = deriveStandardProviderFeeds(baseUrl, serviceId)
+  let feeds
+  try {
+    feeds = deriveStandardProviderFeeds(baseUrl, serviceId, {
+      activePath: input.activeFeedPath,
+      archivedPath: input.archivedFeedPath,
+    })
+  } catch (err) {
+    return {
+      status: 400,
+      body: { error: err instanceof Error ? err.message : String(err) },
+    }
+  }
   await deps.store.updateFeedUrls(safeName, feeds)
 
   try {

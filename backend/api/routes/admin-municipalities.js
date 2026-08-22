@@ -116,6 +116,8 @@ adminMunicipalitiesRouter.post('/:safeName/connect', async (req, res) => {
         safeName: req.params.safeName,
         baseUrl: body.base_url,
         serviceId: body.service_id,
+        activeFeedPath: body.active_feed_path,
+        archivedFeedPath: body.archived_feed_path,
         manualVotingThreshold:
           manualThreshold == null || manualThreshold === ''
             ? null

@@ -5,6 +5,7 @@ import {
   apiAdminMunicipalities,
   apiAdminUpsertDecisionMapping,
   AVSLUTADE_MAPPING_TARGETS,
+  extractFeedPath,
   extractServiceId,
   getAdminSecret,
   isConnectFormKommun,
@@ -61,6 +62,8 @@ function ConnectKommunPanel({
 
   const [baseUrl, setBaseUrl] = useState('')
   const [serviceId, setServiceId] = useState('')
+  const [activeFeedPath, setActiveFeedPath] = useState('activedata')
+  const [archivedFeedPath, setArchivedFeedPath] = useState('archiveddata')
   const [manualThreshold, setManualThreshold] = useState('')
   const [thresholdVerified, setThresholdVerified] = useState(false)
   const [result, setResult] = useState<ConnectKommunResult | null>(null)
@@ -71,6 +74,8 @@ function ConnectKommunPanel({
     if (!selected) return
     setBaseUrl(selected.base_url ?? '')
     setServiceId(extractServiceId(selected))
+    setActiveFeedPath(extractFeedPath(selected.active_url, selected.base_url, 'activedata'))
+    setArchivedFeedPath(extractFeedPath(selected.archived_url, selected.base_url, 'archiveddata'))
     setManualThreshold(
       selected.voting_threshold != null ? String(selected.voting_threshold) : '',
     )
@@ -91,6 +96,8 @@ function ConnectKommunPanel({
       const response = await apiAdminConnectKommun(selected.safe_name, {
         base_url: baseUrl.trim(),
         service_id: serviceId.trim(),
+        active_feed_path: activeFeedPath.trim(),
+        archived_feed_path: archivedFeedPath.trim(),
         voting_threshold: Number.isFinite(parsedThreshold) ? parsedThreshold : null,
         voting_threshold_manually_verified: thresholdVerified,
       })
@@ -112,8 +119,8 @@ function ConnectKommunPanel({
         Standard e-tjänst: ange <code>base_url</code> och service-id. Exempel (
         {CONNECT_EXAMPLE.properName}): base{' '}
         <code>{CONNECT_EXAMPLE.baseUrl}</code>, service-id{' '}
-        <code>{CONNECT_EXAMPLE.serviceId}</code> → activedata/archiveddata under samma
-        host.
+        <code>{CONNECT_EXAMPLE.serviceId}</code> → relativa feed-sökvägar under samma
+        host (standard: activedata/archiveddata).
       </p>
       <form onSubmit={save}>
         <label htmlFor="connect-kommun">Kommun</label>
@@ -147,6 +154,24 @@ function ConnectKommunPanel({
           inputMode="numeric"
           value={serviceId}
           onChange={(event) => setServiceId(event.target.value)}
+          required
+          style={{ display: 'block', width: '100%', marginTop: spacing.sm, marginBottom: spacing.md }}
+        />
+
+        <label htmlFor="connect-active-feed-path">Aktiv feed-sökväg</label>
+        <input
+          id="connect-active-feed-path"
+          value={activeFeedPath}
+          onChange={(event) => setActiveFeedPath(event.target.value)}
+          required
+          style={{ display: 'block', width: '100%', marginTop: spacing.sm, marginBottom: spacing.md }}
+        />
+
+        <label htmlFor="connect-archived-feed-path">Arkiverad feed-sökväg</label>
+        <input
+          id="connect-archived-feed-path"
+          value={archivedFeedPath}
+          onChange={(event) => setArchivedFeedPath(event.target.value)}
           required
           style={{ display: 'block', width: '100%', marginTop: spacing.sm, marginBottom: spacing.md }}
         />
