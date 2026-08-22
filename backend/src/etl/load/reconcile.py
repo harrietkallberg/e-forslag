@@ -150,7 +150,11 @@ def sync_municipality_direct(
 ) -> ReconcilePlan:
     """Upsert then reconcile leftovers on the direct Supabase write path."""
     if rows:
-        proposals.upsert(municipality_safe_name, rows)
+        rows_by_columns: dict[frozenset[str], list[Mapping]] = {}
+        for row in rows:
+            rows_by_columns.setdefault(frozenset(row.keys()), []).append(row)
+        for compatible_rows in rows_by_columns.values():
+            proposals.upsert(municipality_safe_name, compatible_rows)
     payload_matter_ids = {
         str(row["matter_id"]) for row in rows if row.get("matter_id") is not None
     }

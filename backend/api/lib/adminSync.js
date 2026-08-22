@@ -103,7 +103,17 @@ export async function adminSync(
     baseUrl = null,
   },
 ) {
-  const upserted = await deps.proposals.upsert(municipalitySafeName, rows)
+  const rowsByColumns = new Map()
+  for (const row of rows) {
+    const columns = JSON.stringify(Object.keys(row).sort())
+    const compatibleRows = rowsByColumns.get(columns) ?? []
+    compatibleRows.push(row)
+    rowsByColumns.set(columns, compatibleRows)
+  }
+  let upserted = 0
+  for (const compatibleRows of rowsByColumns.values()) {
+    upserted += await deps.proposals.upsert(municipalitySafeName, compatibleRows)
+  }
   const existing = await deps.proposals.listByMunicipality(municipalitySafeName)
   const active = new Set([...activeMatterIds].map(String))
   const explicitArchived = new Set([...archivedMatterIds].map(String))

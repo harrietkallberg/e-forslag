@@ -8,6 +8,151 @@ const ORPHAN_FALLBACK = {
 }
 
 describe('admin-sync reconcile', () => {
+  it('separates mixed-column bulk rows so failed-detail Förslag keep generated summaries', async () => {
+    const original = {
+      municipality_safe_name: 'ljusdal-2161',
+      matter_id: 'known',
+      title: 'Known proposal',
+      votes: 3,
+      voting_active: true,
+      standardized_decision: 'Röstning pågår',
+      description: 'Previously fetched description',
+      classification_summary: 'Generated classification summary',
+      public_summary: 'Generated public summary',
+      summary_status: 'complete',
+    }
+    const proposals = createMemoryProposalsStore([original])
+    const memoryUpsert = proposals.upsert
+    proposals.upsert = async (municipalitySafeName, rows) => {
+      const columns = new Set(rows.flatMap((row) => Object.keys(row)))
+      const postgrestRows = rows.map((row) =>
+        Object.fromEntries([...columns].map((column) => [column, row[column] ?? null])),
+      )
+      return memoryUpsert(municipalitySafeName, postgrestRows)
+    }
+
+    await adminSync(
+      { proposals },
+      {
+        municipalitySafeName: 'ljusdal-2161',
+        rows: [
+          {
+            matter_id: 'known',
+            title: 'Known proposal',
+            votes: 11,
+            voting_active: true,
+            standardized_decision: 'Röstning pågår',
+            description: original.description,
+          },
+          {
+            matter_id: 'changed',
+            title: 'Successfully changed proposal',
+            votes: 4,
+            voting_active: true,
+            standardized_decision: 'Röstning pågår',
+            description: 'Newly fetched description',
+            classification_summary: null,
+            public_summary: null,
+            summary_status: 'pending',
+          },
+        ],
+        activeMatterIds: ['known', 'changed'],
+        archivedMatterIds: [],
+        orphanStampAllowed: true,
+        orphanFallback: ORPHAN_FALLBACK,
+      },
+    )
+
+    const saved = await proposals.get('ljusdal-2161', 'known')
+    assert.equal(saved.votes, 11)
+    assert.equal(saved.classification_summary, original.classification_summary)
+    assert.equal(saved.public_summary, original.public_summary)
+    assert.equal(saved.summary_status, original.summary_status)
+  })
+
+  it('preserves prepared Förslag details and generated state while updating trusted list data', async () => {
+    const files = [
+      {
+        name: 'proposal.pdf',
+        source_url: 'https://example.se/file/1',
+        storage_path: 'ljusdal-2161/known/0-proposal.pdf',
+      },
+    ]
+    const existing = {
+      municipality_safe_name: 'ljusdal-2161',
+      matter_id: 'known',
+      title: 'Known proposal',
+      votes: 3,
+      voting_active: true,
+      standardized_decision: 'Röstning pågår',
+      description: 'Previously fetched description',
+      summary: 'Previously fetched source summary',
+      files,
+      classification_summary: 'Generated classification summary',
+      public_summary: 'Generated public summary',
+      summary_status: 'complete',
+      summary_status_reason: 'Previously completed',
+      summary_attempts: 2,
+      summary_version: 1,
+      summary_source_hash: 'existing-summary-hash',
+      content_hash: 'existing-content-hash',
+      amne: 'Trafik',
+      embedding: [0.1, 0.2],
+      needs_embed: false,
+    }
+    const proposals = createMemoryProposalsStore([existing])
+
+    await adminSync(
+      { proposals },
+      {
+        municipalitySafeName: 'ljusdal-2161',
+        rows: [
+          {
+            matter_id: 'known',
+            title: 'Known proposal',
+            votes: 11,
+            voting_active: true,
+            standardized_decision: 'Röstning pågår',
+            description: existing.description,
+            summary: existing.summary,
+            files,
+            summary_status: existing.summary_status,
+            summary_attempts: existing.summary_attempts,
+            summary_version: existing.summary_version,
+            summary_source_hash: existing.summary_source_hash,
+            content_hash: existing.content_hash,
+            needs_embed: existing.needs_embed,
+          },
+        ],
+        activeMatterIds: ['known'],
+        archivedMatterIds: [],
+        orphanStampAllowed: true,
+        orphanFallback: ORPHAN_FALLBACK,
+      },
+    )
+
+    const saved = await proposals.get('ljusdal-2161', 'known')
+    assert.equal(saved.votes, 11)
+    for (const field of [
+      'description',
+      'summary',
+      'files',
+      'classification_summary',
+      'public_summary',
+      'summary_status',
+      'summary_status_reason',
+      'summary_attempts',
+      'summary_version',
+      'summary_source_hash',
+      'content_hash',
+      'amne',
+      'embedding',
+      'needs_embed',
+    ]) {
+      assert.deepEqual(saved[field], existing[field], field)
+    }
+  })
+
   it('after upsert, Förslag not in explicit active set leave Aktivt', async () => {
     const proposals = createMemoryProposalsStore([
       {
