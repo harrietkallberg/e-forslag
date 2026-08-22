@@ -2,3 +2,5 @@
 *env.local
 listedURLS.txt
 .venv/
+/node_modules/
+/backend/migrations/
