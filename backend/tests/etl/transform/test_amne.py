@@ -414,11 +414,17 @@ class PrepareSyncRowSummaryQueueTests(unittest.TestCase):
                 "amne": "Trafik",
                 "has_embedding": True,
                 "needs_embed": False,
+                "classification_summary": "Gammal klassificeringssammanfattning",
+                "public_summary": "Gammal besökarsammanfattning",
+                "summary_status_reason": None,
             },
         )
         self.assertEqual(row["summary_status"], "pending")
         self.assertEqual(row["summary_attempts"], 0)
         self.assertFalse(row["needs_embed"])
+        self.assertIsNone(row["classification_summary"])
+        self.assertIsNone(row["public_summary"])
+        self.assertIsNone(row["summary_status_reason"])
         self.assertNotIn("amne", row)
 
     def test_stale_summary_version_requeues_even_when_source_is_unchanged(self):
@@ -443,6 +449,9 @@ class PrepareSyncRowSummaryQueueTests(unittest.TestCase):
         )
         self.assertEqual(row["summary_status"], "pending")
         self.assertEqual(row["summary_version"], CURRENT_SUMMARY_VERSION)
+        self.assertIsNone(row["classification_summary"])
+        self.assertIsNone(row["public_summary"])
+        self.assertIsNone(row["summary_status_reason"])
 
     def test_complete_summary_with_current_version_is_not_requeued(self):
         incoming = {
