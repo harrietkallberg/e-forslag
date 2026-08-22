@@ -1,9 +1,9 @@
 name: Embed and classify Ämne
 
 on:
-  schedule:
+  #schedule:
     # After daily sync (04:00 UTC). Keep separable so sync success ≠ embedding uptime.
-    - cron: "30 5 * * *"
+    # - cron: "30 5 * * *"
   workflow_dispatch:
 
 jobs:
