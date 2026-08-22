@@ -114,6 +114,8 @@ class SupabaseAmneSyncStateTests(unittest.TestCase):
         self.assertEqual(len(selects), 1)
         columns = [c.strip() for c in selects[0].split(",")]
         self.assertIn("has_embedding", columns)
+        self.assertIn("summary_status", columns)
+        self.assertIn("summary_source_hash", columns)
         self.assertNotIn("embedding", columns)
 
     def test_list_gbg_exemplars_still_selects_embedding_vectors(self):
