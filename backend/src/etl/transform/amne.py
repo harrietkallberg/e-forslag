@@ -431,7 +431,11 @@ def run_embed_classify(
     for row in queued:
         if not _can_embed_row(row):
             continue
-        if _has_embedding(row):
+        # Göteborg may reuse an existing vector. Non-Göteborg mixed embeddings
+        # are invalid once a classification_summary exists — always re-embed.
+        if is_goteborg_municipality(row.get("municipality_safe_name")) and _has_embedding(
+            row
+        ):
             freshly_embedded.append(dict(row))
             continue
         to_embed.append(row)
@@ -617,6 +621,7 @@ def _run_summarize_stage(
                 "summary_source_hash": source_hash,
                 "summary_attempts": attempts,
                 "needs_embed": True,
+                "embedding": None,
             },
         )
         summarized += 1
