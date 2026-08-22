@@ -312,6 +312,10 @@ class AmnePipelineTests(unittest.TestCase):
                     "amne": "Park",
                     "summary_status": "pending",
                     "summary_attempts": 0,
+                    "embedding": [0.1, 0.2, 0.3],
+                    "needs_embed": False,
+                    "public_summary": None,
+                    "classification_summary": None,
                 }
             ]
         )
@@ -338,11 +342,23 @@ class AmnePipelineTests(unittest.TestCase):
 
         row = proposals.get("umea-2480", "14")
         self.assertEqual(row["amne"], "Park")
-        self.assertEqual(row["summary_status"], "complete")
+        self.assertEqual(row["summary_status"], "pending")
+        self.assertIsNone(row["public_summary"])
+        self.assertIsNone(row["classification_summary"])
+        self.assertEqual(row["embedding"], [0.1, 0.2, 0.3])
+        self.assertFalse(row["needs_embed"])
         stored = evaluations.list_all()
         self.assertEqual(len(stored), 1)
         self.assertEqual(stored[0]["candidate_amne"], "Trafik")
         self.assertEqual(stored[0]["current_amne"], "Park")
+        self.assertEqual(
+            stored[0]["classification_summary"],
+            "Bygg en cykelväg längs älven i Umeå.",
+        )
+        self.assertEqual(
+            stored[0]["public_summary"],
+            "Bygg en cykelväg längs älven så fler kan cykla tryggt till jobbet.",
+        )
         self.assertGreater(stored[0]["cosine_score"], 0.5)
 
     def test_shadow_unsummarizable_does_not_clear_production_amne(self):
@@ -375,7 +391,11 @@ class AmnePipelineTests(unittest.TestCase):
             shadow=True,
             evaluations=evaluations,
         )
-        self.assertEqual(proposals.get("umea-2480", "15")["amne"], "Trafik")
+        row = proposals.get("umea-2480", "15")
+        self.assertEqual(row["amne"], "Trafik")
+        self.assertEqual(row["summary_status"], "pending")
+        self.assertIsNone(row.get("public_summary"))
+        self.assertIsNone(row.get("classification_summary"))
         self.assertEqual(evaluations.list_all()[0]["summary_status"], "unsummarizable")
 
     def test_rebuilds_existing_goteborg_prototypes_from_exemplars(self):
