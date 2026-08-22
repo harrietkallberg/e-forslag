@@ -72,4 +72,32 @@ describe('toPublicProposal', () => {
     })
     assert.deepEqual(pub.files, [])
   })
+
+  it('uses generated public_summary as the visitor summary when present', () => {
+    const pub = toPublicProposal({
+      ...row,
+      summary: 'Kommunens källa',
+      public_summary: 'Bygg en cykelväg längs älven så fler kan cykla tryggt.',
+      description: 'Lång originaltext',
+      classification_summary: 'Bygg cykelväg i Umeå',
+    })
+    assert.equal(
+      pub.summary,
+      'Bygg en cykelväg längs älven så fler kan cykla tryggt.',
+    )
+    assert.equal(pub.description, 'Lång originaltext')
+    assert.equal(pub.classification_summary, undefined)
+    assert.equal(pub.public_summary, undefined)
+  })
+
+  it('keeps source summary when no generated public_summary exists', () => {
+    const pub = toPublicProposal({
+      ...row,
+      summary: 'Bygg ut cykelvägar',
+      public_summary: null,
+      description: 'Lång originaltext',
+    })
+    assert.equal(pub.summary, 'Bygg ut cykelvägar')
+    assert.equal(pub.description, 'Lång originaltext')
+  })
 })
