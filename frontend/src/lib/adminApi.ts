@@ -28,8 +28,30 @@ export function isConnectFormKommun(kommun: OpsMunicipality): boolean {
 
 export function extractServiceId(kommun: OpsMunicipality): string {
   const feed = kommun.active_url || kommun.archived_url || ''
-  const match = feed.match(/\/(?:activedata|archiveddata)\/(\d+)/)
-  return match?.[1] ?? ''
+  try {
+    return new URL(feed).pathname.split('/').filter(Boolean).at(-1) ?? ''
+  } catch {
+    return ''
+  }
+}
+
+export function extractFeedPath(
+  feedUrl: string | null,
+  baseUrl: string | null,
+  fallback: string,
+): string {
+  if (!feedUrl || !baseUrl) return fallback
+  try {
+    const feed = new URL(feedUrl)
+    const base = new URL(baseUrl)
+    const basePath = base.pathname.endsWith('/') ? base.pathname : `${base.pathname}/`
+    if (feed.origin !== base.origin || !feed.pathname.startsWith(basePath)) return fallback
+    const relativeSegments = feed.pathname.slice(basePath.length).split('/').filter(Boolean)
+    relativeSegments.pop()
+    return relativeSegments.join('/') || fallback
+  } catch {
+    return fallback
+  }
 }
 
 export type OpsDecisionMapping = {
@@ -81,6 +103,8 @@ export async function apiAdminConnectKommun(
   body: {
     base_url: string
     service_id: string
+    active_feed_path?: string
+    archived_feed_path?: string
     voting_threshold?: number | null
     voting_threshold_manually_verified?: boolean
   },
