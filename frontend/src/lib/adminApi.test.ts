@@ -85,7 +85,8 @@ describe('extractServiceId', () => {
         'https://example.se/forslag/',
         'activedata',
       ),
-    ).toBe('feeds/activeproposaldata')  })
+    ).toBe('feeds/activeproposaldata')
+  })
 })
 
 describe('apiAdminConnectKommun', () => {
