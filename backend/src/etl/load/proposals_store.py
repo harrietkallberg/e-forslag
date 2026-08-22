@@ -1,6 +1,6 @@
 from typing import Callable, Mapping, Optional, Sequence
 
-from etl.municipalities import GBG_MUNICIPALITY_SAFE_NAME
+from etl.municipalities import GBG_MUNICIPALITY_SAFE_NAME, is_goteborg_municipality
 
 
 # PostgREST/Supabase default max rows; page explicitly so catalogs >1000 work.
@@ -65,7 +65,8 @@ class SupabaseProposalsStore:
             lambda: (
                 self._supabase.table("proposals")
                 .select(
-                    "matter_id,content_hash,has_embedding,needs_embed,concerns,amne"
+                    "matter_id,content_hash,has_embedding,needs_embed,concerns,amne,"
+                    "summary_status,summary_version,summary_source_hash,summary_attempts"
                 )
                 .eq("municipality_safe_name", municipality_safe_name)
             )
@@ -79,7 +80,8 @@ class SupabaseProposalsStore:
                 self._supabase.table("proposals")
                 .select(
                     "municipality_safe_name,matter_id,title,summary,description,"
-                    "concerns,amne,needs_embed"
+                    "concerns,amne,needs_embed,classification_summary,public_summary,"
+                    "summary_status,summary_status_reason"
                 )
                 .eq("needs_embed", True)
                 .is_("embedding", "null")
@@ -89,13 +91,30 @@ class SupabaseProposalsStore:
             lambda: (
                 self._supabase.table("proposals")
                 .select(
-                    "municipality_safe_name,matter_id,concerns,amne,needs_embed,embedding"
+                    "municipality_safe_name,matter_id,concerns,amne,needs_embed,"
+                    "embedding,classification_summary,public_summary,summary_status,"
+                    "summary_status_reason,title,summary,description"
                 )
                 .eq("needs_embed", True)
                 .not_.is_("embedding", "null")
             )
         )
         return list(needing_text) + list(needing_classify)
+
+    def list_needing_summary(self) -> list[dict]:
+        return _supabase_fetch_all(
+            lambda: (
+                self._supabase.table("proposals")
+                .select(
+                    "municipality_safe_name,matter_id,title,description,summary,"
+                    "amne,summary_status,summary_attempts,summary_version,"
+                    "summary_source_hash,classification_summary,public_summary,"
+                    "summary_status_reason"
+                )
+                .eq("summary_status", "pending")
+                .neq("municipality_safe_name", GBG_MUNICIPALITY_SAFE_NAME)
+            )
+        )
 
     def list_gbg_exemplars(
         self, municipality_safe_name: Optional[str] = None
@@ -168,12 +187,24 @@ class MemoryProposalsStore:
                 "concerns": row.get("concerns"),
                 "amne": row.get("amne"),
                 "has_embedding": embedding_is_non_empty(row.get("embedding")),
+                "summary_status": row.get("summary_status"),
+                "summary_version": row.get("summary_version"),
+                "summary_source_hash": row.get("summary_source_hash"),
+                "summary_attempts": row.get("summary_attempts"),
             }
             for row in self.list_by_municipality(municipality_safe_name)
         ]
 
     def list_needing_embed(self) -> list[dict]:
         return [dict(row) for row in self._rows.values() if row.get("needs_embed")]
+
+    def list_needing_summary(self) -> list[dict]:
+        return [
+            dict(row)
+            for row in self._rows.values()
+            if not is_goteborg_municipality(row.get("municipality_safe_name"))
+            and row.get("summary_status") == "pending"
+        ]
 
     def list_gbg_exemplars(
         self, municipality_safe_name: Optional[str] = None
