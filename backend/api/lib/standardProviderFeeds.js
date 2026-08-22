@@ -9,7 +9,7 @@ export const DEFAULT_ARCHIVED_FEED_PATH = 'archiveddata'
 export function normalizeFeedPath(value, fallback) {
   const raw = value == null ? fallback : String(value).trim()
   if (!raw) throw new Error('Feed path is required')
-  if (/^[a-z][a-z\d+.-]*:\/\//i.test(raw) || raw.includes('?') || raw.includes('#') || raw.includes('\\')) {
+  if (raw.startsWith('//') || /^[a-z][a-z\d+.-]*:\/\//i.test(raw) || raw.includes('?') || raw.includes('#') || raw.includes('\\')) {
     throw new Error('Feed path must be a relative path without URL, query, or fragment')
   }
   const segments = raw.split('/').filter(Boolean)
