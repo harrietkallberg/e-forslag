@@ -49,6 +49,44 @@ describe('connectKommun', () => {
     )
   })
 
+  it('persists configurable standard-provider feed paths', async () => {
+    const store = createMemoryConnectKommunStore([MALMO])
+    const result = await connectKommun(
+      { adminSecret: ADMIN_SECRET, store, sync: { async run() {} } },
+      {
+        providedSecret: ADMIN_SECRET,
+        safeName: 'malmo-1280',
+        baseUrl: 'https://sjalvservice.malmo.se/forslag/',
+        serviceId: '42',
+        activeFeedPath: 'feeds/activeproposaldata',
+        archivedFeedPath: '/feeds/archivedproposaldata/',
+      },
+    )
+
+    assert.equal(result.status, 200)
+    assert.equal(result.body.active_url, 'https://sjalvservice.malmo.se/forslag/feeds/activeproposaldata/42')
+    assert.equal(result.body.archived_url, 'https://sjalvservice.malmo.se/forslag/feeds/archivedproposaldata/42')
+  })
+
+  it('rejects unsafe feed paths before persisting or syncing', async () => {
+    const store = createMemoryConnectKommunStore([MALMO])
+    let synced = false
+    const result = await connectKommun(
+      { adminSecret: ADMIN_SECRET, store, sync: { async run() { synced = true } } },
+      {
+        providedSecret: ADMIN_SECRET,
+        safeName: 'malmo-1280',
+        baseUrl: 'https://sjalvservice.malmo.se/forslag/',
+        serviceId: '42',
+        activeFeedPath: '../activedata',
+      },
+    )
+
+    assert.equal(result.status, 400)
+    assert.equal(synced, false)
+    assert.equal((await store.findBySafeName('malmo-1280')).active_url, null)
+  })
+
   it('makes a staged Kommun Ansluten after a successful sync', async () => {
     const store = createMemoryConnectKommunStore([MALMO])
     store.seedArchivedProposals('malmo-1280', [
