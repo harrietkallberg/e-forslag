@@ -4,7 +4,7 @@ on:
   #schedule:
     # After daily sync (04:00 UTC). Keep separable so sync success ≠ embedding uptime.
     # - cron: "30 5 * * *"
-  workflow_dispatch:
+  #workflow_dispatch:
 
 jobs:
   embed-classify:
