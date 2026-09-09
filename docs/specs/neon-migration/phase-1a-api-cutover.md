@@ -38,3 +38,22 @@ Language stays put: the API stays Node.
 
 Every `supabase.from(...)` in `backend/api` is gone; the API serves the same responses
 it did before against your Neon dev branch; `npm test` and typecheck pass.
+
+## Landmines Phase 0 left you (verified by the orchestrator)
+
+These read `standardized_decision` off `proposals`. That column **no longer exists** —
+Status is computed by `proposals_public` (ADR 0009). They work against Supabase today
+and break the moment you cut over. They must read `proposals_public`:
+
+- `backend/api/routes/admin-sync.js:32`
+- `backend/api/lib/connectKommunStore.js:58`
+- `backend/api/lib/inferVotingThreshold.js` — mechanical swap only; Phase 3 owns its logic.
+
+Also: `createSupabaseOpsDecisionStore` is duplicated in
+`backend/api/routes/admin-decision-mappings.js` and `admin-municipalities.js`, and the
+same one-line edit had to be made in both. **Unify it as part of your cutover** rather
+than porting the duplication to Neon.
+
+Finally, `backend/api/lib/adminSync.test.js` and `orphanStatus.test.js` still carry
+`progress_num` in fixtures. Where an assertion can no longer fail against the real
+store, fix or delete it — a test that passes by accident is worse than no test.

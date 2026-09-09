@@ -60,3 +60,15 @@ resolves itself once Status is computed by join.)
 
 Items 1–5 are done, item 6 is deliberately left undone and flagged, the `amne` test is
 anchored to the real vocabulary, and tests and typecheck pass.
+
+## Landmine Phase 0 left you (verified by the orchestrator)
+
+`progress_num` is gone from the schema, but both scripts still select and write it:
+
+- `backend/scripts/backup_decision_mappings.py:12,64,68,90`
+- `backend/scripts/map_decisions.py:8,16,93,98,105,107,108,121,184,191,194,197`
+
+For `backup_decision_mappings.py` this is part of your repoint — drop the column.
+For `map_decisions.py`, which you are **not** retiring yet, leave the file working
+against whatever it targets and note the `progress_num` references in your PR; do not
+half-migrate a script that is pending retirement.
