@@ -83,6 +83,18 @@ class NeonObjectStore:
         for key in keys:
             self._client.delete_object(Bucket=self._bucket, Key=key)
 
+    def exists(self, key: str) -> bool:
+        from botocore.exceptions import ClientError
+
+        try:
+            self._client.head_object(Bucket=self._bucket, Key=key)
+            return True
+        except ClientError as error:
+            code = error.response.get("Error", {}).get("Code")
+            if code in ("404", "NoSuchKey", "NotFound"):
+                return False
+            raise
+
     def list_keys(self, prefix: str) -> List[str]:
         keys: List[str] = []
         token: Optional[str] = None
