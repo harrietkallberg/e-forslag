@@ -4,8 +4,6 @@ import unittest
 
 from etl.load.reconcile import plan_reconcile
 
-ORPHAN_FALLBACK = {"standardized_decision": "Ej längre listad"}
-
 
 class PlanReconcileTests(unittest.TestCase):
     def test_not_in_active_set_is_planned_for_deactivate(self):
@@ -21,7 +19,6 @@ class PlanReconcileTests(unittest.TestCase):
             active_matter_ids=set(),
             archived_matter_ids=set(),
             orphan_stamp_allowed=True,
-            orphan_fallback=ORPHAN_FALLBACK,
         )
         self.assertIn("left-active", plan.deactivate_matter_ids)
 
@@ -38,7 +35,6 @@ class PlanReconcileTests(unittest.TestCase):
             active_matter_ids={"still-active"},
             archived_matter_ids=set(),
             orphan_stamp_allowed=True,
-            orphan_fallback=ORPHAN_FALLBACK,
         )
         self.assertNotIn("still-active", plan.deactivate_matter_ids)
 
@@ -55,11 +51,12 @@ class PlanReconcileTests(unittest.TestCase):
             active_matter_ids=set(),
             archived_matter_ids=set(),
             orphan_stamp_allowed=True,
-            orphan_fallback=ORPHAN_FALLBACK,
         )
         self.assertIn("orphan", plan.orphan_stamp_matter_ids)
         patch = plan.orphan_patches_by_matter_id["orphan"]
-        self.assertEqual(patch["raw_decision"], "Ej längre listad")
+        # The determination is the timestamp, and nothing else: ADR 0002's
+        # sentinel is no longer written into source-owned `raw_decision`.
+        self.assertEqual(list(patch), ["delisted_at"])
         self.assertIsNotNone(patch["delisted_at"])
 
     def test_orphan_overwrites_leftover_rostning_pagar(self):
@@ -74,10 +71,9 @@ class PlanReconcileTests(unittest.TestCase):
             active_matter_ids=set(),
             archived_matter_ids=set(),
             orphan_stamp_allowed=True,
-            orphan_fallback=ORPHAN_FALLBACK,
         )
         patch = plan.orphan_patches_by_matter_id["orphan"]
-        self.assertEqual(patch["raw_decision"], "Ej längre listad")
+        self.assertEqual(list(patch), ["delisted_at"])
         self.assertIsNotNone(patch["delisted_at"])
 
     def test_orphan_stamp_skipped_when_not_allowed(self):
@@ -93,7 +89,6 @@ class PlanReconcileTests(unittest.TestCase):
             active_matter_ids=set(),
             archived_matter_ids=set(),
             orphan_stamp_allowed=False,
-            orphan_fallback=ORPHAN_FALLBACK,
         )
         self.assertIn("orphan", plan.deactivate_matter_ids)
         self.assertNotIn("orphan", plan.orphan_stamp_matter_ids)
@@ -111,7 +106,6 @@ class PlanReconcileTests(unittest.TestCase):
             active_matter_ids=set(),
             archived_matter_ids={"archived-hit"},
             orphan_stamp_allowed=True,
-            orphan_fallback=ORPHAN_FALLBACK,
         )
         self.assertIn("archived-hit", plan.deactivate_matter_ids)
         self.assertNotIn("archived-hit", plan.orphan_stamp_matter_ids)
@@ -128,7 +122,6 @@ class PlanReconcileTests(unittest.TestCase):
             archived_matter_ids=set(),
             payload_matter_ids={"payload-hit"},
             orphan_stamp_allowed=True,
-            orphan_fallback=ORPHAN_FALLBACK,
         )
         self.assertNotIn("payload-hit", plan.orphan_stamp_matter_ids)
 
@@ -145,7 +138,6 @@ class PlanReconcileTests(unittest.TestCase):
             active_matter_ids=set(),
             archived_matter_ids=set(),
             orphan_stamp_allowed=True,
-            orphan_fallback=ORPHAN_FALLBACK,
         )
         self.assertEqual(
             plan.rostlank_by_matter_id["needs-link"],
@@ -166,7 +158,6 @@ class PlanReconcileTests(unittest.TestCase):
             active_matter_ids={"returned"},
             archived_matter_ids=set(),
             orphan_stamp_allowed=True,
-            orphan_fallback=ORPHAN_FALLBACK,
         )
         self.assertIn("returned", plan.relist_matter_ids)
 
@@ -182,7 +173,6 @@ class PlanReconcileTests(unittest.TestCase):
             active_matter_ids=set(),
             archived_matter_ids={"returned"},
             orphan_stamp_allowed=True,
-            orphan_fallback=ORPHAN_FALLBACK,
         )
         self.assertIn("returned", plan.relist_matter_ids)
 
@@ -192,7 +182,6 @@ class PlanReconcileTests(unittest.TestCase):
             active_matter_ids={"ordinary"},
             archived_matter_ids=set(),
             orphan_stamp_allowed=True,
-            orphan_fallback=ORPHAN_FALLBACK,
         )
         self.assertEqual(plan.relist_matter_ids, frozenset())
 
@@ -208,7 +197,6 @@ class PlanReconcileTests(unittest.TestCase):
             active_matter_ids=set(),
             archived_matter_ids=set(),
             orphan_stamp_allowed=True,
-            orphan_fallback=ORPHAN_FALLBACK,
         )
         self.assertEqual(plan.relist_matter_ids, frozenset())
 
@@ -231,7 +219,6 @@ class PlanReconcileTests(unittest.TestCase):
             active_matter_ids=set(),
             archived_matter_ids=set(),
             orphan_stamp_allowed=True,
-            orphan_fallback=ORPHAN_FALLBACK,
         )
         self.assertNotIn("no-base", plan.rostlank_by_matter_id)
         self.assertNotIn("has-link", plan.rostlank_by_matter_id)

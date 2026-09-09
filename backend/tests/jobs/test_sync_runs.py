@@ -1,0 +1,206 @@
+"""The sync's bookkeeping: a run row per Kommun, and the raw feed landed first.
+
+Two guarantees live here, and they are the reasons the tables exist:
+
+* **Per-Kommun isolation.** The daily job walks 53 Kommuner. One broken feed
+  records its own failure and the run carries on — the failure is *in the
+  database*, not only in a log line nobody reads.
+* **Raw first, transform second.** The payload is landed before anything
+  normalizes it, and the transform then consumes what was landed, so re-running
+  the transform over the stored row reproduces the same result without a second
+  fetch. ADR 0007 records that we do not know whether an archived feed still
+  serves what it served yesterday, which is what makes a re-fetch not a fallback.
+"""
+
+import unittest
+
+from fakes import FakeConn, FakeObjectStore
+
+from etl.load.amnen_store import MemoryAmnenStore
+from etl.load.proposals_store import MemoryProposalsStore
+from etl.load.sync_runs_store import FAILED, RUNNING, SUCCEEDED, MemorySyncRunsStore
+from jobs.sync_proposals import RawFetch, sync_one_municipality
+
+MUNICIPALITY = {
+    "safe_name": "ljusdal-2161",
+    "proper_name": "Ljusdal",
+    "base_url": "https://sjalvservice.example.se/forslag",
+}
+
+# fetch_municipality_context asks for the threshold, then the mappings.
+def context_answers(mappings=()):
+    return [[{"voting_threshold": 50}], list(mappings)]
+
+
+def feed_item(matter_id, *, voting_active=True, **extra):
+    return {
+        "proposal_id": matter_id,
+        "title": f"Förslag {matter_id}",
+        "voting_active": voting_active,
+        **extra,
+    }
+
+
+class SyncOneMunicipality(unittest.TestCase):
+    def run_sync(self, raw, *, store=None, mappings=(), fail_with=None):
+        self.sync_runs = MemorySyncRunsStore()
+        self.proposals = store if store is not None else MemoryProposalsStore()
+        self.storage = FakeObjectStore()
+
+        def fetch(municipality, **_kwargs):
+            if fail_with is not None:
+                raise fail_with
+            return raw
+
+        return sync_one_municipality(
+            MUNICIPALITY,
+            conn=FakeConn(context_answers(mappings)),
+            proposals_store=self.proposals,
+            amnen_store=MemoryAmnenStore(),
+            sync_runs=self.sync_runs,
+            storage=self.storage,
+            mode="direct",
+            api_sync_url="",
+            sync_token="",
+            goteborg_api_key=None,
+            strict=False,
+            fetch=fetch,
+        )
+
+    def test_a_successful_sync_records_what_it_saw_and_what_it_wrote(self):
+        self.run_sync(
+            RawFetch(
+                items=[feed_item("1"), feed_item("2", voting_active=False)],
+                active_matter_ids=frozenset({"1"}),
+                archived_matter_ids=frozenset({"2"}),
+                orphan_stamp_allowed=True,
+            )
+        )
+
+        (run,) = self.sync_runs.runs
+        self.assertEqual(run["municipality_safe_name"], "ljusdal-2161")
+        self.assertEqual(run["status"], SUCCEEDED)
+        self.assertEqual(run["rows_seen"], 2)
+        self.assertEqual(run["rows_upserted"], 2)
+        self.assertIsNone(run["error"])
+
+    def test_the_raw_payload_is_landed_before_the_transform_runs(self):
+        self.run_sync(
+            RawFetch(
+                items=[feed_item("1")],
+                active_matter_ids=frozenset({"1"}),
+                archived_matter_ids=frozenset(),
+                orphan_stamp_allowed=True,
+            )
+        )
+
+        landed = self.sync_runs.raw_payloads["ljusdal-2161"]
+        self.assertEqual(landed["payload"]["items"], [feed_item("1")])
+        self.assertEqual(landed["payload"]["active_matter_ids"], ["1"])
+        self.assertIs(landed["payload"]["orphan_stamp_allowed"], True)
+        # Landed against the run that fetched it, so a payload can always be
+        # traced to the attempt that produced it.
+        self.assertEqual(landed["sync_run_id"], self.sync_runs.runs[0]["id"])
+
+    def test_a_landed_payload_is_enough_to_re_run_the_transform(self):
+        raw = RawFetch(
+            items=[feed_item("1", raw_decision="Bifallen", voting_active=False)],
+            active_matter_ids=frozenset(),
+            archived_matter_ids=frozenset({"1"}),
+            orphan_stamp_allowed=False,
+        )
+        self.run_sync(raw)
+
+        landed = self.sync_runs.raw_payloads["ljusdal-2161"]["payload"]
+        self.assertEqual(RawFetch.from_payload(landed), raw)
+
+    def test_a_feed_item_with_no_matter_id_is_seen_but_not_written(self):
+        """The natural key is (safe_name, matter_id); an empty one would make
+        every such item collide on a single junk row."""
+        self.run_sync(
+            RawFetch(
+                items=[feed_item("1"), {"title": "Nameless", "voting_active": True}],
+                active_matter_ids=frozenset({"1"}),
+                archived_matter_ids=frozenset(),
+                orphan_stamp_allowed=True,
+            )
+        )
+
+        (run,) = self.sync_runs.runs
+        self.assertEqual(run["rows_seen"], 2)
+        self.assertEqual(run["rows_upserted"], 1)
+        self.assertIsNone(self.proposals.get("ljusdal-2161", ""))
+
+    def test_a_broken_feed_records_a_failed_run_and_re_raises_for_the_caller(self):
+        with self.assertRaises(RuntimeError):
+            self.run_sync(None, fail_with=RuntimeError("archived feed returned 503"))
+
+        (run,) = self.sync_runs.runs
+        self.assertEqual(run["status"], FAILED)
+        self.assertIn("503", run["error"])
+        # Re-raising is what lets `main` count the failure and keep going; the
+        # row is what makes the failure visible after the job has exited.
+
+    def test_a_failure_that_carries_no_message_still_records_one(self):
+        """`sync_runs.error` is NOT NULL for a failed row: a failure that cannot
+        say why is indistinguishable from a Kommun with no Förslag."""
+        with self.assertRaises(KeyError):
+            self.run_sync(None, fail_with=KeyError())
+
+        (run,) = self.sync_runs.runs
+        self.assertEqual(run["status"], FAILED)
+        self.assertTrue(run["error"])
+
+    def test_a_run_is_open_before_the_fetch_so_a_killed_job_leaves_evidence(self):
+        captured = []
+
+        class WatchfulStore(MemorySyncRunsStore):
+            def land_raw_payload(self, run_id, municipality_safe_name, payload):
+                captured.append(dict(self.runs[int(run_id)]))
+                super().land_raw_payload(run_id, municipality_safe_name, payload)
+
+        self.sync_runs = WatchfulStore()
+        self.proposals = MemoryProposalsStore()
+        sync_one_municipality(
+            MUNICIPALITY,
+            conn=FakeConn(context_answers()),
+            proposals_store=self.proposals,
+            amnen_store=MemoryAmnenStore(),
+            sync_runs=self.sync_runs,
+            storage=FakeObjectStore(),
+            mode="direct",
+            api_sync_url="",
+            sync_token="",
+            goteborg_api_key=None,
+            strict=False,
+            fetch=lambda municipality, **_: RawFetch([], frozenset(), frozenset(), True),
+        )
+
+        self.assertEqual(captured[0]["status"], RUNNING)
+        self.assertFalse(captured[0]["finished"])
+
+    def test_an_empty_feed_still_runs_reconcile(self):
+        """A Kommun that publishes nothing is not a Kommun that failed: its
+        leftovers still have to leave Aktivt (ADR 0002)."""
+        store = MemoryProposalsStore(
+            [
+                {
+                    "municipality_safe_name": "ljusdal-2161",
+                    "matter_id": "leftover",
+                    "voting_active": True,
+                }
+            ]
+        )
+        self.run_sync(
+            RawFetch([], frozenset(), frozenset(), True),
+            store=store,
+        )
+
+        leftover = store.get("ljusdal-2161", "leftover")
+        self.assertFalse(leftover["voting_active"])
+        self.assertIsNotNone(leftover["delisted_at"])
+        self.assertEqual(self.sync_runs.runs[0]["status"], SUCCEEDED)
+
+
+if __name__ == "__main__":
+    unittest.main()
