@@ -1,5 +1,5 @@
 import { Router } from 'express'
-import { rows } from '../lib/db.js'
+import { queryRows } from '../lib/db.js'
 import { adminSync } from '../lib/adminSync.js'
 import { buildProposalsUpsert, splitProposalPatch } from '../lib/proposalWrite.js'
 
@@ -16,22 +16,32 @@ function createProposalsStore() {
     async upsert(municipalitySafeName, incoming) {
       const statement = buildProposalsUpsert(municipalitySafeName, incoming)
       if (!statement) return 0
-      const written = await rows(statement.text, statement.values)
+      const written = await queryRows(statement.text, statement.values)
       return written.length
     },
 
     /**
-     * The reconcile weighs Status, and Status is what `proposals_public`
-     * computes (ADR 0009/0011) — `proposals.standardized_decision` is gone.
-     * Reading the view also means the reconcile never sees a Förslag it
-     * cannot affect: one already delisted, or one whose raw label nobody has
-     * mapped and which is therefore invisible to visitors either way.
+     * Every Förslag of the Kommun, carrying the Status `proposals_public`
+     * computes for it (ADR 0009/0011) — `proposals.standardized_decision` is
+     * gone, and the Status join is not re-implemented here.
+     *
+     * The reconcile iterates `proposals`, not the view: it has to clear
+     * `voting_active` and backfill Röstlänk on every Förslag that left the
+     * feed, including ones the view hides. ADR 0011 depends on that
+     * ("a stale `true` cannot outlive the next successful sync").
+     *
+     * `visitor_visible` is the difference between "this Förslag has no
+     * Status" and "we cannot read this Förslag's Status" — the view returns
+     * the first and withholds the second. adminSync.js guards on it.
      */
     async listByMunicipality(municipalitySafeName) {
-      return rows(
-        `SELECT matter_id, voting_active, rostlank, standardized_decision, raw_decision
-           FROM proposals_public
-          WHERE municipality_safe_name = $1`,
+      return queryRows(
+        `SELECT p.matter_id, p.voting_active, p.rostlank, p.raw_decision,
+                v.standardized_decision,
+                (v.id IS NOT NULL) AS visitor_visible
+           FROM proposals p
+           LEFT JOIN proposals_public v ON v.id = p.id
+          WHERE p.municipality_safe_name = $1`,
         [municipalitySafeName],
       )
     },
@@ -49,7 +59,7 @@ function createProposalsStore() {
         const assignments = proposalColumns.map(
           (column, i) => `${column} = $${i + 3}`,
         )
-        await rows(
+        await queryRows(
           `UPDATE proposals SET ${assignments.join(', ')}
             WHERE municipality_safe_name = $1 AND matter_id = $2`,
           [
@@ -66,7 +76,7 @@ function createProposalsStore() {
         const assignments = enrichmentColumns.map(
           (column) => `${column} = EXCLUDED.${column}`,
         )
-        await rows(
+        await queryRows(
           `INSERT INTO proposal_enrichment
              (municipality_safe_name, matter_id, ${enrichmentColumns.join(', ')})
            VALUES ($1, $2, ${placeholders.join(', ')})

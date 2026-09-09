@@ -1,5 +1,5 @@
 import { Router } from 'express'
-import { rows } from '../lib/db.js'
+import { queryRows } from '../lib/db.js'
 import {
   createFailedSecretLimiter,
   listOpsMunicipalities,
@@ -42,7 +42,7 @@ async function enrichWithUnmappedFlags(municipalities) {
 function createOpsMunicipalitiesStore() {
   return {
     async listAll() {
-      return rows(
+      return queryRows(
         `SELECT municipality_code, safe_name, proper_name, in_system, base_url,
                 active_url, archived_url, voting_threshold,
                 voting_threshold_manually_verified

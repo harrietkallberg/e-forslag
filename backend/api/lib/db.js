@@ -37,7 +37,7 @@ let pool = null
  * Lazily built so the module can be imported before dotenv has run.
  * @returns {pg.Pool}
  */
-export function getPool() {
+function getPool() {
   if (pool) return pool
   const connectionString = process.env.DATABASE_URL
   if (!connectionString) {
@@ -46,6 +46,12 @@ export function getPool() {
     )
   }
   pool = new pg.Pool({ connectionString })
+  // Neon suspends an idle compute, which drops idle pooled clients. That
+  // error arrives on the pool, not on any request, and an unhandled 'error'
+  // event takes the process down. Log it and let pg discard the client.
+  pool.on('error', (err) => {
+    console.error('Idle Postgres client error:', err.message)
+  })
   return pool
 }
 
@@ -54,7 +60,7 @@ export function getPool() {
  * @param {unknown[]} [values]
  * @returns {Promise<pg.QueryResult>}
  */
-export function query(text, values = []) {
+function query(text, values = []) {
   return getPool().query(text, values)
 }
 
@@ -63,7 +69,7 @@ export function query(text, values = []) {
  * @param {unknown[]} [values]
  * @returns {Promise<Record<string, any>[]>}
  */
-export async function rows(text, values = []) {
+export async function queryRows(text, values = []) {
   const result = await query(text, values)
   return result.rows
 }
@@ -95,12 +101,4 @@ export async function one(text, values = []) {
     throw new Error(`Expected exactly one row, got ${result.rows.length}`)
   }
   return result.rows[0]
-}
-
-/** Release the pool. Tests and shutdown paths only. */
-export async function closePool() {
-  if (!pool) return
-  const closing = pool
-  pool = null
-  await closing.end()
 }

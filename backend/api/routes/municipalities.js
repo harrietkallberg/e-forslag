@@ -1,5 +1,5 @@
 import { Router } from 'express'
-import { rows } from '../lib/db.js'
+import { queryRows } from '../lib/db.js'
 import { toPublicMunicipality } from '../lib/toPublicMunicipality.js'
 
 export const municipalitiesRouter = Router()
@@ -8,7 +8,7 @@ export const municipalitiesRouter = Router()
 // beyond what deriveLamnalank needs; toPublicMunicipality strips them).
 municipalitiesRouter.get('/', async (_req, res) => {
   try {
-    const found = await rows(
+    const found = await queryRows(
       `SELECT municipality_code, in_system, proper_name, safe_name,
               coordinates, active_url, archived_url
          FROM municipalities`,
