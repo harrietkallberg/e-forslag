@@ -8,8 +8,6 @@
  * the request itself asks for: Aktiva-only by default, and one Kommun.
  */
 
-const PROPOSALS_PUBLIC_VIEW = 'proposals_public'
-
 /**
  * Decide whether the proposals list should restrict to Aktiva only.
  * Default: Aktiva. Opt in to Avslutade via include_avslutade.
@@ -39,7 +37,7 @@ export function buildProposalsListQuery(query = {}, options = {}) {
     conditions.push(`municipality_safe_name = $${values.length}`)
   }
 
-  let text = `SELECT * FROM ${PROPOSALS_PUBLIC_VIEW}`
+  let text = `SELECT * FROM proposals_public`
   if (conditions.length > 0) {
     text += ` WHERE ${conditions.join(' AND ')}`
   }
