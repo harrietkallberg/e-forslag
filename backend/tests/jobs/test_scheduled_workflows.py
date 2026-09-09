@@ -1,0 +1,119 @@
+"""Scheduled workflows must hand the Python jobs a Neon connection string.
+
+This is the item that bites on the merge to `main` rather than before it.
+Scheduled workflows run from the default branch, so while the migration sits on
+a feature branch the daily sync keeps working against Supabase and nothing
+looks wrong — and the first scheduled run after the merge fails, because Phase
+1b replaced every `.table(...)` with SQL and the workflows were still passing
+SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY to jobs that now read DATABASE_URL.
+
+Nothing else in the suite reads these files, so a repoint that missed one would
+be invisible until the cron fired. These tests are the tripwire.
+
+`backend-tests.yml` is deliberately excluded: it runs no production job, takes
+no secrets, and its `backend/**` path filter stays as it is (frontend tests in
+CI are issue #93).
+"""
+
+from __future__ import annotations
+
+import re
+import unittest
+from pathlib import Path
+
+WORKFLOWS_DIR = Path(__file__).resolve().parents[3] / ".github" / "workflows"
+
+# Every workflow that invokes a Python job, and the console script or module it
+# runs. backend-tests.yml is not one of them — it runs the test suites.
+JOB_WORKFLOWS = {
+    "sync-proposals.yml": "sync-proposals",
+    "embed-classify-proposals.yml": "embed-classify-proposals",
+    "check_decision_mappings.yml": "check-decision-mappings",
+    "backup-reference-data.yml": "scripts/backup_decision_mappings.py",
+}
+
+SECRET_REFERENCE = re.compile(r"\$\{\{\s*secrets\.([A-Za-z0-9_]+)\s*\}\}")
+
+
+def workflow_text(name: str) -> str:
+    return (WORKFLOWS_DIR / name).read_text(encoding="utf-8")
+
+
+class ScheduledJobWorkflowsTargetNeonTests(unittest.TestCase):
+    def test_every_job_workflow_exists_and_runs_what_it_says(self):
+        for name, invocation in JOB_WORKFLOWS.items():
+            with self.subTest(workflow=name):
+                self.assertIn(invocation, workflow_text(name))
+
+    def test_no_job_workflow_still_passes_supabase_credentials(self):
+        for name in JOB_WORKFLOWS:
+            with self.subTest(workflow=name):
+                self.assertNotIn(
+                    "SUPABASE",
+                    workflow_text(name),
+                    "Phase 1b moved this job onto SQL; a Supabase key gets it"
+                    " nothing and DATABASE_URL is what it reads.",
+                )
+
+    def test_every_job_workflow_passes_the_neon_connection_string(self):
+        for name in JOB_WORKFLOWS:
+            with self.subTest(workflow=name):
+                self.assertIn(
+                    "DATABASE_URL: ${{ secrets.DATABASE_URL }}", workflow_text(name)
+                )
+
+    def test_the_repository_secrets_the_workflows_ask_for_stay_a_known_set(self):
+        """A new secret name is a human task, so it must not appear silently.
+
+        Everything below except DATABASE_URL was already configured on the
+        repository before this phase. DATABASE_URL is the one addition, and the
+        merge to `main` fails on the first cron without it.
+        """
+        known = {
+            "DATABASE_URL",  # new — the human adds this before the merge to main
+            "GOTEBORG_API_KEY",
+            "API_SYNC_URL",
+            "SYNC_TOKEN",
+            "AI_GATEWAY_API_KEY",
+            "ANTHROPIC_API_KEY",
+        }
+
+        requested = set()
+        for name in JOB_WORKFLOWS:
+            requested.update(SECRET_REFERENCE.findall(workflow_text(name)))
+
+        self.assertEqual(sorted(requested - known), [])
+        self.assertIn("DATABASE_URL", requested)
+
+
+class BackupWorkflowCommitsWhatItExportsTests(unittest.TestCase):
+    """The backup is only a backup once it is committed (ADR 0009)."""
+
+    def setUp(self):
+        self.workflow = workflow_text("backup-reference-data.yml")
+
+    def test_it_runs_on_a_schedule_rather_than_waiting_to_be_remembered(self):
+        self.assertIn("schedule:", self.workflow)
+        self.assertIn("cron:", self.workflow)
+
+    def test_it_exports_both_pieces_of_unrecoverable_reference_data(self):
+        self.assertIn("scripts/backup_decision_mappings.py", self.workflow)
+        self.assertIn("scripts/backup_municipality_urls.py", self.workflow)
+
+    def test_it_can_and_does_commit_the_result(self):
+        self.assertIn("contents: write", self.workflow)
+        self.assertIn("git add backend/backups", self.workflow)
+        self.assertIn("git commit", self.workflow)
+        self.assertIn("git push", self.workflow)
+
+
+class BackendTestsWorkflowStaysAsItIsTests(unittest.TestCase):
+    def test_the_path_filter_is_not_widened_to_the_frontend(self):
+        # Frontend tests in CI are filed as issue #93, deliberately not built.
+        workflow = workflow_text("backend-tests.yml")
+        self.assertIn("backend/**", workflow)
+        self.assertNotIn("frontend/", workflow)
+
+
+if __name__ == "__main__":
+    unittest.main()
