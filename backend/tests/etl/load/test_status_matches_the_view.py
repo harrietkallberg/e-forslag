@@ -20,7 +20,12 @@ import unittest
 from neon_test_schema import connect_to_temporary_schema, drop_schema, needs_database
 
 from etl.load.proposals_store import NeonProposalsStore
-from etl.transform.decision_mapping import apply_standardized_decision
+from etl.transform.decision_mapping import (
+    apply_standardized_decision,
+    has_leftover_status,
+    leftover_status_is_readable,
+    orphan_patch_for_row,
+)
 
 MUNICIPALITY = "falun-2080"
 DELISTED_AT = "2026-01-01T00:00:00+00:00"
@@ -214,6 +219,125 @@ class StatusResolutionMatchesTheView(unittest.TestCase):
         omitted["delisted"] = "Ej längre listad"
 
         self.assert_agree(omitted=omitted)
+
+
+@needs_database
+class TheTwoReconcilesAgreeOnWhatTheyMayDelist(unittest.TestCase):
+    """`leftover_status_is_readable` (Python) vs `visitor_visible` (Node).
+
+    The two reconciles write the same database and must reach the same
+    decision, but they ask the question differently: `api/lib/adminSync.js`
+    joins `proposals_public` and reads whether the row came back, while the ETL
+    reads the resolved Status off the row it already has. This seeds one corpus
+    and checks that, for every row, the two routes delist the same set.
+
+    Where they take different branches to the same answer, that is asserted too
+    — a Förslag whose Status the view resolves but withholds (*Avvisat utan
+    publicering*) is `visitor_visible: false` to Node and readable-but-Avslutat
+    to the ETL. Both decline. If one day only one of them does, this fails.
+    """
+
+    @classmethod
+    def setUpClass(cls):
+        cls.conn, cls.schema = connect_to_temporary_schema("phase2_readable")
+
+    @classmethod
+    def tearDownClass(cls):
+        drop_schema(cls.conn, cls.schema)
+
+    def setUp(self):
+        with self.conn.cursor() as cur:
+            cur.execute(f'SET search_path TO "{self.schema}"')
+            cur.execute("TRUNCATE municipalities CASCADE")
+            cur.execute("TRUNCATE proposal_enrichment")
+            cur.execute(
+                "INSERT INTO municipalities (municipality_code, safe_name, proper_name,"
+                " in_system) VALUES (2080, %s, 'Falun', true)",
+                (MUNICIPALITY,),
+            )
+            for raw, standardized in (
+                ("Bifallen", "Genomförs"),
+                ("Beslutad", "Beslut fattat"),
+                ("Avvisat", "Avvisat utan publicering"),
+            ):
+                cur.execute(
+                    "INSERT INTO decision_mappings (municipality_safe_name,"
+                    " raw_decision, standardized_decision) VALUES (%s, %s, %s)",
+                    (MUNICIPALITY, raw, standardized),
+                )
+            for matter_id, raw, voting_active in (
+                ("silent", None, False),
+                ("open", None, True),
+                ("mapped-visible", "Bifallen", False),
+                ("mapped-decided", "Beslutad", False),
+                ("mapped-withheld", "Avvisat", False),
+                ("unmapped", "Aldrig mappad", False),
+                ("empty-label", "", False),
+            ):
+                cur.execute(
+                    "INSERT INTO proposals (municipality_safe_name, matter_id,"
+                    " raw_decision, voting_active) VALUES (%s, %s, %s, %s)",
+                    (MUNICIPALITY, matter_id, raw, voting_active),
+                )
+        self.store = NeonProposalsStore(self.conn)
+
+    def node_rows(self):
+        """What `createProposalsStore().listByMunicipality` in the Node route
+        returns: the row, the view's Status, and whether the view kept it."""
+        with self.conn.cursor() as cur:
+            cur.execute(
+                "SELECT p.matter_id, p.raw_decision, v.standardized_decision,"
+                " (v.id IS NOT NULL) AS visitor_visible"
+                " FROM proposals p LEFT JOIN proposals_public v ON v.id = p.id"
+                " WHERE p.municipality_safe_name = %s",
+                (MUNICIPALITY,),
+            )
+            return {row["matter_id"]: row for row in cur.fetchall()}
+
+    def test_both_reconciles_delist_exactly_the_same_forslag(self):
+        node = self.node_rows()
+        etl = {row["matter_id"]: row for row in self.store.list_by_municipality(MUNICIPALITY)}
+        self.assertEqual(sorted(node), sorted(etl))
+
+        for matter_id, row in etl.items():
+            with self.subTest(matter_id=matter_id):
+                # Node: decline unless the view kept the row, then apply the
+                # same leftover-Status test.
+                node_row = node[matter_id]
+                node_delists = bool(node_row["visitor_visible"]) and not has_leftover_status(
+                    node_row
+                )
+                # ETL: decline on an unreadable Status, then the same test.
+                etl_delists = "delisted_at" in orphan_patch_for_row(row)
+                self.assertEqual(etl_delists, node_delists)
+
+    def test_only_the_silent_kommun_and_the_still_open_forslag_are_delistable(self):
+        """The set itself, pinned — so "they agree" cannot become "they agree
+        on delisting nothing"."""
+        delistable = {
+            row["matter_id"]
+            for row in self.store.list_by_municipality(MUNICIPALITY)
+            if "delisted_at" in orphan_patch_for_row(row)
+        }
+        self.assertEqual(delistable, {"silent", "open"})
+
+    def test_an_unmapped_label_is_unreadable_and_the_view_withholds_it(self):
+        node = self.node_rows()
+        etl = {row["matter_id"]: row for row in self.store.list_by_municipality(MUNICIPALITY)}
+        for matter_id in ("unmapped", "empty-label"):
+            with self.subTest(matter_id=matter_id):
+                self.assertFalse(node[matter_id]["visitor_visible"])
+                self.assertFalse(leftover_status_is_readable(etl[matter_id]))
+
+    def test_a_withheld_but_resolved_status_is_declined_by_both_on_different_grounds(self):
+        node = self.node_rows()
+        etl = {row["matter_id"]: row for row in self.store.list_by_municipality(MUNICIPALITY)}
+        # Node declines because the view withheld the row ...
+        self.assertFalse(node["mapped-withheld"]["visitor_visible"])
+        # ... the ETL because the Status it read is already Avslutat.
+        self.assertTrue(leftover_status_is_readable(etl["mapped-withheld"]))
+        self.assertTrue(has_leftover_status(etl["mapped-withheld"]))
+        self.assertEqual(orphan_patch_for_row(etl["mapped-withheld"]), {})
 
 
 @needs_database
