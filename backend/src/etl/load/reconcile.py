@@ -1,8 +1,35 @@
-"""Plan and apply post-sync patches so leftovers leave Aktivt."""
+"""Plan and apply post-sync patches so leftovers leave Aktivt.
+
+Four determinations, all of them about a Förslag's *presence in the feeds*
+rather than about anything the Kommun said:
+
+  deactivate   not in this run's active feed, so it cannot stay Aktivt (0002).
+  last seen    in the active feed, so stamp `last_seen_in_active_feed_at` —
+               the evidence behind every later delisting.
+  delist       in neither feed nor this run's payload, and its leftover Status
+               was empty or Röstning pågår (0002 as amended by 0008).
+  relist       delisted, and back in a feed. Only positive evidence clears the
+               determination, because nothing else can.
+
+The middle two read a *resolved* Status off the row, which is why the store
+hands one over (`resolve_standardized_decision`) rather than leaving reconcile
+to join `decision_mappings` itself.
+
+**Two vocabularies, on purpose.** `orphan` names the *input* condition — a
+Förslag in neither feed nor this run's payload — and `delist` names the
+*determination* made about one, which since ADR 0008 is a timestamp rather than
+a stamped string. They are not synonyms: every delisting starts from an orphan,
+but an orphan whose leftover Status is already Avslutat, or unreadable, is not
+delisted. `orphan_stamp_allowed` keeps its older name for a harder reason: it
+is a field on the admin-sync HTTP body that `api/lib/adminSync.js` reads, so
+renaming it means a coordinated Node and Python change with a version-skew
+window in between, for no behavioural gain.
+"""
 
 from __future__ import annotations
 
 from dataclasses import dataclass
+from datetime import datetime, timezone
 from typing import AbstractSet, Mapping, MutableMapping, Optional, Protocol, Sequence
 
 from etl.transform.decision_mapping import orphan_patch_for_row
@@ -36,6 +63,12 @@ class ReconcilePlan:
     orphan_patches_by_matter_id: Mapping[str, Mapping[str, object]]
     rostlank_by_matter_id: Mapping[str, str]
     relist_matter_ids: frozenset[str] = frozenset()
+    # Every Förslag this run found in the active feed, and the moment it was
+    # found. One timestamp for the whole Kommun, shared with any delisting the
+    # same plan makes, so the audit trail reads as one observation rather than
+    # as a scatter of microseconds.
+    last_seen_matter_ids: frozenset[str] = frozenset()
+    last_seen_at: Optional[datetime] = None
 
 
 def _archived_matter_ids(
@@ -55,8 +88,9 @@ def plan_reconcile(
     archived_matter_ids: AbstractSet[str],
     payload_matter_ids: AbstractSet[str] | None = None,
     orphan_stamp_allowed: bool,
-    orphan_fallback: Mapping[str, object],
+    now: Optional[datetime] = None,
 ) -> ReconcilePlan:
+    now = now or datetime.now(timezone.utc)
     existing_by_id = {
         str(row["matter_id"]): row
         for row in existing_rows
@@ -75,7 +109,7 @@ def plan_reconcile(
 
     orphan_patches: dict[str, dict] = {}
     for matter_id in orphans:
-        patch = orphan_patch_for_row(existing_by_id[matter_id], orphan_fallback)
+        patch = orphan_patch_for_row(existing_by_id[matter_id], now=now)
         if patch:
             orphan_patches[matter_id] = patch
 
@@ -112,12 +146,20 @@ def plan_reconcile(
         if link:
             rostlank_backfill[matter_id] = link
 
+    # `last_seen_in_active_feed_at` is the evidence behind a delisting: the last
+    # moment we can show the Kommun still listed the Förslag. Phase 0 created
+    # the column and the data migration deliberately left it NULL, so every
+    # value in it from here on was observed by this line.
+    last_seen = frozenset(existing_by_id.keys() & active)
+
     return ReconcilePlan(
         deactivate_matter_ids=deactivate,
         orphan_stamp_matter_ids=orphans,
         orphan_patches_by_matter_id=orphan_patches,
         rostlank_by_matter_id=rostlank_backfill,
         relist_matter_ids=relist,
+        last_seen_matter_ids=last_seen,
+        last_seen_at=now,
     )
 
 
@@ -129,8 +171,8 @@ def reconcile_municipality(
     archived_matter_ids: AbstractSet[str],
     payload_matter_ids: AbstractSet[str] | None = None,
     orphan_stamp_allowed: bool,
-    orphan_fallback: Mapping[str, object],
     base_url: Optional[str] = None,
+    now: Optional[datetime] = None,
 ) -> ReconcilePlan:
     """Apply left-active reconcile for one Kommun after a successful upsert."""
     existing = [
@@ -143,12 +185,14 @@ def reconcile_municipality(
         archived_matter_ids=archived_matter_ids,
         payload_matter_ids=payload_matter_ids,
         orphan_stamp_allowed=orphan_stamp_allowed,
-        orphan_fallback=orphan_fallback,
+        now=now,
     )
 
     patches: MutableMapping[str, dict] = {}
     for matter_id in plan.deactivate_matter_ids:
         patches.setdefault(matter_id, {})["voting_active"] = False
+    for matter_id in plan.last_seen_matter_ids:
+        patches.setdefault(matter_id, {})["last_seen_in_active_feed_at"] = plan.last_seen_at
     for matter_id in plan.relist_matter_ids:
         patches.setdefault(matter_id, {})["delisted_at"] = None
     for matter_id, orphan_patch in plan.orphan_patches_by_matter_id.items():
@@ -170,8 +214,8 @@ def sync_municipality_direct(
     active_matter_ids: AbstractSet[str],
     archived_matter_ids: AbstractSet[str],
     orphan_stamp_allowed: bool,
-    orphan_fallback: Mapping[str, object],
     base_url: Optional[str] = None,
+    now: Optional[datetime] = None,
 ) -> ReconcilePlan:
     """Upsert then reconcile leftovers on the direct database write path."""
     if rows:
@@ -190,6 +234,6 @@ def sync_municipality_direct(
         archived_matter_ids=archived_matter_ids,
         payload_matter_ids=payload_matter_ids,
         orphan_stamp_allowed=orphan_stamp_allowed,
-        orphan_fallback=orphan_fallback,
         base_url=base_url,
+        now=now,
     )

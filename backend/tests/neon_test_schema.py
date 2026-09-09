@@ -2,10 +2,11 @@
 
 Anything that tests SQL — the view, the ETL adapters, the jobs' readers — needs
 the same three steps: connect to the dev branch, create a schema nobody else is
-using, run `backend/migrations/neon/0001_initial_schema.sql` into it. Doing that
-once here keeps the test files from drifting apart on how they set up. (A second
-migration file would need adding here; there is only the one today, and
-`migration.apply_schema` remains the thing that applies the whole series.)
+using, run `backend/migrations/neon/*.sql` into it in order. Doing that once
+here keeps the test files from drifting apart on how they set up. The file list
+comes from `migration.apply_schema.discover`, so a new migration reaches these
+tests by existing; `migration.apply_schema` remains the thing that applies the
+series to a real branch, ledger and all.
 
 Every user of this skips when DATABASE_URL_UNPOOLED is absent, which is the case
 in CI: the Neon branch credentials are gitignored and the suite must pass
@@ -49,16 +50,16 @@ def connect_to_temporary_schema(prefix: str = "test"):
     still sets its schema up by hand: it reads rows positionally and commits
     explicitly, so adopting this would mean rewriting its assertions for no gain.
     """
-    from migration.apply_schema import migrations_dir
+    from migration.apply_schema import discover
 
     guard_not_production(DATABASE_URL)
     schema = f"{prefix}_{uuid.uuid4().hex[:12]}"
     conn = psycopg.connect(DATABASE_URL, autocommit=True, row_factory=dict_row)
-    sql = (migrations_dir() / "0001_initial_schema.sql").read_text(encoding="utf-8")
     with conn.cursor() as cur:
         cur.execute(f'CREATE SCHEMA "{schema}"')
         cur.execute(f'SET search_path TO "{schema}"')
-        cur.execute(sql)
+        for migration in discover():
+            cur.execute(migration.path.read_text(encoding="utf-8"))
     return conn, schema
 
 

@@ -103,7 +103,6 @@ function computeArchivedSet(active, explicitArchived, payloadIds) {
  *   activeMatterIds: Iterable<string>,
  *   archivedMatterIds?: Iterable<string>,
  *   orphanStampAllowed: boolean,
- *   orphanFallback: Record<string, unknown>,
  *   baseUrl?: string | null,
  * }} input
  */
@@ -115,7 +114,6 @@ export async function adminSync(
     activeMatterIds,
     archivedMatterIds = [],
     orphanStampAllowed,
-    orphanFallback,
     baseUrl = null,
   },
 ) {
@@ -135,14 +133,35 @@ export async function adminSync(
   const explicitArchived = new Set([...archivedMatterIds].map(String))
   const payloadIds = new Set(rows.map((r) => String(r.matter_id)))
   const archived = computeArchivedSet(active, explicitArchived, payloadIds)
+  // One timestamp for the whole Kommun, so a run's audit trail reads as one
+  // observation rather than as a scatter of microseconds.
+  const observedAt = (deps.now ? deps.now() : new Date()).toISOString()
 
   for (const row of existing) {
     const matterId = String(row.matter_id)
     /** @type {Record<string, unknown>} */
     const patch = {}
 
-    if (!active.has(matterId)) {
-      if (row.voting_active) patch.voting_active = false
+    if (active.has(matterId)) {
+      // The evidence behind any later delisting: the last moment we can show
+      // the Kommun still listed this Förslag. Phase 0 created the column and
+      // the data migration left it NULL, so every value in it was observed
+      // here.
+      patch.last_seen_in_active_feed_at = observedAt
+    } else if (row.voting_active) {
+      patch.voting_active = false
+    }
+
+    // A Förslag the Kommun lists again is not delisted. Only positive evidence
+    // clears the determination — appearing in the active feed, the archived
+    // feed, or this run's payload — because nothing else can: `delisted_at` is
+    // resolved by `proposals_public` ahead of everything, and no mapping edit
+    // reaches it. A failed archived fetch therefore narrows the set that gets
+    // relisted rather than widening it, and can never republish by accident.
+    // Mirrors `plan_reconcile`'s `relist_matter_ids` (ADR 0002 as amended by
+    // 0008).
+    if (row.delisted_at && (active.has(matterId) || archived.has(matterId))) {
+      patch.delisted_at = null
     }
 
     // Delisting is a determination about Status, so it needs a Status it can
@@ -154,6 +173,9 @@ export async function adminSync(
     // as amended by 0008). So decline, the way ADR 0002 already declines when
     // a leftover Status is Avslutat. Clearing Aktivt and backfilling Röstlänk
     // above need no Status and still happen.
+    // `etl.transform.decision_mapping.leftover_status_is_readable` asks the
+    // same question from the resolved Status instead of from the view; the two
+    // agree on every reconcile decision.
     const statusIsReadable = row.visitor_visible !== false
     if (
       orphanStampAllowed &&
@@ -161,7 +183,7 @@ export async function adminSync(
       !active.has(matterId) &&
       !archived.has(matterId)
     ) {
-      Object.assign(patch, orphanPatchForRow(row, orphanFallback, { now: deps.now }))
+      Object.assign(patch, orphanPatchForRow(row, { now: () => new Date(observedAt) }))
     }
 
     if (!row.rostlank) {

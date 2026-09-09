@@ -128,28 +128,54 @@ def resolve_standardized_decision(
     return mapped_decision
 
 
-def orphan_fallback_from_context(context: Mapping[str, Any]) -> Dict[str, Any]:
-    """Resolve orphan status fields via decision_mappings, like any raw label."""
-    resolved = apply_standardized_decision(
-        {"voting_active": False, "raw_decision": ORPHAN_RAW_DECISION},
-        context,
-    )
-    return {"standardized_decision": resolved["standardized_decision"]}
-
-
 def has_leftover_status(row: Mapping[str, Any]) -> bool:
     """True when leftover Status is already Avslutat (not empty or Röstning pågår)."""
     leftover = row.get("standardized_decision")
     return leftover not in (None, "", "Röstning pågår")
 
 
+def leftover_status_is_readable(row: Mapping[str, Any]) -> bool:
+    """False when the Kommun published a raw label nobody has mapped.
+
+    A resolved Status of `None` means two different things, and delisting has to
+    tell them apart — ADR 0009 keeps them apart deliberately:
+
+      * `raw_decision IS NULL` — the Kommun has said nothing. There *is* no
+        Status, which is ADR 0002's "leftover Status empty", and a Förslag that
+        then leaves both feeds is delisted.
+      * a raw label with no `decision_mappings` row — we do not know what the
+        Kommun meant. Its real Status may be one ADR 0005 forbids showing, the
+        view already withholds the Förslag, so delisting buys nothing and costs
+        everything: `delisted_at` outranks any mapping added later, so the
+        determination would outlive the very edit that would have explained the
+        label.
+
+    Takes a row whose `standardized_decision` has already been resolved — by
+    `resolve_standardized_decision` or by the view — which is why it needs no
+    access to `decision_mappings` of its own.
+
+    `api/lib/adminSync.js` asks the same question by a different route: it joins
+    `proposals_public` and reads `visitor_visible`. Where the view withholds a
+    row whose Status it *did* resolve (*Avvisat utan publicering*, *Ej längre
+    listad*), this returns True and `has_leftover_status` declines instead — the
+    Förslag is left alone either way.
+
+    `tests/etl/load/test_status_matches_the_view.py` checks the two routes
+    against one seeded corpus, but it restates the Node decision in Python
+    rather than executing it; its docstring says what that does and does not
+    catch. Change one side and read the other.
+    """
+    if row.get("standardized_decision") is not None:
+        return True
+    return row.get("raw_decision") is None
+
+
 def orphan_patch_for_row(
     existing_row: Mapping[str, Any],
-    orphan_fallback: Mapping[str, Any],
     *,
     now: Optional[datetime] = None,
 ) -> Dict[str, Any]:
-    """Patch fields for a true orphan.
+    """Patch fields for a true orphan — in neither feed, nor this run's payload.
 
     Delisting is a timestamp in `proposal_enrichment` now, not a string stamped
     onto the Förslag (ADR 0008). The distinction ADR 0002 draws survives in
@@ -158,20 +184,21 @@ def orphan_patch_for_row(
     view resolves delisting ahead of the mapping and could not tell the two
     cases apart on a later read.
 
-    `raw_decision` still gets ADR 0002's sentinel when the Kommun published no
-    label. Whether the sync should stop writing it is Phase 2's call — see
-    `migration.supabase_to_neon.delisted_at_for`, which reads it back out.
-
-    **`orphan_fallback` is dead, pending Phase 2.** Orphan Status used to be
-    looked up in `decision_mappings` like any other raw label; it is a timestamp
-    now, so nothing here reads the argument. It stays because it is also a field
-    of the admin-sync HTTP body (`jobs.sync_proposals.admin_sync_payload`), which
-    the Node API consumes — removing it is a contract change, and it belongs with
-    Phase 2's reconcile rework rather than with the data-access swap.
+    **ADR 0002's `raw_decision` sentinel is no longer written.** It existed
+    because there was nowhere else to record the determination; there is now,
+    and the phase-2 spec asks for the absence to be reconciled into
+    `delisted_at` "rather than stamping a status string". ADR 0008 also makes
+    `raw_decision` source-owned — it mirrors what the Kommun published, and the
+    Kommun never published this. Writing it made the determination self-sealing
+    besides: a Kommun with no mapping for the sentinel would find its own
+    delisted Förslag unreadable on the next run (see
+    `leftover_status_is_readable`), so reconcile could never revise itself.
+    Rows migrated from Supabase keep the sentinel they arrived with;
+    `migration.supabase_to_neon.delisted_at_for` reads it once, on the way in,
+    and nothing reads it forward.
     """
-    patch: Dict[str, Any] = {}
-    if not existing_row.get("raw_decision"):
-        patch["raw_decision"] = ORPHAN_RAW_DECISION
-    if not has_leftover_status(existing_row):
-        patch["delisted_at"] = now or datetime.now(timezone.utc)
-    return patch
+    if has_leftover_status(existing_row):
+        return {}
+    if not leftover_status_is_readable(existing_row):
+        return {}
+    return {"delisted_at": now or datetime.now(timezone.utc)}

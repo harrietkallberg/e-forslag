@@ -93,6 +93,8 @@ class FakeCursor:
 
     def execute(self, sql, params=()):
         self._conn.statements.append((" ".join(sql.split()), params))
+        if self._conn.execute_error is not None:
+            raise self._conn.execute_error
         self._rows = self._conn.next_rows()
 
     def fetchone(self):
@@ -109,11 +111,17 @@ class FakeConn:
     second with none. Statements are recorded as (whitespace-collapsed SQL,
     params), so a test can assert on the shape of the query without pinning its
     formatting.
+
+    `execute_error` makes every statement raise it *after* being recorded,
+    which is how a test says "the database rejected this write" without a
+    database — a constraint violation, a dead connection, a value psycopg
+    cannot adapt. Real psycopg raises from `execute`, so the double does too.
     """
 
-    def __init__(self, result_sets):
+    def __init__(self, result_sets=(), *, execute_error=None):
         self._result_sets = [list(rows) for rows in result_sets]
         self.statements: list[tuple[str, object]] = []
+        self.execute_error = execute_error
 
     def next_rows(self) -> list[dict]:
         return self._result_sets.pop(0) if self._result_sets else []

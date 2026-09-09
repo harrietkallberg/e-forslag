@@ -2,9 +2,7 @@
 
 import unittest
 
-from jobs.sync_proposals import admin_sync_payload, resolve_write_mode
-
-ORPHAN_FALLBACK = {"standardized_decision": "Ej längre listad"}
+from jobs.sync_proposals import WriteTarget, admin_sync_payload, resolve_write_mode
 
 
 class ResolveWriteModeTests(unittest.TestCase):
@@ -22,6 +20,31 @@ class ResolveWriteModeTests(unittest.TestCase):
         self.assertEqual(resolve_write_mode("", "token-only"), "direct")
 
 
+class WriteTargetTests(unittest.TestCase):
+    """The three write settings travel as one object because they are one
+    decision: `mode` is derived from the other two, and a half-configured pair
+    must never reach `post_rows` as credentials."""
+
+    def test_both_secrets_present_gives_an_http_target_carrying_them(self):
+        target = WriteTarget.resolve("https://api.example/api/admin-sync ", " secret")
+
+        self.assertTrue(target.writes_over_http)
+        self.assertEqual(target.api_sync_url, "https://api.example/api/admin-sync")
+        self.assertEqual(target.sync_token, "secret")
+
+    def test_a_half_configured_pair_writes_direct_and_says_so(self):
+        for url, token in (("https://api.example/sync", ""), ("", "token-only")):
+            with self.subTest(url=url, token=token):
+                target = WriteTarget.resolve(url, token)
+                self.assertFalse(target.writes_over_http)
+                self.assertEqual(target.mode, "direct")
+
+    def test_nothing_configured_is_the_ci_case(self):
+        target = WriteTarget.resolve(None, None)
+
+        self.assertEqual(target, WriteTarget("direct", "", ""))
+
+
 class AdminSyncPayloadTests(unittest.TestCase):
     def test_api_payload_includes_explicit_active_ids_and_orphan_flag(self):
         body = admin_sync_payload(
@@ -30,7 +53,6 @@ class AdminSyncPayloadTests(unittest.TestCase):
             active_matter_ids={"a"},
             archived_matter_ids={"b"},
             orphan_stamp_allowed=False,
-            orphan_fallback=ORPHAN_FALLBACK,
             base_url="https://sjalvservice.example.se/forslag/",
         )
         self.assertEqual(body["municipality_safe_name"], "ljusdal-2161")
@@ -38,7 +60,7 @@ class AdminSyncPayloadTests(unittest.TestCase):
         self.assertEqual(body["active_matter_ids"], ["a"])
         self.assertEqual(body["archived_matter_ids"], ["b"])
         self.assertIs(body["orphan_stamp_allowed"], False)
-        self.assertEqual(body["orphan_fallback"], ORPHAN_FALLBACK)
+        self.assertNotIn("orphan_fallback", body)
         self.assertEqual(body["base_url"], "https://sjalvservice.example.se/forslag/")
 
     def test_api_payload_sends_empty_rows_so_reconcile_still_runs(self):
@@ -48,14 +70,13 @@ class AdminSyncPayloadTests(unittest.TestCase):
             active_matter_ids=set(),
             archived_matter_ids=set(),
             orphan_stamp_allowed=True,
-            orphan_fallback=ORPHAN_FALLBACK,
             base_url=None,
         )
         self.assertEqual(body["rows"], [])
         self.assertEqual(body["active_matter_ids"], [])
         self.assertEqual(body["archived_matter_ids"], [])
         self.assertIs(body["orphan_stamp_allowed"], True)
-        self.assertEqual(body["orphan_fallback"], ORPHAN_FALLBACK)
+        self.assertNotIn("orphan_fallback", body)
         self.assertNotIn("base_url", body)
 
     def test_api_payload_lets_a_matter_be_archived_without_a_row_this_run(self):
@@ -65,7 +86,6 @@ class AdminSyncPayloadTests(unittest.TestCase):
             active_matter_ids=set(),
             archived_matter_ids={"c", "a", "b"},
             orphan_stamp_allowed=True,
-            orphan_fallback=ORPHAN_FALLBACK,
         )
         self.assertEqual(body["archived_matter_ids"], ["a", "b", "c"])
 

@@ -21,8 +21,6 @@ FILES = [
         "storage_url": f"https://storage.example/{STORAGE_PATH}",
     }
 ]
-ORPHAN_FALLBACK = {"standardized_decision": "Ej längre listad"}
-
 
 class MixedColumnBulkStore(MemoryProposalsStore):
     """Model PostgREST bulk upsert: missing values inherit the batch column set."""
@@ -126,7 +124,6 @@ class PrepareProposalForSyncTests(unittest.TestCase):
             active_matter_ids={MATTER_ID, "changed-proposal"},
             archived_matter_ids=set(),
             orphan_stamp_allowed=True,
-            orphan_fallback=ORPHAN_FALLBACK,
         )
 
         saved = store.get(MUNICIPALITY, MATTER_ID)
@@ -401,7 +398,6 @@ class PrepareProposalForSyncTests(unittest.TestCase):
                         active_matter_ids={MATTER_ID},
                         archived_matter_ids=set(),
                         orphan_stamp_allowed=True,
-                        orphan_fallback=ORPHAN_FALLBACK,
                     )
                 else:
                     payload = admin_sync_payload(
@@ -410,7 +406,6 @@ class PrepareProposalForSyncTests(unittest.TestCase):
                         active_matter_ids={MATTER_ID},
                         archived_matter_ids=set(),
                         orphan_stamp_allowed=True,
-                        orphan_fallback=ORPHAN_FALLBACK,
                     )
                     store.upsert(MUNICIPALITY, payload["rows"])
 

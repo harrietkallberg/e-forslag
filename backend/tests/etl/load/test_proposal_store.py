@@ -480,5 +480,45 @@ class MemoryAmneSyncStateTests(unittest.TestCase):
         self.assertEqual(exemplars[0]["matter_id"], "1")
 
 
+class TheUpsertCannotMakeTheDelistingDetermination(unittest.TestCase):
+    """`delisted_at` is reconcile's conclusion, not something a feed row carries.
+
+    The sync writes what the Kommun published; delisting is what *we* concluded
+    about a Förslag's absence, and `proposals_public` honours it ahead of every
+    mapping. A stray value arriving on a feed row would hide a Förslag that no
+    later operator edit could bring back — so the upsert refuses rather than
+    trusting its caller. `patch_matter`, which is how reconcile writes, is
+    unaffected.
+    """
+
+    def test_an_upsert_refuses_delisted_at(self):
+        store = MemoryProposalsStore()
+        with self.assertRaises(ValueError) as ctx:
+            store.upsert("falun-2080", [{"matter_id": "1", "delisted_at": "2026-01-01"}])
+        self.assertIn("delisted_at", str(ctx.exception))
+
+    def test_an_upsert_refuses_last_seen_in_active_feed_at(self):
+        store = MemoryProposalsStore()
+        with self.assertRaises(ValueError):
+            store.upsert(
+                "falun-2080",
+                [{"matter_id": "1", "last_seen_in_active_feed_at": "2026-01-01"}],
+            )
+
+    def test_reconcile_may_still_patch_them(self):
+        store = MemoryProposalsStore(
+            [{"municipality_safe_name": "falun-2080", "matter_id": "1"}]
+        )
+        store.patch_matter(
+            "falun-2080", "1", {"delisted_at": "2026-01-01", "voting_active": False}
+        )
+        self.assertEqual(store.get("falun-2080", "1")["delisted_at"], "2026-01-01")
+
+    def test_the_ordinary_sync_row_still_upserts(self):
+        store = MemoryProposalsStore()
+        store.upsert("falun-2080", [{"matter_id": "1", "title": "T", "amne": "Trafik"}])
+        self.assertEqual(store.get("falun-2080", "1")["title"], "T")
+
+
 if __name__ == "__main__":
     unittest.main()
