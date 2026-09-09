@@ -85,6 +85,35 @@ Note that mapping alone does **not** update `proposals` under the old schema —
 
 **One pre-existing mapping looks inverted:** `karlshamn-1082, Antaget av nämnd → Genomförs ej` (2026-08-05). "Adopted by the committee" mapping to "will not be implemented" reads backwards. Raise it; do not fix unilaterally.
 
+**Repository settings before the merge to `main`.** Scheduled workflows run from the default branch, so both of these are silent until the migration lands and then fail on the first cron.
+
+- **Add the `DATABASE_URL` repository secret** — the pooled Neon connection string. Phase 1b replaced every `.table(...)` with SQL, so `SUPABASE_URL` / `SUPABASE_SERVICE_ROLE_KEY` get these jobs nothing. Four workflows read the secret: `sync-proposals`, `check_decision_mappings`, `backup-reference-data` and `embed-classify-proposals`. Only the **first three actually run on a schedule** — `embed-classify-proposals.yml` has its `schedule:` and `workflow_dispatch:` blocks commented out, so it runs on nothing today and is the one that will not tell you the secret is missing. `GOTEBORG_API_KEY`, `API_SYNC_URL`, `SYNC_TOKEN`, `AI_GATEWAY_API_KEY` and `ANTHROPIC_API_KEY` are unchanged; no new secret names were invented.
+- **Let `github-actions[bot]` push to the default branch.** `.github/workflows/backup-reference-data.yml` commits `backend/backups/` and pushes straight to the default branch — that push *is* the backup (ADR 0009). Branch protection or a ruleset on `main` that requires a pull request, a review or a status check will reject it, and the workflow will fail every night at 08:00 UTC. Either leave the default branch unprotected for this path or add a bypass for `github-actions[bot]`. Changing repository protection is a human decision, so no agent has touched it; the workflow already has `contents: write` and retries on a race, which is everything the *workflow* side can do.
+
+**The Neon snapshot schedule is not being configured — decided, not open** (blocked found by Phase 4 on 2026-09-09; settled by the user the same day). ADR 0007 and the Phase 4 spec both ask for one. It cannot be had on this plan:
+
+- `set_snapshot_schedule` returns `HTTP 404 backup schedule creation is not enabled for this project`. The subscription is `free_v3` and scheduled backups are a paid feature. `history_retention_seconds` is still 21600 — the six hours ADR 0007 recorded.
+- Manual snapshots exist but only on the root branch: one taken of a child branch returns `HTTP 400 not allowed to snapshot non-root branch`. The only snapshottable branch is therefore `production` (`br-muddy-band-b1apd9ov`), which no agent may touch. `list_snapshots` returns `[]` — none has ever been taken.
+
+**The decision: accept the six-hour history-retention window.** No plan upgrade, and no CI workflow taking snapshots through the Neon API.
+
+Why it is defensible. The recovery story splits the corpus in two, and only one half is irreplaceable. The Förslag themselves are re-scrapable — `sync_proposals` reads them back out of the Kommun feeds, which is what it does every night anyway. `decision_mappings` and the per-Kommun feed configuration are not: every row is a human judgement or an operator entry, and ADR 0009 made the first load-bearing, since Status is now a join onto it and losing the table hides 5,847 of 7,579 Förslag rather than merely un-styling them. Those are the rows six hours of history would actually lose for good, and they are now exported to tracked `backend/backups/` and committed daily by `.github/workflows/backup-reference-data.yml` — an off-platform copy that survives losing the Neon account entirely, and a diffable audit trail besides.
+
+The cost being accepted, stated plainly: **`proposal_enrichment` is not covered.** Embeddings and generated summaries are neither re-scrapable nor backed up, so losing the database more than six hours after the fact means recomputing them, at the cost of a full embedding run (7,394 embeddings today) plus whatever summaries exist by then. That is money and time, not data loss, which is why it was judged acceptable.
+
+The rejected alternatives, recorded so they are not re-proposed:
+
+1. **Upgrade the plan**, after which one call configures a schedule against the root branch — a week of dailies and a month of weeklies:
+   ```
+   neon snapshot schedule set --project-id raspy-scene-89012774      --branch-id br-muddy-band-b1apd9ov      --frequency daily  --hour 3 --retention-seconds 604800      --frequency weekly --day 1 --hour 3 --retention-seconds 2592000
+   ```
+   Equivalently, MCP `set_snapshot_schedule` with
+   `[{"frequency":"daily","hour":3,"retention_seconds":604800},{"frequency":"weekly","day":1,"hour":3,"retention_seconds":2592000}]`.
+   03:00 UTC puts each snapshot an hour ahead of the 04:00 sync, so the day's copy predates the day's writes. Rejected on cost; this is the call to make if the plan ever changes.
+2. **Take snapshots from CI on the free plan**, with a scheduled workflow POSTing to `/api/v2/projects/raspy-scene-89012774/branches/br-muddy-band-b1apd9ov/snapshot` with an `expires_at`. **Rejected on security**, not effort: it needs a repository secret holding a Neon API key, which is account-wide — the same class of credential the decommission step above plans to revoke — and an account-wide key sitting in GitHub Actions buys a snapshot at the price of a much larger blast radius. Phase 4 did not build it and no later phase should.
+
+**Settled, 2026-09-09.** ADR 0007 read "a snapshot schedule must be configured", which this decision contradicted. The user authorised the amendment; it is recorded in `docs/adr/0007-neon-replaces-supabase.md` under *Amendment, 2026-09-09 — the six-hour window is accepted*, and points back here for the rationale and the rejected alternatives.
+
 ## Facts established this session
 
 - 7,578 Förslag across 53 Kommuner; 7,394 have embeddings; corpus spans 2017-04 to 2026-11.

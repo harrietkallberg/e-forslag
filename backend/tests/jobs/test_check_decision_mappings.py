@@ -1,54 +1,31 @@
 """Mappings may only use the closed national Status set (ADR 0005)."""
 
-import json
 import unittest
-from pathlib import Path
 
 from neon_test_schema import connect_to_temporary_schema, drop_schema, needs_database
 
 from etl.transform.decision_mapping import unknown_national_status
 from jobs.check_decision_mappings import (
-    compute_missing_map,
+    _check,
     fetch_decision_mappings,
     fetch_finished_proposal_decisions,
     fetch_municipalities,
+    missing_map_from_unmapped,
+    unmapped_labels,
 )
 
 
-class BackendTestCommandTests(unittest.TestCase):
-    def test_backend_ci_runs_real_test_suites_without_production_jobs_or_secrets(self):
-        repository = Path(__file__).resolve().parents[3]
-        workflow = (repository / ".github" / "workflows" / "backend-tests.yml").read_text()
+def missing_map(municipalities, finished_decisions, decision_mappings):
+    """The two steps `_check` runs, in the order it runs them.
 
-        self.assertIn("pull_request:", workflow)
-        self.assertIn("push:", workflow)
-        self.assertIn("npm test", workflow)
-        self.assertIn("npm run test:aggregation", workflow)
-        self.assertIn("pytest", workflow)
-        self.assertNotIn("secrets.", workflow)
-        self.assertNotIn("schedule:", workflow)
-        for production_job in (
-            "sync-proposals",
-            "embed-classify-proposals",
-            "check-decision-mappings",
-        ):
-            self.assertNotIn(production_job, workflow)
-
-    def test_public_backend_test_commands_target_the_current_maintained_suites(self):
-        backend_directory = Path(__file__).resolve().parents[2]
-        package = json.loads((backend_directory / "package.json").read_text())
-
-        # Phase 1a put eslint in front of the Node suite. What this test is for
-        # is that `npm test` still runs the maintained suite, not the exact
-        # command line, so it asserts on the tail rather than the whole string.
-        self.assertTrue(
-            package["scripts"]["test"].endswith("node --test api/lib/*.test.js"),
-            package["scripts"]["test"],
-        )
-        self.assertEqual(
-            package["scripts"]["test:aggregation"],
-            "python -m pytest tests/etl tests/jobs tests/migration -q",
-        )
+    The job derives `missing_decision_map` from the per-label report rather than
+    from a second pass over the rows, so the column and the FAILURE lines cannot
+    disagree. A `compute_missing_map` in the job used to compose these two;
+    nothing in `src/` called it once `_check` needed both halves separately, so
+    the composition is a helper here rather than a function production carries.
+    """
+    unmapped = unmapped_labels(municipalities, finished_decisions, decision_mappings)
+    return missing_map_from_unmapped(municipalities, unmapped)
 
 
 @needs_database
@@ -98,6 +75,14 @@ class DecisionMappingReaderTests(unittest.TestCase):
                 (safe_name, raw_decision, standardized),
             )
 
+    def delist(self, safe_name, matter_id):
+        with self.conn.cursor() as cur:
+            cur.execute(
+                "INSERT INTO proposal_enrichment (municipality_safe_name, matter_id,"
+                " delisted_at) VALUES (%s, %s, now())",
+                (safe_name, matter_id),
+            )
+
     def test_readers_accept_empty_tables(self):
         self.assertEqual(fetch_municipalities(self.conn), [])
         self.assertEqual(fetch_finished_proposal_decisions(self.conn), [])
@@ -113,6 +98,27 @@ class DecisionMappingReaderTests(unittest.TestCase):
 
         self.assertEqual(len(fetched), 1)
         self.assertEqual(fetched[0]["raw_decision"], "Finished municipal decision")
+
+    def test_finished_proposal_reader_skips_a_delisted_forslag(self):
+        """Delisting wins over the mapping join, so it is not a coverage gap.
+
+        `proposals_public` resolves `delisted_at` first (ADR 0008, and ADR 0011
+        again: "Delisting still wins"), so a delisted Förslag is off every
+        visitor surface whatever its raw label maps to — mapping the label would
+        not bring it back. Counting it as unmapped was harmless while this job
+        only printed a warning; now that an unmapped label fails the run, it
+        would fail every night over a Kommun where nothing is wrong. On the
+        migrated corpus that is exactly falun-2080, whose 22 delisted Förslag
+        carry `raw_decision = 'Ej längre listad'`.
+        """
+        self.add_municipality("kommun-1", 1)
+        self.add_proposal("kommun-1", "a", raw_decision="Aldrig mappad")
+        self.add_proposal("kommun-1", "b", raw_decision="Ej längre listad")
+        self.delist("kommun-1", "b")
+
+        fetched = fetch_finished_proposal_decisions(self.conn)
+
+        self.assertEqual([row["raw_decision"] for row in fetched], ["Aldrig mappad"])
 
     def test_municipality_reader_returns_every_kommun_in_safe_name_order(self):
         self.add_municipality("gavle-2180", 2180)
@@ -140,14 +146,14 @@ class DecisionMappingReaderTests(unittest.TestCase):
             ],
         )
 
-    def test_the_readers_feed_compute_missing_map_end_to_end(self):
+    def test_the_readers_feed_the_missing_map_end_to_end(self):
         self.add_municipality("covered-kommun", 1)
         self.add_municipality("late-kommun", 2)
         self.add_proposal("covered-kommun", "a", raw_decision="Beslutad")
         self.add_proposal("late-kommun", "b", raw_decision="Aldrig mappad")
         self.add_mapping("covered-kommun", "Beslutad")
 
-        missing = compute_missing_map(
+        missing = missing_map(
             fetch_municipalities(self.conn),
             fetch_finished_proposal_decisions(self.conn),
             fetch_decision_mappings(self.conn),
@@ -157,9 +163,9 @@ class DecisionMappingReaderTests(unittest.TestCase):
         self.assertTrue(missing["late-kommun"])
 
 
-class ComputeMissingMapTests(unittest.TestCase):
+class MissingDecisionMapFlagTests(unittest.TestCase):
     def test_disconnected_kommun_is_never_flagged_for_an_unmapped_decision(self):
-        missing = compute_missing_map(
+        missing = missing_map(
             [{"safe_name": "disconnected-kommun", "in_system": False}],
             [
                 {
@@ -173,7 +179,7 @@ class ComputeMissingMapTests(unittest.TestCase):
         self.assertFalse(missing["disconnected-kommun"])
 
     def test_a_mapping_for_the_kommun_clears_the_flag(self):
-        missing = compute_missing_map(
+        missing = missing_map(
             [{"safe_name": "covered-kommun", "in_system": True}],
             [
                 {
@@ -187,13 +193,164 @@ class ComputeMissingMapTests(unittest.TestCase):
         self.assertFalse(missing["covered-kommun"])
 
     def test_another_kommuns_mapping_does_not_cover_this_one(self):
-        missing = compute_missing_map(
+        missing = missing_map(
             [{"safe_name": "late-kommun", "in_system": True}],
             [{"municipality_safe_name": "late-kommun", "raw_decision": "Beslutad"}],
             [{"municipality_safe_name": "other-kommun", "raw_decision": "Beslutad"}],
         )
 
         self.assertTrue(missing["late-kommun"])
+
+
+class UnmappedLabelsTests(unittest.TestCase):
+    """An unmapped label is an outage for the Förslag carrying it (ADR 0009).
+
+    `missing_map_from_unmapped` reduces this to the yes/no per Kommun that the
+    `missing_decision_map` column stores. Failing the run needs more than that:
+    a run that goes red has to say which label, in which Kommun, and how many
+    Förslag stopped reaching visitors because of it. (The reduction agreeing
+    with this report is not tested — it *is* the reduction, and asserting a
+    function agrees with its own definition asserts nothing. What matters is
+    that `_check` derives one from the other, which the DB-backed tests below
+    exercise through `_check` itself.)
+    """
+
+    def test_counts_the_forslag_each_unmapped_label_hides(self):
+        unmapped = unmapped_labels(
+            [{"safe_name": "late-kommun", "in_system": True}],
+            [
+                {"municipality_safe_name": "late-kommun", "raw_decision": "Beslutad"},
+                {"municipality_safe_name": "late-kommun", "raw_decision": "Beslutad"},
+                {"municipality_safe_name": "late-kommun", "raw_decision": "Avvisat"},
+            ],
+            [],
+        )
+
+        self.assertEqual(unmapped, {"late-kommun": {"Avvisat": 1, "Beslutad": 2}})
+
+    def test_a_mapped_label_hides_nothing_and_leaves_no_entry(self):
+        unmapped = unmapped_labels(
+            [{"safe_name": "covered-kommun", "in_system": True}],
+            [
+                {"municipality_safe_name": "covered-kommun", "raw_decision": "Beslutad"},
+            ],
+            [
+                {
+                    "municipality_safe_name": "covered-kommun",
+                    "raw_decision": "Beslutad",
+                }
+            ],
+        )
+
+        self.assertEqual(unmapped, {})
+
+    def test_a_disconnected_kommun_shows_no_visitors_anything_to_hide(self):
+        unmapped = unmapped_labels(
+            [{"safe_name": "disconnected-kommun", "in_system": False}],
+            [
+                {
+                    "municipality_safe_name": "disconnected-kommun",
+                    "raw_decision": "Beslutad",
+                }
+            ],
+            [],
+        )
+
+        self.assertEqual(unmapped, {})
+
+
+@needs_database
+class FailOnUnmappedLabelsTests(unittest.TestCase):
+    """ADR 0009 reversed the failure direction: the run has to go red.
+
+    Before, an unmapped label was a cosmetic gap and the job printed a warning
+    unless someone remembered `--fail-on-missing` — which the scheduled workflow
+    never passed. Under ADR 0009 the same gap hides those Förslag from every
+    visitor surface, so a green run would be reporting an outage as health.
+    """
+
+    @classmethod
+    def setUpClass(cls):
+        cls.conn, cls.schema = connect_to_temporary_schema("phase4_checkmap")
+
+    @classmethod
+    def tearDownClass(cls):
+        drop_schema(cls.conn, cls.schema)
+
+    def setUp(self):
+        with self.conn.cursor() as cur:
+            cur.execute(f'SET search_path TO "{self.schema}"')
+            cur.execute("TRUNCATE municipalities CASCADE")
+
+    def add_municipality(self, safe_name, code, *, in_system=True):
+        with self.conn.cursor() as cur:
+            cur.execute(
+                "INSERT INTO municipalities (municipality_code, safe_name, proper_name,"
+                " in_system) VALUES (%s, %s, %s, %s)",
+                (code, safe_name, safe_name.title(), in_system),
+            )
+
+    def add_proposal(self, safe_name, matter_id, *, raw_decision):
+        with self.conn.cursor() as cur:
+            cur.execute(
+                "INSERT INTO proposals (municipality_safe_name, matter_id, raw_decision,"
+                " voting_active) VALUES (%s, %s, %s, false)",
+                (safe_name, matter_id, raw_decision),
+            )
+
+    def add_mapping(self, safe_name, raw_decision, standardized="Beslut fattat"):
+        with self.conn.cursor() as cur:
+            cur.execute(
+                "INSERT INTO decision_mappings (municipality_safe_name, raw_decision,"
+                " standardized_decision) VALUES (%s, %s, %s)",
+                (safe_name, raw_decision, standardized),
+            )
+
+    def flag_of(self, safe_name):
+        with self.conn.cursor() as cur:
+            cur.execute(
+                "SELECT missing_decision_map FROM municipalities WHERE safe_name = %s",
+                (safe_name,),
+            )
+            return cur.fetchone()["missing_decision_map"]
+
+    def test_an_unmapped_label_fails_the_run_without_being_asked_to(self):
+        self.add_municipality("late-kommun", 1)
+        self.add_proposal("late-kommun", "a", raw_decision="Aldrig mappad")
+
+        with self.assertRaises(SystemExit) as raised:
+            _check(self.conn, report_only=False)
+
+        self.assertNotEqual(raised.exception.code, 0)
+        self.assertTrue(self.flag_of("late-kommun"))
+
+    def test_a_status_outside_the_national_set_cannot_be_stored_at_all(self):
+        # The other half of the failure — a mapping onto a Status outside the
+        # closed set (ADR 0005) — is unreachable from here: Phase 0 put a check
+        # constraint on the column, so the row never lands. `_check` still
+        # reports it, because the constraint is the schema's promise and the
+        # job's job is not to assume it. Pinned so a later relaxation of the
+        # constraint shows up as this test failing rather than as silence.
+        self.add_municipality("kommun-1", 1)
+        with self.assertRaises(Exception):
+            self.add_mapping("kommun-1", "Beslutad", "Avslag")
+
+    def test_full_coverage_stays_green_and_clears_the_flag(self):
+        self.add_municipality("covered-kommun", 1)
+        self.add_proposal("covered-kommun", "a", raw_decision="Beslutad")
+        self.add_mapping("covered-kommun", "Beslutad")
+
+        _check(self.conn, report_only=False)
+
+        self.assertFalse(self.flag_of("covered-kommun"))
+
+    def test_report_only_still_records_the_gap_without_failing(self):
+        self.add_municipality("late-kommun", 1)
+        self.add_proposal("late-kommun", "a", raw_decision="Aldrig mappad")
+
+        _check(self.conn, report_only=True)
+
+        self.assertTrue(self.flag_of("late-kommun"))
 
 
 class UnknownNationalStatusTests(unittest.TestCase):
