@@ -1,17 +1,18 @@
-import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useId, useMemo, useRef, useState, type FormEvent } from 'react'
 import {
-  AdminApiError,
   apiAdminConfirmKommun,
   apiAdminDecisionWorkspace,
   apiAdminMunicipalities,
   apiAdminStageKommun,
   apiAdminUpsertDecisionMapping,
   AVSLUTADE_MAPPING_TARGETS,
+  confirmRefusalReason,
   extractFeedPath,
   extractServiceId,
   getAdminSecret,
   isConnectFormKommun,
   setAdminSecret,
+  type ConfirmRefusalReason,
   type ConnectKommunResult,
   type OpsDecisionWorkspace,
   type OpsMunicipality,
@@ -36,16 +37,61 @@ const CONNECT_STEPS =
   'speglas — kommunen blir staged men når inga besökare. Därefter bekräftar du ' +
   'Tröskeln, och först då blir kommunen Ansluten.'
 
-/** Varför det saknas ett estimat, sagt så att en operatör vet vad hen ska göra. */
-const NO_ESTIMATE_TEXT: Record<TroskelEstimateReason, string> = {
+/**
+ * Varför det saknas ett estimat, sagt så att en operatör vet vad hen ska göra.
+ *
+ * `sync_failed` står inte här. En misslyckad synk erbjuder ingen bekräftelse
+ * alls (ADR 0006), så panelen visas aldrig med den orsaken — synkfelet självt
+ * är det som sägs i stället, med en uppmaning att staga om. Texten fanns här
+ * och kunde inte nås.
+ */
+const NO_ESTIMATE_TEXT: Record<Exclude<TroskelEstimateReason, 'sync_failed'>, string> = {
   no_history:
     'Inget estimat: kommunen har ännu inga Förslag med avgjort utfall att räkna på. ' +
     'Det är normalt vid en första anslutning — ange Tröskeln själv.',
   no_candidate:
     'Inget estimat: kommunens Förslag ger inget rimligt tröskelvärde att räkna fram. ' +
     'Ange Tröskeln själv.',
-  sync_failed:
-    'Inget estimat: synken misslyckades, så det finns inga speglade Förslag att räkna på.',
+}
+
+/**
+ * Vad ett avvisat bekräftande betyder, på svenska och som något att göra.
+ *
+ * Servern namnger sitt avslag (`reason`) och skriver dessutom en engelsk
+ * mening. Meningen är för den som läser HTTP-svar; det här är för operatören.
+ * De fyra 409:orna är fyra olika lägen, och särskilt *reverted* och
+ * *discarded* är varandras motsatser: den ena kommunen är Ansluten igen med
+ * sina Förslag i behåll, den andra är borta.
+ */
+const CONFIRM_REFUSAL_TEXT: Record<ConfirmRefusalReason, string> = {
+  not_staged:
+    'Kommunen är inte staged längre, så det finns ingen staging att bekräfta. ' +
+    'Staga kommunen igen.',
+  expired_discarded:
+    'Stagingen hann gå ut. Kommunen var inte Ansluten sedan tidigare, så de ' +
+    'speglade Förslagen är borttagna. Staga kommunen igen.',
+  expired_reverted:
+    'Stagingen hann gå ut. Kommunen är Ansluten igen som förut och har kvar sina ' +
+    'Förslag — ändringen du stagade blev aldrig av. Staga om kommunen för att ' +
+    'göra om den.',
+  no_mirror:
+    'Stagingen har ingen lyckad synk bakom sig, så kommunen kan inte bli Ansluten. ' +
+    'Rätta feeden och staga om kommunen.',
+  troskel_missing:
+    'Servern fick ingen Tröskel. Ange antalet röster och bekräfta igen.',
+  troskel_invalid:
+    'Servern avvisade Tröskeln: den måste vara ett helt antal röster över noll.',
+}
+
+/**
+ * Om avslaget betyder att stagingen är slut, och inte bara att fältet är fel.
+ *
+ * Det är skillnaden mellan att stanna kvar i formuläret och rätta en siffra,
+ * och att formuläret inte längre har något att bekräfta — då hör beskedet
+ * hemma på kommunen i listan, och listan behöver laddas om.
+ */
+function stagingIsOver(reason: ConfirmRefusalReason): boolean {
+  return reason !== 'troskel_missing' && reason !== 'troskel_invalid'
 }
 
 /** Andelen Förslag estimatet stämmer med — operatörens säkerhetssignal. */
@@ -54,6 +100,18 @@ function formatAgreement(estimate: TroskelEstimate): string {
     maximumFractionDigits: 1,
   })
   return `${estimate.agreed} av ${estimate.considered} Förslag (${share} %)`
+}
+
+/**
+ * Vad som händer om stagingen får gå ut — vilket inte är samma sak för alla
+ * kommuner (ADR 0010). En kommun som redan var Ansluten återgår med sina
+ * Förslag i behåll; en som aldrig varit det töms. Raden säger vilket, så att
+ * operatören vet vad en glömd staging kostar innan den kostar det.
+ */
+function formatExpiryOutcome(kommun: OpsMunicipality): string {
+  return kommun.staged_prior_in_system
+    ? 'kommunen återgår då till Ansluten med sina Förslag'
+    : 'de speglade Förslagen tas då bort'
 }
 
 /** Stagingens ålder — CONTEXT.md kräver att den syns för operatören. */
@@ -110,9 +168,17 @@ function MappingTargetsSelect({
 /**
  * Estimatet staging räknade fram, eller varför det inte finns något.
  *
- * Ett svagt estimat betyder oftast att kommunen *ändrat* sin Tröskel under
- * perioden — inte att estimatet är fel (ADR 0010). Det är skillnaden mellan
- * "läs kommunens egen sida" och "lita inte på siffran".
+ * Det här är den enda platsen estimatet beskrivs, och den sitter *inuti*
+ * bekräftelseformuläret — inte bredvid det. Förr fanns beskrivningen i två
+ * exemplar: panelen visades bara efter en staging i samma session, medan
+ * formuläret hade en egen, kortare variant. En bekräftelse från listan med ett
+ * estimat i sessionen visade därför andelen men aldrig ADR 0010:s besked om
+ * att kommunen troligen *ändrat* sin Tröskel — vilket är hela poängen med en
+ * svag andel.
+ *
+ * Ett svagt estimat betyder oftast att kommunen ändrat sin Tröskel under
+ * perioden — inte att estimatet är fel. Det är skillnaden mellan "läs
+ * kommunens egen sida" och "lita inte på siffran".
  */
 function TroskelEstimatePanel({
   estimate,
@@ -125,7 +191,9 @@ function TroskelEstimatePanel({
   const colors = getColors(themeMode)
 
   if (!estimate) {
-    return reason ? <p>{NO_ESTIMATE_TEXT[reason]}</p> : null
+    // `sync_failed` når aldrig hit: då erbjuds ingen bekräftelse alls.
+    if (!reason || reason === 'sync_failed') return null
+    return <p>{NO_ESTIMATE_TEXT[reason]}</p>
   }
   return (
     <>
@@ -157,11 +225,15 @@ function TroskelEstimatePanel({
 function ConfirmKommunForm({
   kommun,
   estimate,
+  estimateReason,
   onConfirmed,
+  onStagingEnded,
 }: {
   kommun: OpsMunicipality
   estimate: TroskelEstimate | null
+  estimateReason: TroskelEstimateReason | null
   onConfirmed: (updated: OpsMunicipality) => void
+  onStagingEnded: (safeName: string, message: string) => void
 }) {
   const { themeMode } = useTheme()
   const colors = getColors(themeMode)
@@ -173,7 +245,10 @@ function ConfirmKommunForm({
   )
   const [error, setError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
-  const fieldId = `confirm-troskel-${kommun.safe_name}`
+  // Samma kommun kan ha två bekräftelser på skärmen samtidigt — en i
+  // staging-svaret och en i listraden — och två fält med samma id gör
+  // etiketten tvetydig för både skärmläsare och tester.
+  const fieldId = `confirm-troskel-${kommun.safe_name}-${useId()}`
 
   async function confirm(event: FormEvent) {
     event.preventDefault()
@@ -192,14 +267,26 @@ function ConfirmKommunForm({
     try {
       onConfirmed(await apiAdminConfirmKommun(kommun.safe_name, parsed))
     } catch (err) {
-      // 409 är alltid samma sorts sak: stagingen finns inte längre att
-      // bekräfta. Vad servern gjorde åt den — återställde eller kastade —
-      // står i dess svar, och listan visar sanningen efter nästa laddning.
-      if (err instanceof AdminApiError && err.status === 409) {
-        setError(`Stagingen går inte längre att bekräfta: ${err.message}`)
-      } else {
-        setError(err instanceof Error ? err.message : 'Kunde inte bekräfta')
+      const refusal = confirmRefusalReason(err)
+      if (refusal && stagingIsOver(refusal)) {
+        // Stagingen är slut, så det här formuläret har inget kvar att
+        // bekräfta. Beskedet lämnas till sidan, som visar det på kommunen och
+        // laddar om listan — annars fortsätter en inaktuell rad att erbjuda
+        // en bekräftelse som inte kan lyckas.
+        onStagingEnded(kommun.safe_name, CONFIRM_REFUSAL_TEXT[refusal])
+        return
       }
+      // Kvar i formuläret: servern avvisade siffran, inte stagingen. Klientens
+      // egen kontroll gör det nästan onåbart, men "nästan" är inte "aldrig" —
+      // en kapplöpning mot en server med en annan uppfattning ska inte visa
+      // engelsk rådata.
+      setError(
+        refusal
+          ? CONFIRM_REFUSAL_TEXT[refusal]
+          : err instanceof Error
+            ? err.message
+            : 'Kunde inte bekräfta',
+      )
     } finally {
       setSaving(false)
     }
@@ -207,6 +294,7 @@ function ConfirmKommunForm({
 
   return (
     <form onSubmit={confirm} style={{ marginTop: spacing.sm }}>
+      <TroskelEstimatePanel estimate={estimate} reason={estimateReason} />
       <label htmlFor={fieldId}>Tröskel (antal röster)</label>
       <input
         id={fieldId}
@@ -217,8 +305,7 @@ function ConfirmKommunForm({
       />
       {estimate ? (
         <p style={{ color: colors.textMuted }}>
-          Förifyllt med vårt estimat, som stämmer med {formatAgreement(estimate)}. Godkänn
-          det eller skriv kommunens egen siffra.
+          Förifyllt med vårt estimat. Godkänn det eller skriv kommunens egen siffra.
         </p>
       ) : previouslyConfirmed !== null ? (
         <p style={{ color: colors.textMuted }}>
@@ -247,13 +334,17 @@ function ConfirmKommunForm({
 function ConnectKommunForm({
   kommun,
   result,
+  refusal,
   onStaged,
   onConfirmed,
+  onStagingEnded,
 }: {
   kommun: OpsMunicipality
   result: ConnectKommunResult | null
+  refusal: string | null
   onStaged: (staged: ConnectKommunResult) => void
   onConfirmed: (updated: OpsMunicipality) => void
+  onStagingEnded: (safeName: string, message: string) => void
 }) {
   const { themeMode } = useTheme()
   const colors = getColors(themeMode)
@@ -332,31 +423,30 @@ function ConnectKommunForm({
         />
 
         <button type="submit" disabled={loading}>
-          {loading ? 'Synkar…' : 'Spara och synka'}
+          {loading ? 'Stagar…' : 'Spara och staga'}
         </button>
       </form>
 
       {error ? <p style={{ color: colors.errorText }}>{error}</p> : null}
+      {refusal ? <p style={{ color: colors.errorText }}>{refusal}</p> : null}
       {result?.sync_error ? (
         <p style={{ color: colors.errorText }}>
-          Sync misslyckades: {result.sync_error}. URL:erna är sparade — rätta feeden och
-          synka om. Kommunen kan inte bekräftas förrän en synk lyckats.
+          Synken misslyckades: {result.sync_error}. URL:erna är sparade — rätta feeden
+          och staga om. Kommunen kan inte bekräftas förrän en synk lyckats.
         </p>
       ) : null}
       {result && !result.sync_error ? (
         <>
           <p style={{ color: colors.accentGreen }}>
-            Sync lyckades. {result.proper_name} är staged — bekräfta Tröskeln för att
+            Synken lyckades. {result.proper_name} är staged — bekräfta Tröskeln för att
             ansluta kommunen.
           </p>
-          <TroskelEstimatePanel
-            estimate={result.troskel_estimate}
-            reason={result.troskel_estimate_reason}
-          />
           <ConfirmKommunForm
             kommun={result}
             estimate={result.troskel_estimate}
+            estimateReason={result.troskel_estimate_reason}
             onConfirmed={onConfirmed}
+            onStagingEnded={onStagingEnded}
           />
         </>
       ) : null}
@@ -367,13 +457,17 @@ function ConnectKommunForm({
 function ConnectKommunPanel({
   kommuner,
   stagings,
+  refusals,
   onStaged,
   onConfirmed,
+  onStagingEnded,
 }: {
   kommuner: OpsMunicipality[]
   stagings: Record<string, ConnectKommunResult>
+  refusals: Record<string, string>
   onStaged: (staged: ConnectKommunResult) => void
   onConfirmed: (updated: OpsMunicipality) => void
+  onStagingEnded: (safeName: string, message: string) => void
 }) {
   const { themeMode } = useTheme()
   const colors = getColors(themeMode)
@@ -418,8 +512,10 @@ function ConnectKommunPanel({
           key={selected.safe_name}
           kommun={selected}
           result={stagings[selected.safe_name] ?? null}
+          refusal={refusals[selected.safe_name] ?? null}
           onStaged={onStaged}
           onConfirmed={onConfirmed}
+          onStagingEnded={onStagingEnded}
         />
       ) : null}
     </section>
@@ -436,20 +532,25 @@ function ConnectKommunPanel({
  */
 function KommunListItem({
   kommun,
-  estimate,
+  staging,
+  refusal,
   isSelected,
   isConfirmOpen,
   onSelect,
   onToggleConfirm,
   onConfirmed,
+  onStagingEnded,
 }: {
   kommun: OpsMunicipality
-  estimate: TroskelEstimate | null
+  /** Vad staging svarade i den här sessionen, om den gjorde det. */
+  staging: ConnectKommunResult | null
+  refusal: string | null
   isSelected: boolean
   isConfirmOpen: boolean
   onSelect: () => void
   onToggleConfirm: () => void
   onConfirmed: (updated: OpsMunicipality) => void
+  onStagingEnded: (safeName: string, message: string) => void
 }) {
   const { themeMode } = useTheme()
   const colors = getColors(themeMode)
@@ -476,6 +577,8 @@ function KommunListItem({
           {formatStagingAge(kommun.staging_age_hours)}
           {', upphör '}
           {formatExpiry(kommun.staging_expires_at)}
+          {' — '}
+          {formatExpiryOutcome(kommun)}
         </span>
       ) : null}
       {staged && !confirmable ? (
@@ -483,13 +586,22 @@ function KommunListItem({
           Senaste synken misslyckades — staga om kommunen innan den kan bekräftas.
         </p>
       ) : null}
+      {/* Ett avslag överlever att stagingen försvinner ur raden: annars vore
+          beskedet borta i samma ögonblick som listan laddades om. */}
+      {refusal ? <p style={{ color: colors.errorText }}>{refusal}</p> : null}
       {confirmable ? (
         <button type="button" onClick={onToggleConfirm} aria-expanded={isConfirmOpen}>
           {isConfirmOpen ? 'Avbryt bekräftelse' : 'Bekräfta Tröskel'}
         </button>
       ) : null}
       {confirmable && isConfirmOpen ? (
-        <ConfirmKommunForm kommun={kommun} estimate={estimate} onConfirmed={onConfirmed} />
+        <ConfirmKommunForm
+          kommun={kommun}
+          estimate={staging?.troskel_estimate ?? null}
+          estimateReason={staging?.troskel_estimate_reason ?? null}
+          onConfirmed={onConfirmed}
+          onStagingEnded={onStagingEnded}
+        />
       ) : null}
     </li>
   )
@@ -507,6 +619,10 @@ export default function FancyCatOps() {
   // i det svaret — listan bär det inte — så bekräftelsen kan förifyllas från
   // det så länge fliken är öppen.
   const [stagings, setStagings] = useState<Record<string, ConnectKommunResult>>({})
+  // Ett avvisat bekräftande, per kommun: stagingen är slut och formuläret som
+  // visade felet är borta, men operatören måste ändå få veta vilket av lägena
+  // det var — särskilt om Förslagen togs bort eller behölls.
+  const [confirmRefusals, setConfirmRefusals] = useState<Record<string, string>>({})
   const [confirmingSafeName, setConfirmingSafeName] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
@@ -621,21 +737,52 @@ export default function FancyCatOps() {
     )
   }
 
+  function forgetStaging(safeName: string) {
+    setStagings((current) => {
+      const rest = { ...current }
+      delete rest[safeName]
+      return rest
+    })
+    setConfirmingSafeName((current) => (current === safeName ? null : current))
+  }
+
   function handleStaged(staged: ConnectKommunResult) {
     setStagings((current) => ({ ...current, [staged.safe_name]: staged }))
+    setConfirmRefusals((current) => {
+      const rest = { ...current }
+      delete rest[staged.safe_name]
+      return rest
+    })
     mergeKommun(staged)
   }
 
   function handleConfirmed(updated: OpsMunicipality) {
     // Stagingen är över: estimatet hörde till den, och raden bär nu en
     // bekräftad Tröskel i stället.
-    setStagings((current) => {
-      const rest = { ...current }
-      delete rest[updated.safe_name]
-      return rest
-    })
-    setConfirmingSafeName((current) => (current === updated.safe_name ? null : current))
+    forgetStaging(updated.safe_name)
     mergeKommun(updated)
+  }
+
+  /**
+   * Servern avvisade ett bekräftande därför att stagingen inte längre finns.
+   *
+   * Två saker måste hända, och förut hände ingen av dem: beskedet ska synas
+   * någonstans som överlever att formuläret stängs, och listan ska laddas om.
+   * Utan omladdningen fortsätter den inaktuella raden att erbjuda *Bekräfta
+   * Tröskel* för en staging som är slut.
+   */
+  function handleStagingEnded(safeName: string, message: string) {
+    forgetStaging(safeName)
+    setConfirmRefusals((current) => ({ ...current, [safeName]: message }))
+    void refreshKommuner()
+  }
+
+  async function refreshKommuner() {
+    try {
+      setKommuner(await apiAdminMunicipalities())
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Kunde inte ladda om kommunerna')
+    }
   }
 
   return (
@@ -654,8 +801,10 @@ export default function FancyCatOps() {
           <ConnectKommunPanel
             kommuner={kommuner}
             stagings={stagings}
+            refusals={confirmRefusals}
             onStaged={handleStaged}
             onConfirmed={handleConfirmed}
+            onStagingEnded={handleStagingEnded}
           />
           <h2 style={{ fontSize: 18, marginBottom: spacing.md }}>Kommuner</h2>
           <ul>
@@ -663,7 +812,8 @@ export default function FancyCatOps() {
               <KommunListItem
                 key={kommun.safe_name}
                 kommun={kommun}
-                estimate={stagings[kommun.safe_name]?.troskel_estimate ?? null}
+                staging={stagings[kommun.safe_name] ?? null}
+                refusal={confirmRefusals[kommun.safe_name] ?? null}
                 isSelected={selectedKommun?.safe_name === kommun.safe_name}
                 isConfirmOpen={confirmingSafeName === kommun.safe_name}
                 onSelect={() => loadWorkspace(kommun)}
@@ -673,6 +823,7 @@ export default function FancyCatOps() {
                   )
                 }
                 onConfirmed={handleConfirmed}
+                onStagingEnded={handleStagingEnded}
               />
             ))}
           </ul>
