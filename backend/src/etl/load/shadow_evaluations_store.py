@@ -4,6 +4,23 @@ from __future__ import annotations
 
 from typing import Mapping, Sequence
 
+from etl.infra.db import NATURAL_KEY, check_columns, fetch, upsert_sql
+
+SHADOW_COLUMNS: frozenset[str] = frozenset(
+    {
+        "municipality_safe_name",
+        "matter_id",
+        "title",
+        "current_amne",
+        "candidate_amne",
+        "cosine_score",
+        "classification_summary",
+        "public_summary",
+        "summary_status",
+        "summary_status_reason",
+        "source_excerpt",
+    }
+)
 
 class MemoryShadowEvaluationStore:
     def __init__(self, seed: Sequence[Mapping] | None = None):
@@ -21,19 +38,20 @@ class MemoryShadowEvaluationStore:
         return [dict(row) for row in self._rows.values()]
 
 
-class SupabaseShadowEvaluationStore:
-    def __init__(self, supabase):
-        self._supabase = supabase
+class NeonShadowEvaluationStore:
+    def __init__(self, conn):
+        self._conn = conn
 
     def upsert_evaluation(self, row: Mapping) -> None:
-        self._supabase.table("amne_shadow_evaluations").upsert(
-            dict(row), on_conflict="municipality_safe_name,matter_id"
-        ).execute()
+        payload = dict(row)
+        check_columns(payload, SHADOW_COLUMNS, table="amne_shadow_evaluations")
+        with self._conn.cursor() as cur:
+            cur.execute(
+                upsert_sql(
+                    "amne_shadow_evaluations", tuple(payload), conflict=NATURAL_KEY
+                ),
+                payload,
+            )
 
     def list_all(self) -> list[dict]:
-        resp = (
-            self._supabase.table("amne_shadow_evaluations")
-            .select("*")
-            .execute()
-        )
-        return list(resp.data or [])
+        return fetch(self._conn, "SELECT * FROM amne_shadow_evaluations")

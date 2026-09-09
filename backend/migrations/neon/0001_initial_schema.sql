@@ -169,6 +169,19 @@ CREATE TABLE proposal_enrichment (
   -- because it cannot be recovered from a later read: an operator who maps the
   -- Kommun's raw label afterwards would otherwise republish a Förslag that
   -- reconcile had taken down.
+  --
+  -- **The determination is maintained, not written once.** Reconcile sets it on
+  -- positive absence and *clears* it on positive evidence of return — the
+  -- Förslag appearing in the active feed, the archived feed, or the sync's own
+  -- payload. Under the old shape this needed no rule: delisting was the
+  -- sentinel string in `standardized_decision`, which the next upsert of a
+  -- re-listed Förslag simply overwrote. Moving it to a timestamp is what
+  -- removed that accident, so clearing has to be deliberate; without it a
+  -- Förslag that comes back stays hidden for good, because the view below
+  -- resolves `delisted_at` ahead of everything else. Only positive evidence
+  -- clears it, so a failed archived fetch narrows the set that gets relisted
+  -- rather than widening it, and can never republish by accident.
+  -- See etl.load.reconcile.plan_reconcile (`relist_matter_ids`).
   last_seen_in_active_feed_at TIMESTAMPTZ,
   delisted_at                 TIMESTAMPTZ,
 

@@ -12,7 +12,7 @@ from etl.transform.normalize import attach_rostlank
 class ProposalsStore(Protocol):
     """Structural type for the proposals adapter this module depends on.
 
-    Matches both SupabaseProposalsStore and MemoryProposalsStore in
+    Matches both NeonProposalsStore and MemoryProposalsStore in
     etl.load.proposals_store — kept here rather than imported from there to
     avoid a load/reconcile <-> load/proposals_store import cycle.
     """
@@ -35,6 +35,7 @@ class ReconcilePlan:
     orphan_stamp_matter_ids: frozenset[str]
     orphan_patches_by_matter_id: Mapping[str, Mapping[str, object]]
     rostlank_by_matter_id: Mapping[str, str]
+    relist_matter_ids: frozenset[str] = frozenset()
 
 
 def _archived_matter_ids(
@@ -78,6 +79,27 @@ def plan_reconcile(
         if patch:
             orphan_patches[matter_id] = patch
 
+    # A Förslag the Kommun lists again is not delisted. Under the old shape this
+    # needed no rule: the sentinel lived in `standardized_decision`, and the next
+    # upsert of a re-listed row simply overwrote it. Delisting is a timestamp in
+    # enrichment now (ADR 0008) and the upsert never touches it, so without this
+    # a Förslag that comes back would stay hidden for good — proposals_public
+    # resolves `delisted_at` before anything else.
+    #
+    # Only positive evidence relists: appearing in the active feed, the archived
+    # feed, or this run's payload. A failed archived fetch narrows that set
+    # rather than widening it, so it can never republish by accident.
+    #
+    # `delisted_at` is therefore maintained, not written once — see the column's
+    # comment in backend/migrations/neon/0001_initial_schema.sql, which records
+    # both halves of the rule.
+    listed_again = active | archived
+    relist = frozenset(
+        matter_id
+        for matter_id in existing_by_id.keys() & listed_again
+        if existing_by_id[matter_id].get("delisted_at")
+    )
+
     rostlank_backfill: dict[str, str] = {}
     for row in existing_rows:
         matter_id = row.get("matter_id")
@@ -95,6 +117,7 @@ def plan_reconcile(
         orphan_stamp_matter_ids=orphans,
         orphan_patches_by_matter_id=orphan_patches,
         rostlank_by_matter_id=rostlank_backfill,
+        relist_matter_ids=relist,
     )
 
 
@@ -126,6 +149,8 @@ def reconcile_municipality(
     patches: MutableMapping[str, dict] = {}
     for matter_id in plan.deactivate_matter_ids:
         patches.setdefault(matter_id, {})["voting_active"] = False
+    for matter_id in plan.relist_matter_ids:
+        patches.setdefault(matter_id, {})["delisted_at"] = None
     for matter_id, orphan_patch in plan.orphan_patches_by_matter_id.items():
         patches.setdefault(matter_id, {}).update(orphan_patch)
     for matter_id, link in plan.rostlank_by_matter_id.items():
@@ -148,7 +173,7 @@ def sync_municipality_direct(
     orphan_fallback: Mapping[str, object],
     base_url: Optional[str] = None,
 ) -> ReconcilePlan:
-    """Upsert then reconcile leftovers on the direct Supabase write path."""
+    """Upsert then reconcile leftovers on the direct database write path."""
     if rows:
         rows_by_columns: dict[frozenset[str], list[Mapping]] = {}
         for row in rows:

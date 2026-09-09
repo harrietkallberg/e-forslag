@@ -5,10 +5,7 @@ import unittest
 from etl.load.proposals_store import MemoryProposalsStore
 from etl.load.reconcile import reconcile_municipality, sync_municipality_direct
 
-ORPHAN_FALLBACK = {
-    "standardized_decision": "Ej längre listad",
-    "progress_num": None,
-}
+ORPHAN_FALLBACK = {"standardized_decision": "Ej längre listad"}
 
 
 class ReconcileMunicipalityTests(unittest.TestCase):
@@ -112,6 +109,7 @@ class ReconcileMunicipalityTests(unittest.TestCase):
         self.assertFalse(orphan["voting_active"])
         self.assertEqual(orphan["standardized_decision"], "Ej längre listad")
         self.assertEqual(orphan["raw_decision"], "Ej längre listad")
+        self.assertIsNotNone(orphan["delisted_at"])
         self.assertNotIn("progress_num", orphan)
 
     def test_orphan_overwrites_leftover_rostning_pagar(self):
@@ -121,8 +119,6 @@ class ReconcileMunicipalityTests(unittest.TestCase):
                     "municipality_safe_name": "ljusdal-2161",
                     "matter_id": "orphan",
                     "voting_active": True,
-                    "standardized_decision": "Röstning pågår",
-                    "progress_num": 2,
                 }
             ]
         )
@@ -138,7 +134,7 @@ class ReconcileMunicipalityTests(unittest.TestCase):
 
         orphan = store.get("ljusdal-2161", "orphan")
         self.assertEqual(orphan["standardized_decision"], "Ej längre listad")
-        self.assertEqual(orphan["progress_num"], 2)
+        self.assertIsNotNone(orphan["delisted_at"])
         self.assertEqual(orphan["raw_decision"], "Ej längre listad")
 
     def test_orphan_stamp_skipped_when_archived_fetch_failed(self):
@@ -167,6 +163,7 @@ class ReconcileMunicipalityTests(unittest.TestCase):
         orphan = store.get("ljusdal-2161", "orphan")
         self.assertFalse(orphan["voting_active"])
         self.assertIsNone(orphan.get("raw_decision"))
+        self.assertIsNone(orphan.get("delisted_at"))
         self.assertNotEqual(orphan.get("standardized_decision"), "Ej längre listad")
 
     def test_null_rostlank_backfilled_from_base_url(self):
@@ -197,6 +194,34 @@ class ReconcileMunicipalityTests(unittest.TestCase):
             "https://sjalvservice.example.se/forslag/show/needs-link",
         )
 
+    def test_a_delisted_forslag_that_comes_back_becomes_visible_again(self):
+        """A relisted Förslag must not stay hidden: proposals_public resolves
+        delisted_at ahead of everything else, so reconcile has to clear it."""
+        store = MemoryProposalsStore(
+            [
+                {
+                    "municipality_safe_name": "ljusdal-2161",
+                    "matter_id": "returned",
+                    "voting_active": True,
+                    "raw_decision": None,
+                    "delisted_at": "2026-01-01T00:00:00+00:00",
+                }
+            ]
+        )
+
+        reconcile_municipality(
+            store,
+            municipality_safe_name="ljusdal-2161",
+            active_matter_ids={"returned"},
+            archived_matter_ids=set(),
+            orphan_stamp_allowed=True,
+            orphan_fallback=ORPHAN_FALLBACK,
+        )
+
+        row = store.get("ljusdal-2161", "returned")
+        self.assertIsNone(row["delisted_at"])
+        self.assertEqual(row["standardized_decision"], "Röstning pågår")
+
     def test_archived_hit_deactivated_but_not_orphan_stamped(self):
         store = MemoryProposalsStore(
             [
@@ -223,6 +248,7 @@ class ReconcileMunicipalityTests(unittest.TestCase):
         row = store.get("ljusdal-2161", "archived-hit")
         self.assertFalse(row["voting_active"])
         self.assertEqual(row["raw_decision"], "Beslutad")
+        self.assertIsNone(row.get("delisted_at"))
         self.assertNotEqual(row.get("standardized_decision"), "Ej längre listad")
 
 
