@@ -2,10 +2,6 @@ import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { adminSync, createMemoryProposalsStore } from './adminSync.js'
 
-const ORPHAN_FALLBACK = {
-  standardized_decision: 'Ej längre listad',
-}
-
 const AT = new Date('2026-09-09T12:00:00.000Z')
 const now = () => AT
 
@@ -56,7 +52,6 @@ describe('admin-sync reconcile', () => {
         activeMatterIds: ['known', 'changed'],
         archivedMatterIds: [],
         orphanStampAllowed: true,
-        orphanFallback: ORPHAN_FALLBACK,
       },
     )
 
@@ -109,7 +104,6 @@ describe('admin-sync reconcile', () => {
         activeMatterIds: ['known'],
         archivedMatterIds: [],
         orphanStampAllowed: true,
-        orphanFallback: ORPHAN_FALLBACK,
       },
     )
 
@@ -161,7 +155,6 @@ describe('admin-sync reconcile', () => {
         ],
         activeMatterIds: ['still-active'],
         orphanStampAllowed: true,
-        orphanFallback: ORPHAN_FALLBACK,
       },
     )
 
@@ -189,14 +182,15 @@ describe('admin-sync reconcile', () => {
         rows: [],
         activeMatterIds: [],
         orphanStampAllowed: true,
-        orphanFallback: ORPHAN_FALLBACK,
       },
     )
 
     const orphan = await proposals.get('ljusdal-2161', 'orphan')
     assert.equal(orphan.voting_active, false)
     assert.equal(orphan.delisted_at, AT.toISOString())
-    assert.equal(orphan.raw_decision, 'Ej längre listad')
+    // ADR 0002's sentinel is not written any more: `raw_decision` is
+    // source-owned and the Kommun never published this label.
+    assert.equal('raw_decision' in orphan, false)
   })
 
   it('leaves a leftover Avslutat Status listed', async () => {
@@ -218,7 +212,6 @@ describe('admin-sync reconcile', () => {
         rows: [],
         activeMatterIds: [],
         orphanStampAllowed: true,
-        orphanFallback: ORPHAN_FALLBACK,
       },
     )
 
@@ -255,7 +248,6 @@ describe('admin-sync reconcile', () => {
         rows: [],
         activeMatterIds: [],
         orphanStampAllowed: true,
-        orphanFallback: ORPHAN_FALLBACK,
         baseUrl: 'https://sjalvservice.example.se/forslag/',
       },
     )
@@ -291,7 +283,6 @@ describe('admin-sync reconcile', () => {
         rows: [],
         activeMatterIds: [],
         orphanStampAllowed: false,
-        orphanFallback: ORPHAN_FALLBACK,
       },
     )
 
@@ -325,7 +316,6 @@ describe('admin-sync reconcile', () => {
         ],
         activeMatterIds: [],
         orphanStampAllowed: true,
-        orphanFallback: ORPHAN_FALLBACK,
       },
     )
 
@@ -353,7 +343,6 @@ describe('admin-sync reconcile', () => {
         activeMatterIds: [],
         archivedMatterIds: ['archived-no-row'],
         orphanStampAllowed: true,
-        orphanFallback: ORPHAN_FALLBACK,
       },
     )
 
@@ -380,7 +369,6 @@ describe('admin-sync reconcile', () => {
         rows: [],
         activeMatterIds: [],
         orphanStampAllowed: true,
-        orphanFallback: ORPHAN_FALLBACK,
         baseUrl: 'https://sjalvservice.example.se/forslag/',
       },
     )
@@ -409,7 +397,6 @@ describe('admin-sync reconcile', () => {
         rows: [],
         activeMatterIds: [],
         orphanStampAllowed: true,
-        orphanFallback: ORPHAN_FALLBACK,
       },
     )
 
@@ -445,7 +432,6 @@ describe('admin-sync reconcile', () => {
         ],
         activeMatterIds: ['explicit-active'],
         orphanStampAllowed: true,
-        orphanFallback: ORPHAN_FALLBACK,
       },
     )
 
@@ -458,5 +444,136 @@ describe('admin-sync reconcile', () => {
     assert.equal(payloadFlag.voting_active, false)
     assert.equal('delisted_at' in payloadFlag, false)
     assert.equal(explicit.voting_active, true)
+  })
+})
+
+// The four rules delisting has to keep, mirrored from the Python reconcile in
+// etl/load/reconcile.py — the two paths write the same database and a rule
+// that holds on only one of them is not a rule.
+describe('admin-sync delisting is a maintained determination', () => {
+  it('stamps last_seen_in_active_feed_at for every Förslag in the active feed', async () => {
+    const proposals = createMemoryProposalsStore([
+      { municipality_safe_name: 'ljusdal-2161', matter_id: 'listed', voting_active: true },
+      { municipality_safe_name: 'ljusdal-2161', matter_id: 'gone', voting_active: true },
+    ])
+
+    await adminSync(
+      { proposals, now },
+      {
+        municipalitySafeName: 'ljusdal-2161',
+        rows: [],
+        activeMatterIds: ['listed'],
+        orphanStampAllowed: true,
+      },
+    )
+
+    const listed = await proposals.get('ljusdal-2161', 'listed')
+    const gone = await proposals.get('ljusdal-2161', 'gone')
+    assert.equal(listed.last_seen_in_active_feed_at, AT.toISOString())
+    // Absence is not an observation: a Förslag that left the feed keeps the
+    // last moment we could actually see it.
+    assert.equal('last_seen_in_active_feed_at' in gone, false)
+  })
+
+  it('clears delisted_at when a Förslag is back in the active feed', async () => {
+    const proposals = createMemoryProposalsStore([
+      {
+        municipality_safe_name: 'ljusdal-2161',
+        matter_id: 'returned',
+        voting_active: false,
+        delisted_at: '2026-01-01T00:00:00.000Z',
+      },
+    ])
+
+    await adminSync(
+      { proposals, now },
+      {
+        municipalitySafeName: 'ljusdal-2161',
+        rows: [],
+        activeMatterIds: ['returned'],
+        orphanStampAllowed: true,
+      },
+    )
+
+    const row = await proposals.get('ljusdal-2161', 'returned')
+    assert.equal(row.delisted_at, null)
+  })
+
+  it('clears delisted_at when a Förslag is back in the archived feed', async () => {
+    const proposals = createMemoryProposalsStore([
+      {
+        municipality_safe_name: 'ljusdal-2161',
+        matter_id: 'returned',
+        voting_active: false,
+        delisted_at: '2026-01-01T00:00:00.000Z',
+      },
+    ])
+
+    await adminSync(
+      { proposals, now },
+      {
+        municipalitySafeName: 'ljusdal-2161',
+        rows: [],
+        activeMatterIds: [],
+        archivedMatterIds: ['returned'],
+        orphanStampAllowed: true,
+      },
+    )
+
+    const row = await proposals.get('ljusdal-2161', 'returned')
+    assert.equal(row.delisted_at, null)
+  })
+
+  it('leaves a still-absent Förslag delisted', async () => {
+    const proposals = createMemoryProposalsStore([
+      {
+        municipality_safe_name: 'ljusdal-2161',
+        matter_id: 'still-gone',
+        voting_active: false,
+        delisted_at: '2026-01-01T00:00:00.000Z',
+        standardized_decision: 'Ej längre listad',
+        visitor_visible: false,
+      },
+    ])
+
+    await adminSync(
+      { proposals, now },
+      {
+        municipalitySafeName: 'ljusdal-2161',
+        rows: [],
+        activeMatterIds: [],
+        orphanStampAllowed: true,
+      },
+    )
+
+    const row = await proposals.get('ljusdal-2161', 'still-gone')
+    assert.equal(row.delisted_at, '2026-01-01T00:00:00.000Z')
+  })
+
+  it('does not relist on a failed archived fetch, which only narrows the evidence', async () => {
+    // orphanStampAllowed: false is what a softened archived failure looks
+    // like. It must not be readable as "the archive did not list it", nor as
+    // "the archive listed it" — nothing is known, so nothing changes.
+    const proposals = createMemoryProposalsStore([
+      {
+        municipality_safe_name: 'ljusdal-2161',
+        matter_id: 'unknown',
+        voting_active: false,
+        delisted_at: '2026-01-01T00:00:00.000Z',
+      },
+    ])
+
+    await adminSync(
+      { proposals, now },
+      {
+        municipalitySafeName: 'ljusdal-2161',
+        rows: [],
+        activeMatterIds: [],
+        orphanStampAllowed: false,
+      },
+    )
+
+    const row = await proposals.get('ljusdal-2161', 'unknown')
+    assert.equal(row.delisted_at, '2026-01-01T00:00:00.000Z')
   })
 })
