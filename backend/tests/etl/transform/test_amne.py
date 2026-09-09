@@ -6,7 +6,9 @@ from etl.load.amnen_store import MemoryAmnenStore
 from etl.load.proposals_store import MemoryProposalsStore
 from etl.load.reconcile import sync_municipality_direct
 from etl.transform.amne import (
+    COSINE_EXCLUDED_AMNEN,
     CURRENT_SUMMARY_VERSION,
+    RESIDUAL_AMNE,
     classify_amne,
     collect_promotions,
     is_goteborg_municipality,
@@ -539,24 +541,76 @@ class ClassifyAmneTests(unittest.TestCase):
             classify_amne([1.0, 0.0, 0.0], prototypes, threshold=1.0)
         )
 
-    def test_never_assigns_ovrig_annat_via_cosine(self):
+    def test_never_assigns_the_residual_amne_via_cosine(self):
         prototypes = {
-            "Övrigt/annat": [1.0, 0.0, 0.0],
+            RESIDUAL_AMNE: [1.0, 0.0, 0.0],
             "Trafik": [0.0, 1.0, 0.0],
         }
-        # Nearest overall is Övrigt/annat — must stay null, not residual bucket.
+        # Nearest overall is the residual label — must stay null, not junk drawer.
         self.assertIsNone(
             classify_amne([0.95, 0.05, 0.0], prototypes, threshold=0.5)
         )
 
-    def test_assigns_specific_amne_when_ovrig_would_otherwise_win(self):
+    def test_assigns_specific_amne_when_the_residual_would_otherwise_win(self):
         prototypes = {
-            "Övrigt/annat": [1.0, 0.0, 0.0],
+            RESIDUAL_AMNE: [1.0, 0.0, 0.0],
             "Trafik": [0.0, 1.0, 0.0],
         }
         self.assertEqual(
             classify_amne([0.05, 0.95, 0.0], prototypes, threshold=0.5),
             "Trafik",
+        )
+
+
+class ResidualAmneIsTheLabelGoteborgPublishesTests(unittest.TestCase):
+    """The exclusion is a string match against data, so pin the string.
+
+    `COSINE_EXCLUDED_AMNEN` held `"Övrigt/annat"` while Göteborg publishes
+    `"Övrigt/Annat"`, so the exclusion never fired and 300 non-Göteborg Förslag
+    across 44 Kommuner were cosine-assigned the junk drawer ADR 0003 forbids.
+    The old test passed only because it built its prototypes from the same
+    typo. These assert the label as Göteborg spells it, so they fail against
+    any value production does not use — and they failed against the old
+    constant. `tests/etl/transform/test_amne_vocabulary.py` checks the same
+    string against the Gäller labels actually in the corpus.
+    """
+
+    GOTEBORG_GALLER_RESIDUAL_LABEL = "Övrigt/Annat"
+
+    def test_the_excluded_label_is_spelled_the_way_goteborg_spells_it(self):
+        self.assertEqual(RESIDUAL_AMNE, self.GOTEBORG_GALLER_RESIDUAL_LABEL)
+        self.assertIn(self.GOTEBORG_GALLER_RESIDUAL_LABEL, COSINE_EXCLUDED_AMNEN)
+
+    def test_cosine_skips_the_label_as_goteborg_spells_it(self):
+        prototypes = {
+            self.GOTEBORG_GALLER_RESIDUAL_LABEL: [1.0, 0.0, 0.0],
+            "Trafik": [0.0, 1.0, 0.0],
+        }
+        self.assertIsNone(
+            classify_amne([0.95, 0.05, 0.0], prototypes, threshold=0.5)
+        )
+
+    def test_a_casing_or_padding_drift_cannot_silently_reopen_the_junk_drawer(self):
+        # What made the original bug invisible was that a near-miss spelling
+        # simply stopped matching. Comparing normalized means the next drift
+        # in how the label is written is inert rather than silent.
+        for variant in (
+            "Övrigt/annat",
+            "ÖVRIGT/ANNAT",
+            "övrigt/annat",
+            " Övrigt/Annat ",
+        ):
+            with self.subTest(variant=variant):
+                prototypes = {variant: [1.0, 0.0, 0.0], "Trafik": [0.0, 1.0, 0.0]}
+                self.assertIsNone(
+                    classify_amne([0.95, 0.05, 0.0], prototypes, threshold=0.5)
+                )
+
+    def test_a_different_amne_that_merely_starts_the_same_still_classifies(self):
+        prototypes = {"Övriga vägar": [1.0, 0.0, 0.0], "Trafik": [0.0, 1.0, 0.0]}
+        self.assertEqual(
+            classify_amne([0.95, 0.05, 0.0], prototypes, threshold=0.5),
+            "Övriga vägar",
         )
 
 
