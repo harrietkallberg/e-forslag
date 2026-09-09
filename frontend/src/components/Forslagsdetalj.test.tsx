@@ -12,6 +12,7 @@ const proposal = {
   description: 'Bygg cykelbanor längs Strandvägen.',
   votes: 12,
   voting_active: true,
+  progress_num: 2,
 }
 
 function renderDetail(props: Partial<React.ComponentProps<typeof Forslagsdetalj>> = {}) {

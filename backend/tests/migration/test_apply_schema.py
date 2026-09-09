@@ -5,8 +5,10 @@ checked. This is the check.
 """
 
 import unittest
+from pathlib import Path
 
 from migration.apply_schema import (
+    Migration,
     MigrationError,
     discover,
     parse_migration_filenames,
@@ -41,13 +43,16 @@ class ParseMigrationFilenames(unittest.TestCase):
 
 
 class Pending(unittest.TestCase):
+    FOUND = [
+        Migration("0001", "0001_a.sql", Path("0001_a.sql")),
+        Migration("0002", "0002_b.sql", Path("0002_b.sql")),
+    ]
+
     def test_skips_applied_versions(self):
-        found = [("0001", "0001_a.sql"), ("0002", "0002_b.sql")]
-        self.assertEqual(pending(found, ["0001"]), [("0002", "0002_b.sql")])
+        self.assertEqual(pending(self.FOUND, ["0001"]), [self.FOUND[1]])
 
     def test_everything_pending_on_an_empty_database(self):
-        found = [("0001", "0001_a.sql")]
-        self.assertEqual(pending(found, []), found)
+        self.assertEqual(pending(self.FOUND, []), self.FOUND)
 
 
 class RealMigrationsDirectory(unittest.TestCase):
