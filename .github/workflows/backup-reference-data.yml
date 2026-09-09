@@ -1,0 +1,81 @@
+name: Back up reference data
+
+# decision_mappings and each Kommun's feed configuration are the only data in
+# the system that cannot be re-scraped — every row is a human judgement or an
+# operator entry. ADR 0009 also made the first load-bearing: Status is a join
+# onto it, so losing it hides 5,847 of 7,579 Förslag rather than merely
+# un-styling them. Neon's free plan retains six hours of history, which is not
+# a recovery window, so the recovery story is this committed copy.
+#
+# Both scripts used to write into gitignored backend/data/ and were meant to be
+# run by hand, so the "backup in the repo" their docstrings promised had never
+# existed. This is what makes it exist.
+
+on:
+  schedule:
+    # After the daily sync (04:00 UTC) and the mapping coverage check (07:00),
+    # so a mapping added in response to a red check is captured the same day.
+    - cron: "0 8 * * *"
+  workflow_dispatch:
+
+# Two runs pushing to the same branch would race on the same two files.
+concurrency:
+  group: backup-reference-data
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  backup-reference-data:
+    runs-on: ubuntu-latest
+    # Two small reads and a commit.
+    timeout-minutes: 15
+
+    steps:
+      - name: Check out repo
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r backend/requirements.txt
+
+      - name: Install backend package
+        working-directory: backend
+        run: pip install -e .
+
+      # Both scripts exit non-zero on an empty read rather than overwriting the
+      # backup with nothing, so a broken connection fails the run instead of
+      # committing the loss.
+      - name: Export decision mappings
+        working-directory: backend
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: python scripts/backup_decision_mappings.py
+
+      - name: Export municipality feed configuration
+        working-directory: backend
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: python scripts/backup_municipality_urls.py
+
+      # Neither file carries a generated_at, so an unchanged export produces no
+      # commit and `git log -p backend/backups/` stays an audit trail of real
+      # mapping changes rather than a wall of daily no-ops.
+      - name: Commit the backups if they changed
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add backend/backups
+          if git diff --cached --quiet; then
+            echo "Reference data unchanged; nothing to commit."
+            exit 0
+          fi
+          git commit -m "chore(backup): refresh decision mappings and municipality URLs"
+          git push
