@@ -344,10 +344,12 @@ describe('confirmKommun', () => {
     for (const troskel of [undefined, null, '']) {
       const result = await confirmKommun(deps(store), confirmInput({ troskel }))
       assert.match(result.body.error, /required/i, `troskel=${String(troskel)}`)
+      assert.equal(result.body.reason, 'troskel_missing', `troskel=${String(troskel)}`)
     }
     for (const troskel of [0, -5, 'abc', 2.5]) {
       const result = await confirmKommun(deps(store), confirmInput({ troskel }))
       assert.match(result.body.error, /whole number of votes/i, `troskel=${String(troskel)}`)
+      assert.equal(result.body.reason, 'troskel_invalid', `troskel=${String(troskel)}`)
     }
   })
 
@@ -358,6 +360,9 @@ describe('confirmKommun', () => {
 
     assert.equal(result.status, 409)
     assert.match(result.body.error, /not staged/i)
+    // Named, not narrated: the ops page branches on this rather than on the
+    // sentence beside it.
+    assert.equal(result.body.reason, 'not_staged')
     assert.equal((await store.findBySafeName('malmo-1280')).in_system, false)
   })
 
@@ -369,6 +374,7 @@ describe('confirmKommun', () => {
 
     assert.equal(result.status, 409)
     assert.match(result.body.error, /expired/i)
+    assert.equal(result.body.reason, 'expired_discarded')
     const saved = await store.findBySafeName('malmo-1280')
     assert.equal(saved.in_system, false)
     assert.equal(saved.staged_at, null)
@@ -385,6 +391,9 @@ describe('confirmKommun', () => {
 
     assert.equal(result.status, 409)
     assert.match(result.body.error, /kept/i)
+    // The opposite outcome of the test above, and it has its own name for
+    // exactly that reason: this Kommun kept its Förslag.
+    assert.equal(result.body.reason, 'expired_reverted')
     assert.deepEqual(store.discardedStagings, [], 'nothing was deleted')
     assert.deepEqual(store.revertedStagings, ['malmo-1280'])
     const saved = await store.findBySafeName('malmo-1280')
@@ -406,6 +415,7 @@ describe('confirmKommun', () => {
 
     assert.equal(result.status, 409)
     assert.match(result.body.error, /no successful sync/i)
+    assert.equal(result.body.reason, 'no_mirror')
     assert.equal((await store.findBySafeName('malmo-1280')).in_system, false)
   })
 

@@ -5,6 +5,10 @@
     "useDefineForClassFields": true,
     "lib": ["ES2022", "DOM", "DOM.Iterable"],
     "module": "ESNext",
+    /* Browser code, so browser types only. The test files that read JSON off
+       disk need `node`, and they get it from `tsconfig.test.json` — putting it
+       here would hand `process`, `Buffer` and NodeJS's timer types to every
+       component in `src`. */
     "types": ["vite/client"],
     "skipLibCheck": true,
 
@@ -23,5 +27,6 @@
     "noFallthroughCasesInSwitch": true,
     "noUncheckedSideEffectImports": true
   },
-  "include": ["src"]
+  "include": ["src"],
+  "exclude": ["src/**/*.test.ts", "src/**/*.test.tsx", "src/test"]
 }

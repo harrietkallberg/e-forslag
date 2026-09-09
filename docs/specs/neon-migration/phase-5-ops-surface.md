@@ -47,9 +47,16 @@ success state is unreachable the moment the tab closes, which makes the window
 pointless. Staged kommuner in the list show their age and expiry. Offer confirm inline
 after staging too — same action, two entry points.
 
-**The Tröskel field is pre-filled with the estimate**, labelled as Mitt Förslag's
-estimate with its agreement share, and the operator accepts or overrides. ADR 0010's
-"accepts or overrides it" reads as accept-or-change, not type-from-scratch.
+**The Tröskel field is pre-filled**, labelled with where the number came from, and the
+operator accepts or overrides. ADR 0010's "accepts or overrides it" reads as
+accept-or-change, not type-from-scratch. What it is pre-filled *from* depends on what the
+payload in hand actually carries — see Amendment 1:
+
+- the **estimate**, when this session staged the Kommun, shown with its agreement share;
+- else the Kommun's previously **confirmed** Tröskel, labelled as such — gated on
+  `voting_threshold_manually_verified`, so a number nobody approved is never presented as
+  the Kommun's own word;
+- else **empty**, saying that the estimate comes from staging.
 
 Confirm sends `{ troskel }`. It is required — confirming *is* the operator saying what
 the number is.
@@ -121,3 +128,30 @@ the generated fixture is asserted from both sides; the whole suite and typecheck
   label, and CONTEXT.md's **Tröskel** entry lists it under `_Avoid_` at product level.
   The column keeps its name; the payload and the UI do not borrow it.
 - Swedish is the product language on this surface. Match the page's existing voice.
+
+## Amendments
+
+**2026-09-09 — the pre-fill source, and one backend change.** Two clauses of this spec as
+first written were wrong. The user ruled on both.
+
+- *An estimate cannot pre-fill a confirm reached from the kommun list.* This spec asked
+  for the Tröskel field to be "pre-filled with the estimate" **and** for confirm to be
+  reachable from the list. Those cannot both hold: `troskel_estimate` exists only in a
+  *staging* response, because the estimate is computed from a Kommun's vote history, which
+  the list route does not read. Computing it for every row on every list load is worse
+  than the alternative, and having the list carry one would need a backend change this
+  phase did not have. **This was a defect in the spec, not in the implementation** — both
+  review axes said so independently, and the implementor surfaced it rather than quietly
+  resolving it, which is what the README asks for. The three-tier fallback above is what
+  the existing payloads allow, and it is what ships.
+- *The phase needed one backend change after all.* This spec scoped Phase 5 to the
+  frontend, but Part 2 requires the operator to be told whether an expired staging was
+  **reverted** or **discarded** — opposite outcomes, one keeping the Kommun Ansluten with
+  its Förslag and one deleting them. All four of `confirmKommun`'s refusals share status
+  409, so the only handle the page had was the backend's English prose, which it matched
+  on and a test pinned. `confirmKommun`'s refusal bodies now carry a machine-readable
+  `reason` (`not_staged`, `expired_discarded`, `expired_reverted`, `no_mirror`,
+  `troskel_missing`, `troskel_invalid`), and the contract fixture gained a
+  `confirm_refusals` block so the new field is pinned from both sides like everything
+  else. Naming an existing route's error is not a new surface behind `ADMIN_SECRET`, so
+  README rule 6 is intact.
