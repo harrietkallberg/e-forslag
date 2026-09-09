@@ -30,8 +30,9 @@ serving everything after it, a boundary sharp enough (last lost 2024-09-14, firs
 boundary is a *rolling* window that will keep receding, or a one-off portal changeover
 that will stay put, **cannot be determined from a single observation and is not asserted
 here.** Either way the migration holds 82 Gävle Förslag the feed no longer offers, which
-is exactly the loss ADR 0007 declined to risk. **Göteborg — 1,732 Förslag, 22.9% of the
-corpus — could not be checked at all** (see Coverage).
+is exactly the loss ADR 0007 declined to risk. **Göteborg has since been censused
+(2026-09-09) and its feed does not truncate**: it reaches 2017-04-16, the same day the
+migrated corpus begins.
 
 ---
 
@@ -59,16 +60,23 @@ that agreement.
 
 | | Kommuner | Förslag |
 |---|---:|---:|
-| censused | 52 | 5,847 |
-| **not censused (Göteborg)** | **1** | **1,732** |
+| censused | 53 | 7,579 |
+| not censused | 0 | 0 |
 | total | 53 | 7,579 |
 
-**Göteborg is a hole in this verification, not a footnote.** Its portal is not the
-standard provider — it serves one unified feed behind `GOTEBORG_API_KEY`, which this
-worktree does not hold. It is also the deepest history in the corpus (2017) and the one
-ADR 0007 names first. Nothing here says anything about whether Göteborg's feed still
-reaches 2017. **Someone with the key must repeat step 1 for `goteborg-1480` before
-Supabase is switched off.**
+**Göteborg was censused on 2026-09-09, and it does not truncate.** Its portal is not the
+standard provider — it serves one unified feed behind `GOTEBORG_API_KEY`, which the
+original run did not hold. With the key, step 1 was repeated for `goteborg-1480` against
+the same development branch: the feed serves **1,731** Förslag spanning
+**2017-04-16..2026-12-09**, against **1,732** migrated spanning 2017-04-16..2026-11-16.
+The deepest history in the corpus is still served in full — the one Kommun ADR 0007 names
+first turns out to be the one with nothing to lose. Only 35 of the 1,731 are active; the
+feed carries its own archive, which is why a single endpoint answers both halves of step 1.
+
+Nine Förslag are in the migration and not in the feed, spanning
+**2025-10-30..2026-06-01** — recent churn, not an age boundary, and nothing resembling
+Gävle's sharp 2024-09-14 cut. Eight are new since the migration. Göteborg has **no
+unmapped raw labels** across all 1,732 stored rows.
 
 Every one of the 52 censused Kommuner returned both feeds cleanly — no HTTP failures, no
 softened archived fetches, so no Kommun's result is weakened by an outage on the day.
@@ -200,8 +208,10 @@ The 133 kept break down as 101 *Utredning pågår* (Boden), 25 *Utreds ej, för 
 4 *Avvisat utan publicering* and 3 *Beslut fattat*.
 
 **All 320 rows that would be delisted are visible to visitors today** — 316 with no Status
-chip and 4 as *Röstning pågår*. A first full sync therefore removes about 5.5% of the
-non-Göteborg corpus from visitor surfaces. That is ADR 0002 and ADR 0005 working as
+chip and 4 as *Röstning pågår*. Göteborg's census adds **9** more, all of which step 2
+also delists (none carries a leftover Status, and none is unreadable), for **329 across
+the whole corpus**. A first full sync therefore removes about 5.5% of the non-Göteborg
+corpus, and about 4.3% of all 7,579 Förslag, from visitor surfaces. That is ADR 0002 and ADR 0005 working as
 designed on Förslag the Kommun's own portal no longer lists, but it is a visible change
 and should not arrive as a surprise.
 
@@ -253,8 +263,10 @@ re-ingest into an empty schema would have destroyed.
 Two things should happen before the switch-off, and neither is a reason to keep Supabase
 running for its data:
 
-1. **Census Göteborg** with `GOTEBORG_API_KEY`. 1,732 Förslag and the deepest history in
-   the corpus are unverified. This is the real gate.
+1. ~~**Census Göteborg** with `GOTEBORG_API_KEY`.~~ **Done, 2026-09-09.** The feed reaches
+   2017-04-16 and serves 1,731 of the 1,732 migrated Förslag; 9 absent, 8 new, no unmapped
+   labels. This gate is met — Göteborg's archive holds, so the migration is not carrying
+   history the feed would have lost.
 2. **Re-run the census in a few weeks** to settle whether Gävle's boundary moves. It
    changes nothing about decommissioning — the rows are already safe on Neon — but it
    decides whether the daily sync is slowly outrunning the archives everywhere, which is a
@@ -278,7 +290,7 @@ Förslag the feeds serve that the migration does not hold. Spans are `end_date`.
 | finspang-562 | 20 | 16 | 4 | 0 | 2026-04-15..2026-08-02 | 2026-01-25..2026-11-02 |
 | flen-482 | 72 | 73 | 0 | 1 | — | 2024-08-29..2026-11-09 |
 | gavle-2180 | 488 | 412 | 82 | 6 | 2024-02-05..2024-09-14 | 2024-02-05..2026-10-19 |
-| goteborg-1480 | 1732 | not censused | — | — | — | — |
+| goteborg-1480 | 1732 | 1731 | 9 | 8 | 2025-10-30..2026-06-01 | 2017-04-16..2026-12-09 |
 | gotland-980 | 66 | 69 | 0 | 3 | — | 2025-11-06..2026-09-16 |
 | gullspang-1447 | 73 | 45 | 29 | 1 | 2024-02-08..2026-01-13 | 2024-02-08..2026-11-01 |
 | habo-305 | 27 | 28 | 0 | 1 | — | 2025-02-16..2026-09-20 |
@@ -332,4 +344,7 @@ Förslag the feeds serve that the migration does not hold. Spans are `end_date`.
   about whether a served Förslag's title, description or attachments still match what the
   migration holds. Nothing in ADR 0007 turns on that, and the daily sync overwrites
   source-owned fields anyway.
-- **Göteborg is absent.** See Coverage. 22.9% of the corpus is unverified.
+- **Göteborg was censused separately**, on 2026-09-09 rather than in the original run, and
+  through its own API rather than the two standard list feeds. Its `active`/`archived`
+  split is derived from the feed's own `Status` field rather than from two endpoints, so
+  the membership question it answers is the same one, by a different route.

@@ -117,7 +117,7 @@ The rejected alternatives, recorded so they are not re-proposed:
 ## Facts established this session
 
 - 7,578 Förslag across 53 Kommuner; 7,394 have embeddings; corpus spans 2017-04 to 2026-11.
-- History depth varies sharply: Göteborg from 2017, Hudiksvall 2019, Gävle and Sundsvall only from 2024-02. Whether that is adoption or feed truncation is unknown — Phase 2's diff answers it.
+- History depth varies sharply: Göteborg from 2017, Hudiksvall 2019, Gävle and Sundsvall only from 2024-02. Phase 2's diff answered it: adoption, not truncation, everywhere except Gävle, whose archive serves nothing on or before 2024-09-14. Göteborg was censused on 2026-09-09 and its feed still reaches 2017-04-16.
 - All 5,847 non-Göteborg `rostlank` values match `{base_url}/show/{matter_id}` exactly. All 1,732 Göteborg rows have **NULL** rostlank, so CONTEXT.md's Göteborg shared-portal rule is unimplemented.
 - Göteborg has summaries and no descriptions; every other Kommun the reverse. `summary_status='pending'` for all 5,846 non-Göteborg rows — the summarizer has never run.
 - On Supabase, `proposals` was readable in full with the publishable key, including the 710 rows ADR 0005 forbids showing. Neon removes this structurally. Do not reintroduce a public data API.
