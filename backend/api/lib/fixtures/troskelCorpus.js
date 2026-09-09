@@ -40,6 +40,39 @@
  * live data would silently retire the published numbers; if you rebuild it,
  * amend ADR 0010 in the same commit.
  *
+ * ## How it was derived, so it can be checked rather than trusted
+ *
+ * Not hand-written. Every row came out of the migrated Neon corpus with this
+ * query, run against a dev branch (never production), one bucket per Kommun,
+ * counted by vote value. `AND mm.created_at < '2026-09-08'` is the vintage
+ * cut described above; drop it and you get today's corpus, which is what the
+ * live store returns.
+ *
+ *   SELECT p.municipality_safe_name,
+ *          CASE WHEN p.raw_decision IS NULL AND p.voting_active
+ *               THEN 'Röstning pågår' ELSE mm.standardized_decision END AS status,
+ *          p.votes
+ *     FROM proposals p
+ *     LEFT JOIN proposal_enrichment e
+ *       ON e.municipality_safe_name = p.municipality_safe_name
+ *      AND e.matter_id = p.matter_id
+ *     LEFT JOIN decision_mappings mm
+ *       ON mm.municipality_safe_name = p.municipality_safe_name
+ *      AND mm.raw_decision = p.raw_decision
+ *      AND mm.created_at < '2026-09-08'
+ *    WHERE p.votes IS NOT NULL
+ *      AND e.delisted_at IS NULL
+ *      AND (p.raw_decision IS NULL AND p.voting_active
+ *           OR mm.standardized_decision NOT IN
+ *              ('Avvisat utan publicering', 'Ej längre listad'));
+ *
+ * That is `proposals_public` written out — the same three-step Status
+ * resolution and the same visibility rule — because the view itself cannot
+ * express the vintage cut. Against the *live* view, `connectKommunStore`'s
+ * `listHistoryForTroskel` returns the same rows with today's mappings, and
+ * the estimator answers 200 / 98.2% for Göteborg and 25 / 99.5% for Bollnäs
+ * there too.
+ *
  * Rows are data, one Kommun per line, and are not meant to be read by hand.
  */
 

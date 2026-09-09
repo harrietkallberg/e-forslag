@@ -19,6 +19,7 @@ const MALMO = {
   active_url: null,
   archived_url: null,
   staged_at: null,
+  staged_synced_at: null,
   voting_threshold: null,
   voting_threshold_manually_verified: false,
 }
@@ -49,6 +50,7 @@ describe('stageKommun', () => {
     assert.equal(result.status, 200)
     assert.equal(result.body.in_system, false)
     assert.equal(result.body.staged_at, NOW.toISOString())
+    assert.equal(result.body.staged_synced_at, NOW.toISOString())
     assert.equal(result.body.staging_age_hours, 0)
     assert.equal(
       result.body.active_url,
@@ -194,7 +196,7 @@ describe('confirmKommun', () => {
     return {
       providedSecret: ADMIN_SECRET,
       safeName: 'malmo-1280',
-      votingThreshold: 40,
+      troskel: 40,
       now: NOW,
       ...extra,
     }
@@ -216,12 +218,13 @@ describe('confirmKommun', () => {
     assert.equal(saved.voting_threshold, 40)
     assert.equal(saved.voting_threshold_manually_verified, true)
     assert.equal(saved.staged_at, null, 'confirming ends the staging')
+    assert.equal(saved.staged_synced_at, null)
   })
 
   it('saves an override, not only the number we estimated', async () => {
     const store = await staged()
 
-    const result = await confirmKommun(deps(store), confirmInput({ votingThreshold: 100 }))
+    const result = await confirmKommun(deps(store), confirmInput({ troskel: 100 }))
 
     assert.equal(result.body.voting_threshold, 100)
     assert.equal(result.body.voting_threshold_manually_verified, true)
@@ -230,9 +233,9 @@ describe('confirmKommun', () => {
   it('refuses without a Tröskel, because confirming is the operator saying it', async () => {
     const store = await staged()
 
-    for (const votingThreshold of [undefined, null, '', 0, -5, 'abc']) {
-      const result = await confirmKommun(deps(store), confirmInput({ votingThreshold }))
-      assert.equal(result.status, 400, `votingThreshold=${String(votingThreshold)}`)
+    for (const troskel of [undefined, null, '', 0, -5, 'abc']) {
+      const result = await confirmKommun(deps(store), confirmInput({ troskel }))
+      assert.equal(result.status, 400, `troskel=${String(troskel)}`)
     }
     assert.equal((await store.findBySafeName('malmo-1280')).in_system, false)
   })
@@ -259,6 +262,47 @@ describe('confirmKommun', () => {
     assert.equal(saved.in_system, false)
     assert.equal(saved.staged_at, null)
     assert.deepEqual(store.discardedStagings, ['malmo-1280'])
+  })
+
+  it('refuses a staging whose sync never succeeded (ADR 0006)', async () => {
+    // The whole point of staged connect is that a partial or failed sync
+    // cannot flip Ansluten. Across two requests confirm cannot see what
+    // stage's sync did, so the row has to carry it.
+    const store = createMemoryConnectKommunStore([MALMO])
+    const failing = {
+      async run() {
+        throw new Error('feed unreachable')
+      },
+    }
+    const failed = await stageKommun(deps(store, failing), stageInput())
+    assert.match(failed.body.sync_error, /feed unreachable/)
+    assert.equal(failed.body.staged_synced_at, null)
+
+    const result = await confirmKommun(deps(store), confirmInput())
+
+    assert.equal(result.status, 409)
+    assert.match(result.body.error, /no successful sync/i)
+    assert.equal((await store.findBySafeName('malmo-1280')).in_system, false)
+  })
+
+  it('confirms once a retry has mirrored the Förslag', async () => {
+    const store = createMemoryConnectKommunStore([MALMO])
+    store.seedHistory('malmo-1280', HISTORY)
+    let attempts = 0
+    const flaky = {
+      async run() {
+        attempts += 1
+        if (attempts === 1) throw new Error('temporary outage')
+      },
+    }
+    await stageKommun(deps(store, flaky), stageInput())
+    const retried = await stageKommun(deps(store, flaky), stageInput())
+    assert.equal(retried.body.staged_synced_at, NOW.toISOString())
+
+    const result = await confirmKommun(deps(store), confirmInput())
+
+    assert.equal(result.status, 200)
+    assert.equal(result.body.in_system, true)
   })
 
   it('rejects a wrong ADMIN_SECRET', async () => {

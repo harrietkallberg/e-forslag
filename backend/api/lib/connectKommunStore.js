@@ -3,7 +3,8 @@
 import { buildAssignments, maybeOne, one, queryRows, withTransaction } from './db.js'
 
 const MUNICIPALITY_COLUMNS = `municipality_code, safe_name, proper_name, in_system,
-  active_url, archived_url, base_url, staged_at, center_x, center_y, coordinates,
+  active_url, archived_url, base_url, staged_at, staged_synced_at,
+  center_x, center_y, coordinates,
   voting_threshold, voting_threshold_manually_verified, missing_decision_map,
   last_fetched, created_at`
 
@@ -39,14 +40,31 @@ export function createConnectKommunStore() {
      * Open a staging, or leave an open one where it is. `COALESCE` is the
      * whole point: a retry after a failed sync must not restart the clock, or
      * an operator could keep an abandoned attempt alive for ever by retrying.
+     *
+     * `staged_synced_at` is cleared unconditionally, because the mirror this
+     * request is about to replace has not been made yet. Confirm refuses while
+     * it is NULL, so a stage whose sync fails cannot leave a Kommun one
+     * request away from being published with broken feeds (ADR 0006).
      */
     async beginStaging(safeName, stagedAt) {
       return one(
         `UPDATE municipalities
-            SET in_system = false, staged_at = COALESCE(staged_at, $2)
+            SET in_system = false,
+                staged_at = COALESCE(staged_at, $2),
+                staged_synced_at = NULL
           WHERE safe_name = $1
       RETURNING ${MUNICIPALITY_COLUMNS}`,
         [safeName, stagedAt],
+      )
+    },
+
+    /** The staging's one-Kommun sync finished; the mirror is good. */
+    async markStagingSynced(safeName, syncedAt) {
+      return one(
+        `UPDATE municipalities SET staged_synced_at = $2
+          WHERE safe_name = $1
+      RETURNING ${MUNICIPALITY_COLUMNS}`,
+        [safeName, syncedAt],
       )
     },
 
@@ -62,6 +80,7 @@ export function createConnectKommunStore() {
             SET voting_threshold = $2,
                 voting_threshold_manually_verified = true,
                 staged_at = NULL,
+                staged_synced_at = NULL,
                 in_system = true
           WHERE safe_name = $1
       RETURNING ${MUNICIPALITY_COLUMNS}`,
@@ -92,7 +111,8 @@ export function createConnectKommunStore() {
       return withTransaction(async (run) => {
         await run(`DELETE FROM proposals WHERE municipality_safe_name = $1`, [safeName])
         const result = await run(
-          `UPDATE municipalities SET staged_at = NULL, in_system = false
+          `UPDATE municipalities
+              SET staged_at = NULL, staged_synced_at = NULL, in_system = false
             WHERE safe_name = $1
         RETURNING ${MUNICIPALITY_COLUMNS}`,
           [safeName],
