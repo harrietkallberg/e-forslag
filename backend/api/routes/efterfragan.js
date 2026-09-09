@@ -1,5 +1,5 @@
 import { Router } from 'express'
-import { supabase } from '../index.js'
+import { maybeOne, one } from '../lib/db.js'
 import { countEfterfragan, recordEfterfragan } from '../lib/efterfragan.js'
 import { canonicalMunicipalitySafeName } from '../lib/municipalitySafeName.js'
 
@@ -7,39 +7,39 @@ export const efterfraganRouter = Router()
 
 const CLIENT_TOKEN_HEADER = 'x-client-token'
 
-function createSupabaseMunicipalitiesLookup() {
+function createMunicipalitiesLookup() {
   return {
     async findBySafeName(safeName) {
-      const { data, error } = await supabase
-        .from('municipalities')
-        .select('safe_name, in_system')
-        .eq('safe_name', safeName)
-        .maybeSingle()
-      if (error) throw error
-      return data
+      return maybeOne(
+        'SELECT safe_name, in_system FROM municipalities WHERE safe_name = $1',
+        [safeName],
+      )
     },
   }
 }
 
-function createSupabaseEfterfraganStore() {
+function createEfterfraganStore() {
   return {
     async upsert(clientToken, municipalitySafeName) {
-      const { error } = await supabase.from('efterfragan').upsert(
-        {
-          client_token: clientToken,
-          municipality_safe_name: municipalitySafeName,
-        },
-        { onConflict: 'client_token,municipality_safe_name' },
+      // Tokens are the unit of the signal, so a repeat is a no-op rather
+      // than a second row.
+      await one(
+        `INSERT INTO efterfragan (client_token, municipality_safe_name)
+         VALUES ($1, $2)
+         ON CONFLICT (client_token, municipality_safe_name)
+         DO UPDATE SET client_token = EXCLUDED.client_token
+         RETURNING id`,
+        [clientToken, municipalitySafeName],
       )
-      if (error) throw error
     },
     async countDistinctTokens(municipalitySafeName) {
-      const { count, error } = await supabase
-        .from('efterfragan')
-        .select('*', { count: 'exact', head: true })
-        .eq('municipality_safe_name', municipalitySafeName)
-      if (error) throw error
-      return count ?? 0
+      const row = await one(
+        `SELECT count(*)::int AS count
+           FROM efterfragan
+          WHERE municipality_safe_name = $1`,
+        [municipalitySafeName],
+      )
+      return row.count ?? 0
     },
   }
 }
@@ -70,8 +70,8 @@ efterfraganRouter.post('/', async (req, res) => {
   try {
     const result = await recordEfterfragan(
       {
-        municipalities: createSupabaseMunicipalitiesLookup(),
-        efterfragan: createSupabaseEfterfraganStore(),
+        municipalities: createMunicipalitiesLookup(),
+        efterfragan: createEfterfraganStore(),
       },
       { clientToken, municipalitySafeName },
     )
@@ -94,7 +94,7 @@ efterfraganRouter.get('/', async (req, res) => {
 
   try {
     const count = await countEfterfragan(
-      createSupabaseEfterfraganStore(),
+      createEfterfraganStore(),
       municipalitySafeName,
     )
     res.json({ count })

@@ -2,12 +2,18 @@
  * Admin-sync write path: upsert then reconcile leftovers so they leave Aktivt.
  * Active set and orphan-stamp permission come from the caller — never inferred
  * solely from payload voting_active (ADR 0002).
+ *
+ * `listByMunicipality` reads `proposals_public`, so the Status the reconcile
+ * weighs is the one a visitor sees, computed by the view (ADR 0009/0011).
  */
 
 import { orphanPatchForRow } from './orphanStatus.js'
+import { PROPOSAL_WRITE_COLUMNS, splitProposalPatch } from './proposalWrite.js'
 
 /**
- * In-memory proposals adapter for tests.
+ * In-memory proposals adapter for tests. It enforces the same ownership the
+ * SQL store does: an upsert writes source- and ingest-owned columns only, and
+ * a patch has to name a field some table owns (ADR 0008).
  * @param {Array<Record<string, unknown>>} [seed]
  */
 export function createMemoryProposalsStore(seed = []) {
@@ -22,9 +28,15 @@ export function createMemoryProposalsStore(seed = []) {
       for (const row of incoming) {
         const matterId = String(row.matter_id)
         const k = key(municipalitySafeName, matterId)
+        const writable = Object.fromEntries(
+          PROPOSAL_WRITE_COLUMNS.filter((column) => column in row).map((column) => [
+            column,
+            row[column],
+          ]),
+        )
         rows.set(k, {
           ...rows.get(k),
-          ...row,
+          ...writable,
           municipality_safe_name: municipalitySafeName,
           matter_id: matterId,
         })
@@ -42,7 +54,8 @@ export function createMemoryProposalsStore(seed = []) {
       const k = key(municipalitySafeName, matterId)
       const existing = rows.get(k)
       if (!existing) return
-      rows.set(k, { ...existing, ...fields })
+      const { proposals, enrichment } = splitProposalPatch(fields)
+      rows.set(k, { ...existing, ...proposals, ...enrichment })
     },
     async get(municipalitySafeName, matterId) {
       const row = rows.get(key(municipalitySafeName, matterId))
@@ -79,7 +92,8 @@ function computeArchivedSet(active, explicitArchived, payloadIds) {
  *     upsert(municipalitySafeName: string, rows: object[]): Promise<number>,
  *     listByMunicipality(municipalitySafeName: string): Promise<object[]>,
  *     patchMatter(municipalitySafeName: string, matterId: string, fields: object): Promise<void>,
- *   }
+ *   },
+ *   now?: () => Date,
  * }} deps
  * @param {{
  *   municipalitySafeName: string,
@@ -130,7 +144,10 @@ export async function adminSync(
     }
 
     if (orphanStampAllowed && !active.has(matterId) && !archived.has(matterId)) {
-      Object.assign(patch, orphanPatchForRow(row, orphanFallback))
+      Object.assign(
+        patch,
+        orphanPatchForRow(row, orphanFallback, deps.now ? { now: deps.now } : undefined),
+      )
     }
 
     if (!row.rostlank) {
