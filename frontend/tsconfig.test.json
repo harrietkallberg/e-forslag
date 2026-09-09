@@ -1,0 +1,43 @@
+{
+  /* The test files, typechecked apart from the app they test.
+
+     Two of them read committed JSON off disk — the published municipality
+     maps, and the ops payload contract — so they need `node`. The app project
+     must not: adding `node` there puts `process`, `Buffer`, `__dirname` and
+     NodeJS's own timer types into ambient scope for browser code, which is how
+     a component ends up compiling against `setTimeout`'s Node signature and
+     failing in a browser. `Landing.tsx` only escapes that today because it
+     happens to write `window.setInterval`.
+
+     `include` is the mirror image of the app project's `exclude`, so `tsc -b`
+     still covers every file in `src` — the workflow's whole value is that it
+     sees the tests too. */
+  "compilerOptions": {
+    "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.test.tsbuildinfo",
+    "target": "ES2022",
+    "useDefineForClassFields": true,
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "module": "ESNext",
+    "types": ["vite/client", "node"],
+    "skipLibCheck": true,
+
+    /* Bundler mode */
+    "moduleResolution": "bundler",
+    /* The ops payload contract is a committed JSON file a test imports and
+       assigns to the ops types (ADR 0012). */
+    "resolveJsonModule": true,
+    "allowImportingTsExtensions": true,
+    "verbatimModuleSyntax": true,
+    "moduleDetection": "force",
+    "noEmit": true,
+    "jsx": "react-jsx",
+
+    /* Linting */
+    "strict": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "noFallthroughCasesInSwitch": true,
+    "noUncheckedSideEffectImports": true
+  },
+  "include": ["src/**/*.test.ts", "src/**/*.test.tsx", "src/test"]
+}

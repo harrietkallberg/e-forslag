@@ -6,13 +6,19 @@
   "scripts": {
     "dev": "node --watch api/index.js",
     "start": "node api/index.js",
-    "test": "node --test api/lib/*.test.js",
-    "test:aggregation": "python -m pytest tests/etl tests/jobs -q"
+    "lint": "eslint api",
+    "test": "eslint api && node --test api/lib/*.test.js",
+    "test:aggregation": "python -m pytest tests/etl tests/jobs tests/migration -q"
   },
   "dependencies": {
-    "@supabase/supabase-js": "^2.78.0",
     "cors": "^2.8.5",
     "dotenv": "^16.4.5",
-    "express": "^4.21.0"
+    "express": "^4.21.0",
+    "pg": "^8.23.0"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.5",
+    "eslint": "^9.39.5",
+    "globals": "^17.12.0"
   }
 }

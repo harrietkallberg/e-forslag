@@ -1,7 +1,8 @@
 """Detail-page failures preserve known Förslag state without blocking list sync (#87)."""
 
 import unittest
-from unittest.mock import MagicMock
+
+from fakes import FakeObjectStore
 
 from etl.load.proposals_store import MemoryProposalsStore
 from etl.load.reconcile import sync_municipality_direct
@@ -20,24 +21,6 @@ FILES = [
         "storage_url": f"https://storage.example/{STORAGE_PATH}",
     }
 ]
-ORPHAN_FALLBACK = {"standardized_decision": "Ej längre listad"}
-
-
-class FakeBucket:
-    def __init__(self):
-        self.objects = {STORAGE_PATH: b"previously mirrored proposal"}
-
-    def list(self, prefix=""):
-        return [
-            {"name": path.rsplit("/", 1)[-1]}
-            for path in self.objects
-            if path.startswith(prefix.rstrip("/") + "/")
-        ]
-
-    def remove(self, paths):
-        for path in paths:
-            self.objects.pop(path, None)
-
 
 class MixedColumnBulkStore(MemoryProposalsStore):
     """Model PostgREST bulk upsert: missing values inherit the batch column set."""
@@ -55,7 +38,6 @@ def existing_proposal():
         "title": "Known proposal",
         "votes": 3,
         "voting_active": True,
-        "standardized_decision": "Röstning pågår",
         "description": "Previously fetched description",
         "summary": "Previously fetched source summary",
         "files": FILES,
@@ -84,9 +66,7 @@ class PrepareProposalForSyncTests(unittest.TestCase):
         previous = existing_proposal()
         previous["municipality_safe_name"] = "goteborg-1480"
         store = MemoryProposalsStore([previous])
-        bucket = FakeBucket()
-        supabase = MagicMock()
-        supabase.storage.from_.return_value = bucket
+        bucket = FakeObjectStore({STORAGE_PATH: b'previously mirrored proposal'})
         incoming = {
             "municipality_safe_name": "goteborg-1480",
             "matter_id": MATTER_ID,
@@ -103,7 +83,7 @@ class PrepareProposalForSyncTests(unittest.TestCase):
             incoming,
             existing=store.list_amne_sync_state("goteborg-1480")[0],
             detail_fetch_succeeded=True,
-            supabase=supabase,
+            storage=bucket,
             in_active_feed=True,
             mirror_concerns=True,
         )
@@ -144,7 +124,6 @@ class PrepareProposalForSyncTests(unittest.TestCase):
             active_matter_ids={MATTER_ID, "changed-proposal"},
             archived_matter_ids=set(),
             orphan_stamp_allowed=True,
-            orphan_fallback=ORPHAN_FALLBACK,
         )
 
         saved = store.get(MUNICIPALITY, MATTER_ID)
@@ -173,7 +152,7 @@ class PrepareProposalForSyncTests(unittest.TestCase):
             incoming,
             existing=store.list_amne_sync_state(MUNICIPALITY)[0],
             detail_fetch_succeeded=False,
-            supabase=MagicMock(),
+            storage=FakeObjectStore(),
             in_active_feed=True,
         )
         store.upsert(MUNICIPALITY, [prepared])
@@ -198,9 +177,7 @@ class PrepareProposalForSyncTests(unittest.TestCase):
 
         previous = existing_proposal()
         store = MemoryProposalsStore([previous])
-        bucket = FakeBucket()
-        supabase = MagicMock()
-        supabase.storage.from_.return_value = bucket
+        bucket = FakeObjectStore({STORAGE_PATH: b'previously mirrored proposal'})
         incoming = {
             "municipality_safe_name": MUNICIPALITY,
             "matter_id": MATTER_ID,
@@ -217,7 +194,7 @@ class PrepareProposalForSyncTests(unittest.TestCase):
             incoming,
             existing=store.list_amne_sync_state(MUNICIPALITY)[0],
             detail_fetch_succeeded=True,
-            supabase=supabase,
+            storage=bucket,
             in_active_feed=True,
         )
         store.upsert(MUNICIPALITY, [prepared])
@@ -264,7 +241,7 @@ class PrepareProposalForSyncTests(unittest.TestCase):
             incoming,
             existing=store.list_amne_sync_state(MUNICIPALITY)[0],
             detail_fetch_succeeded=True,
-            supabase=MagicMock(),
+            storage=FakeObjectStore(),
             in_active_feed=True,
         )
 
@@ -277,9 +254,7 @@ class PrepareProposalForSyncTests(unittest.TestCase):
         from jobs.sync_proposals import prepare_proposal_for_sync
 
         store = MemoryProposalsStore([existing_proposal()])
-        bucket = FakeBucket()
-        supabase = MagicMock()
-        supabase.storage.from_.return_value = bucket
+        bucket = FakeObjectStore({STORAGE_PATH: b'previously mirrored proposal'})
         incoming = {
             "municipality_safe_name": MUNICIPALITY,
             "matter_id": MATTER_ID,
@@ -296,7 +271,7 @@ class PrepareProposalForSyncTests(unittest.TestCase):
             incoming,
             existing=store.list_amne_sync_state(MUNICIPALITY)[0],
             detail_fetch_succeeded=False,
-            supabase=supabase,
+            storage=bucket,
             in_active_feed=False,
         )
 
@@ -333,7 +308,7 @@ class PrepareProposalForSyncTests(unittest.TestCase):
             incoming,
             existing=store.list_amne_sync_state(MUNICIPALITY)[0],
             detail_fetch_succeeded=False,
-            supabase=MagicMock(),
+            storage=FakeObjectStore(),
             in_active_feed=True,
         )
 
@@ -363,7 +338,7 @@ class PrepareProposalForSyncTests(unittest.TestCase):
             incoming,
             existing=None,
             detail_fetch_succeeded=False,
-            supabase=MagicMock(),
+            storage=FakeObjectStore(),
             in_active_feed=True,
         )
 
@@ -394,9 +369,7 @@ class PrepareProposalForSyncTests(unittest.TestCase):
             with self.subTest(write_mode=write_mode):
                 existing = existing_proposal()
                 store = MemoryProposalsStore([existing])
-                bucket = FakeBucket()
-                supabase = MagicMock()
-                supabase.storage.from_.return_value = bucket
+                bucket = FakeObjectStore({STORAGE_PATH: b'previously mirrored proposal'})
                 incoming = {
                     "municipality_safe_name": MUNICIPALITY,
                     "matter_id": MATTER_ID,
@@ -413,7 +386,7 @@ class PrepareProposalForSyncTests(unittest.TestCase):
                     incoming,
                     existing=store.list_amne_sync_state(MUNICIPALITY)[0],
                     detail_fetch_succeeded=False,
-                    supabase=supabase,
+                    storage=bucket,
                     in_active_feed=True,
                 )
 
@@ -425,7 +398,6 @@ class PrepareProposalForSyncTests(unittest.TestCase):
                         active_matter_ids={MATTER_ID},
                         archived_matter_ids=set(),
                         orphan_stamp_allowed=True,
-                        orphan_fallback=ORPHAN_FALLBACK,
                     )
                 else:
                     payload = admin_sync_payload(
@@ -434,7 +406,6 @@ class PrepareProposalForSyncTests(unittest.TestCase):
                         active_matter_ids={MATTER_ID},
                         archived_matter_ids=set(),
                         orphan_stamp_allowed=True,
-                        orphan_fallback=ORPHAN_FALLBACK,
                     )
                     store.upsert(MUNICIPALITY, payload["rows"])
 
