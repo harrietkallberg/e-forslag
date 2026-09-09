@@ -62,30 +62,25 @@ def queued_forslag() -> dict:
     }
 
 
-class RecordingProposals:
-    """A store that remembers every field name the job wrote through it."""
+class RecordingProposals(MemoryProposalsStore):
+    """The memory store, remembering every field name written through it.
 
-    def __init__(self, inner):
-        self._inner = inner
+    A subclass rather than a wrapper so that a store method the pipeline starts
+    calling tomorrow is inherited instead of raising AttributeError here.
+    """
+
+    def __init__(self, seed=None):
+        super().__init__(seed)
         self.written_fields: set[str] = set()
-
-    def list_needing_embed(self):
-        return self._inner.list_needing_embed()
-
-    def list_needing_summary(self):
-        return self._inner.list_needing_summary()
-
-    def list_gbg_exemplars(self, municipality_safe_name=None):
-        return self._inner.list_gbg_exemplars(municipality_safe_name)
 
     def patch_matter(self, municipality_safe_name, matter_id, fields):
         self.written_fields.update(fields)
-        self._inner.patch_matter(municipality_safe_name, matter_id, fields)
+        super().patch_matter(municipality_safe_name, matter_id, fields)
 
 
 class JobWriteSetTests(unittest.TestCase):
     def test_every_field_the_job_writes_is_owned_by_proposal_enrichment(self):
-        proposals = RecordingProposals(MemoryProposalsStore([queued_forslag()]))
+        proposals = RecordingProposals([queued_forslag()])
         amnen = MemoryAmnenStore([{"label": "Trafik", "prototype": TRAFIK_VECTOR}])
 
         run_amne_pipeline(
