@@ -1,12 +1,11 @@
 # NQG API
 
-HTTP API that the frontend calls instead of Supabase directly. The API uses the Supabase service role key (server-side only).
+HTTP API over Neon Postgres. There is no PostgREST and no anon key any more: this API is the only door to the data (ADR 0007), and visitor reads go through the `proposals_public` view, which computes Status and returns only rows a visitor may see (ADR 0009, ADR 0011).
 
 ## Setup
 
-1. Copy `backend/.env.example` to `backend/.env` (or `.env.local`) and set:
-   - `SUPABASE_URL` – your Supabase project URL
-   - `SUPABASE_SERVICE_ROLE_KEY` – service role key (from Supabase dashboard)
+1. Set the connection string in `.env.local` at the repo root (what `neon env pull` writes) or in `backend/.env.local`; the API reads `backend/.env.local`, `backend/.env`, then the repo-root files, and the first definition wins:
+   - `DATABASE_URL` – **pooled** Neon connection string (hostname with `-pooler`). Every call site in this API uses it; nothing here needs the direct endpoint. See the note at the top of `api/lib/db.js`.
    - `PORT` (optional, default 3000)
    - `CORS_ORIGIN` (optional, default `http://localhost:5173`)
    - `ADMIN_SECRET` – shared secret for `/fancy-cat-ops` and `GET /api/admin/municipalities` (operator reads). Distinct from `SYNC_TOKEN`. At least 32 characters.
@@ -15,7 +14,7 @@ HTTP API that the frontend calls instead of Supabase directly. The API uses the 
 2. Install and run:
 
    ```bash
-   cd backend/api
+   cd backend
    npm install
    npm run dev
    ```
@@ -25,8 +24,11 @@ HTTP API that the frontend calls instead of Supabase directly. The API uses the 
 ## Endpoints
 
 - `GET /api/health` – health check
-- `GET /api/proposals?municipality_safe_name=&limit=` – list active proposals
-- `GET /api/municipalities` – list municipalities for map (from `municipalities` view)
+- `GET /api/proposals?municipality_safe_name=&limit=&include_avslutade=` – list Förslag from `proposals_public`. Aktiva only unless `include_avslutade` is set.
+- `GET /api/municipalities` – list municipalities for the map
+- `GET|POST /api/efterfragan?municipality_safe_name=` – Efterfrågan count / record (POST needs an `X-Client-Token` header)
+- `POST /api/admin/sync` – privileged proposal sync (Bearer `SYNC_TOKEN`). Upserts source- and ingest-owned columns only, and reconciles absences into `proposal_enrichment.delisted_at` (ADR 0002/0008).
+- `GET|PUT /api/admin/decision-mappings/:municipalitySafeName` – per-Kommun mapping workspace (Bearer `ADMIN_SECRET`)
 - `GET /api/admin/municipalities` – ops kommuner list (Bearer `ADMIN_SECRET`; includes feed URLs and voting threshold)
 - `POST /api/admin/municipalities/:safeName/connect` – staged connect: persist standard-provider feeds, run one-Kommun sync, flip Ansluten on success (Bearer `ADMIN_SECRET`). Body: `{ base_url, service_id, voting_threshold?, voting_threshold_manually_verified? }`.
 

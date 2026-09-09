@@ -1,0 +1,68 @@
+/**
+ * The ops decision-mapping store, defined once.
+ *
+ * `admin-decision-mappings.js` and `admin-municipalities.js` each carried
+ * their own copy of this against Supabase, and every edit had to be made
+ * twice. There is one now.
+ *
+ * Its surface is deliberately narrow: mappings can be listed and written,
+ * Förslag can only be read for their raw labels. There is no way to write a
+ * Förslag from here — that is ADR 0009 expressed as an interface.
+ *
+ * Raw labels come from `proposals`, not `proposals_public`. The view hides a
+ * Förslag whose raw label nobody has mapped, which is exactly the Förslag
+ * this store exists to surface; reading the view would report every Kommun as
+ * fully mapped.
+ */
+
+import { execute, queryRows } from './db.js'
+
+export function createOpsDecisionStore() {
+  return {
+    /** @param {string} municipalitySafeName */
+    async listMappings(municipalitySafeName) {
+      return queryRows(
+        `SELECT municipality_safe_name, raw_decision, standardized_decision
+           FROM decision_mappings
+          WHERE municipality_safe_name = $1
+          ORDER BY raw_decision`,
+        [municipalitySafeName],
+      )
+    },
+
+    /**
+     * The set of raw labels, which is all `unmappedRawDecisions` looks at —
+     * it dedupes whatever it is given. Asking Postgres for the distinct set
+     * instead of one row per Förslag is the same answer without dragging
+     * Göteborg's 1,732 rows across the wire to throw them away.
+     * @param {string} municipalitySafeName
+     */
+    async listProposalRawDecisions(municipalitySafeName) {
+      const found = await queryRows(
+        `SELECT DISTINCT raw_decision
+           FROM proposals
+          WHERE municipality_safe_name = $1`,
+        [municipalitySafeName],
+      )
+      return found.map((row) => row.raw_decision)
+    },
+
+    /**
+     * One row, upserted. `apply_ops_decision_mapping` used to write the
+     * mapping and restamp every matching Förslag in one transaction; with
+     * Status computed by join there is nothing left to reapply (ADR 0009),
+     * so this is a plain upsert.
+     * @param {{ municipality_safe_name: string, raw_decision: string, standardized_decision: string }} row
+     */
+    async applyMapping(row) {
+      await execute(
+        `INSERT INTO decision_mappings
+           (municipality_safe_name, raw_decision, standardized_decision)
+         VALUES ($1, $2, $3)
+         ON CONFLICT (municipality_safe_name, raw_decision)
+         DO UPDATE SET standardized_decision = EXCLUDED.standardized_decision`,
+        [row.municipality_safe_name, row.raw_decision, row.standardized_decision],
+      )
+    },
+  }
+}
