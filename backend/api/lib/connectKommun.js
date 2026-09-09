@@ -320,12 +320,77 @@ function readConfirmedTroskel(value) {
   return { ok: true, troskel }
 }
 
-/** What ending an expired staging says, and does. */
-const EXPIRY_MESSAGE = {
-  discarded: 'Staging expired and its Förslag were discarded; stage the Kommun again',
-  reverted:
-    'Staging expired; the Kommun is Ansluten again on its previous state, and its ' +
-    'Förslag were kept. Stage it again to retry the change.',
+/**
+ * Why a confirm was refused, in a form a client can branch on.
+ *
+ * The prose below is a log line and a curl reader's explanation; it is not a
+ * message any operator sees, because the ops surface speaks Swedish and each
+ * of these is a different thing to *do*. Re-stating them in the client means
+ * matching on English sentences, which is a contract nobody wrote down and
+ * every rewording breaks — so the refusal carries its own name alongside the
+ * sentence, and `contracts/ops-payload.generated.json` pins the set (ADR 0012).
+ *
+ * `expired_reverted` and `expired_discarded` are one status and two opposite
+ * outcomes: the first Kommun is Ansluten with its Förslag, the second is gone.
+ * Collapsing them loses the only fact the operator needs.
+ *
+ * @typedef {'not_staged' | 'expired_reverted' | 'expired_discarded' | 'no_mirror'
+ *           | 'troskel_missing' | 'troskel_invalid'} ConfirmRefusalReason
+ */
+const CONFIRM_REFUSAL = {
+  not_staged: {
+    status: 409,
+    error: 'Kommun is not staged; stage it before confirming',
+  },
+  expired_discarded: {
+    status: 409,
+    error: 'Staging expired and its Förslag were discarded; stage the Kommun again',
+  },
+  expired_reverted: {
+    status: 409,
+    error:
+      'Staging expired; the Kommun is Ansluten again on its previous state, and its ' +
+      'Förslag were kept. Stage it again to retry the change.',
+  },
+  no_mirror: {
+    status: 409,
+    error: 'Staging has no successful sync yet; stage the Kommun again',
+  },
+  troskel_missing: {
+    status: 400,
+    error: 'A Tröskel is required: confirming is the operator stating it',
+  },
+  troskel_invalid: {
+    status: 400,
+    error: 'A Tröskel must be a whole number of votes above zero',
+  },
+}
+
+/**
+ * Every way a confirm can be refused. The ops page must have a branch for
+ * each, so the set is part of the contract rather than a fact you learn by
+ * reading `confirmKommun` — `opsPayloadContract.test.js` writes it into the
+ * fixture, and the frontend's own list is checked against it.
+ *
+ * @type {ConfirmRefusalReason[]}
+ */
+export const CONFIRM_REFUSAL_REASONS = /** @type {ConfirmRefusalReason[]} */ (
+  Object.keys(CONFIRM_REFUSAL)
+)
+
+/**
+ * A refusal as it goes on the wire.
+ * @param {ConfirmRefusalReason} reason
+ */
+export function confirmRefusal(reason) {
+  const { status, error } = CONFIRM_REFUSAL[reason]
+  return { status, body: { error, reason } }
+}
+
+/** Which ending of an expired staging is which refusal. */
+const EXPIRY_REFUSAL = {
+  discarded: 'expired_discarded',
+  reverted: 'expired_reverted',
 }
 
 /**
@@ -372,14 +437,11 @@ export async function confirmKommun(deps, input) {
     return { status: 404, body: { error: 'Kommun not found' } }
   }
   if (!row.staged_at) {
-    return {
-      status: 409,
-      body: { error: 'Kommun is not staged; stage it before confirming' },
-    }
+    return confirmRefusal('not_staged')
   }
   if (isStagingExpired(row, now)) {
     const ending = await endExpiredStaging(deps.store, row)
-    return { status: 409, body: { error: EXPIRY_MESSAGE[ending] } }
+    return confirmRefusal(EXPIRY_REFUSAL[ending])
   }
   if (!hasStagedMirror(row)) {
     // ADR 0006: a partial or failed sync must not flip Ansluten. Across two
@@ -387,23 +449,14 @@ export async function confirmKommun(deps, input) {
     // what stage's sync did — otherwise confirming after a failed stage would
     // publish a Kommun with broken or absent Förslag, which is the exact
     // outcome staged connect exists to prevent.
-    return {
-      status: 409,
-      body: { error: 'Staging has no successful sync yet; stage the Kommun again' },
-    }
+    return confirmRefusal('no_mirror')
   }
 
   const stated = readConfirmedTroskel(input.troskel)
   if (!stated.ok) {
-    return {
-      status: 400,
-      body: {
-        error:
-          stated.reason === 'missing'
-            ? 'A Tröskel is required: confirming is the operator stating it'
-            : 'A Tröskel must be a whole number of votes above zero',
-      },
-    }
+    return confirmRefusal(
+      stated.reason === 'missing' ? 'troskel_missing' : 'troskel_invalid',
+    )
   }
 
   const confirmed = await deps.store.confirm(safeName, stated.troskel)
