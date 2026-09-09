@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import {
-  apiAdminConnectKommun,
+  AdminApiError,
+  apiAdminConfirmKommun,
   apiAdminDecisionWorkspace,
   apiAdminMunicipalities,
+  apiAdminStageKommun,
   apiAdminUpsertDecisionMapping,
   AVSLUTADE_MAPPING_TARGETS,
   extractFeedPath,
@@ -13,6 +15,8 @@ import {
   type ConnectKommunResult,
   type OpsDecisionWorkspace,
   type OpsMunicipality,
+  type TroskelEstimate,
+  type TroskelEstimateReason,
 } from '../lib/adminApi'
 import { useTheme } from '../hooks/useTheme.tsx'
 import { getColors, spacing, typography } from '../theme'
@@ -21,6 +25,65 @@ const CONNECT_EXAMPLE = {
   properName: 'Gävle',
   baseUrl: 'https://sjalvservice.gavle.se/forslag/',
   serviceId: '1274',
+}
+
+/**
+ * Anslutning sker i två steg (ADR 0010): staging speglar Förslagen och räknar
+ * fram ett estimat, bekräftelsen anger Tröskeln och gör kommunen Ansluten.
+ */
+const CONNECT_STEPS =
+  'Anslutning sker i två steg: först sparas feed-URL:erna och kommunens Förslag ' +
+  'speglas — kommunen blir staged men når inga besökare. Därefter bekräftar du ' +
+  'Tröskeln, och först då blir kommunen Ansluten.'
+
+/** Varför det saknas ett estimat, sagt så att en operatör vet vad hen ska göra. */
+const NO_ESTIMATE_TEXT: Record<TroskelEstimateReason, string> = {
+  no_history:
+    'Inget estimat: kommunen har ännu inga Förslag med avgjort utfall att räkna på. ' +
+    'Det är normalt vid en första anslutning — ange Tröskeln själv.',
+  no_candidate:
+    'Inget estimat: kommunens Förslag ger inget rimligt tröskelvärde att räkna fram. ' +
+    'Ange Tröskeln själv.',
+  sync_failed:
+    'Inget estimat: synken misslyckades, så det finns inga speglade Förslag att räkna på.',
+}
+
+/** Andelen Förslag estimatet stämmer med — operatörens säkerhetssignal. */
+function formatAgreement(estimate: TroskelEstimate): string {
+  const share = (estimate.confidence * 100).toLocaleString('sv-SE', {
+    maximumFractionDigits: 1,
+  })
+  return `${estimate.agreed} av ${estimate.considered} Förslag (${share} %)`
+}
+
+/** Stagingens ålder — CONTEXT.md kräver att den syns för operatören. */
+function formatStagingAge(hours: number | null): string {
+  if (hours === null) return 'okänd tid'
+  if (hours < 48) return hours === 1 ? '1 timme' : `${hours} timmar`
+  const days = Math.floor(hours / 24)
+  return days === 1 ? '1 dygn' : `${days} dygn`
+}
+
+function formatExpiry(expiresAt: string | null): string {
+  if (!expiresAt) return 'okänt datum'
+  const date = new Date(expiresAt)
+  return Number.isNaN(date.getTime()) ? expiresAt : date.toLocaleDateString('sv-SE')
+}
+
+/** En öppen staging, oavsett om kommunen redan är Ansluten. */
+function isStaged(kommun: OpsMunicipality): boolean {
+  return kommun.staged_at !== null
+}
+
+/**
+ * Om en bekräftelse alls kan lyckas.
+ *
+ * `confirmKommun` avvisar en staging utan lyckad synk med 409 — ADR 0006
+ * låter inte en trasig spegling publicera en kommun — och att erbjuda en
+ * knapp som inte kan lyckas är sämre än att inte erbjuda den.
+ */
+function isConfirmable(kommun: OpsMunicipality): boolean {
+  return isStaged(kommun) && kommun.staged_synced_at !== null
 }
 
 function MappingTargetsSelect({
@@ -44,100 +107,192 @@ function MappingTargetsSelect({
   )
 }
 
-function ConnectKommunPanel({
-  kommuner,
-  onUpdated,
+/**
+ * Estimatet staging räknade fram, eller varför det inte finns något.
+ *
+ * Ett svagt estimat betyder oftast att kommunen *ändrat* sin Tröskel under
+ * perioden — inte att estimatet är fel (ADR 0010). Det är skillnaden mellan
+ * "läs kommunens egen sida" och "lita inte på siffran".
+ */
+function TroskelEstimatePanel({
+  estimate,
+  reason,
 }: {
-  kommuner: OpsMunicipality[]
-  onUpdated: (updated: ConnectKommunResult) => void
+  estimate: TroskelEstimate | null
+  reason: TroskelEstimateReason | null
 }) {
   const { themeMode } = useTheme()
   const colors = getColors(themeMode)
-  const connectable = useMemo(
-    () => kommuner.filter(isConnectFormKommun).sort((a, b) => a.proper_name.localeCompare(b.proper_name, 'sv')),
-    [kommuner],
-  )
-  const [selectedSafeName, setSelectedSafeName] = useState(connectable[0]?.safe_name ?? '')
-  const selected = connectable.find((k) => k.safe_name === selectedSafeName) ?? null
 
-  const [baseUrl, setBaseUrl] = useState('')
-  const [serviceId, setServiceId] = useState('')
-  const [activeFeedPath, setActiveFeedPath] = useState('activedata')
-  const [archivedFeedPath, setArchivedFeedPath] = useState('archiveddata')
-  const [manualThreshold, setManualThreshold] = useState('')
-  const [thresholdVerified, setThresholdVerified] = useState(false)
-  const [result, setResult] = useState<ConnectKommunResult | null>(null)
+  if (!estimate) {
+    return reason ? <p>{NO_ESTIMATE_TEXT[reason]}</p> : null
+  }
+  return (
+    <>
+      <p>
+        Mitt Förslags estimat: <strong>{estimate.troskel} röster</strong>. Stämmer med{' '}
+        {formatAgreement(estimate)}.
+      </p>
+      {estimate.likely_changed ? (
+        <p style={{ color: colors.textMuted }}>
+          Kommunen har troligen ändrat sin Tröskel under perioden — läs kommunens egen
+          sida innan du bekräftar.
+        </p>
+      ) : null}
+    </>
+  )
+}
+
+/**
+ * Att bekräfta *är* att operatören anger Tröskeln, så fältet är obligatoriskt
+ * och förifylls med estimatet i stället för att lämnas tomt — ADR 0010:s
+ * "godkänner eller ändrar" är ett val, inte en inmatning från noll.
+ *
+ * Estimatet finns bara i det svar staging gav. En bekräftelse i en senare
+ * session har därför inget att förifylla med utom kommunens tidigare
+ * *bekräftade* Tröskel; ett `voting_threshold` som ingen bekräftat förifylls
+ * aldrig, eftersom CONTEXT.md förbjuder att visa en gissning som om kommunen
+ * hade sagt den.
+ */
+function ConfirmKommunForm({
+  kommun,
+  estimate,
+  onConfirmed,
+}: {
+  kommun: OpsMunicipality
+  estimate: TroskelEstimate | null
+  onConfirmed: (updated: OpsMunicipality) => void
+}) {
+  const { themeMode } = useTheme()
+  const colors = getColors(themeMode)
+  const previouslyConfirmed = kommun.voting_threshold_manually_verified
+    ? kommun.voting_threshold
+    : null
+  const [troskel, setTroskel] = useState(
+    String(estimate?.troskel ?? previouslyConfirmed ?? ''),
+  )
+  const [error, setError] = useState<string | null>(null)
+  const [saving, setSaving] = useState(false)
+  const fieldId = `confirm-troskel-${kommun.safe_name}`
+
+  async function confirm(event: FormEvent) {
+    event.preventDefault()
+    const entered = troskel.trim()
+    if (entered === '') {
+      setError('Ange en Tröskel — att bekräfta är att du anger antalet röster.')
+      return
+    }
+    const parsed = Number(entered)
+    if (!Number.isInteger(parsed) || parsed <= 0) {
+      setError('Tröskeln måste vara ett helt antal röster över noll.')
+      return
+    }
+    setSaving(true)
+    setError(null)
+    try {
+      onConfirmed(await apiAdminConfirmKommun(kommun.safe_name, parsed))
+    } catch (err) {
+      // 409 är alltid samma sorts sak: stagingen finns inte längre att
+      // bekräfta. Vad servern gjorde åt den — återställde eller kastade —
+      // står i dess svar, och listan visar sanningen efter nästa laddning.
+      if (err instanceof AdminApiError && err.status === 409) {
+        setError(`Stagingen går inte längre att bekräfta: ${err.message}`)
+      } else {
+        setError(err instanceof Error ? err.message : 'Kunde inte bekräfta')
+      }
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  return (
+    <form onSubmit={confirm} style={{ marginTop: spacing.sm }}>
+      <label htmlFor={fieldId}>Tröskel (antal röster)</label>
+      <input
+        id={fieldId}
+        inputMode="numeric"
+        value={troskel}
+        onChange={(event) => setTroskel(event.target.value)}
+        style={{ display: 'block', marginTop: spacing.sm, marginBottom: spacing.sm }}
+      />
+      {estimate ? (
+        <p style={{ color: colors.textMuted }}>
+          Förifyllt med vårt estimat, som stämmer med {formatAgreement(estimate)}. Godkänn
+          det eller skriv kommunens egen siffra.
+        </p>
+      ) : previouslyConfirmed !== null ? (
+        <p style={{ color: colors.textMuted }}>
+          Förifyllt med kommunens tidigare bekräftade Tröskel.
+        </p>
+      ) : (
+        <p style={{ color: colors.textMuted }}>
+          Estimatet räknas fram när kommunen stagas. Ange Tröskeln själv, eller staga om
+          kommunen för att få ett nytt estimat.
+        </p>
+      )}
+      <button type="submit" disabled={saving}>
+        {saving ? 'Bekräftar…' : 'Bekräfta och anslut'}
+      </button>
+      {error ? <p style={{ color: colors.errorText }}>{error}</p> : null}
+    </form>
+  )
+}
+
+/**
+ * Staging-formuläret för en kommun. Det remontas via `key` när operatören
+ * byter kommun, så fälten fylls från raden en gång i stället för att
+ * nollställas varje gång listan uppdateras — vilket förr torkade bort
+ * synksvaret i samma ögonblick som det kom.
+ */
+function ConnectKommunForm({
+  kommun,
+  result,
+  onStaged,
+  onConfirmed,
+}: {
+  kommun: OpsMunicipality
+  result: ConnectKommunResult | null
+  onStaged: (staged: ConnectKommunResult) => void
+  onConfirmed: (updated: OpsMunicipality) => void
+}) {
+  const { themeMode } = useTheme()
+  const colors = getColors(themeMode)
+  const [baseUrl, setBaseUrl] = useState(kommun.base_url ?? '')
+  const [serviceId, setServiceId] = useState(() => extractServiceId(kommun))
+  const [activeFeedPath, setActiveFeedPath] = useState(() =>
+    extractFeedPath(kommun.active_url, kommun.base_url, 'activedata'),
+  )
+  const [archivedFeedPath, setArchivedFeedPath] = useState(() =>
+    extractFeedPath(kommun.archived_url, kommun.base_url, 'archiveddata'),
+  )
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
 
-  useEffect(() => {
-    if (!selected) return
-    setBaseUrl(selected.base_url ?? '')
-    setServiceId(extractServiceId(selected))
-    setActiveFeedPath(extractFeedPath(selected.active_url, selected.base_url, 'activedata'))
-    setArchivedFeedPath(extractFeedPath(selected.archived_url, selected.base_url, 'archiveddata'))
-    setManualThreshold(
-      selected.voting_threshold != null ? String(selected.voting_threshold) : '',
-    )
-    setThresholdVerified(selected.voting_threshold_manually_verified)
-    setResult(null)
-    setError(null)
-  }, [selectedSafeName, selected])
-
-  async function save(event: FormEvent) {
+  async function stage(event: FormEvent) {
     event.preventDefault()
-    if (!selected) return
     setLoading(true)
     setError(null)
-    setResult(null)
     try {
-      const parsedThreshold =
-        manualThreshold.trim() === '' ? null : Number(manualThreshold)
-      const response = await apiAdminConnectKommun(selected.safe_name, {
-        base_url: baseUrl.trim(),
-        service_id: serviceId.trim(),
-        active_feed_path: activeFeedPath.trim(),
-        archived_feed_path: archivedFeedPath.trim(),
-        voting_threshold: Number.isFinite(parsedThreshold) ? parsedThreshold : null,
-        voting_threshold_manually_verified: thresholdVerified,
-      })
-      setResult(response)
-      onUpdated(response)
+      // Ingen Tröskel i kroppen: siffran hör till bekräftelsen, där en
+      // människa anger den.
+      onStaged(
+        await apiAdminStageKommun(kommun.safe_name, {
+          base_url: baseUrl.trim(),
+          service_id: serviceId.trim(),
+          active_feed_path: activeFeedPath.trim(),
+          archived_feed_path: archivedFeedPath.trim(),
+        }),
+      )
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Kunde inte ansluta')
+      setError(err instanceof Error ? err.message : 'Kunde inte staga kommunen')
     } finally {
       setLoading(false)
     }
   }
 
-  if (connectable.length === 0) return null
-
   return (
-    <section style={{ marginBottom: spacing.xxxl, maxWidth: 640 }}>
-      <h2 style={{ fontSize: 18, marginBottom: spacing.md }}>Anslut kommun</h2>
-      <p style={{ marginBottom: spacing.md, color: colors.textMuted }}>
-        Standard e-tjänst: ange <code>base_url</code> och service-id. Exempel (
-        {CONNECT_EXAMPLE.properName}): base{' '}
-        <code>{CONNECT_EXAMPLE.baseUrl}</code>, service-id{' '}
-        <code>{CONNECT_EXAMPLE.serviceId}</code> → relativa feed-sökvägar under samma
-        host (standard: activedata/archiveddata).
-      </p>
-      <form onSubmit={save}>
-        <label htmlFor="connect-kommun">Kommun</label>
-        <select
-          id="connect-kommun"
-          value={selectedSafeName}
-          onChange={(event) => setSelectedSafeName(event.target.value)}
-          style={{ display: 'block', marginTop: spacing.sm, marginBottom: spacing.md }}
-        >
-          {connectable.map((kommun) => (
-            <option key={kommun.safe_name} value={kommun.safe_name}>
-              {kommun.proper_name}
-              {kommun.in_system ? ' (Ansluten)' : ''}
-            </option>
-          ))}
-        </select>
-
+    <>
+      <form onSubmit={stage}>
         <label htmlFor="connect-base-url">base_url</label>
         <input
           id="connect-base-url"
@@ -176,26 +331,6 @@ function ConnectKommunPanel({
           style={{ display: 'block', width: '100%', marginTop: spacing.sm, marginBottom: spacing.md }}
         />
 
-        <fieldset style={{ border: 'none', padding: 0, marginBottom: spacing.md }}>
-          <legend style={{ marginBottom: spacing.sm }}>Rösttröskel</legend>
-          <label htmlFor="connect-threshold">Tröskel (om inferens misslyckas)</label>
-          <input
-            id="connect-threshold"
-            inputMode="numeric"
-            value={manualThreshold}
-            onChange={(event) => setManualThreshold(event.target.value)}
-            style={{ display: 'block', width: '100%', marginTop: spacing.sm, marginBottom: spacing.sm }}
-          />
-          <label style={{ display: 'flex', gap: spacing.sm, alignItems: 'center' }}>
-            <input
-              type="checkbox"
-              checked={thresholdVerified}
-              onChange={(event) => setThresholdVerified(event.target.checked)}
-            />
-            Manuellt verifierad tröskel
-          </label>
-        </fieldset>
-
         <button type="submit" disabled={loading}>
           {loading ? 'Synkar…' : 'Spara och synka'}
         </button>
@@ -204,23 +339,159 @@ function ConnectKommunPanel({
       {error ? <p style={{ color: colors.errorText }}>{error}</p> : null}
       {result?.sync_error ? (
         <p style={{ color: colors.errorText }}>
-          Sync misslyckades: {result.sync_error}. URL:er sparade — försök igen.
+          Sync misslyckades: {result.sync_error}. URL:erna är sparade — rätta feeden och
+          synka om. Kommunen kan inte bekräftas förrän en synk lyckats.
         </p>
       ) : null}
       {result && !result.sync_error ? (
-        <p style={{ color: colors.accentGreen }}>
-          Sync lyckades. {result.in_system ? 'Kommunen är Ansluten.' : 'Kommunen är inte Ansluten än.'}
-        </p>
+        <>
+          <p style={{ color: colors.accentGreen }}>
+            Sync lyckades. {result.proper_name} är staged — bekräfta Tröskeln för att
+            ansluta kommunen.
+          </p>
+          <TroskelEstimatePanel
+            estimate={result.troskel_estimate}
+            reason={result.troskel_estimate_reason}
+          />
+          <ConfirmKommunForm
+            kommun={result}
+            estimate={result.troskel_estimate}
+            onConfirmed={onConfirmed}
+          />
+        </>
       ) : null}
-      {result?.threshold_inference ? (
-        <p>
-          Tröskel-inferens:{' '}
-          {result.threshold_inference === 'success'
-            ? `lyckades (${result.voting_threshold ?? result.inferred_voting_threshold})`
-            : 'misslyckades — ange verifierad tröskel ovan'}
-        </p>
+    </>
+  )
+}
+
+function ConnectKommunPanel({
+  kommuner,
+  stagings,
+  onStaged,
+  onConfirmed,
+}: {
+  kommuner: OpsMunicipality[]
+  stagings: Record<string, ConnectKommunResult>
+  onStaged: (staged: ConnectKommunResult) => void
+  onConfirmed: (updated: OpsMunicipality) => void
+}) {
+  const { themeMode } = useTheme()
+  const colors = getColors(themeMode)
+  const connectable = useMemo(
+    () => kommuner.filter(isConnectFormKommun).sort((a, b) => a.proper_name.localeCompare(b.proper_name, 'sv')),
+    [kommuner],
+  )
+  const [selectedSafeName, setSelectedSafeName] = useState(connectable[0]?.safe_name ?? '')
+  const selected = connectable.find((k) => k.safe_name === selectedSafeName) ?? null
+
+  if (connectable.length === 0) return null
+
+  return (
+    <section style={{ marginBottom: spacing.xxxl, maxWidth: 640 }}>
+      <h2 style={{ fontSize: 18, marginBottom: spacing.md }}>Anslut kommun</h2>
+      <p style={{ marginBottom: spacing.md, color: colors.textMuted }}>
+        Standard e-tjänst: ange <code>base_url</code> och service-id. Exempel (
+        {CONNECT_EXAMPLE.properName}): base{' '}
+        <code>{CONNECT_EXAMPLE.baseUrl}</code>, service-id{' '}
+        <code>{CONNECT_EXAMPLE.serviceId}</code> → relativa feed-sökvägar under samma
+        host (standard: activedata/archiveddata).
+      </p>
+      <p style={{ marginBottom: spacing.md, color: colors.textMuted }}>{CONNECT_STEPS}</p>
+
+      <label htmlFor="connect-kommun">Kommun</label>
+      <select
+        id="connect-kommun"
+        value={selectedSafeName}
+        onChange={(event) => setSelectedSafeName(event.target.value)}
+        style={{ display: 'block', marginTop: spacing.sm, marginBottom: spacing.md }}
+      >
+        {connectable.map((kommun) => (
+          <option key={kommun.safe_name} value={kommun.safe_name}>
+            {kommun.proper_name}
+            {kommun.in_system ? ' (Ansluten)' : ''}
+          </option>
+        ))}
+      </select>
+
+      {selected ? (
+        <ConnectKommunForm
+          key={selected.safe_name}
+          kommun={selected}
+          result={stagings[selected.safe_name] ?? null}
+          onStaged={onStaged}
+          onConfirmed={onConfirmed}
+        />
       ) : null}
     </section>
+  )
+}
+
+/**
+ * En rad i kommunlistan.
+ *
+ * Bekräftelsen nås härifrån och inte bara från staging-svaret: en staging
+ * lever i fjorton dagar och bekräftas ofta i en senare session, så ett
+ * bekräftelsesteg som bara finns i formulärets lyckade svar är oåtkomligt så
+ * snart fliken stängs — vilket gör hela fönstret meningslöst.
+ */
+function KommunListItem({
+  kommun,
+  estimate,
+  isSelected,
+  isConfirmOpen,
+  onSelect,
+  onToggleConfirm,
+  onConfirmed,
+}: {
+  kommun: OpsMunicipality
+  estimate: TroskelEstimate | null
+  isSelected: boolean
+  isConfirmOpen: boolean
+  onSelect: () => void
+  onToggleConfirm: () => void
+  onConfirmed: (updated: OpsMunicipality) => void
+}) {
+  const { themeMode } = useTheme()
+  const colors = getColors(themeMode)
+  const staged = isStaged(kommun)
+  const confirmable = isConfirmable(kommun)
+
+  return (
+    <li>
+      {kommun.in_system ? (
+        <button type="button" onClick={onSelect} aria-pressed={isSelected}>
+          {kommun.proper_name}
+          {' — Ansluten'}
+          {kommun.has_unmapped_decisions ? ' — omappade' : ''}
+        </button>
+      ) : (
+        <>
+          {kommun.proper_name}
+          {staged ? ' — Staged' : ' — Ej ansluten'}
+        </>
+      )}
+      {staged ? (
+        <span style={{ color: colors.textMuted }}>
+          {' — staged sedan '}
+          {formatStagingAge(kommun.staging_age_hours)}
+          {', upphör '}
+          {formatExpiry(kommun.staging_expires_at)}
+        </span>
+      ) : null}
+      {staged && !confirmable ? (
+        <p style={{ color: colors.errorText }}>
+          Senaste synken misslyckades — staga om kommunen innan den kan bekräftas.
+        </p>
+      ) : null}
+      {confirmable ? (
+        <button type="button" onClick={onToggleConfirm} aria-expanded={isConfirmOpen}>
+          {isConfirmOpen ? 'Avbryt bekräftelse' : 'Bekräfta Tröskel'}
+        </button>
+      ) : null}
+      {confirmable && isConfirmOpen ? (
+        <ConfirmKommunForm kommun={kommun} estimate={estimate} onConfirmed={onConfirmed} />
+      ) : null}
+    </li>
   )
 }
 
@@ -232,6 +503,11 @@ export default function FancyCatOps() {
   const [selectedKommun, setSelectedKommun] = useState<OpsMunicipality | null>(null)
   const [workspace, setWorkspace] = useState<OpsDecisionWorkspace | null>(null)
   const [draftStatus, setDraftStatus] = useState<Record<string, string>>({})
+  // Vad staging svarade, per kommun, i den här sessionen. Estimatet finns bara
+  // i det svaret — listan bär det inte — så bekräftelsen kan förifyllas från
+  // det så länge fliken är öppen.
+  const [stagings, setStagings] = useState<Record<string, ConnectKommunResult>>({})
+  const [confirmingSafeName, setConfirmingSafeName] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
   const [savingRaw, setSavingRaw] = useState<string | null>(null)
@@ -337,12 +613,29 @@ export default function FancyCatOps() {
     }
   }
 
-  function handleConnectUpdated(updated: ConnectKommunResult) {
+  function mergeKommun(updated: OpsMunicipality) {
     setKommuner((current) =>
       current
         ? current.map((row) => (row.safe_name === updated.safe_name ? { ...row, ...updated } : row))
         : current,
     )
+  }
+
+  function handleStaged(staged: ConnectKommunResult) {
+    setStagings((current) => ({ ...current, [staged.safe_name]: staged }))
+    mergeKommun(staged)
+  }
+
+  function handleConfirmed(updated: OpsMunicipality) {
+    // Stagingen är över: estimatet hörde till den, och raden bär nu en
+    // bekräftad Tröskel i stället.
+    setStagings((current) => {
+      const rest = { ...current }
+      delete rest[updated.safe_name]
+      return rest
+    })
+    setConfirmingSafeName((current) => (current === updated.safe_name ? null : current))
+    mergeKommun(updated)
   }
 
   return (
@@ -358,28 +651,29 @@ export default function FancyCatOps() {
       <h1 style={{ fontSize: 22, marginBottom: spacing.lg }}>Ops</h1>
       {kommuner ? (
         <>
-          <ConnectKommunPanel kommuner={kommuner} onUpdated={handleConnectUpdated} />
+          <ConnectKommunPanel
+            kommuner={kommuner}
+            stagings={stagings}
+            onStaged={handleStaged}
+            onConfirmed={handleConfirmed}
+          />
           <h2 style={{ fontSize: 18, marginBottom: spacing.md }}>Kommuner</h2>
           <ul>
             {kommuner.map((kommun) => (
-              <li key={kommun.safe_name}>
-                {kommun.in_system ? (
-                  <button
-                    type="button"
-                    onClick={() => loadWorkspace(kommun)}
-                    aria-pressed={selectedKommun?.safe_name === kommun.safe_name}
-                  >
-                    {kommun.proper_name}
-                    {' — Ansluten'}
-                    {kommun.has_unmapped_decisions ? ' — omappade' : ''}
-                  </button>
-                ) : (
-                  <>
-                    {kommun.proper_name}
-                    {' — Ej ansluten'}
-                  </>
-                )}
-              </li>
+              <KommunListItem
+                key={kommun.safe_name}
+                kommun={kommun}
+                estimate={stagings[kommun.safe_name]?.troskel_estimate ?? null}
+                isSelected={selectedKommun?.safe_name === kommun.safe_name}
+                isConfirmOpen={confirmingSafeName === kommun.safe_name}
+                onSelect={() => loadWorkspace(kommun)}
+                onToggleConfirm={() =>
+                  setConfirmingSafeName((current) =>
+                    current === kommun.safe_name ? null : kommun.safe_name,
+                  )
+                }
+                onConfirmed={handleConfirmed}
+              />
             ))}
           </ul>
           {selectedKommun && workspace ? (
