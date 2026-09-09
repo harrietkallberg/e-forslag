@@ -22,17 +22,13 @@ Unlike scripts/backup_municipality_urls.py, this one IS meant to run
 unattended on a schedule, so it belongs next to sync_proposals.py and
 embed_classify_proposals.py under etl/jobs/ rather than in scripts/ — registered
 as the `check-decision-mappings` console script in pyproject.toml (same pattern
-as `etl-sync` and `etl-embed`). Env loading goes through
-etl.infra.settings.load_env(), which locates .env/.env.local by walking up
-from wherever it's called rather than a hardcoded relative path, so exact
-file depth doesn't matter. It only needs SUPABASE_URL and
-SUPABASE_SERVICE_ROLE_KEY in the environment — the other two vars
-load_env()'s sibling get_settings() would require (GOTEBORG_API_KEY,
-AI_GATEWAY_API_KEY) aren't needed here, hence calling load_env() directly
-rather than going through get_settings().
+as `etl-sync` and `etl-embed`). Env loading goes through etl.infra.db.load_env(),
+so all it needs in the environment is DATABASE_URL, which lives in the
+gitignored .env.local.
 
-Each read uses explicit range()-based pagination so Supabase's default
-approximately 1,000-row response limit cannot hide missing decision mappings.
+The reads used to page explicitly, because PostgREST capped a response at about
+1,000 rows and a silent truncation here would hide missing decision mappings.
+SQL has no such cap (ADR 0007), so each read is one statement again.
 
 Usage (from backend/):
     check-decision-mappings [--fail-on-missing]              # after `pip install -e .`
@@ -42,58 +38,35 @@ Usage (from backend/):
 from __future__ import annotations
 
 import argparse
-import os
 import sys
 from collections import defaultdict
 
-from etl.infra.settings import load_env
-from etl.infra.supabase_client import create_service_client
+from etl.infra.db import connect, database_url, fetch, load_env
 from etl.transform.decision_mapping import unknown_national_status
 
 
-def _require(name: str) -> str:
-    val = os.environ.get(name)
-    if not val:
-        raise ValueError(f"Missing required environment variable: {name}")
-    return val
-
-
-def _fetch_all_pages(build_query, *, page_size: int = 1000) -> list[dict]:
-    rows: list[dict] = []
-    start = 0
-    while True:
-        response = build_query().range(start, start + page_size - 1).execute()
-        page = list(response.data or [])
-        rows.extend(page)
-        if len(page) < page_size:
-            return rows
-        start += page_size
-
-
-def fetch_municipalities(supabase) -> list[dict]:
-    return _fetch_all_pages(
-        lambda: supabase.table("municipalities").select(
-            "safe_name, in_system, missing_decision_map"
-        ).order("safe_name")
+def fetch_municipalities(conn) -> list[dict]:
+    return fetch(
+        conn,
+        "SELECT safe_name, in_system, missing_decision_map FROM municipalities"
+        " ORDER BY safe_name",
     )
 
 
-def fetch_finished_proposal_decisions(supabase) -> list[dict]:
-    return _fetch_all_pages(
-        lambda: supabase.table("proposals")
-        .select("municipality_safe_name, raw_decision")
-        .eq("voting_active", False)
-        .not_.is_("raw_decision", "null")
-        .order("municipality_safe_name")
-        .order("matter_id")
+def fetch_finished_proposal_decisions(conn) -> list[dict]:
+    return fetch(
+        conn,
+        "SELECT municipality_safe_name, raw_decision FROM proposals"
+        " WHERE NOT voting_active AND raw_decision IS NOT NULL"
+        " ORDER BY municipality_safe_name, matter_id",
     )
 
 
-def fetch_decision_mappings(supabase) -> list[dict]:
-    return _fetch_all_pages(
-        lambda: supabase.table("decision_mappings").select(
-            "municipality_safe_name, raw_decision, standardized_decision"
-        ).order("municipality_safe_name").order("raw_decision")
+def fetch_decision_mappings(conn) -> list[dict]:
+    return fetch(
+        conn,
+        "SELECT municipality_safe_name, raw_decision, standardized_decision"
+        " FROM decision_mappings ORDER BY municipality_safe_name, raw_decision",
     )
 
 
@@ -133,13 +106,14 @@ def main() -> None:
     args = parser.parse_args()
 
     load_env()
-    supabase = create_service_client(
-        _require("SUPABASE_URL"), _require("SUPABASE_SERVICE_ROLE_KEY")
-    )
+    with connect(database_url()) as conn:
+        _check(conn, fail_on_missing=args.fail_on_missing)
 
-    municipalities = fetch_municipalities(supabase)
-    finished_decisions = fetch_finished_proposal_decisions(supabase)
-    decision_mappings = fetch_decision_mappings(supabase)
+
+def _check(conn, *, fail_on_missing: bool) -> None:
+    municipalities = fetch_municipalities(conn)
+    finished_decisions = fetch_finished_proposal_decisions(conn)
+    decision_mappings = fetch_decision_mappings(conn)
 
     computed = compute_missing_map(municipalities, finished_decisions, decision_mappings)
 
@@ -151,9 +125,11 @@ def main() -> None:
         old_value = bool(muni.get("missing_decision_map"))
         if new_value == old_value:
             continue
-        supabase.table("municipalities").update(
-            {"missing_decision_map": new_value}
-        ).eq("safe_name", safe_name).execute()
+        with conn.cursor() as cur:
+            cur.execute(
+                "UPDATE municipalities SET missing_decision_map = %s WHERE safe_name = %s",
+                (new_value, safe_name),
+            )
         (newly_flagged if new_value else newly_cleared).append(safe_name)
 
     still_flagged = sorted(name for name, v in computed.items() if v)
@@ -173,7 +149,7 @@ def main() -> None:
             + ", ".join(unknown_status)
         )
 
-    if args.fail_on_missing and (still_flagged or unknown_status):
+    if fail_on_missing and (still_flagged or unknown_status):
         sys.exit(1)
 
 
