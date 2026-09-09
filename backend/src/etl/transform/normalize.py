@@ -27,8 +27,13 @@ def attach_rostlank(parts: dict):
 
 def normalize_for_db(raw: dict, municipality_safe_name: str, base_url: str = None) -> dict:
     """
-    Unified normalization mapping raw keys to Supabase columns.
+    Unified normalization mapping raw keys to source-owned `proposals` columns.
     Attaches Röstlänk for the standard show-URL pattern when base_url is known.
+
+    Status is not among them. `standardized_decision` is derived on read and
+    `progress_num` is gone (ADR 0009), so the pipeline no longer carries either
+    from the feed; apply_standardized_decision sets Status in memory afterwards
+    for the sync's own use.
     """
     matter_id = str(raw.get("proposal_id") or raw.get("MatterId") or "")
     return {
@@ -42,9 +47,7 @@ def normalize_for_db(raw: dict, municipality_safe_name: str, base_url: str = Non
         "end_date": to_ts(raw.get("end_date") or raw.get("Slutdatum") or raw.get("Röstning avslutad")),
         "votes": to_int(raw.get("votes") or raw.get("Röster") or raw.get("Antal röster")),
         "raw_decision": raw.get("raw_decision"),
-        "standardized_decision": raw.get("standardized_decision"),
         "voting_active": bool(raw.get("voting_active")),
-        "progress_num": raw.get("progress_num"),
         "rostlank": attach_rostlank({"matter_id": matter_id, "base_url": base_url}),
         # Raw {name, url} from url_fetch.py until apply_proposal_files runs
         # after Status is stamped — normalize just passes files through.

@@ -44,11 +44,7 @@ def fetch_goteborg_unified(api_key: str) -> List[Dict]:
         # Logic mapping happens later in the sync normalize path.
         processed_item = dict(item)
         processed_item['voting_active'] = is_active
-        
-        # If active, we know the progress is 2. 
-        # If archived, we set it to None so apply_standardized_decision can fill it.
-        processed_item['progress_num'] = 2 if is_active else None
-        
+
         # Map their specific field name 'Resultat' to our internal 'raw_decision'
         processed_item['raw_decision'] = item.get("Resultat")
         

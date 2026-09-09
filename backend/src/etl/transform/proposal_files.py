@@ -3,6 +3,9 @@
 Aktivt is Status Röstning pågår *and* still listed in the Kommun's active
 feed. Avslutade / left-active rows keep {name, source_url} for remirror
 and drop the Storage objects so the bucket does not grow with archives.
+
+`storage` is the Neon Object Storage adapter from etl.infra.storage_client;
+this module only decides *whether* to keep a mirror, never how to store one.
 """
 
 from __future__ import annotations
@@ -22,7 +25,7 @@ def keeps_mirrored_files(
 
 
 def apply_proposal_files(
-    supabase,
+    storage,
     municipality_safe_name: str,
     matter_id: str,
     files: Sequence[Mapping],
@@ -38,14 +41,14 @@ def apply_proposal_files(
         standardized_decision=standardized_decision,
     ):
         return mirror_proposal_files(
-            supabase,
+            storage,
             municipality_safe_name,
             matter_id,
             file_list,
             http_get=http_get,
         )
     drop_mirrored_files(
-        supabase,
+        storage,
         file_list,
         municipality_safe_name=municipality_safe_name,
         matter_id=str(matter_id),
@@ -54,7 +57,7 @@ def apply_proposal_files(
 
 
 def drop_mirrored_files_outside_keep_set(
-    supabase,
+    storage,
     proposals_store,
     municipality_safe_name: str,
     active_matter_ids: AbstractSet[str],
@@ -70,7 +73,7 @@ def drop_mirrored_files_outside_keep_set(
             continue
         files = row.get("files") or []
         new_files = apply_proposal_files(
-            supabase,
+            storage,
             municipality_safe_name,
             matter_id,
             files,
