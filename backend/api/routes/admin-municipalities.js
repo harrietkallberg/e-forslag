@@ -4,6 +4,7 @@ import {
   createFailedSecretLimiter,
   listOpsMunicipalities,
   opsLimiterClientKey,
+  withUnmappedDecisions,
 } from '../lib/opsMunicipalities.js'
 import {
   confirmKommun,
@@ -30,15 +31,14 @@ async function enrichWithUnmappedFlags(municipalities) {
   return Promise.all(
     municipalities.map(async (row) => {
       if (!row.in_system) {
-        return { ...row, has_unmapped_decisions: false }
+        return withUnmappedDecisions(row, false)
       }
       const mappings = await store.listMappings(row.safe_name)
       const rawDecisions = await store.listProposalRawDecisions(row.safe_name)
-      return {
-        ...row,
-        has_unmapped_decisions:
-          unmappedRawDecisions(mappings, rawDecisions).length > 0,
-      }
+      return withUnmappedDecisions(
+        row,
+        unmappedRawDecisions(mappings, rawDecisions).length > 0,
+      )
     }),
   )
 }
