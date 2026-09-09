@@ -85,6 +85,26 @@ Note that mapping alone does **not** update `proposals` under the old schema —
 
 **One pre-existing mapping looks inverted:** `karlshamn-1082, Antaget av nämnd → Genomförs ej` (2026-08-05). "Adopted by the committee" mapping to "will not be implemented" reads backwards. Raise it; do not fix unilaterally.
 
+**The Neon snapshot schedule cannot be configured on this plan** (found by Phase 4, 2026-09-09). ADR 0007 and the Phase 4 spec both ask for one; the API refuses:
+
+- `set_snapshot_schedule` returns `HTTP 404 backup schedule creation is not enabled for this project`. The subscription is `free_v3` and scheduled backups are a paid feature. `history_retention_seconds` is still 21600 — the six hours ADR 0007 recorded.
+- Manual snapshots exist but only on the root branch: one taken of a child branch returns `HTTP 400 not allowed to snapshot non-root branch`. The only snapshottable branch is therefore `production` (`br-muddy-band-b1apd9ov`), which no agent may touch. `list_snapshots` returns `[]` — none has ever been taken.
+
+Three ways forward, all of them the user's call rather than an agent's:
+
+1. **Upgrade the plan**, after which one call configures it against the root branch — a week of dailies and a month of weeklies:
+   ```
+   neon snapshot schedule set --project-id raspy-scene-89012774 \
+     --branch-id br-muddy-band-b1apd9ov \
+     --frequency daily  --hour 3 --retention-seconds 604800 \
+     --frequency weekly --day 1 --hour 3 --retention-seconds 2592000
+   ```
+   Equivalently, MCP `set_snapshot_schedule` with
+   `[{"frequency":"daily","hour":3,"retention_seconds":604800},{"frequency":"weekly","day":1,"hour":3,"retention_seconds":2592000}]`.
+   03:00 UTC puts each snapshot an hour ahead of the 04:00 sync, so the day's copy predates the day's writes.
+2. **Take snapshots from CI on the free plan**, with a scheduled workflow that POSTs to `/api/v2/projects/raspy-scene-89012774/branches/br-muddy-band-b1apd9ov/snapshot` with an `expires_at`. This needs a **new repository secret holding a Neon API key** — account-wide, and the same class of credential the decommission step above plans to revoke. Whether that key should live in GitHub Actions is a security decision; Phase 4 deliberately did not build it.
+3. **Accept the six-hour window for the Förslag** and lean on the reference-data backup Phase 4 shipped. Less bad than it sounds: the Förslag are re-scrapable from the Kommun feeds, while `decision_mappings` and the per-Kommun feed configuration are not, and those are now exported to tracked `backend/backups/` and committed daily by `.github/workflows/backup-reference-data.yml`. It does not cover `proposal_enrichment` — embeddings and generated summaries would have to be recomputed, at cost.
+
 ## Facts established this session
 
 - 7,578 Förslag across 53 Kommuner; 7,394 have embeddings; corpus spans 2017-04 to 2026-11.
