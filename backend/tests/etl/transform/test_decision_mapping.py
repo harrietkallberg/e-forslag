@@ -2,6 +2,8 @@
 
 import unittest
 
+from fakes import FakeConn
+
 from etl.transform.decision_mapping import (
     apply_standardized_decision,
     fetch_municipality_context,
@@ -95,41 +97,9 @@ class ResolveStandardizedDecisionTests(unittest.TestCase):
         )
 
 
-class _FakeCursor:
-    def __init__(self, recorder, results):
-        self._recorder = recorder
-        self._results = results
-        self._rows = []
-
-    def __enter__(self):
-        return self
-
-    def __exit__(self, *_exc):
-        return False
-
-    def execute(self, sql, params=()):
-        self._recorder.append(sql)
-        self._rows = self._results.pop(0)
-
-    def fetchone(self):
-        return self._rows[0] if self._rows else None
-
-    def fetchall(self):
-        return self._rows
-
-
-class _FakeConn:
-    def __init__(self, results):
-        self.statements = []
-        self._results = list(results)
-
-    def cursor(self):
-        return _FakeCursor(self.statements, self._results)
-
-
 class FetchMunicipalityContextTests(unittest.TestCase):
     def test_reads_the_threshold_and_the_kommuns_mappings(self):
-        conn = _FakeConn(
+        conn = FakeConn(
             [
                 [{"voting_threshold": 50}],
                 [{"raw_decision": "Beslutad", "standardized_decision": "Beslut fattat"}],
@@ -142,13 +112,13 @@ class FetchMunicipalityContextTests(unittest.TestCase):
         )
 
     def test_a_kommun_with_no_row_gets_a_zero_threshold(self):
-        conn = _FakeConn([[], []])
+        conn = FakeConn([[], []])
         self.assertEqual(fetch_municipality_context(conn, "okand")["threshold"], 0)
 
     def test_it_does_not_select_the_dropped_progress_num_column(self):
-        conn = _FakeConn([[], []])
+        conn = FakeConn([[], []])
         fetch_municipality_context(conn, "gavle-2180")
-        self.assertNotIn("progress_num", " ".join(conn.statements))
+        self.assertNotIn("progress_num", " ".join(sql for sql, _ in conn.statements))
 
 
 if __name__ == "__main__":
