@@ -39,7 +39,7 @@ class BackendTestCommandTests(unittest.TestCase):
         self.assertEqual(package["scripts"]["test"], "node --test api/lib/*.test.js")
         self.assertEqual(
             package["scripts"]["test:aggregation"],
-            "python -m pytest tests/etl tests/jobs -q",
+            "python -m pytest tests/etl tests/jobs tests/migration -q",
         )
 
 
