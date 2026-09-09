@@ -1,0 +1,297 @@
+{
+  "municipality_decision_mappings": {
+    "ange-2260": {
+      "Beslutat": "Beslut fattat",
+      "Utreds": "Utredning pågår",
+      "Utreds inte, för få röster": "Utreds ej, för få röster"
+    },
+    "are-2321": {
+      "Avslag": "Genomförs ej",
+      "Avvisat": "Avvisat utan publicering",
+      "Avvisat utan publicering": "Avvisat utan publicering",
+      "Färdigbehandlat": "Beslut fattat",
+      "Utreds": "Utredning pågår",
+      "Utreds ej, för få röster": "Utreds ej, för få röster"
+    },
+    "arvidsjaur-2505": {
+      "Avvisat": "Avvisat utan publicering",
+      "Utreds": "Utredning pågår",
+      "Utreds ej, för få röster": "Utreds ej, för få röster"
+    },
+    "atvidaberg-561": {
+      "Tidigare inlämnade förslag": "Avvisat utan publicering",
+      "Utreds": "Utredning pågår",
+      "Utreds ej, för få röster": "Utreds ej, för få röster"
+    },
+    "boden-2582": {
+      "Avvisat": "Avvisat utan publicering",
+      "Utreds": "Utredning pågår",
+      "Utreds ej, för få röster": "Utreds ej, för få röster"
+    },
+    "bollnas-2183": {
+      "Arkiverat": "Beslut fattat",
+      "Utreds": "Utredning pågår",
+      "Utreds ej, för få röster": "Utreds ej, för få röster"
+    },
+    "bromolla-1272": {
+      "Beslut taget": "Beslut fattat",
+      "Utreds": "Utredning pågår",
+      "Utreds ej, för få röster": "Utreds ej, för få röster"
+    },
+    "falun-2080": {
+      "Avslag": "Genomförs ej",
+      "Besvarad": "Beslut fattat",
+      "Godkänd": "Genomförs",
+      "Utreds": "Utredning pågår",
+      "Utreds ej, för få röster": "Utreds ej, för få röster"
+    },
+    "finspang-562": {
+      "Röstning avslutad": "Utreds ej, för få röster",
+      "Väntar på beslut": "Utredning pågår"
+    },
+    "flen-482": {
+      "Beslutat": "Beslut fattat",
+      "Förslaget gick inte vidare": "Utreds ej, för få röster",
+      "Förslaget ska utredas": "Utredning pågår"
+    },
+    "gavle-2180": {
+      "Ej längre listad": "Ej längre listad",
+      "Utreds ej, för få röster": "Utreds ej, för få röster",
+      "Utreds/beslutade": "Beslut fattat"
+    },
+    "goteborg-1480": {
+      "": "Röstning pågår",
+      "Ej längre listad": "Ej längre listad",
+      "För få underskrifter": "Utreds ej, för få röster",
+      "Genomförs delvis": "Genomförs",
+      "Genomförs ej": "Genomförs ej",
+      "Genomförs fullt ut": "Genomförs",
+      "Genomförs inte": "Genomförs ej",
+      "Genomförs inte just nu men tas vidare som underlag till nämndens kommande budgetplanering": "Genomförs ej",
+      "Godkänd arkiverad": "Beslut fattat",
+      "Inväntar beslut från nämnd": "Utredning pågår",
+      "Redan omhändertaget": "Genomförs",
+      "Tas med i framtida planering": "Genomförs",
+      "Uppfyller ej regelverket": "Avvisat utan publicering",
+      "Överfört till Synpunktshantering": "Avvisat utan publicering"
+    },
+    "gotland-980": {
+      "Inte vidare efter röstning": "Utreds ej, för få röster",
+      "Vidare för beslut": "Utredning pågår"
+    },
+    "gullspang-1447": {
+      "Aktivt, utreds vidare": "Utredning pågår",
+      "Avslutat, för få röster": "Utreds ej, för få röster",
+      "Ej längre listad": "Ej längre listad"
+    },
+    "habo-305": {
+      "Förslag går inte till beredning, fått för få röster": "Utreds ej, för få röster",
+      "Förslag går till beredning": "Utredning pågår"
+    },
+    "harjedalen-2361": {
+      "Utreds ej, för få röster": "Utreds ej, för få röster",
+      "Utreds/beslutade": "Beslut fattat"
+    },
+    "horby-1266": {
+      "Beslut taget": "Beslut fattat",
+      "Utreds": "Utredning pågår",
+      "Utreds ej, för få röster": "Utreds ej, för få röster"
+    },
+    "hudiksvall-2184": {
+      "Utreds": "Utredning pågår",
+      "Utreds ej, för få röster": "Utreds ej, för få röster"
+    },
+    "karlshamn-1082": {
+      "Antaget av nämnd": "Genomförs ej",
+      "Avslaget av nämnd": "Genomförs ej",
+      "Ej längre listad": "Ej längre listad",
+      "Utreds": "Utredning pågår",
+      "Utreds ej, för få röster": "Utreds ej, för få röster"
+    },
+    "karlskoga-1883": {
+      "Genomförs": "Genomförs",
+      "Inväntar beslut": "Utredning pågår",
+      "Utreds ej, för få röster": "Utreds ej, för få röster"
+    },
+    "kavlinge-1261": {
+      "Arkiverade förslag": "Beslut fattat",
+      "Förslag som ej gått vidare - ligger utanför kommunens ansvarsområde": "Avvisat utan publicering",
+      "Förslag som ej gått vidare - redan hanterats politiskt": "Avvisat utan publicering",
+      "Förslag som gått vidare": "Utredning pågår"
+    },
+    "koping-1983": {
+      "Utreds": "Utredning pågår",
+      "Utreds ej, för få röster": "Utreds ej, för få röster"
+    },
+    "kristinehamn-1781": {
+      "För få underskrifter": "Utreds ej, för få röster",
+      "Genomförs - beslutat av nämnd": "Genomförs",
+      "Genomförs delvis - beslutat av nämnd": "Genomförs",
+      "Genomförs ej - beslutat av nämnd": "Genomförs ej",
+      "Inväntar beslut från nämnd": "Utredning pågår"
+    },
+    "kungsor-1960": {
+      "Arkiverat": "Beslut fattat",
+      "Arkiverat - Avslag": "Genomförs ej",
+      "Arkiverat - Beviljat": "Genomförs",
+      "Direkt verkställt": "Genomförs",
+      "Utreds": "Utredning pågår",
+      "Utreds ej, för få röster": "Utreds ej, för få röster"
+    },
+    "lerum-1441": {
+      "Avslutat - Avslag": "Genomförs ej",
+      "Avslutat - Bifalles": "Genomförs",
+      "Besvarat": "Beslut fattat",
+      "Utreds": "Utredning pågår",
+      "Utreds ej, för få röster": "Utreds ej, för få röster"
+    },
+    "lillaedet-1462": {
+      "Beslutat": "Beslut fattat",
+      "Utreds ej, för få röster": "Utreds ej, för få röster"
+    },
+    "ljusdal-2161": {
+      "Beslutat": "Beslut fattat",
+      "Ej längre listad": "Ej längre listad",
+      "Utreds": "Utredning pågår",
+      "Utreds ej, för få röster": "Utreds ej, för få röster"
+    },
+    "lycksele-2481": {
+      "Arkiverat men synligt": "Beslut fattat"
+    },
+    "lysekil-1484": {
+      "Ej vidare": "Utreds ej, för få röster",
+      "Vidare": "Utredning pågår"
+    },
+    "mark-1463": {
+      "2b Förslag avvisat": "Avvisat utan publicering",
+      "Avvisat": "Avvisat utan publicering",
+      "Ej längre listad": "Ej längre listad",
+      "Skickat till politiken": "Utredning pågår",
+      "Utreds ej, för få röster": "Utreds ej, för få röster",
+      "Överlämnat till Barn- och utbildningsnämnden": "Utredning pågår",
+      "Överlämnat till Kommunstyrelsen": "Utredning pågår",
+      "Överlämnat till Kultur- och fritidsnämnden": "Utredning pågår",
+      "Överlämnat till Omsorgsnämnden": "Utredning pågår",
+      "Överlämnat till Teknik- och servicenämnden": "Utredning pågår"
+    },
+    "motala-583": {
+      "Avslutad": "Utreds ej, för få röster",
+      "Beslutad": "Beslut fattat",
+      "Under behandling": "Utredning pågår"
+    },
+    "nordanstig-2132": {
+      "Utreds": "Utredning pågår",
+      "Utreds inte, för få röster": "Utreds ej, för få röster"
+    },
+    "norrkoping-581": {
+      "Beslut": "Beslut fattat",
+      "Diarieförd, har ej gått vidare till beslut": "Utreds ej, för få röster",
+      "Diarieförd, väntar på beslut": "Utredning pågår",
+      "Röstning avslutad": "Beslut fattat"
+    },
+    "nybro-881": {
+      "Ingen omröstning. Förslaget bryter mot någon lag eller annan författning.": "Avvisat utan publicering",
+      "Ingen omröstning. Förslaget handlar om kommunens interna organisation eller personalfrågor och skickas till ansvarig förvaltning för kännedom.": "Avvisat utan publicering",
+      "Ingen omröstning. Förslaget hanteras som en fråga, synpunkt eller felanmälan och skickas direkt till berörd förvaltning för hantering.": "Avvisat utan publicering",
+      "Ingen omröstning. Förslaget rör en fråga som hanteras av till exempel riksdagen, en statlig myndighet eller ett statligt verk och ligger därför utanför kommunens ansvar.": "Avvisat utan publicering",
+      "Ingen omröstning. Förslaget rör ett ärende som kommunen redan arbetar med eller som nyligen beslutats och skickas till ansvarig förvaltning för kännedom.": "Avvisat utan publicering",
+      "Skickad till Omsorgsnämnden": "Utredning pågår",
+      "Skickad till Samhällsbyggnadsnämnden": "Utredning pågår",
+      "Uppfyller ej kraven för Nybroförslag.Någon har lämnat ett snarlikt förslag till kommunen under de senaste 12 månaderna.": "Avvisat utan publicering",
+      "Uppfyller inte kraven för Nybroförslag.": "Avvisat utan publicering",
+      "Utreds ej - för få röster": "Utreds ej, för få röster"
+    },
+    "ornskoldsvik-2284": {
+      "Beslut fattat": "Beslut fattat",
+      "Utreds": "Utredning pågår",
+      "Utreds inte, för få röster": "Utreds ej, för få röster"
+    },
+    "orust-1421": {
+      "Avvisat": "Avvisat utan publicering",
+      "Beslut taget": "Beslut fattat",
+      "Utreds ej, för få röster": "Utreds ej, för få röster"
+    },
+    "oskarshamn-882": {
+      "Arkiverade e-förslag": "Beslut fattat",
+      "Beslut": "Beslut fattat",
+      "Väntar på beslut": "Utredning pågår"
+    },
+    "ostersund-2380": {
+      "Förslag som ej gått vidare": "Utreds ej, för få röster",
+      "Förslag som gått vidare": "Utredning pågår"
+    },
+    "pitea-2581": {
+      "Avslag": "Genomförs ej",
+      "Avvisat": "Avvisat utan publicering",
+      "Bifall": "Genomförs",
+      "Ej längre listad": "Ej längre listad",
+      "Färdigbehandlat": "Beslut fattat",
+      "Utreds": "Utredning pågår",
+      "Utreds ej, för få röster": "Utreds ej, för få röster"
+    },
+    "robertsfors-2409": {
+      "Arkiverat": "Beslut fattat",
+      "Röstning avslutad": "Beslut fattat"
+    },
+    "sala-1981": {
+      "Beslut i kommunfullmäktige": "Beslut fattat",
+      "Förslag avvisat och arkiverat": "Avvisat utan publicering",
+      "Förslag har fått för få röster och kommer inte att behandlas": "Utreds ej, för få röster",
+      "Förslag vidare till politisk beredning": "Utredning pågår",
+      "Inbjudan till kommunfullmäktige": "Utredning pågår"
+    },
+    "soderhamn-2182": {
+      "Arkiverat (Ej uppnådda antal röster)": "Utreds ej, för få röster",
+      "Avslutade E-förslag": "Beslut fattat",
+      "Ej längre listad": "Ej längre listad",
+      "Fler än 100 röster, Utreds": "Utredning pågår"
+    },
+    "solleftea-2283": {
+      "Utreds": "Utredning pågår",
+      "Utreds ej, för få röster": "Utreds ej, för få röster"
+    },
+    "solvesborg-1083": {
+      "Beslut taget": "Beslut fattat",
+      "Ej längre listad": "Ej längre listad",
+      "Utreds": "Utredning pågår",
+      "Utreds ej, för få röster": "Utreds ej, för få röster"
+    },
+    "sorsele-2422": {
+      "Förslaget har inte uppnått nog med röster.": "Utreds ej, för få röster"
+    },
+    "sundbyberg-183": {
+      "Arkiverad - Bereds ej": "Utreds ej, för få röster",
+      "Arkiverad - Vidare till beredning": "Utredning pågår",
+      "Bereds ej": "Utreds ej, för få röster"
+    },
+    "sundsvall-2281": {
+      "Ej längre listad": "Ej längre listad",
+      "Genomförs": "Genomförs",
+      "Genomförs delvis": "Genomförs",
+      "Genomförs ej": "Genomförs ej",
+      "Tas med i framtida planering": "Genomförs",
+      "Utreds": "Utredning pågår",
+      "Utreds ej, för få röster": "Utreds ej, för få röster"
+    },
+    "tierp-360": {
+      "Beslutad": "Beslut fattat",
+      "För få röster": "Utreds ej, för få röster",
+      "För få underskrifter": "Utreds ej, för få röster",
+      "Inväntar politiskt beslut": "Utredning pågår",
+      "Utreds inför beslut": "Utredning pågår"
+    },
+    "vannas-2460": {
+      "Förslaget har fått tillräckligt med röster för att lyftas i nämnden": "Utredning pågår",
+      "Förslaget har inte fått nog med röster för att lyftas i nämnden. Ärendet avslutas.": "Utreds ej, för få röster",
+      "Nämnden har fattat beslut gällande ditt Vännäsförslag": "Beslut fattat"
+    },
+    "vastervik-883": {
+      "Beslut": "Beslut fattat",
+      "Röstning avslutad": "Beslut fattat",
+      "Väntar på beslut": "Utredning pågår"
+    },
+    "vingaker-428": {
+      "Ej längre listad": "Ej längre listad"
+    }
+  }
+}

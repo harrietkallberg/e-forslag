@@ -1,5 +1,17 @@
 """
-Interactive fixer for municipalities flagged by scripts/check_decision_mappings.py.
+Interactive fixer for municipalities flagged by check-decision-mappings.
+
+**Pending retirement, and still on Supabase on purpose.** Retiring this script
+is blocked on a human mapping pass, so Phase 4 left it working rather than
+half-migrating a file that is about to be deleted. It is therefore the last
+caller of `etl.infra.supabase_client`, which survives for it alone (see that
+module's docstring), and the last thing keeping `supabase` in requirements.txt.
+It still reads and writes `decision_mappings.progress_num`, a column ADR 0009
+dropped from the Neon schema — that is not a bug here, because Supabase is what
+this targets and Supabase still has the column. It becomes one the moment
+anyone repoints this at Neon, which is why the repoint and the retirement are
+the same piece of work — do one without the other and this writes a column that
+no longer exists.
 
 For each in_system municipality with missing_decision_map = true (or the
 municipalities passed on the command line), this walks through every
@@ -10,15 +22,15 @@ answer.
 
 Once a municipality's raw decisions are all mapped, this immediately clears
 its missing_decision_map flag rather than waiting for the next scheduled
-run of check_decision_mappings.py.
+run of check-decision-mappings.
 
-Assumed schema: same as check_decision_mappings.py, plus
+Assumed schema: Supabase's, which is check-decision-mappings' plus
 decision_mappings.progress_num.
 
 Usage (from backend/):
-    python scripts/fix_decision_mappings.py                # all flagged municipalities
-    python scripts/fix_decision_mappings.py gotland-980     # just this one
-    python scripts/fix_decision_mappings.py --dry-run       # preview only, no writes
+    python scripts/map_decisions.py                 # all flagged municipalities
+    python scripts/map_decisions.py gotland-980     # just this one
+    python scripts/map_decisions.py --dry-run       # preview only, no writes
 """
 
 from __future__ import annotations

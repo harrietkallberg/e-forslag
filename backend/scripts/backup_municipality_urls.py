@@ -1,16 +1,23 @@
 """
-Disaster-recovery backup: dump base_url + feed service number + voting
-threshold per municipality to a JSON file in the repo.
+Off-platform backup of each Ansluten kommun's feed configuration.
 
-Supabase is the only place this data lives right now (municipalities.base_url /
-active_url / archived_url / voting_threshold). This script is NOT part of the
-daily pipeline and nothing reads its output back in — it exists purely so a
-Supabase mishap has a recovery path. Run it locally whenever municipality
-config changes, and commit the resulting file.
+base_url, the feed service number, and Tröskel are operator-entered: nothing
+re-derives them from a source, so like decision_mappings they exist in one
+place only, and Neon's free plan retains six hours of history. This writes a
+**tracked** file that a scheduled workflow commits
+(`.github/workflows/backup-reference-data.yml`), so the copy survives losing
+the Neon account and `git log -p` shows when a Kommun's configuration changed.
 
-voting_threshold_manually_verified is included as a flag, not a guarantee —
-it records whether *someone* verified the threshold at some point, not that
-this backup itself was re-checked against the kommun's current policy.
+It used to write into `backend/data/`, which is gitignored, so the "backup in
+the repo" the old docstring promised had never existed.
+
+There is no `generated_at` in the output, for the reason given at more length
+in `backup_decision_mappings.py`: a field that changes on every run turns the
+audit trail into noise, and git already records when.
+
+`voting_threshold_manually_verified` is a flag, not a guarantee — it records
+that *someone* confirmed the Tröskel at some point (ADR 0010), not that this
+backup re-checked it against the Kommun's current policy.
 
 Usage (from backend/):
     python scripts/backup_municipality_urls.py
@@ -18,39 +25,28 @@ Usage (from backend/):
 
 from __future__ import annotations
 
-import json
 import re
-from datetime import datetime, timezone
 from pathlib import Path
 
-from dotenv import load_dotenv
-import os
-
-from etl.infra.supabase_client import create_service_client
+from etl.infra.db import fetch
 from etl.municipalities import GBG_MUNICIPALITY_SAFE_NAME
+from jobs.reference_backup import run_backup
 
 # service number = the numeric id embedded in the feed URL, e.g. the 1274 in
 # https://sjalvservice.gavle.se/forslag/activedata/1274
 SERVICE_NUMBER_RE = re.compile(r"/(?:activedata|archiveddata)/(\d+)")
 
 BACKEND_DIR = Path(__file__).resolve().parent.parent
-OUTPUT_PATH = BACKEND_DIR / "data" / "municipality_urls_backup.json"
+OUTPUT_PATH = BACKEND_DIR / "backups" / "municipality_urls.json"
 
 
-def _load_env() -> None:
-    env_local = BACKEND_DIR / ".env.local"
-    env = BACKEND_DIR / ".env"
-    if env_local.exists():
-        load_dotenv(env_local)
-    elif env.exists():
-        load_dotenv(env)
-
-
-def _require(name: str) -> str:
-    val = os.environ.get(name)
-    if not val:
-        raise ValueError(f"Missing required environment variable: {name}")
-    return val
+def fetch_in_system_municipalities(conn) -> list[dict]:
+    return fetch(
+        conn,
+        "SELECT safe_name, proper_name, base_url, active_url, archived_url,"
+        " voting_threshold, voting_threshold_manually_verified"
+        " FROM municipalities WHERE in_system ORDER BY safe_name",
+    )
 
 
 def extract_service_number(row: dict) -> str | None:
@@ -83,44 +79,33 @@ def build_backup(rows: list[dict]) -> dict:
         }
 
     return {
-        "generated_at": datetime.now(timezone.utc).isoformat(),
         "municipalities": municipalities,
-        "unresolved_safe_names": unresolved,
+        "unresolved_safe_names": sorted(unresolved),
     }
 
 
-def main() -> None:
-    _load_env()
-    supabase = create_service_client(
-        _require("SUPABASE_URL"), _require("SUPABASE_SERVICE_ROLE_KEY")
-    )
-
-    resp = (
-        supabase.table("municipalities")
-        .select(
-            "safe_name, proper_name, base_url, active_url, archived_url, "
-            "voting_threshold, voting_threshold_manually_verified"
-        )
-        .eq("in_system", True)
-        .execute()
-    )
-    rows = resp.data or []
-    if not rows:
-        print("WARNING: No in_system municipalities returned — refusing to overwrite backup.")
-        return
-
-    backup = build_backup(rows)
-
-    OUTPUT_PATH.parent.mkdir(parents=True, exist_ok=True)
-    with open(OUTPUT_PATH, "w", encoding="utf-8") as f:
-        json.dump(backup, f, ensure_ascii=False, indent=2, sort_keys=True)
-
-    print(f"Wrote {len(backup['municipalities'])} municipalities to {OUTPUT_PATH}")
+def describe(backup: dict) -> str:
+    lines = [f"Wrote {len(backup['municipalities'])} municipalities to {OUTPUT_PATH}"]
     if backup["unresolved_safe_names"]:
-        print(
-            "WARNING: Could not extract a service number for: "
+        lines.append(
+            "WARNING: could not extract a service number for: "
             + ", ".join(backup["unresolved_safe_names"])
         )
+    return "\n".join(lines)
+
+
+def main() -> None:
+    run_backup(
+        fetch_rows=fetch_in_system_municipalities,
+        build_backup=build_backup,
+        output_path=OUTPUT_PATH,
+        # The same guard as backup_decision_mappings.py, for the same reason: an
+        # empty read is a broken connection far more often than an emptied table.
+        empty_read_message=(
+            "Refusing to overwrite the backup: no in_system municipalities came back."
+        ),
+        describe=describe,
+    )
 
 
 if __name__ == "__main__":

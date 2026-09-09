@@ -12,6 +12,8 @@ never written to a column.
 from datetime import datetime, timezone
 from typing import Any, Dict, Mapping, Optional
 
+from etl.infra.db import fetch
+
 ACTIVE_STANDARDIZED_DECISION = "Röstning pågår"
 ORPHAN_RAW_DECISION = "Ej längre listad"
 
@@ -37,6 +39,27 @@ def unknown_national_status(decision_mappings: list) -> set:
         if name and name not in NATIONAL_STATUS:
             unknown.add(name)
     return unknown
+
+
+def fetch_decision_mappings(conn) -> list:
+    """The whole mapping table, ordered — for whoever needs all of it at once.
+
+    Two callers want exactly this read and carried byte-identical copies of it:
+    `jobs.check_decision_mappings`, which asks which labels are unmapped, and
+    `scripts/backup_decision_mappings.py`, which exports the table. Two copies
+    of one SELECT is two places a column rename has to land, and the one that
+    gets forgotten fails at 08:00 UTC rather than here.
+
+    The `ORDER BY` is load-bearing rather than tidy: ADR 0009 wants
+    `git log -p backend/backups/` to be an audit trail of mapping changes, and
+    that only holds if an unchanged table exports to an identical file.
+    """
+    return fetch(
+        conn,
+        "SELECT municipality_safe_name, raw_decision, standardized_decision"
+        " FROM decision_mappings"
+        " ORDER BY municipality_safe_name, raw_decision",
+    )
 
 
 def fetch_municipality_context(conn, safe_name):
