@@ -176,7 +176,7 @@ class DropMirroredFilesOutsideKeepSetTests(unittest.TestCase):
                     "municipality_safe_name": "gavle",
                     "matter_id": "100",
                     "voting_active": False,
-                    "standardized_decision": "Utredning pågår",
+                    "raw_decision": "Beslutad",
                     "files": [
                         {
                             "name": "skiss.png",
@@ -190,7 +190,6 @@ class DropMirroredFilesOutsideKeepSetTests(unittest.TestCase):
                     "municipality_safe_name": "gavle",
                     "matter_id": "200",
                     "voting_active": True,
-                    "standardized_decision": "Röstning pågår",
                     "files": [
                         {
                             "name": "other.png",
@@ -200,7 +199,14 @@ class DropMirroredFilesOutsideKeepSetTests(unittest.TestCase):
                         }
                     ],
                 },
-            ]
+            ],
+            decision_mappings=[
+                {
+                    "municipality_safe_name": "gavle",
+                    "raw_decision": "Beslutad",
+                    "standardized_decision": "Utredning pågår",
+                }
+            ],
         )
 
         drop_mirrored_files_outside_keep_set(
@@ -229,7 +235,7 @@ class DropMirroredFilesOutsideKeepSetTests(unittest.TestCase):
                     "municipality_safe_name": "gavle",
                     "matter_id": "100",
                     "voting_active": False,
-                    "standardized_decision": "Utredning pågår",
+                    "raw_decision": "Beslutad",
                     "files": [
                         {
                             "name": "skiss.png",
@@ -237,7 +243,14 @@ class DropMirroredFilesOutsideKeepSetTests(unittest.TestCase):
                         }
                     ],
                 }
-            ]
+            ],
+            decision_mappings=[
+                {
+                    "municipality_safe_name": "gavle",
+                    "raw_decision": "Beslutad",
+                    "standardized_decision": "Utredning pågår",
+                }
+            ],
         )
 
         drop_mirrored_files_outside_keep_set(

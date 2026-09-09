@@ -89,6 +89,10 @@ def plan_reconcile(
     # Only positive evidence relists: appearing in the active feed, the archived
     # feed, or this run's payload. A failed archived fetch narrows that set
     # rather than widening it, so it can never republish by accident.
+    #
+    # `delisted_at` is therefore maintained, not written once — see the column's
+    # comment in backend/migrations/neon/0001_initial_schema.sql, which records
+    # both halves of the rule.
     listed_again = active | archived
     relist = frozenset(
         matter_id
