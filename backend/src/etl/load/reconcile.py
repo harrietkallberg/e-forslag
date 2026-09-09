@@ -14,6 +14,16 @@ rather than about anything the Kommun said:
 The middle two read a *resolved* Status off the row, which is why the store
 hands one over (`resolve_standardized_decision`) rather than leaving reconcile
 to join `decision_mappings` itself.
+
+**Two vocabularies, on purpose.** `orphan` names the *input* condition — a
+Förslag in neither feed nor this run's payload — and `delist` names the
+*determination* made about one, which since ADR 0008 is a timestamp rather than
+a stamped string. They are not synonyms: every delisting starts from an orphan,
+but an orphan whose leftover Status is already Avslutat, or unreadable, is not
+delisted. `orphan_stamp_allowed` keeps its older name for a harder reason: it
+is a field on the admin-sync HTTP body that `api/lib/adminSync.js` reads, so
+renaming it means a coordinated Node and Python change with a version-skew
+window in between, for no behavioural gain.
 """
 
 from __future__ import annotations
