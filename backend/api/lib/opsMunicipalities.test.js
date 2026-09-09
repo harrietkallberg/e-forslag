@@ -108,6 +108,7 @@ describe('listOpsMunicipalities', () => {
         staged_synced_at: null,
         staging_age_hours: null,
         staging_expires_at: null,
+        staged_prior_in_system: null,
         voting_threshold: null,
         voting_threshold_manually_verified: false,
       },
@@ -123,6 +124,7 @@ describe('listOpsMunicipalities', () => {
         staged_synced_at: null,
         staging_age_hours: null,
         staging_expires_at: null,
+        staged_prior_in_system: null,
         voting_threshold: null,
         voting_threshold_manually_verified: false,
       },
@@ -144,7 +146,9 @@ describe('listOpsMunicipalities', () => {
     assert.equal(result.body[0].in_system, false)
     assert.equal(result.body[0].staged_at, '2026-09-08T12:00:00+00:00')
     assert.equal(result.body[0].staging_age_hours, 24)
-    assert.equal(result.body[0].staging_expires_at, '2026-09-22T12:00:00.000Z')
+    // The same spelling as staged_at above: both are timestamptz as Postgres
+    // renders one, not one column form and one JS Date form in one payload.
+    assert.equal(result.body[0].staging_expires_at, '2026-09-22T12:00:00+00:00')
   })
 
   it('fails closed when ADMIN_SECRET is shorter than 32 characters', async () => {
