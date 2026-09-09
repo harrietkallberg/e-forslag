@@ -29,11 +29,26 @@ cannot be re-scraped**, since every row is a human judgment. The committed copy 
 off-platform backup that survives losing the Neon account, and a diffable audit trail of
 mapping changes.
 
-## 4. Configure a Neon snapshot schedule
+## 4. Configure a Neon snapshot schedule — **closed: not being configured**
 
-None exists, and the free plan retains **6 hours** of history
-(`history_retention_seconds: 21600`). Configure it against the project; do not disturb
-the `production` branch's data.
+Asked for a snapshot schedule because none exists and the free plan retains **6 hours**
+of history (`history_retention_seconds: 21600`).
+
+**This item is settled and no longer work.** It cannot be done on the `free_v3` plan:
+`set_snapshot_schedule` returns `HTTP 404 backup schedule creation is not enabled for
+this project`, and manual snapshots are refused on non-root branches, leaving
+`production` as the only snapshottable branch — which no agent may touch.
+
+The user decided on 2026-09-09 to **accept the six-hour window**. The Förslag are
+re-scrapable from the Kommun feeds; the data that is not — `decision_mappings` and the
+per-Kommun feed configuration — is covered by the tracked `backend/backups/` export item
+3 shipped. The accepted cost is that `proposal_enrichment` (embeddings, generated
+summaries) is not covered and would have to be recomputed.
+
+A plan upgrade was rejected on cost, and a CI workflow calling the Neon snapshot API was
+rejected on security — it needs an account-wide Neon API key as a repository secret.
+**Do not build it.** The handoff's human-tasks section carries the full rationale and the
+exact call to make if the plan ever changes.
 
 ## 5. Fix `backend/src/etl/transform/amne.py:26`
 
@@ -58,8 +73,9 @@ resolves itself once Status is computed by join.)
 
 ## Done when
 
-Items 1–5 are done, item 6 is deliberately left undone and flagged, the `amne` test is
-anchored to the real vocabulary, and tests and typecheck pass.
+Items 1–3 and 5 are done, item 4 is closed as a decision rather than built, item 6 is
+deliberately left undone and flagged, the `amne` test is anchored to the real vocabulary,
+and tests and typecheck pass.
 
 ## Landmine Phase 0 left you (verified by the orchestrator)
 
