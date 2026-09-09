@@ -179,6 +179,65 @@ class SyncOneMunicipality(unittest.TestCase):
         self.assertEqual(captured[0]["status"], RUNNING)
         self.assertFalse(captured[0]["finished"])
 
+    def test_a_landing_that_fails_writes_nothing_to_proposals(self):
+        """Raw first, transform second, as a guarantee rather than an ordering.
+
+        `land_raw_payload` raises rather than swallowing (see
+        `etl.load.sync_runs_store`), so a Kommun whose fetch the database would
+        not take gets no upsert and no reconcile — not even the delisting a
+        successful run would have made. Without this the transform would run on
+        and `proposals` would be written from a payload nothing stored, which is
+        the silent loss of exactly the evidence ADR 0007's verification reads.
+        """
+
+        class LandingFailsStore(MemorySyncRunsStore):
+            def land_raw_payload(self, run_id, municipality_safe_name, payload):
+                raise RuntimeError("could not adapt payload to JSONB")
+
+        store = MemoryProposalsStore(
+            [
+                {
+                    "municipality_safe_name": "ljusdal-2161",
+                    "matter_id": "leftover",
+                    "voting_active": True,
+                }
+            ]
+        )
+        self.sync_runs = LandingFailsStore()
+        self.proposals = store
+        with self.assertRaises(RuntimeError):
+            sync_one_municipality(
+                MUNICIPALITY,
+                conn=FakeConn(context_answers()),
+                proposals_store=store,
+                amnen_store=MemoryAmnenStore(),
+                sync_runs=self.sync_runs,
+                storage=FakeObjectStore(),
+                mode="direct",
+                api_sync_url="",
+                sync_token="",
+                goteborg_api_key=None,
+                strict=False,
+                fetch=lambda municipality, **_: RawFetch(
+                    items=[feed_item("1")],
+                    active_matter_ids=frozenset({"1"}),
+                    archived_matter_ids=frozenset(),
+                    orphan_stamp_allowed=True,
+                ),
+            )
+
+        # Nothing from the feed was written...
+        self.assertIsNone(store.get("ljusdal-2161", "1"))
+        # ...and reconcile did not run either: the leftover a successful run
+        # would have deactivated and delisted is exactly as it was.
+        leftover = store.get("ljusdal-2161", "leftover")
+        self.assertTrue(leftover["voting_active"])
+        self.assertIsNone(leftover.get("delisted_at"))
+        # The Kommun's failure is in the database, not only in a log line.
+        (run,) = self.sync_runs.runs
+        self.assertEqual(run["status"], FAILED)
+        self.assertIn("JSONB", run["error"])
+
     def test_an_empty_feed_still_runs_reconcile(self):
         """A Kommun that publishes nothing is not a Kommun that failed: its
         leftovers still have to leave Aktivt (ADR 0002)."""

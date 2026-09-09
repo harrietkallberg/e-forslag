@@ -1,4 +1,4 @@
-"""The daily ingest: fetch each in-system Kommun's feeds, land them, load them.
+"""The daily ingest: fetch each Ansluten kommuns feeds, land them, load them.
 
 The order of the four steps is the design, not an implementation detail:
 
@@ -9,9 +9,10 @@ The order of the four steps is the design, not an implementation detail:
    transform bug is then recoverable without re-fetching, which matters because
    re-fetching means walking a Kommun's whole archive one rate-limited detail
    page at a time, and ADR 0007 records that nobody knows whether an archived
-   feed still serves what it served yesterday. The transform then reads the
-   *landed* payload back, so what it consumes cannot be more than what was
-   stored.
+   feed still serves what it served yesterday. **The landing is the one step
+   that can stop the Kommun**: if it fails, the run is recorded as failed and
+   nothing is transformed, because a payload nothing stored must not become
+   rows in `proposals`.
 3. **Upsert source-owned columns.** `rostlank` is ingest-owned and written once
    on insert; the delisting determination is never written by an upsert
    (ADR 0008).
@@ -85,12 +86,20 @@ class RawFetch:
 
     @classmethod
     def from_payload(cls, payload: Mapping) -> "RawFetch":
-        """Rebuild a fetch from what was landed — the transform's only input.
+        """Rebuild a fetch from the payload form — the transform's only input.
 
-        Round-tripping through the payload is what makes step 2 above a
-        guarantee rather than a hope: nothing can reach the transform that was
-        not stored first, so re-running the transform over the landed row
-        reproduces the same result.
+        This is half of step 2's guarantee and it is worth being exact about
+        which half. It does *not* read the stored row back; it rebuilds from
+        the same dict that was handed to the landing. What it rules out is the
+        transform consuming anything `as_payload` cannot carry — a field, a
+        set, an object that survives in memory but would not survive the
+        JSONB round trip. The other half is that the landing must have
+        succeeded to get here at all: `land_raw_payload` raises rather than
+        swallowing, so an INSERT that failed or a value psycopg could not
+        serialise fails the Kommun instead of letting the transform run.
+
+        Together those two are the guarantee: what the transform consumed is
+        reconstructible from a payload, and that payload is in the database.
         """
         return cls(
             items=list(payload.get("items") or []),
@@ -410,9 +419,13 @@ def sync_one_municipality(
         raw = fetch(municipality, goteborg_api_key=goteborg_api_key, strict=strict)
         rows_seen = len(raw.items)
 
-        # Raw first, transform second. Reading the payload back is what makes
-        # that a guarantee: the transform cannot consume anything the landing
-        # did not store.
+        # Raw first, transform second — and it is a guarantee because this
+        # line can end the Kommun. `land_raw_payload` raises on a failed
+        # INSERT or an unserialisable item, so the `except` below records the
+        # run as failed and `main` moves on; nothing reaches the transform
+        # from a fetch the database did not take. Rebuilding through
+        # `from_payload` adds the other half: the transform then consumes only
+        # what the payload form can carry. See `RawFetch.from_payload`.
         payload = raw.as_payload()
         sync_runs.land_raw_payload(run_id, safe_name, payload)
         raw = RawFetch.from_payload(payload)
