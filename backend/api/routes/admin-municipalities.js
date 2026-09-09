@@ -1,11 +1,16 @@
 import { Router } from 'express'
 import { queryRows } from '../lib/db.js'
 import {
+  authorizeOps,
   createFailedSecretLimiter,
   listOpsMunicipalities,
   opsLimiterClientKey,
 } from '../lib/opsMunicipalities.js'
-import { connectKommun } from '../lib/connectKommun.js'
+import {
+  confirmKommun,
+  expireStagedKommuner,
+  stageKommun,
+} from '../lib/connectKommun.js'
 import { createConnectKommunStore } from '../lib/connectKommunStore.js'
 import { createOpsDecisionStore } from '../lib/opsDecisionStore.js'
 import { createOneKommunSyncRunner } from '../lib/runOneKommunSync.js'
@@ -44,7 +49,7 @@ function createOpsMunicipalitiesStore() {
     async listAll() {
       return queryRows(
         `SELECT municipality_code, safe_name, proper_name, in_system, base_url,
-                active_url, archived_url, voting_threshold,
+                active_url, archived_url, staged_at, voting_threshold,
                 voting_threshold_manually_verified
            FROM municipalities
           ORDER BY proper_name`,
@@ -55,6 +60,23 @@ function createOpsMunicipalitiesStore() {
 
 adminMunicipalitiesRouter.get('/', async (req, res) => {
   try {
+    const denied = authorizeOps(
+      { adminSecret: process.env.ADMIN_SECRET, limiter: failedSecretLimiter },
+      { providedSecret: getBearerToken(req), clientKey: opsLimiterClientKey(req) },
+    )
+    if (denied) {
+      res.status(denied.status).json(denied.body)
+      return
+    }
+
+    // Discard stagings nobody confirmed before listing, so the list an
+    // operator reads is the truth rather than a promise (ADR 0010). This runs
+    // here because the repo has no scheduler to hang it on and this is the one
+    // surface where staging age is read; `expireStagedKommuner` is idempotent
+    // and takes `now`, so a scheduled job can take it over unchanged. It is
+    // deliberately behind the same secret check as the listing itself.
+    await expireStagedKommuner({ store: createConnectKommunStore() })
+
     const result = await listOpsMunicipalities(
       {
         adminSecret: process.env.ADMIN_SECRET,
@@ -77,11 +99,13 @@ adminMunicipalitiesRouter.get('/', async (req, res) => {
   }
 })
 
+// Connect is two requests, because HTTP cannot wait for a human to confirm a
+// Tröskel (ADR 0010). Same operator, same capability, same shared secret —
+// this is one act in its two ordered halves, not a new power behind the gate.
 adminMunicipalitiesRouter.post('/:safeName/connect', async (req, res) => {
   try {
     const body = req.body || {}
-    const manualThreshold = body.voting_threshold
-    const result = await connectKommun(
+    const result = await stageKommun(
       {
         adminSecret: process.env.ADMIN_SECRET,
         store: createConnectKommunStore(),
@@ -94,11 +118,27 @@ adminMunicipalitiesRouter.post('/:safeName/connect', async (req, res) => {
         serviceId: body.service_id,
         activeFeedPath: body.active_feed_path,
         archivedFeedPath: body.archived_feed_path,
-        manualVotingThreshold:
-          manualThreshold == null || manualThreshold === ''
-            ? null
-            : Number(manualThreshold),
-        votingThresholdManuallyVerified: body.voting_threshold_manually_verified === true,
+      },
+    )
+    res.status(result.status).json(result.body)
+  } catch (err) {
+    res.status(500).json({ error: err.message })
+  }
+})
+
+adminMunicipalitiesRouter.post('/:safeName/confirm', async (req, res) => {
+  try {
+    const body = req.body || {}
+    // No sync here: confirming looks at what staging already mirrored.
+    const result = await confirmKommun(
+      {
+        adminSecret: process.env.ADMIN_SECRET,
+        store: createConnectKommunStore(),
+      },
+      {
+        providedSecret: getBearerToken(req),
+        safeName: req.params.safeName,
+        votingThreshold: body.voting_threshold,
       },
     )
     res.status(result.status).json(result.body)

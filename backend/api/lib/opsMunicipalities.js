@@ -3,6 +3,7 @@
  */
 
 import { timingSafeEqual } from 'node:crypto'
+import { toStagingFields } from './staging.js'
 
 export const MIN_ADMIN_SECRET_LENGTH = 32
 
@@ -82,8 +83,16 @@ export function verifyAdminSecret(deps, providedSecret) {
   return { ok: false, status: 401, body: { error: 'Unauthorized' } }
 }
 
-/** Ops list shape: identity, Ansluten, feeds, and voting threshold — not map geometry. */
-export function toOpsMunicipality(row) {
+/**
+ * Ops list shape: identity, Ansluten, feeds, Tröskel and staging — not map
+ * geometry.
+ *
+ * The staging fields are the point of ADR 0010's "shown to operators with its
+ * age": a Kommun sitting at `in_system: false` says nothing about whether an
+ * operator started connecting it last night or gave up on it a fortnight ago.
+ * `staged_at` and `staging_age_hours` are that difference.
+ */
+export function toOpsMunicipality(row, now = new Date()) {
   return {
     municipality_code: row.municipality_code,
     safe_name: row.safe_name,
@@ -92,6 +101,7 @@ export function toOpsMunicipality(row) {
     base_url: row.base_url ?? null,
     active_url: row.active_url ?? null,
     archived_url: row.archived_url ?? null,
+    ...toStagingFields(row, now),
     voting_threshold: row.voting_threshold ?? null,
     voting_threshold_manually_verified: row.voting_threshold_manually_verified ?? false,
   }
@@ -125,11 +135,12 @@ export function authorizeOps(deps, { providedSecret, clientKey }) {
  *   municipalities: { listAll(): Promise<object[]> },
  *   limiter?: { isLimited(clientKey: string): boolean, recordFailure(clientKey: string): void },
  * }} deps
- * @param {{ providedSecret: string | null | undefined, clientKey?: string }} input
+ * @param {{ providedSecret: string | null | undefined, clientKey?: string, now?: Date }} input
  */
-export async function listOpsMunicipalities(deps, { providedSecret, clientKey }) {
+export async function listOpsMunicipalities(deps, { providedSecret, clientKey, now }) {
   const denied = authorizeOps(deps, { providedSecret, clientKey })
   if (denied) return denied
+  const at = now ?? new Date()
   const rows = await deps.municipalities.listAll()
-  return { status: 200, body: rows.map(toOpsMunicipality) }
+  return { status: 200, body: rows.map((row) => toOpsMunicipality(row, at)) }
 }

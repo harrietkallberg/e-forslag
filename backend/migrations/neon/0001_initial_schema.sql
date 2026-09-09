@@ -52,6 +52,17 @@ CREATE TABLE municipalities (
   -- Standard-provider portal root; Röstlänk is `{base_url}/show/{matter_id}`.
   base_url                           TEXT,
 
+  -- When the open staging began; NULL whenever there is none. Set by the
+  -- connect *stage* request, cleared by *confirm* (ADR 0010). Staging is a
+  -- working state, not a resting one, so it is timed: this is what lets an ops
+  -- surface show a staging's **age** — an abandoned attempt is then visible
+  -- rather than indistinguishable from a deliberate one — and what
+  -- connectKommun.expireStagedKommuner reads to discard the Förslag of a
+  -- staging nobody confirmed. Deliberately not the same fact as
+  -- `in_system = false`: 237 kommuner are simply not Ansluten and were never
+  -- staged at all.
+  staged_at                          TIMESTAMPTZ,
+
   -- Geography for the Startsida map.
   center_x                           DOUBLE PRECISION,
   center_y                           DOUBLE PRECISION,
@@ -73,6 +84,11 @@ CREATE TABLE municipalities (
 CREATE INDEX idx_municipalities_in_system
   ON municipalities (in_system)
   WHERE in_system;
+
+-- Ops reads the open stagings on every list, to age and expire them.
+CREATE INDEX idx_municipalities_staged_at
+  ON municipalities (staged_at)
+  WHERE staged_at IS NOT NULL;
 
 -- ---------------------------------------------------------------------------
 -- proposals — source-owned and ingest-owned columns only (ADR 0008)
