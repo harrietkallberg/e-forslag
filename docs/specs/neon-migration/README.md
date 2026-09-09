@@ -41,3 +41,17 @@ code, stop and surface it to the orchestrator rather than deciding unilaterally.
    lists what you did, what you deliberately did not do, and anything you had to
    surface rather than decide.
 5. Report back: branch name, PR number, test/typecheck status, open questions.
+
+## Resolved — do not re-open
+
+- **Mark's `Avvisat` mapping is correct as it stands.** The handoff flagged that Mark's
+  `Avvisat` (9 Förslag) and `2b Förslag avvisat` (1) map to *Avvisat utan publicering*,
+  which ADR 0005 omits from every visitor surface, and asked whether they were really the
+  visible *Genomförs ej* (CONTEXT.md lists *Avvisad* as an old label for it). The user
+  confirmed on 2026-09-09 that Mark's `Avvisat` means rejected **before** publication —
+  the same case as *Avvisat utan publicering*. **The mapping stands; those 10 Förslag
+  leave visitor surfaces at cutover by design.** Do not change it. Piteå and Åre map
+  their `Avvisat` the same way.
+
+- **`karlshamn-1082, Antaget av nämnd → Genomförs ej`** still looks inverted. The user
+  is aware and will fix it themselves. **Do not fix it, and do not build around it.**
