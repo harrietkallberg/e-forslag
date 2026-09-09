@@ -1,5 +1,4 @@
 import { Router } from 'express'
-import { supabase } from '../index.js'
 import {
   createFailedSecretLimiter,
   opsLimiterClientKey,
@@ -8,6 +7,7 @@ import {
   getOpsDecisionWorkspace,
   upsertOpsDecisionMapping,
 } from '../lib/opsDecisionMappings.js'
+import { createOpsDecisionStore } from '../lib/opsDecisionStore.js'
 
 export const adminDecisionMappingsRouter = Router()
 
@@ -19,58 +19,10 @@ function getBearerToken(req) {
   return m ? m[1].trim() : null
 }
 
-function createSupabaseOpsDecisionStore() {
-  return {
-    async listMappings(municipalitySafeName) {
-      const { data, error } = await supabase
-        .from('decision_mappings')
-        .select('raw_decision, standardized_decision, progress_num')
-        .eq('municipality_safe_name', municipalitySafeName)
-        .order('raw_decision')
-      if (error) throw error
-      return (data ?? []).map((row) => ({
-        municipality_safe_name: municipalitySafeName,
-        ...row,
-      }))
-    },
-    async listProposalRawDecisions(municipalitySafeName) {
-      const { data, error } = await supabase
-        .from('proposals')
-        .select('raw_decision')
-        .eq('municipality_safe_name', municipalitySafeName)
-      if (error) throw error
-      return (data ?? []).map((row) => row.raw_decision)
-    },
-    async getMapping(municipalitySafeName, rawDecision) {
-      const { data, error } = await supabase
-        .from('decision_mappings')
-        .select('raw_decision, standardized_decision, progress_num')
-        .eq('municipality_safe_name', municipalitySafeName)
-        .eq('raw_decision', rawDecision)
-        .maybeSingle()
-      if (error) throw error
-      if (!data) return null
-      return {
-        municipality_safe_name: municipalitySafeName,
-        ...data,
-      }
-    },
-    async applyMapping(row) {
-      const { error } = await supabase.rpc('apply_ops_decision_mapping', {
-        p_municipality_safe_name: row.municipality_safe_name,
-        p_raw_decision: row.raw_decision,
-        p_standardized_decision: row.standardized_decision,
-        p_progress_num: row.progress_num,
-      })
-      if (error) throw error
-    },
-  }
-}
-
 function opsDeps() {
   return {
     adminSecret: process.env.ADMIN_SECRET,
-    store: createSupabaseOpsDecisionStore(),
+    store: createOpsDecisionStore(),
     limiter: failedSecretLimiter,
   }
 }

@@ -1,0 +1,429 @@
+{
+  "municipalities": {
+    "ange-2260": {
+      "base_url": "https://e-tjanster.ange.se/forslag/",
+      "proper_name": "Ånge",
+      "provider": "url",
+      "service_number": "428",
+      "voting_threshold": 15,
+      "voting_threshold_manually_verified": false
+    },
+    "are-2321": {
+      "base_url": "https://e-tjanster.are.se/forslag/",
+      "proper_name": "Åre",
+      "provider": "url",
+      "service_number": "301",
+      "voting_threshold": 15,
+      "voting_threshold_manually_verified": false
+    },
+    "arvidsjaur-2505": {
+      "base_url": "https://minasidor.arvidsjaur.se/forslag/",
+      "proper_name": "Arvidsjaur",
+      "provider": "url",
+      "service_number": "3677",
+      "voting_threshold": 0,
+      "voting_threshold_manually_verified": false
+    },
+    "atvidaberg-561": {
+      "base_url": "https://sjalvservice.atvidaberg.se/forslag/",
+      "proper_name": "Åtvidaberg",
+      "provider": "url",
+      "service_number": "12",
+      "voting_threshold": 40,
+      "voting_threshold_manually_verified": true
+    },
+    "boden-2582": {
+      "base_url": "https://boden.enamnd.se/forslag/",
+      "proper_name": "Boden",
+      "provider": "url",
+      "service_number": "1083",
+      "voting_threshold": 50,
+      "voting_threshold_manually_verified": false
+    },
+    "bollnas-2183": {
+      "base_url": "https://minasidor.bollnas.se/forslag/",
+      "proper_name": "Bollnäs",
+      "provider": "url",
+      "service_number": "305",
+      "voting_threshold": 25,
+      "voting_threshold_manually_verified": false
+    },
+    "bromolla-1272": {
+      "base_url": "https://etjanster.bromolla.se/forslag/",
+      "proper_name": "Bromölla",
+      "provider": "url",
+      "service_number": "30",
+      "voting_threshold": 70,
+      "voting_threshold_manually_verified": false
+    },
+    "falun-2080": {
+      "base_url": "https://service2.falun.se/forslag/",
+      "proper_name": "Falun",
+      "provider": "url",
+      "service_number": "11",
+      "voting_threshold": 40,
+      "voting_threshold_manually_verified": false
+    },
+    "finspang-562": {
+      "base_url": "https://minasidor.finspang.se/forslag/",
+      "proper_name": "Finspång",
+      "provider": "url",
+      "service_number": "725",
+      "voting_threshold": 30,
+      "voting_threshold_manually_verified": true
+    },
+    "flen-482": {
+      "base_url": "https://etjanster.flen.se/forslag/",
+      "proper_name": "Flen",
+      "provider": "url",
+      "service_number": "351",
+      "voting_threshold": 10,
+      "voting_threshold_manually_verified": false
+    },
+    "gavle-2180": {
+      "base_url": "https://sjalvservice.gavle.se/forslag/",
+      "proper_name": "Gävle",
+      "provider": "url",
+      "service_number": "1274",
+      "voting_threshold": 50,
+      "voting_threshold_manually_verified": false
+    },
+    "goteborg-1480": {
+      "base_url": null,
+      "proper_name": "Göteborg",
+      "provider": "api",
+      "service_number": null,
+      "voting_threshold": 200,
+      "voting_threshold_manually_verified": true
+    },
+    "gotland-980": {
+      "base_url": "https://etjanst.gotland.se/forslag/",
+      "proper_name": "Gotland",
+      "provider": "url",
+      "service_number": "1474",
+      "voting_threshold": 30,
+      "voting_threshold_manually_verified": true
+    },
+    "gullspang-1447": {
+      "base_url": "https://e-tjanster.gullspang.se/forslag/",
+      "proper_name": "Gullspång",
+      "provider": "url",
+      "service_number": "261",
+      "voting_threshold": 40,
+      "voting_threshold_manually_verified": false
+    },
+    "habo-305": {
+      "base_url": "https://etjanster.habo.se/forslag/",
+      "proper_name": "Håbo",
+      "provider": "url",
+      "service_number": "682",
+      "voting_threshold": 30,
+      "voting_threshold_manually_verified": false
+    },
+    "harjedalen-2361": {
+      "base_url": "https://e-tjanster.harjedalen.se/forslag/",
+      "proper_name": "Härjedalen",
+      "provider": "url",
+      "service_number": "388",
+      "voting_threshold": 10,
+      "voting_threshold_manually_verified": false
+    },
+    "hogsby-821": {
+      "base_url": "https://minasidor.hogsby.se/forslag/",
+      "proper_name": "Högsby",
+      "provider": "url",
+      "service_number": "327",
+      "voting_threshold": 20,
+      "voting_threshold_manually_verified": true
+    },
+    "horby-1266": {
+      "base_url": "https://etjanster.horby.se/forslag/",
+      "proper_name": "Hörby",
+      "provider": "url",
+      "service_number": "58",
+      "voting_threshold": 15,
+      "voting_threshold_manually_verified": false
+    },
+    "hudiksvall-2184": {
+      "base_url": "https://e-tjanster.hudiksvall.se/forslag/",
+      "proper_name": "Hudiksvall",
+      "provider": "url",
+      "service_number": "359",
+      "voting_threshold": 37,
+      "voting_threshold_manually_verified": true
+    },
+    "karlshamn-1082": {
+      "base_url": "https://digitalatjanster.karlshamn.se/forslag/",
+      "proper_name": "Karlshamn",
+      "provider": "url",
+      "service_number": "47",
+      "voting_threshold": 70,
+      "voting_threshold_manually_verified": false
+    },
+    "karlskoga-1883": {
+      "base_url": "https://minasidor.karlskoga.se/forslag/",
+      "proper_name": "Karlskoga",
+      "provider": "url",
+      "service_number": "508",
+      "voting_threshold": 50,
+      "voting_threshold_manually_verified": true
+    },
+    "kavlinge-1261": {
+      "base_url": "https://e-tjanster.kavlinge.se/forslag/",
+      "proper_name": "Kävlinge",
+      "provider": "url",
+      "service_number": "663",
+      "voting_threshold": 50,
+      "voting_threshold_manually_verified": true
+    },
+    "koping-1983": {
+      "base_url": "https://e-tjanster.koping.se/forslag/",
+      "proper_name": "Köping",
+      "provider": "url",
+      "service_number": "15",
+      "voting_threshold": 50,
+      "voting_threshold_manually_verified": false
+    },
+    "kristinehamn-1781": {
+      "base_url": "https://sjalvservice.kristinehamn.se/forslag/",
+      "proper_name": "Kristinehamn",
+      "provider": "url",
+      "service_number": "1053",
+      "voting_threshold": 50,
+      "voting_threshold_manually_verified": false
+    },
+    "kungsor-1960": {
+      "base_url": "https://e-tjanster.kungsor.se/forslag/",
+      "proper_name": "Kungsör",
+      "provider": "url",
+      "service_number": "14",
+      "voting_threshold": 30,
+      "voting_threshold_manually_verified": false
+    },
+    "lerum-1441": {
+      "base_url": "https://sjalvservice.lerum.se/forslag/",
+      "proper_name": "Lerum",
+      "provider": "url",
+      "service_number": "195",
+      "voting_threshold": 500,
+      "voting_threshold_manually_verified": true
+    },
+    "lillaedet-1462": {
+      "base_url": "https://minasidor.lillaedet.se/forslag/",
+      "proper_name": "Lilla Edet",
+      "provider": "url",
+      "service_number": "45",
+      "voting_threshold": 60,
+      "voting_threshold_manually_verified": false
+    },
+    "ljusdal-2161": {
+      "base_url": "https://sjalvservice.ljusdal.se/forslag/",
+      "proper_name": "Ljusdal",
+      "provider": "url",
+      "service_number": "376",
+      "voting_threshold": 15,
+      "voting_threshold_manually_verified": false
+    },
+    "lycksele-2481": {
+      "base_url": "https://sjalvservice.lycksele.se/forslag/",
+      "proper_name": "Lycksele",
+      "provider": "url",
+      "service_number": "277",
+      "voting_threshold": 25,
+      "voting_threshold_manually_verified": true
+    },
+    "lysekil-1484": {
+      "base_url": "https://sjalvservice.lysekil.se/forslag/",
+      "proper_name": "Lysekil",
+      "provider": "url",
+      "service_number": "15",
+      "voting_threshold": 20,
+      "voting_threshold_manually_verified": false
+    },
+    "mark-1463": {
+      "base_url": "https://etjanster.mark.se/forslag/",
+      "proper_name": "Mark",
+      "provider": "url",
+      "service_number": "210",
+      "voting_threshold": 45,
+      "voting_threshold_manually_verified": false
+    },
+    "motala-583": {
+      "base_url": "https://etjanst.motala.se/forslag/",
+      "proper_name": "Motala",
+      "provider": "url",
+      "service_number": "847",
+      "voting_threshold": 190,
+      "voting_threshold_manually_verified": false
+    },
+    "nordanstig-2132": {
+      "base_url": "https://e-tjanster.nordanstig.se/forslag/",
+      "proper_name": "Nordanstig",
+      "provider": "url",
+      "service_number": "279",
+      "voting_threshold": 20,
+      "voting_threshold_manually_verified": false
+    },
+    "norrkoping-581": {
+      "base_url": "https://minasidor.norrkoping.se/forslag/",
+      "proper_name": "Norrköping",
+      "provider": "url",
+      "service_number": "923",
+      "voting_threshold": 200,
+      "voting_threshold_manually_verified": true
+    },
+    "nybro-881": {
+      "base_url": "https://minasidor.nybro.se/forslag/",
+      "proper_name": "Nybro",
+      "provider": "url",
+      "service_number": "159",
+      "voting_threshold": 50,
+      "voting_threshold_manually_verified": true
+    },
+    "ornskoldsvik-2284": {
+      "base_url": "https://e-tjanster.ornskoldsvik.se/forslag/",
+      "proper_name": "Örnsköldsvik",
+      "provider": "url",
+      "service_number": "544",
+      "voting_threshold": 50,
+      "voting_threshold_manually_verified": false
+    },
+    "orust-1421": {
+      "base_url": "https://sjalvservice.orust.se/forslag/",
+      "proper_name": "Orust",
+      "provider": "url",
+      "service_number": "15",
+      "voting_threshold": 25,
+      "voting_threshold_manually_verified": false
+    },
+    "oskarshamn-882": {
+      "base_url": "https://minasidor.oskarshamn.se/forslag/",
+      "proper_name": "Oskarshamn",
+      "provider": "url",
+      "service_number": "370",
+      "voting_threshold": 30,
+      "voting_threshold_manually_verified": true
+    },
+    "ostersund-2380": {
+      "base_url": "https://eservice.ostersund.se/forslag/",
+      "proper_name": "Östersund",
+      "provider": "url",
+      "service_number": "497",
+      "voting_threshold": 25,
+      "voting_threshold_manually_verified": false
+    },
+    "ovanaker-2121": {
+      "base_url": "https://minasidor.ovanaker.se/forslag/",
+      "proper_name": "Ovanåker",
+      "provider": "url",
+      "service_number": "246",
+      "voting_threshold": 30,
+      "voting_threshold_manually_verified": true
+    },
+    "pitea-2581": {
+      "base_url": "https://pitea.enamnd.se/forslag/",
+      "proper_name": "Piteå",
+      "provider": "url",
+      "service_number": "976",
+      "voting_threshold": 40,
+      "voting_threshold_manually_verified": false
+    },
+    "robertsfors-2409": {
+      "base_url": "https://minasidor.robertsfors.se/forslag/",
+      "proper_name": "Robertsfors",
+      "provider": "url",
+      "service_number": "132",
+      "voting_threshold": 25,
+      "voting_threshold_manually_verified": true
+    },
+    "sala-1981": {
+      "base_url": "https://service.sala.se/forslag/",
+      "proper_name": "Sala",
+      "provider": "url",
+      "service_number": "598",
+      "voting_threshold": 30,
+      "voting_threshold_manually_verified": true
+    },
+    "soderhamn-2182": {
+      "base_url": "https://e-tjanster.soderhamn.se/forslag/",
+      "proper_name": "Söderhamn",
+      "provider": "url",
+      "service_number": "35",
+      "voting_threshold": 100,
+      "voting_threshold_manually_verified": true
+    },
+    "solleftea-2283": {
+      "base_url": "https://e-tjanster.solleftea.se/forslag/",
+      "proper_name": "Sollefteå",
+      "provider": "url",
+      "service_number": "315",
+      "voting_threshold": 25,
+      "voting_threshold_manually_verified": true
+    },
+    "solvesborg-1083": {
+      "base_url": "https://etjanster.solvesborg.se/forslag/",
+      "proper_name": "Sölvesborg",
+      "provider": "url",
+      "service_number": "5",
+      "voting_threshold": 45,
+      "voting_threshold_manually_verified": false
+    },
+    "sorsele-2422": {
+      "base_url": "https://minasidor.sorsele.se/forslag/",
+      "proper_name": "Sorsele",
+      "provider": "url",
+      "service_number": "287",
+      "voting_threshold": 20,
+      "voting_threshold_manually_verified": true
+    },
+    "sundbyberg-183": {
+      "base_url": "https://service.sundbyberg.se/forslag/",
+      "proper_name": "Sundbyberg",
+      "provider": "url",
+      "service_number": "16",
+      "voting_threshold": 100,
+      "voting_threshold_manually_verified": true
+    },
+    "sundsvall-2281": {
+      "base_url": "https://e-tjanster.sundsvall.se/forslag/",
+      "proper_name": "Sundsvall",
+      "provider": "url",
+      "service_number": "547",
+      "voting_threshold": 150,
+      "voting_threshold_manually_verified": true
+    },
+    "tierp-360": {
+      "base_url": "https://e-tjanster.tierp.se/forslag/",
+      "proper_name": "Tierp",
+      "provider": "url",
+      "service_number": "169",
+      "voting_threshold": 30,
+      "voting_threshold_manually_verified": false
+    },
+    "vannas-2460": {
+      "base_url": "https://sjalvservice.vannas.se/forslag/",
+      "proper_name": "Vännäs",
+      "provider": "url",
+      "service_number": "365",
+      "voting_threshold": 20,
+      "voting_threshold_manually_verified": false
+    },
+    "vastervik-883": {
+      "base_url": "https://minasidor.vastervik.se/forslag/",
+      "proper_name": "Västervik",
+      "provider": "url",
+      "service_number": "598",
+      "voting_threshold": 20,
+      "voting_threshold_manually_verified": true
+    },
+    "vingaker-428": {
+      "base_url": "https://minasidor.vingaker.se/forslag/",
+      "proper_name": "Vingåker",
+      "provider": "url",
+      "service_number": "508",
+      "voting_threshold": 15,
+      "voting_threshold_manually_verified": true
+    }
+  },
+  "unresolved_safe_names": []
+}

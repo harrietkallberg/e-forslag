@@ -23,7 +23,32 @@ SUMMARY_STATUS_ERROR = "error"
 
 # Residual Göteborg Gäller label — not a topic centroid. Mirror from concerns only;
 # never assign via cosine (ADR 0003: null on weak/unknown, not a junk drawer).
-COSINE_EXCLUDED_AMNEN = frozenset({"Övrigt/annat"})
+#
+# The spelling is Göteborg's, not ours: this is a string match against data the
+# Kommun writes, and it is correct only while it matches. It did not. The
+# constant read "Övrigt/annat" against a corpus that says "Övrigt/Annat", so the
+# exclusion never fired and 300 non-Göteborg Förslag across 44 Kommuner were
+# cosine-assigned the junk drawer. The match below is normalized, so the next
+# drift in casing or padding is inert rather than silent.
+#
+# The other failure — Göteborg introducing a *new* residual label, which ADR
+# 0003 expects — is anchored outside this file:
+# `tests/fixtures/goteborg_galler_vocabulary.json` tracks Göteborg's label set,
+# `tests/etl/transform/test_amne.py` asserts this frozenset against its residual
+# labels in CI, and `tests/etl/transform/test_amne_vocabulary.py` checks the
+# fixture against a real corpus. Keep this set and the fixture in step.
+RESIDUAL_AMNE = "Övrigt/Annat"
+COSINE_EXCLUDED_AMNEN = frozenset({RESIDUAL_AMNE})
+
+_COSINE_EXCLUDED_NORMALIZED = frozenset(
+    label.strip().casefold() for label in COSINE_EXCLUDED_AMNEN
+)
+
+
+def is_cosine_excluded(label: str) -> bool:
+    """True for a residual label cosine must never assign (ADR 0003)."""
+    return label.strip().casefold() in _COSINE_EXCLUDED_NORMALIZED
+
 
 logger = logging.getLogger(__name__)
 
@@ -135,7 +160,7 @@ def classify_amne(
 ) -> Optional[str]:
     """Nearest specific Ämne prototype strictly above threshold; else null.
 
-    Residual labels in ``COSINE_EXCLUDED_AMNEN`` (e.g. Övrigt/annat) are skipped —
+    Residual labels in ``COSINE_EXCLUDED_AMNEN`` (Övrigt/Annat) are skipped —
     they are not topic centroids and must only come from Göteborg Gäller.
     """
     assigned, _score = classify_amne_scored(
@@ -154,7 +179,7 @@ def classify_amne_scored(
     best_label: Optional[str] = None
     best_score = float("-inf")
     for label, prototype in prototypes.items():
-        if label in COSINE_EXCLUDED_AMNEN or not prototype:
+        if is_cosine_excluded(label) or not prototype:
             continue
         score = cosine_similarity(embedding, prototype)
         if score > best_score:

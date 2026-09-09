@@ -104,6 +104,11 @@ describe('listOpsMunicipalities', () => {
         base_url: 'https://sjalvservice.falun.se/forslag/',
         active_url: 'https://sjalvservice.falun.se/forslag/activedata/99',
         archived_url: 'https://sjalvservice.falun.se/forslag/archiveddata/99',
+        staged_at: null,
+        staged_synced_at: null,
+        staging_age_hours: null,
+        staging_expires_at: null,
+        staged_prior_in_system: null,
         voting_threshold: null,
         voting_threshold_manually_verified: false,
       },
@@ -115,10 +120,77 @@ describe('listOpsMunicipalities', () => {
         base_url: null,
         active_url: null,
         archived_url: null,
+        staged_at: null,
+        staged_synced_at: null,
+        staging_age_hours: null,
+        staging_expires_at: null,
+        staged_prior_in_system: null,
         voting_threshold: null,
         voting_threshold_manually_verified: false,
       },
     ])
+  })
+
+  it('shows a staged Kommun with the age of its staging (ADR 0010)', async () => {
+    // Not-Ansluten alone cannot tell an attempt started last night from one
+    // abandoned a fortnight ago. The age is that difference.
+    const municipalities = trackingStore([
+      { ...FALUN, in_system: false, staged_at: '2026-09-08T12:00:00+00:00' },
+    ])
+
+    const result = await listOpsMunicipalities(
+      { adminSecret: ADMIN_SECRET, municipalities },
+      { providedSecret: ADMIN_SECRET, now: new Date('2026-09-09T12:00:00.000Z') },
+    )
+
+    assert.equal(result.body[0].in_system, false)
+    assert.equal(result.body[0].staged_at, '2026-09-08T12:00:00+00:00')
+    assert.equal(result.body[0].staging_age_hours, 24)
+    // The same spelling as staged_at above: both are timestamptz as Postgres
+    // renders one, not one column form and one JS Date form in one payload.
+    assert.equal(result.body[0].staging_expires_at, '2026-09-22T12:00:00+00:00')
+  })
+
+  it('ends expired stagings before reading the list, and only behind the gate', async () => {
+    // The listing has to be true when the operator reads it, and the sweep
+    // that makes it true writes — so it must never run for a caller the gate
+    // would have turned away.
+    const municipalities = trackingStore([FALUN])
+    const swept = []
+    const deps = {
+      adminSecret: ADMIN_SECRET,
+      municipalities,
+      expireStagings: async (now) => {
+        assert.equal(municipalities.listed(), false, 'sweep runs before the read')
+        swept.push(now)
+      },
+    }
+
+    assert.equal((await listOpsMunicipalities(deps, { providedSecret: 'wrong' })).status, 401)
+    assert.deepEqual(swept, [], 'a rejected caller never triggers a write')
+
+    const now = new Date('2026-09-09T12:00:00.000Z')
+    const ok = await listOpsMunicipalities(deps, { providedSecret: ADMIN_SECRET, now })
+    assert.equal(ok.status, 200)
+    assert.deepEqual(swept, [now], 'the sweep is given the request\'s own now')
+  })
+
+  it('counts a failed guess once per request (ADR: one gate per request)', async () => {
+    // The route used to gate the sweep and then call this function, which
+    // gated again. Two gates, one guess: the limiter saw it twice.
+    const municipalities = trackingStore([FALUN])
+    let failures = 0
+    const limiter = {
+      isLimited: () => false,
+      recordFailure: () => { failures += 1 },
+    }
+
+    await listOpsMunicipalities(
+      { adminSecret: ADMIN_SECRET, municipalities, limiter },
+      { providedSecret: 'wrong', clientKey: '10.0.0.1' },
+    )
+
+    assert.equal(failures, 1)
   })
 
   it('fails closed when ADMIN_SECRET is shorter than 32 characters', async () => {

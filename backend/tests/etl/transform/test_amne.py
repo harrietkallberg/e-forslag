@@ -2,11 +2,19 @@
 
 import unittest
 
+from goteborg_galler_vocabulary import (
+    VOCABULARY_PATH,
+    goteborg_galler_labels,
+    residual_labels,
+)
+
 from etl.load.amnen_store import MemoryAmnenStore
 from etl.load.proposals_store import MemoryProposalsStore
 from etl.load.reconcile import sync_municipality_direct
 from etl.transform.amne import (
+    COSINE_EXCLUDED_AMNEN,
     CURRENT_SUMMARY_VERSION,
+    RESIDUAL_AMNE,
     classify_amne,
     collect_promotions,
     is_goteborg_municipality,
@@ -539,24 +547,107 @@ class ClassifyAmneTests(unittest.TestCase):
             classify_amne([1.0, 0.0, 0.0], prototypes, threshold=1.0)
         )
 
-    def test_never_assigns_ovrig_annat_via_cosine(self):
+    def test_never_assigns_the_residual_amne_via_cosine(self):
         prototypes = {
-            "Övrigt/annat": [1.0, 0.0, 0.0],
+            RESIDUAL_AMNE: [1.0, 0.0, 0.0],
             "Trafik": [0.0, 1.0, 0.0],
         }
-        # Nearest overall is Övrigt/annat — must stay null, not residual bucket.
+        # Nearest overall is the residual label — must stay null, not junk drawer.
         self.assertIsNone(
             classify_amne([0.95, 0.05, 0.0], prototypes, threshold=0.5)
         )
 
-    def test_assigns_specific_amne_when_ovrig_would_otherwise_win(self):
+    def test_assigns_specific_amne_when_the_residual_would_otherwise_win(self):
         prototypes = {
-            "Övrigt/annat": [1.0, 0.0, 0.0],
+            RESIDUAL_AMNE: [1.0, 0.0, 0.0],
             "Trafik": [0.0, 1.0, 0.0],
         }
         self.assertEqual(
             classify_amne([0.05, 0.95, 0.0], prototypes, threshold=0.5),
             "Trafik",
+        )
+
+
+class ResidualAmneIsTheLabelGoteborgPublishesTests(unittest.TestCase):
+    """The exclusion is a string match against data, so check it against the data.
+
+    `COSINE_EXCLUDED_AMNEN` held `"Övrigt/annat"` while Göteborg publishes
+    `"Övrigt/Annat"`, so the exclusion never fired and 300 non-Göteborg Förslag
+    across 44 Kommuner were cosine-assigned the junk drawer ADR 0003 forbids.
+    The old test passed only because it built its prototypes from the same typo,
+    and the fix's first test passed because it hardcoded the corrected spelling
+    — the same arrangement, one letter luckier.
+
+    So the anchor is Göteborg's whole Gäller vocabulary, tracked as data in
+    `tests/fixtures/goteborg_galler_vocabulary.json` and checked against the
+    live corpus by `tests/etl/transform/test_amne_vocabulary.py`. This class
+    runs in CI, where there is no corpus; it asserts that production's exclusion
+    is exactly what the tracked vocabulary calls residual. See
+    `tests/goteborg_galler_vocabulary.py` for why the two halves need each
+    other.
+    """
+
+    def setUp(self):
+        self.vocabulary = goteborg_galler_labels()
+        self.residual = residual_labels()
+
+    def test_the_exclusion_is_exactly_the_vocabularys_residual_labels(self):
+        # Not "contains the one we know about": if Göteborg adds a second junk
+        # drawer and somebody records it in the fixture without excluding it,
+        # cosine would start assigning it. This is the assertion that says so.
+        self.assertEqual(set(COSINE_EXCLUDED_AMNEN), self.residual)
+        self.assertIn(RESIDUAL_AMNE, self.residual)
+
+    def test_every_residual_label_is_one_the_vocabulary_actually_holds(self):
+        # A residual label absent from the vocabulary is an exclusion that can
+        # never fire — which is the shape the original bug had.
+        self.assertTrue(self.residual)
+        self.assertEqual(sorted(self.residual - self.vocabulary), [])
+
+    def test_the_tracked_vocabulary_is_the_one_in_the_repo(self):
+        # It is a committed file, not a snapshot someone regenerates locally;
+        # the DB-backed test is what tells anyone it has gone stale.
+        self.assertTrue(VOCABULARY_PATH.exists(), VOCABULARY_PATH)
+
+    def test_cosine_skips_the_label_as_goteborg_spells_it(self):
+        for label in sorted(self.residual):
+            with self.subTest(label=label):
+                prototypes = {label: [1.0, 0.0, 0.0], "Trafik": [0.0, 1.0, 0.0]}
+                self.assertIsNone(
+                    classify_amne([0.95, 0.05, 0.0], prototypes, threshold=0.5)
+                )
+
+    def test_a_non_residual_label_from_the_same_vocabulary_still_classifies(self):
+        # The exclusion must take the junk drawer and nothing else with it.
+        for label in sorted(self.vocabulary - self.residual):
+            with self.subTest(label=label):
+                prototypes = {label: [1.0, 0.0, 0.0], "Trafik": [0.0, 1.0, 0.0]}
+                self.assertEqual(
+                    classify_amne([0.95, 0.05, 0.0], prototypes, threshold=0.5),
+                    label,
+                )
+
+    def test_a_casing_or_padding_drift_cannot_silently_reopen_the_junk_drawer(self):
+        # What made the original bug invisible was that a near-miss spelling
+        # simply stopped matching. Comparing normalized means the next drift
+        # in how the label is written is inert rather than silent.
+        for variant in (
+            "Övrigt/annat",
+            "ÖVRIGT/ANNAT",
+            "övrigt/annat",
+            " Övrigt/Annat ",
+        ):
+            with self.subTest(variant=variant):
+                prototypes = {variant: [1.0, 0.0, 0.0], "Trafik": [0.0, 1.0, 0.0]}
+                self.assertIsNone(
+                    classify_amne([0.95, 0.05, 0.0], prototypes, threshold=0.5)
+                )
+
+    def test_a_different_amne_that_merely_starts_the_same_still_classifies(self):
+        prototypes = {"Övriga vägar": [1.0, 0.0, 0.0], "Trafik": [0.0, 1.0, 0.0]}
+        self.assertEqual(
+            classify_amne([0.95, 0.05, 0.0], prototypes, threshold=0.5),
+            "Övriga vägar",
         )
 
 
@@ -895,7 +986,6 @@ class SyncDoesNotRequireClassifyTests(unittest.TestCase):
             active_matter_ids={"20"},
             archived_matter_ids=set(),
             orphan_stamp_allowed=True,
-            orphan_fallback={"standardized_decision": "Ej längre listad", "progress_num": None},
         )
         stored = proposals.get("goteborg-1480", "20")
         self.assertEqual(stored["amne"], "Park")

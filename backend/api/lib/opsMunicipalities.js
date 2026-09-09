@@ -3,6 +3,7 @@
  */
 
 import { timingSafeEqual } from 'node:crypto'
+import { toStagingFields } from './staging.js'
 
 export const MIN_ADMIN_SECRET_LENGTH = 32
 
@@ -82,8 +83,16 @@ export function verifyAdminSecret(deps, providedSecret) {
   return { ok: false, status: 401, body: { error: 'Unauthorized' } }
 }
 
-/** Ops list shape: identity, Ansluten, feeds, and voting threshold — not map geometry. */
-export function toOpsMunicipality(row) {
+/**
+ * Ops list shape: identity, Ansluten, feeds, Tröskel and staging — not map
+ * geometry.
+ *
+ * The staging fields are the point of ADR 0010's "shown to operators with its
+ * age": a Kommun sitting at `in_system: false` says nothing about whether an
+ * operator started connecting it last night or gave up on it a fortnight ago.
+ * `staged_at` and `staging_age_hours` are that difference.
+ */
+export function toOpsMunicipality(row, now = new Date()) {
   return {
     municipality_code: row.municipality_code,
     safe_name: row.safe_name,
@@ -92,9 +101,28 @@ export function toOpsMunicipality(row) {
     base_url: row.base_url ?? null,
     active_url: row.active_url ?? null,
     archived_url: row.archived_url ?? null,
+    ...toStagingFields(row, now),
     voting_threshold: row.voting_threshold ?? null,
     voting_threshold_manually_verified: row.voting_threshold_manually_verified ?? false,
   }
+}
+
+/**
+ * The one extra field the kommun *list* carries and the connect responses do
+ * not.
+ *
+ * Whether a Kommun still has raw decision labels nobody has mapped is a
+ * question about its mirrored Förslag, answered per row by the route out of a
+ * second store — so it is not part of `toOpsMunicipality`, which projects one
+ * municipalities row and nothing else. It is part of the list's contract all
+ * the same, and the contract fixture must be able to build a list row without
+ * hand-writing its last field (ADR 0012).
+ *
+ * @param {ReturnType<typeof toOpsMunicipality>} opsRow
+ * @param {boolean} hasUnmappedDecisions
+ */
+export function withUnmappedDecisions(opsRow, hasUnmappedDecisions) {
+  return { ...opsRow, has_unmapped_decisions: hasUnmappedDecisions }
 }
 
 /**
@@ -120,16 +148,35 @@ export function authorizeOps(deps, { providedSecret, clientKey }) {
 }
 
 /**
+ * The whole ops listing request: the gate, the housekeeping the listing has to
+ * be true after, and the rows.
+ *
+ * `authorizeOps` runs here and nowhere else on the way in. It used to run
+ * twice — once in the route, to gate the expiry sweep, and again inside this
+ * function — so one failed guess could be counted twice or not at all,
+ * depending on which of the two calls was handed the limiter. One request,
+ * one gate.
+ *
+ * `expireStagings` runs before the read, so the list an operator sees is the
+ * truth rather than a promise: a staging whose window ran out overnight has
+ * already ended by the time its row is projected. It is a dependency rather
+ * than a direct call because this module knows nothing about connect, and
+ * because the day this repo grows a scheduler the route simply stops passing
+ * it.
+ *
  * @param {{
  *   adminSecret: string | null | undefined,
  *   municipalities: { listAll(): Promise<object[]> },
  *   limiter?: { isLimited(clientKey: string): boolean, recordFailure(clientKey: string): void },
+ *   expireStagings?: (now: Date) => Promise<unknown>,
  * }} deps
- * @param {{ providedSecret: string | null | undefined, clientKey?: string }} input
+ * @param {{ providedSecret: string | null | undefined, clientKey?: string, now?: Date }} input
  */
-export async function listOpsMunicipalities(deps, { providedSecret, clientKey }) {
+export async function listOpsMunicipalities(deps, { providedSecret, clientKey, now }) {
   const denied = authorizeOps(deps, { providedSecret, clientKey })
   if (denied) return denied
+  const at = now ?? new Date()
+  if (deps.expireStagings) await deps.expireStagings(at)
   const rows = await deps.municipalities.listAll()
-  return { status: 200, body: rows.map(toOpsMunicipality) }
+  return { status: 200, body: rows.map((row) => toOpsMunicipality(row, at)) }
 }

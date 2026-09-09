@@ -3,6 +3,16 @@ import { canonicalMunicipalitySafeName, GBG_MUNICIPALITY_SAFE_NAME } from './mun
 const ADMIN_SECRET_KEY = 'fancy-cat-ops-secret'
 const BASE_URL = (import.meta.env.VITE_API_BASE_URL as string) || 'http://localhost:3000'
 
+/**
+ * One ops row. The `staged_*`/`staging_*` fields are the **staged kommun**
+ * clock: `staged_at` is null whenever no staging is open, and the other three
+ * follow it. A Kommun that is merely not Ansluten is not the same thing as one
+ * an operator started connecting last night — the age is that difference, and
+ * CONTEXT.md requires it to be on screen.
+ *
+ * `voting_threshold` keeps the storage label because that is the field name on
+ * the wire. Nothing rendered borrows the word.
+ */
 export type OpsMunicipality = {
   municipality_code: number
   safe_name: string
@@ -11,15 +21,110 @@ export type OpsMunicipality = {
   base_url: string | null
   active_url: string | null
   archived_url: string | null
+  staged_at: string | null
+  staged_synced_at: string | null
+  staging_age_hours: number | null
+  staging_expires_at: string | null
+  staged_prior_in_system: boolean | null
   voting_threshold: number | null
   voting_threshold_manually_verified: boolean
+  /** Added by the list route only; connect and confirm do not send it. */
   has_unmapped_decisions?: boolean
 }
 
+/**
+ * What staging estimated the Kommun's **Tröskel** to be (ADR 0010). Staging
+ * never saves it, and it is never shown as though the Kommun had stated it.
+ *
+ * `confidence` is the share of the Kommun's Förslag the estimate agrees with,
+ * and it is the operator's signal rather than decoration. `likely_changed`
+ * says that share is weak — which usually means the Kommun moved its Tröskel
+ * during the period covered, not that the estimate is wrong.
+ */
+export type TroskelEstimate = {
+  troskel: number
+  confidence: number
+  agreed: number
+  considered: number
+  likely_changed: boolean
+}
+
+/** Why there is no estimate. `sync_failed` is the one that forbids confirming. */
+export const TROSKEL_ESTIMATE_REASONS = ['no_history', 'no_candidate', 'sync_failed'] as const
+export type TroskelEstimateReason = (typeof TROSKEL_ESTIMATE_REASONS)[number]
+
+/**
+ * A staging's answer: the row as the list would show it, plus what this
+ * request learned. Exactly one of `troskel_estimate` and
+ * `troskel_estimate_reason` is non-null, so neither has to be read as
+ * maybe-absent.
+ */
 export type ConnectKommunResult = OpsMunicipality & {
   sync_error?: string
-  threshold_inference?: 'success' | 'fail'
-  inferred_voting_threshold?: number
+  troskel_estimate: TroskelEstimate | null
+  troskel_estimate_reason: TroskelEstimateReason | null
+}
+
+/**
+ * Every way `POST /:safeName/confirm` can refuse, named.
+ *
+ * Four of them are 409s and two are 400s, so the status alone does not say
+ * which happened — and the four are not one state. A Kommun that was never
+ * staged, one whose staging expired and was **reverted** (Ansluten again, its
+ * Förslag intact), one whose staging expired and was **discarded** (gone), and
+ * one whose sync never succeeded are four different things for an operator to
+ * do next.
+ *
+ * The alternative is matching on the server's English sentences on a surface
+ * that speaks Swedish. `contracts/ops-payload.generated.json` pins this list
+ * from the backend's own builder, and `opsPayloadContract.test.ts` fails if a
+ * reason appears there that is missing here (ADR 0012).
+ */
+export const CONFIRM_REFUSAL_REASONS = [
+  'not_staged',
+  'expired_discarded',
+  'expired_reverted',
+  'no_mirror',
+  'troskel_missing',
+  'troskel_invalid',
+] as const
+export type ConfirmRefusalReason = (typeof CONFIRM_REFUSAL_REASONS)[number]
+
+/**
+ * A refused ops request, carrying the status and — where the route names one
+ * — the refusal's own name, so the page branches on a fact rather than on the
+ * server's prose. `message` stays the server's English: it is the last resort
+ * for a refusal nobody anticipated, not something an operator is meant to
+ * read.
+ */
+export class AdminApiError extends Error {
+  readonly status: number
+  readonly reason: string | null
+
+  constructor(message: string, status: number, reason: string | null = null) {
+    super(message)
+    this.name = 'AdminApiError'
+    this.status = status
+    this.reason = reason
+  }
+}
+
+/**
+ * The named refusal behind a failed confirm, or null when the failure is
+ * anything else — a network error, or a refusal the backend has since renamed.
+ * Callers get a state they have a branch for, or nothing.
+ */
+export function confirmRefusalReason(err: unknown): ConfirmRefusalReason | null {
+  if (!(err instanceof AdminApiError) || err.reason === null) return null
+  return CONFIRM_REFUSAL_REASONS.find((reason) => reason === err.reason) ?? null
+}
+
+async function readError(res: Response): Promise<AdminApiError> {
+  const body = (await res.json().catch(() => ({ error: res.statusText }))) as {
+    error?: string
+    reason?: string
+  }
+  return new AdminApiError(body.error || res.statusText, res.status, body.reason ?? null)
 }
 
 export function isConnectFormKommun(kommun: OpsMunicipality): boolean {
@@ -57,7 +162,6 @@ export function extractFeedPath(
 export type OpsDecisionMapping = {
   raw_decision: string
   standardized_decision: string
-  progress_num: number | null
 }
 
 export type OpsDecisionWorkspace = {
@@ -91,22 +195,26 @@ export async function apiAdminMunicipalities(
   const headers: Record<string, string> = {}
   if (secret) headers.Authorization = `Bearer ${secret}`
   const res = await fetch(`${BASE_URL}/api/admin/municipalities`, { headers })
-  if (!res.ok) {
-    const err = await res.json().catch(() => ({ error: res.statusText }))
-    throw new Error((err as { error?: string }).error || res.statusText)
-  }
+  if (!res.ok) throw await readError(res)
   return res.json()
 }
 
-export async function apiAdminConnectKommun(
+/**
+ * Stage a Kommun: save its feeds, mirror its Förslag, and get back the
+ * estimated Tröskel. It never makes the Kommun Ansluten — `apiAdminConfirmKommun`
+ * does that (ADR 0010).
+ *
+ * The route is still `/connect`, which is the whole act's name; this is its
+ * first half. No Tröskel goes in the body — the number belongs to confirm,
+ * where a person states it.
+ */
+export async function apiAdminStageKommun(
   safeName: string,
   body: {
     base_url: string
     service_id: string
     active_feed_path?: string
     archived_feed_path?: string
-    voting_threshold?: number | null
-    voting_threshold_manually_verified?: boolean
   },
   secret: string | null = getAdminSecret(),
 ): Promise<ConnectKommunResult> {
@@ -119,10 +227,31 @@ export async function apiAdminConnectKommun(
     headers,
     body: JSON.stringify(body),
   })
-  if (!res.ok) {
-    const err = await res.json().catch(() => ({ error: res.statusText }))
-    throw new Error((err as { error?: string }).error || res.statusText)
+  if (!res.ok) throw await readError(res)
+  return res.json()
+}
+
+/**
+ * Confirm a staged Kommun: state its Tröskel and make it Ansluten.
+ *
+ * The Tröskel is required, because confirming *is* the operator saying what
+ * the number is — accepting the estimate or overriding it.
+ */
+export async function apiAdminConfirmKommun(
+  safeName: string,
+  troskel: number,
+  secret: string | null = getAdminSecret(),
+): Promise<OpsMunicipality> {
+  const headers: Record<string, string> = {
+    'Content-Type': 'application/json',
   }
+  if (secret) headers.Authorization = `Bearer ${secret}`
+  const res = await fetch(`${BASE_URL}/api/admin/municipalities/${encodeURIComponent(safeName)}/confirm`, {
+    method: 'POST',
+    headers,
+    body: JSON.stringify({ troskel }),
+  })
+  if (!res.ok) throw await readError(res)
   return res.json()
 }
 
@@ -136,6 +265,9 @@ export async function apiAdminDecisionWorkspace(
     `${BASE_URL}/api/admin/decision-mappings/${encodeURIComponent(municipalitySafeName)}`,
     { headers },
   )
+  // Not `readError`: the decision-mapping panel is outside this phase's
+  // surface (spec: "It works against an unchanged API. Leave it."), and it
+  // has no branch that reads a status or a reason.
   if (!res.ok) {
     const err = await res.json().catch(() => ({ error: res.statusText }))
     throw new Error((err as { error?: string }).error || res.statusText)

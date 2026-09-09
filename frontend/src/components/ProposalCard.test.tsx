@@ -56,7 +56,7 @@ describe('compact ProposalCard', () => {
   it('does not show a Status progress bar', () => {
     render(
       <ThemeProvider>
-        <ProposalCard proposal={{ ...proposal, progress_num: 3 }} compact />
+        <ProposalCard proposal={proposal} compact />
       </ThemeProvider>,
     )
 

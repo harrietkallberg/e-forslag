@@ -1,27 +1,39 @@
-"""Supabase adapter for the national Ämnen vocabulary table."""
+"""Neon adapter for the national Ämnen vocabulary table."""
 
 from __future__ import annotations
 
 from typing import Mapping, Optional, Sequence
 
+from etl.infra.db import fetch
 
 
-class SupabaseAmnenStore:
-    def __init__(self, supabase):
-        self._supabase = supabase
+class NeonAmnenStore:
+    def __init__(self, conn):
+        self._conn = conn
 
     def list_all(self) -> list[dict]:
-        resp = self._supabase.table("amnen").select("label,prototype,created_at").execute()
-        return list(resp.data or [])
+        return fetch(self._conn, "SELECT label, prototype, created_at FROM amnen")
 
     def list_labels(self) -> list[str]:
         return sorted(str(row["label"]) for row in self.list_all() if row.get("label"))
 
     def upsert_label(self, label: str, *, prototype: Optional[Sequence[float]] = None) -> None:
-        payload: dict = {"label": label}
-        if prototype is not None:
-            payload["prototype"] = list(prototype)
-        self._supabase.table("amnen").upsert(payload, on_conflict="label").execute()
+        with self._conn.cursor() as cur:
+            if prototype is None:
+                # A label with no prototype must not blank an existing one:
+                # collect_promotions inserts new Göteborg Gäller labels on every
+                # sync, long before the classify job computes their prototype.
+                cur.execute(
+                    "INSERT INTO amnen (label) VALUES (%s) ON CONFLICT (label) DO NOTHING",
+                    (label,),
+                )
+            else:
+                cur.execute(
+                    "INSERT INTO amnen (label, prototype) VALUES (%s, %s)"
+                    " ON CONFLICT (label) DO UPDATE SET prototype = EXCLUDED.prototype",
+                    (label, list(prototype)),
+                )
+
 
 class MemoryAmnenStore:
     """In-memory amnen adapter for tests."""

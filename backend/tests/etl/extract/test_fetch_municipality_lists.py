@@ -294,7 +294,6 @@ class FetchMunicipalityForSyncTests(unittest.TestCase):
                             active_matter_ids=fetched.active_matter_ids,
                             archived_matter_ids=fetched.archived_matter_ids,
                             orphan_stamp_allowed=fetched.orphan_stamp_allowed,
-                            orphan_fallback={"standardized_decision": "Ej längre listad"},
                         )
 
                     self.assertEqual(store.get("ljusdal-2161", "existing-forslag"), existing)
