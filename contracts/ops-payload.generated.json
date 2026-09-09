@@ -99,6 +99,24 @@
     "troskel_estimate": null,
     "troskel_estimate_reason": "no_history"
   },
+  "stage_without_candidate": {
+    "municipality_code": 1280,
+    "safe_name": "malmo-1280",
+    "proper_name": "Malmö",
+    "in_system": false,
+    "base_url": "https://sjalvservice.malmo.se/forslag/",
+    "active_url": "https://sjalvservice.malmo.se/forslag/activedata/42",
+    "archived_url": "https://sjalvservice.malmo.se/forslag/archiveddata/42",
+    "staged_at": "2026-09-08T09:00:00+00:00",
+    "staged_synced_at": "2026-09-09T12:00:00.000Z",
+    "staging_age_hours": 27,
+    "staging_expires_at": "2026-09-22T09:00:00+00:00",
+    "staged_prior_in_system": false,
+    "voting_threshold": null,
+    "voting_threshold_manually_verified": false,
+    "troskel_estimate": null,
+    "troskel_estimate_reason": "no_candidate"
+  },
   "stage_sync_failed": {
     "municipality_code": 1280,
     "safe_name": "malmo-1280",
@@ -133,5 +151,49 @@
     "staged_prior_in_system": null,
     "voting_threshold": 40,
     "voting_threshold_manually_verified": true
+  },
+  "confirm_refusals": {
+    "not_staged": {
+      "status": 409,
+      "body": {
+        "error": "Kommun is not staged; stage it before confirming",
+        "reason": "not_staged"
+      }
+    },
+    "expired_discarded": {
+      "status": 409,
+      "body": {
+        "error": "Staging expired and its Förslag were discarded; stage the Kommun again",
+        "reason": "expired_discarded"
+      }
+    },
+    "expired_reverted": {
+      "status": 409,
+      "body": {
+        "error": "Staging expired; the Kommun is Ansluten again on its previous state, and its Förslag were kept. Stage it again to retry the change.",
+        "reason": "expired_reverted"
+      }
+    },
+    "no_mirror": {
+      "status": 409,
+      "body": {
+        "error": "Staging has no successful sync yet; stage the Kommun again",
+        "reason": "no_mirror"
+      }
+    },
+    "troskel_missing": {
+      "status": 400,
+      "body": {
+        "error": "A Tröskel is required: confirming is the operator stating it",
+        "reason": "troskel_missing"
+      }
+    },
+    "troskel_invalid": {
+      "status": 400,
+      "body": {
+        "error": "A Tröskel must be a whole number of votes above zero",
+        "reason": "troskel_invalid"
+      }
+    }
   }
 }

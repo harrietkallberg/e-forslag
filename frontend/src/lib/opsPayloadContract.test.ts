@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import contract from '../../../contracts/ops-payload.generated.json'
 import {
+  CONFIRM_REFUSAL_REASONS,
   TROSKEL_ESTIMATE_REASONS,
   type ConnectKommunResult,
   type OpsMunicipality,
@@ -83,6 +84,15 @@ describe('the ops payload contract', () => {
     expect(noEstimate.troskel_estimate_reason).toBe('no_history')
   })
 
+  it('types a staging whose history yielded no candidate Tröskel', () => {
+    const noCandidate = connectResult(contract.stage_without_candidate)
+
+    expect(noCandidate.troskel_estimate).toBeNull()
+    expect(noCandidate.troskel_estimate_reason).toBe('no_candidate')
+    // Not an error state: the operator types the number and confirms.
+    expect(noCandidate.staged_synced_at).not.toBeNull()
+  })
+
   it('types a staging whose sync failed', () => {
     const failed = connectResult(contract.stage_sync_failed)
 
@@ -92,6 +102,25 @@ describe('the ops payload contract', () => {
     // No mirror behind the staging, so confirm would 409 — the page must not
     // offer it.
     expect(failed.staged_synced_at).toBeNull()
+  })
+
+  it('has a branch for every refusal the confirm route can send', () => {
+    // The page renders one Swedish state per reason, so a reason the backend
+    // adds or renames has to redden here rather than reach an operator as
+    // English prose. `CONFIRM_REFUSAL_REASONS` is the frontend's list; the
+    // fixture's keys are the backend's.
+    expect([...CONFIRM_REFUSAL_REASONS].sort()).toEqual(
+      Object.keys(contract.confirm_refusals).sort(),
+    )
+    for (const [reason, refusal] of Object.entries(contract.confirm_refusals)) {
+      expect(refusal.body.reason).toBe(reason)
+      expect([400, 409]).toContain(refusal.status)
+    }
+    // The two endings of an expired staging are opposite outcomes and arrive
+    // under one status, so only the name tells them apart.
+    expect(contract.confirm_refusals.expired_reverted.status).toBe(
+      contract.confirm_refusals.expired_discarded.status,
+    )
   })
 
   it('types a confirmed Kommun', () => {

@@ -35,7 +35,9 @@ import { fileURLToPath } from 'node:url'
 import { describe, it } from 'node:test'
 
 import {
+  CONFIRM_REFUSAL_REASONS,
   confirmKommun,
+  confirmRefusal,
   createMemoryConnectKommunStore,
   stageKommun,
 } from './connectKommun.js'
@@ -123,6 +125,18 @@ const MOVED_HISTORY = [
   { standardized_decision: 'Beslut fattat', votes: 70 },
 ]
 
+/**
+ * A history with evidence but nothing to estimate from: every Förslag is
+ * below the first round value, so `votes - votes % 5` yields only zero and
+ * there is no candidate Tröskel to score. This is the third no-estimate
+ * reason, and the confirm form branches on it like the other two.
+ */
+const NO_CANDIDATE_HISTORY = [
+  { standardized_decision: 'Utreds ej, för få röster', votes: 1 },
+  { standardized_decision: 'Röstning pågår', votes: 3 },
+  { standardized_decision: 'Utreds ej, för få röster', votes: 4 },
+]
+
 const okSync = { async run() {} }
 const failingSync = {
   async run() {
@@ -167,6 +181,12 @@ async function confirmBody() {
  * `GET /api/admin/municipalities` answers with — the flag is part of the
  * contract, and a fixture that stopped at `toOpsMunicipality` would leave the
  * one field the kommun list renders unpinned.
+ *
+ * The refusals are here for the same reason the success bodies are. Each is a
+ * different state the operator can act on — re-stage, stage again, fix the
+ * number — so the page has a branch per `reason`, and a reason the backend
+ * renames or adds has to redden that page rather than reach it as English
+ * prose.
  */
 async function buildContract() {
   return {
@@ -175,8 +195,12 @@ async function buildContract() {
     stage_with_estimate: await stageBody(CLEAR_HISTORY),
     stage_with_moved_troskel: await stageBody(MOVED_HISTORY),
     stage_without_estimate: await stageBody([]),
+    stage_without_candidate: await stageBody(NO_CANDIDATE_HISTORY),
     stage_sync_failed: await stageBody(CLEAR_HISTORY, failingSync),
     confirm_ansluten: await confirmBody(),
+    confirm_refusals: Object.fromEntries(
+      CONFIRM_REFUSAL_REASONS.map((reason) => [reason, confirmRefusal(reason)]),
+    ),
   }
 }
 
@@ -215,9 +239,53 @@ describe('the ops payload contract', () => {
     const contract = await buildContract()
     assert.equal(contract.stage_without_estimate.troskel_estimate, null)
     assert.equal(contract.stage_without_estimate.troskel_estimate_reason, 'no_history')
+    assert.equal(contract.stage_without_candidate.troskel_estimate, null)
+    assert.equal(contract.stage_without_candidate.troskel_estimate_reason, 'no_candidate')
     assert.equal(contract.stage_sync_failed.troskel_estimate_reason, 'sync_failed')
     assert.equal(typeof contract.stage_sync_failed.sync_error, 'string')
     assert.equal(contract.stage_with_moved_troskel.troskel_estimate.likely_changed, true)
     assert.equal(contract.stage_with_estimate.troskel_estimate.likely_changed, false)
+
+    // The claim in this test's name, checked rather than asserted by example:
+    // every reason `estimateTroskel` and `stageKommun` can emit is in the
+    // fixture, so a fourth one cannot appear without landing here first.
+    assert.deepEqual(
+      new Set(
+        [
+          contract.stage_without_estimate,
+          contract.stage_without_candidate,
+          contract.stage_sync_failed,
+        ].map((body) => body.troskel_estimate_reason),
+      ),
+      new Set(['no_history', 'no_candidate', 'sync_failed']),
+    )
+  })
+
+  it('covers every refusal the confirm form has to branch on', async () => {
+    const contract = await buildContract()
+
+    assert.deepEqual(Object.keys(contract.confirm_refusals), [
+      'not_staged',
+      'expired_discarded',
+      'expired_reverted',
+      'no_mirror',
+      'troskel_missing',
+      'troskel_invalid',
+    ])
+    for (const [reason, refusal] of Object.entries(contract.confirm_refusals)) {
+      assert.equal(refusal.body.reason, reason, 'each refusal names itself')
+      assert.equal(typeof refusal.body.error, 'string')
+    }
+    // Reverted and discarded are one status and two opposite outcomes: the
+    // first Kommun is Ansluten with its Förslag, the second is gone. The page
+    // cannot say which unless the wire does.
+    assert.equal(contract.confirm_refusals.expired_reverted.status, 409)
+    assert.equal(contract.confirm_refusals.expired_discarded.status, 409)
+    assert.notEqual(
+      contract.confirm_refusals.expired_reverted.body.error,
+      contract.confirm_refusals.expired_discarded.body.error,
+    )
+    assert.equal(contract.confirm_refusals.troskel_missing.status, 400)
+    assert.equal(contract.confirm_refusals.troskel_invalid.status, 400)
   })
 })
