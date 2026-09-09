@@ -108,6 +108,24 @@ export function toOpsMunicipality(row, now = new Date()) {
 }
 
 /**
+ * The one extra field the kommun *list* carries and the connect responses do
+ * not.
+ *
+ * Whether a Kommun still has raw decision labels nobody has mapped is a
+ * question about its mirrored Förslag, answered per row by the route out of a
+ * second store — so it is not part of `toOpsMunicipality`, which projects one
+ * municipalities row and nothing else. It is part of the list's contract all
+ * the same, and the contract fixture must be able to build a list row without
+ * hand-writing its last field (ADR 0012).
+ *
+ * @param {ReturnType<typeof toOpsMunicipality>} opsRow
+ * @param {boolean} hasUnmappedDecisions
+ */
+export function withUnmappedDecisions(opsRow, hasUnmappedDecisions) {
+  return { ...opsRow, has_unmapped_decisions: hasUnmappedDecisions }
+}
+
+/**
  * @param {{
  *   adminSecret: string | null | undefined,
  *   limiter?: { isLimited(clientKey: string): boolean, recordFailure(clientKey: string): void },
