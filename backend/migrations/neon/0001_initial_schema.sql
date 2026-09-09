@@ -63,6 +63,15 @@ CREATE TABLE municipalities (
   -- staged at all.
   staged_at                          TIMESTAMPTZ,
 
+  -- When the staging's one-Kommun sync last succeeded, and NULL until it has.
+  -- ADR 0006 requires that a partial or failed sync cannot flip Ansluten; once
+  -- connect is two requests (ADR 0010) that guarantee has to survive between
+  -- them, because *confirm* cannot see whether *stage*'s sync worked. Opening
+  -- a staging clears it, a successful mirror sets it, and confirm refuses
+  -- while it is NULL — so a Kommun can never become Ansluten carrying broken
+  -- or absent Förslag.
+  staged_synced_at                   TIMESTAMPTZ,
+
   -- Geography for the Startsida map.
   center_x                           DOUBLE PRECISION,
   center_y                           DOUBLE PRECISION,

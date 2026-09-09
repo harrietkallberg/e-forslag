@@ -49,8 +49,8 @@ function createOpsMunicipalitiesStore() {
     async listAll() {
       return queryRows(
         `SELECT municipality_code, safe_name, proper_name, in_system, base_url,
-                active_url, archived_url, staged_at, voting_threshold,
-                voting_threshold_manually_verified
+                active_url, archived_url, staged_at, staged_synced_at,
+                voting_threshold, voting_threshold_manually_verified
            FROM municipalities
           ORDER BY proper_name`,
       )
@@ -75,18 +75,21 @@ adminMunicipalitiesRouter.get('/', async (req, res) => {
     // surface where staging age is read; `expireStagedKommuner` is idempotent
     // and takes `now`, so a scheduled job can take it over unchanged. It is
     // deliberately behind the same secret check as the listing itself.
-    await expireStagedKommuner({ store: createConnectKommunStore() })
+    const discarded = await expireStagedKommuner({ store: createConnectKommunStore() })
+    if (discarded.length > 0) {
+      console.warn(
+        `Discarded ${discarded.length} expired staging(s): ${discarded.join(', ')}`,
+      )
+    }
 
+    // No limiter here: the gate above already ran, and it is the only place a
+    // failed guess should be counted.
     const result = await listOpsMunicipalities(
       {
         adminSecret: process.env.ADMIN_SECRET,
         municipalities: createOpsMunicipalitiesStore(),
-        limiter: failedSecretLimiter,
       },
-      {
-        providedSecret: getBearerToken(req),
-        clientKey: opsLimiterClientKey(req),
-      },
+      { providedSecret: getBearerToken(req) },
     )
     if (result.status !== 200) {
       res.status(result.status).json(result.body)
@@ -138,7 +141,7 @@ adminMunicipalitiesRouter.post('/:safeName/confirm', async (req, res) => {
       {
         providedSecret: getBearerToken(req),
         safeName: req.params.safeName,
-        votingThreshold: body.voting_threshold,
+        troskel: body.troskel,
       },
     )
     res.status(result.status).json(result.body)

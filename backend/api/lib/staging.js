@@ -23,31 +23,53 @@ export const STAGING_MAX_AGE_MS = 14 * 24 * 60 * 60 * 1000
 
 const HOUR_MS = 60 * 60 * 1000
 
+/**
+ * When the open staging began, in epoch ms — null when none is open.
+ * `staged_at` arrives as a string, in the Postgres form `pgTimestamp.js` pins
+ * (`2026-09-09T12:00:00+00:00`), so every reader below parses it exactly once
+ * through here rather than each repeating the guard and the parse.
+ */
+function stagingStartedMs(row) {
+  const startedAt = row?.staged_at
+  return startedAt ? new Date(startedAt).getTime() : null
+}
+
 /** Hours the staging has been open, rounded down; null when none is open. */
 export function stagingAgeHours(row, now) {
-  const startedAt = row?.staged_at
-  if (!startedAt) return null
-  return Math.max(0, Math.floor((now.getTime() - new Date(startedAt).getTime()) / HOUR_MS))
+  const startedMs = stagingStartedMs(row)
+  if (startedMs === null) return null
+  return Math.max(0, Math.floor((now.getTime() - startedMs) / HOUR_MS))
 }
 
 /** When the open staging is discarded unless confirmed; null when none is. */
 export function stagingExpiresAt(row) {
-  const startedAt = row?.staged_at
-  if (!startedAt) return null
-  return new Date(new Date(startedAt).getTime() + STAGING_MAX_AGE_MS).toISOString()
+  const startedMs = stagingStartedMs(row)
+  if (startedMs === null) return null
+  return new Date(startedMs + STAGING_MAX_AGE_MS).toISOString()
 }
 
 /** True only for an open staging that has outlived its window. */
 export function isStagingExpired(row, now) {
-  const startedAt = row?.staged_at
-  if (!startedAt) return false
-  return now.getTime() - new Date(startedAt).getTime() > STAGING_MAX_AGE_MS
+  const startedMs = stagingStartedMs(row)
+  if (startedMs === null) return false
+  return now.getTime() - startedMs > STAGING_MAX_AGE_MS
 }
 
-/** The three staging fields every ops-facing payload carries. */
+/**
+ * Whether the staging has a mirror behind it — a one-Kommun sync that
+ * finished. ADR 0006 forbids a failed sync flipping Ansluten, and once connect
+ * is two requests that guarantee lives in this flag, because confirm cannot
+ * see whether stage's sync worked.
+ */
+export function hasStagedMirror(row) {
+  return Boolean(row?.staged_synced_at)
+}
+
+/** The staging fields every ops-facing payload carries. */
 export function toStagingFields(row, now) {
   return {
     staged_at: row?.staged_at ?? null,
+    staged_synced_at: row?.staged_synced_at ?? null,
     staging_age_hours: stagingAgeHours(row, now),
     staging_expires_at: stagingExpiresAt(row),
   }

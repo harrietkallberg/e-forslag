@@ -1,13 +1,13 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { estimateTroskel, WEAK_AGREEMENT } from './estimateTroskel.js'
+import { TOO_FEW_VOTES, WEAK_AGREEMENT, estimateTroskel } from './estimateTroskel.js'
 import {
   ADR_0010_COVERAGE,
   ADR_0010_TROSKLAR,
   TROSKEL_CORPUS,
 } from './fixtures/troskelCorpus.js'
 
-const TOO_FEW = 'Utreds ej, för få röster'
+const TOO_FEW = TOO_FEW_VOTES
 
 /** `[votes, howMany]` pairs back into the rows the estimator takes. */
 function expand({ tooFewVotes = [], everythingElse = [] }) {

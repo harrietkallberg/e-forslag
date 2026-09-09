@@ -34,9 +34,9 @@
 
 import { deriveStandardProviderFeeds } from './standardProviderFeeds.js'
 import { estimateTroskel } from './estimateTroskel.js'
-import { verifyAdminSecret } from './opsMunicipalities.js'
+import { toOpsMunicipality, verifyAdminSecret } from './opsMunicipalities.js'
 import { canonicalMunicipalitySafeName, GBG_MUNICIPALITY_SAFE_NAME } from './municipalitySafeName.js'
-import { STAGING_MAX_AGE_MS, isStagingExpired, toStagingFields } from './staging.js'
+import { STAGING_MAX_AGE_MS, hasStagedMirror, isStagingExpired } from './staging.js'
 
 export { GBG_MUNICIPALITY_SAFE_NAME, STAGING_MAX_AGE_MS }
 
@@ -79,6 +79,13 @@ export function createMemoryConnectKommunStore(seed = []) {
       if (!row) return null
       row.in_system = false
       row.staged_at = row.staged_at ?? stagedAt.toISOString()
+      row.staged_synced_at = null
+      return read(safeName)
+    },
+    async markStagingSynced(safeName, syncedAt) {
+      const row = rows.get(safeName)
+      if (!row) return null
+      row.staged_synced_at = syncedAt.toISOString()
       return read(safeName)
     },
     async confirm(safeName, threshold) {
@@ -86,6 +93,7 @@ export function createMemoryConnectKommunStore(seed = []) {
       if (!row) return null
       row.in_system = true
       row.staged_at = null
+      row.staged_synced_at = null
       row.voting_threshold = threshold
       row.voting_threshold_manually_verified = true
       return read(safeName)
@@ -102,6 +110,7 @@ export function createMemoryConnectKommunStore(seed = []) {
       discardedStagings.push(safeName)
       historyByMunicipality.delete(safeName)
       row.staged_at = null
+      row.staged_synced_at = null
       row.in_system = false
       return read(safeName)
     },
@@ -114,21 +123,15 @@ export function createMemoryConnectKommunStore(seed = []) {
   }
 }
 
-/** What both requests answer with: the Kommun, plus how old its staging is. */
+/**
+ * What both requests answer with: exactly the row the ops list shows, plus
+ * whatever this request learned. Deliberately the same projection — an
+ * operator staging a Kommun and an operator reading the list are looking at
+ * the same thing, and two hand-written copies drifted apart the moment
+ * staging added a field.
+ */
 function toConnectResponse(row, now, extras = {}) {
-  return {
-    municipality_code: row.municipality_code,
-    safe_name: row.safe_name,
-    proper_name: row.proper_name,
-    in_system: row.in_system,
-    base_url: row.base_url ?? null,
-    active_url: row.active_url ?? null,
-    archived_url: row.archived_url ?? null,
-    ...toStagingFields(row, now),
-    voting_threshold: row.voting_threshold ?? null,
-    voting_threshold_manually_verified: row.voting_threshold_manually_verified ?? false,
-    ...extras,
-  }
+  return { ...toOpsMunicipality(row, now), ...extras }
 }
 
 /** The estimate as JSON, in the API's snake_case. Never saved by staging. */
@@ -218,6 +221,8 @@ export async function stageKommun(deps, input) {
     }
   }
 
+  await deps.store.markStagingSynced(safeName, now)
+
   const history = await deps.store.listHistoryForTroskel(safeName)
   const row = await deps.store.findBySafeName(safeName)
   return {
@@ -227,11 +232,11 @@ export async function stageKommun(deps, input) {
 }
 
 /** The operator's Tröskel: a positive whole number of votes, or nothing. */
-function readConfirmedThreshold(value) {
+function readConfirmedTroskel(value) {
   if (value == null || value === '') return null
-  const threshold = Number(value)
-  if (!Number.isInteger(threshold) || threshold <= 0) return null
-  return threshold
+  const troskel = Number(value)
+  if (!Number.isInteger(troskel) || troskel <= 0) return null
+  return troskel
 }
 
 /**
@@ -244,7 +249,7 @@ function readConfirmedThreshold(value) {
  *
  * @param {ConnectDeps} deps
  * @param {{ providedSecret: string | null | undefined, safeName: string,
- *           votingThreshold: unknown, now?: Date }} input
+ *           troskel: unknown, now?: Date }} input
  */
 export async function confirmKommun(deps, input) {
   const auth = verifyAdminSecret(deps, input.providedSecret)
@@ -271,16 +276,27 @@ export async function confirmKommun(deps, input) {
       },
     }
   }
-
-  const threshold = readConfirmedThreshold(input.votingThreshold)
-  if (threshold === null) {
+  if (!hasStagedMirror(row)) {
+    // ADR 0006: a partial or failed sync must not flip Ansluten. Across two
+    // requests that has to be a fact on the row, because confirm cannot see
+    // what stage's sync did — otherwise confirming after a failed stage would
+    // publish a Kommun with broken or absent Förslag, which is the exact
+    // outcome staged connect exists to prevent.
     return {
-      status: 400,
-      body: { error: 'voting_threshold is required: confirming is the operator stating it' },
+      status: 409,
+      body: { error: 'Staging has no successful sync yet; stage the Kommun again' },
     }
   }
 
-  const confirmed = await deps.store.confirm(safeName, threshold)
+  const troskel = readConfirmedTroskel(input.troskel)
+  if (troskel === null) {
+    return {
+      status: 400,
+      body: { error: 'A Tröskel is required: confirming is the operator stating it' },
+    }
+  }
+
+  const confirmed = await deps.store.confirm(safeName, troskel)
   return { status: 200, body: toConnectResponse(confirmed, now) }
 }
 
