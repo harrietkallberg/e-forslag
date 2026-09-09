@@ -5,10 +5,7 @@ import unittest
 from etl.load.proposals_store import MemoryProposalsStore
 from etl.load.reconcile import reconcile_municipality, sync_municipality_direct
 
-ORPHAN_FALLBACK = {
-    "standardized_decision": "Ej längre listad",
-    "progress_num": None,
-}
+ORPHAN_FALLBACK = {"standardized_decision": "Ej längre listad"}
 
 
 class ReconcileMunicipalityTests(unittest.TestCase):
@@ -112,6 +109,7 @@ class ReconcileMunicipalityTests(unittest.TestCase):
         self.assertFalse(orphan["voting_active"])
         self.assertEqual(orphan["standardized_decision"], "Ej längre listad")
         self.assertEqual(orphan["raw_decision"], "Ej längre listad")
+        self.assertIsNotNone(orphan["delisted_at"])
         self.assertNotIn("progress_num", orphan)
 
     def test_orphan_overwrites_leftover_rostning_pagar(self):
@@ -122,7 +120,6 @@ class ReconcileMunicipalityTests(unittest.TestCase):
                     "matter_id": "orphan",
                     "voting_active": True,
                     "standardized_decision": "Röstning pågår",
-                    "progress_num": 2,
                 }
             ]
         )
@@ -138,7 +135,7 @@ class ReconcileMunicipalityTests(unittest.TestCase):
 
         orphan = store.get("ljusdal-2161", "orphan")
         self.assertEqual(orphan["standardized_decision"], "Ej längre listad")
-        self.assertEqual(orphan["progress_num"], 2)
+        self.assertIsNotNone(orphan["delisted_at"])
         self.assertEqual(orphan["raw_decision"], "Ej längre listad")
 
     def test_orphan_stamp_skipped_when_archived_fetch_failed(self):
@@ -167,6 +164,7 @@ class ReconcileMunicipalityTests(unittest.TestCase):
         orphan = store.get("ljusdal-2161", "orphan")
         self.assertFalse(orphan["voting_active"])
         self.assertIsNone(orphan.get("raw_decision"))
+        self.assertIsNone(orphan.get("delisted_at"))
         self.assertNotEqual(orphan.get("standardized_decision"), "Ej längre listad")
 
     def test_null_rostlank_backfilled_from_base_url(self):
@@ -223,6 +221,7 @@ class ReconcileMunicipalityTests(unittest.TestCase):
         row = store.get("ljusdal-2161", "archived-hit")
         self.assertFalse(row["voting_active"])
         self.assertEqual(row["raw_decision"], "Beslutad")
+        self.assertIsNone(row.get("delisted_at"))
         self.assertNotEqual(row.get("standardized_decision"), "Ej längre listad")
 
 

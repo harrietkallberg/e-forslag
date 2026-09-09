@@ -12,7 +12,7 @@ from etl.transform.normalize import attach_rostlank
 class ProposalsStore(Protocol):
     """Structural type for the proposals adapter this module depends on.
 
-    Matches both SupabaseProposalsStore and MemoryProposalsStore in
+    Matches both NeonProposalsStore and MemoryProposalsStore in
     etl.load.proposals_store — kept here rather than imported from there to
     avoid a load/reconcile <-> load/proposals_store import cycle.
     """
@@ -148,7 +148,7 @@ def sync_municipality_direct(
     orphan_fallback: Mapping[str, object],
     base_url: Optional[str] = None,
 ) -> ReconcilePlan:
-    """Upsert then reconcile leftovers on the direct Supabase write path."""
+    """Upsert then reconcile leftovers on the direct database write path."""
     if rows:
         rows_by_columns: dict[frozenset[str], list[Mapping]] = {}
         for row in rows:

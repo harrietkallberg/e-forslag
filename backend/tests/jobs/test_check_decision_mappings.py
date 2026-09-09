@@ -4,6 +4,8 @@ import json
 import unittest
 from pathlib import Path
 
+from neon_test_schema import connect_to_temporary_schema, drop_schema, needs_database
+
 from etl.transform.decision_mapping import unknown_national_status
 from jobs.check_decision_mappings import (
     compute_missing_map,
@@ -43,216 +45,113 @@ class BackendTestCommandTests(unittest.TestCase):
         )
 
 
-class FakeSupabase:
-    """In-memory external Supabase boundary with its production 1,000-row page cap."""
+@needs_database
+class DecisionMappingReaderTests(unittest.TestCase):
+    """The three readers against a real Postgres, in a disposable schema.
 
-    def __init__(self, tables, *, failing_ranges=None, unstable_unordered=False):
-        self.tables = tables
-        self.failing_ranges = failing_ranges or {}
-        self.unstable_unordered = unstable_unordered
+    These used to test explicit pagination, because PostgREST capped a response
+    at about 1,000 rows and a silent truncation here would hide an unmapped
+    label. SQL has no such cap (ADR 0007), so what is left to protect is the
+    filtering and the ordering — checked where they now live.
+    """
 
-    def table(self, name):
-        return FakeSupabaseQuery(self, name)
+    @classmethod
+    def setUpClass(cls):
+        cls.conn, cls.schema = connect_to_temporary_schema("phase1b_checkmap")
 
+    @classmethod
+    def tearDownClass(cls):
+        drop_schema(cls.conn, cls.schema)
 
-class FakeSupabaseQuery:
-    def __init__(self, supabase, table):
-        self.supabase = supabase
-        self.table = table
-        self.bounds = (0, 999)
-        self.filters = []
-        self.order_columns = []
+    def setUp(self):
+        with self.conn.cursor() as cur:
+            cur.execute(f'SET search_path TO "{self.schema}"')
+            cur.execute("TRUNCATE municipalities CASCADE")
 
-    @property
-    def not_(self):
-        return self
+    def add_municipality(self, safe_name, code, *, in_system=True):
+        with self.conn.cursor() as cur:
+            cur.execute(
+                "INSERT INTO municipalities (municipality_code, safe_name, proper_name,"
+                " in_system) VALUES (%s, %s, %s, %s)",
+                (code, safe_name, safe_name.title(), in_system),
+            )
 
-    def select(self, columns):
-        return self
+    def add_proposal(self, safe_name, matter_id, *, raw_decision, voting_active=False):
+        with self.conn.cursor() as cur:
+            cur.execute(
+                "INSERT INTO proposals (municipality_safe_name, matter_id, raw_decision,"
+                " voting_active) VALUES (%s, %s, %s, %s)",
+                (safe_name, matter_id, raw_decision, voting_active),
+            )
 
-    def eq(self, column, value):
-        self.filters.append(lambda row: row.get(column) == value)
-        return self
+    def add_mapping(self, safe_name, raw_decision, standardized="Beslut fattat"):
+        with self.conn.cursor() as cur:
+            cur.execute(
+                "INSERT INTO decision_mappings (municipality_safe_name, raw_decision,"
+                " standardized_decision) VALUES (%s, %s, %s)",
+                (safe_name, raw_decision, standardized),
+            )
 
-    def is_(self, column, value):
-        if value == "null":
-            self.filters.append(lambda row: row.get(column) is not None)
-        return self
+    def test_readers_accept_empty_tables(self):
+        self.assertEqual(fetch_municipalities(self.conn), [])
+        self.assertEqual(fetch_finished_proposal_decisions(self.conn), [])
+        self.assertEqual(fetch_decision_mappings(self.conn), [])
 
-    def range(self, start, end):
-        self.bounds = (start, end)
-        return self
+    def test_finished_proposal_reader_keeps_its_voting_and_raw_decision_filters(self):
+        self.add_municipality("kommun-1", 1)
+        self.add_proposal("kommun-1", "a", raw_decision="Finished municipal decision")
+        self.add_proposal("kommun-1", "b", raw_decision="Still open", voting_active=True)
+        self.add_proposal("kommun-1", "c", raw_decision=None)
 
-    def order(self, column):
-        self.order_columns.append(column)
-        return self
-
-    def execute(self):
-        if self.bounds in self.supabase.failing_ranges.get(self.table, set()):
-            raise ConnectionError(f"Supabase {self.table} page unavailable")
-        rows = [
-            row
-            for row in self.supabase.tables.get(self.table, [])
-            if all(predicate(row) for predicate in self.filters)
-        ]
-        start, end = self.bounds
-        if self.order_columns:
-            rows.sort(key=lambda row: tuple(str(row.get(column) or "") for column in self.order_columns))
-        elif self.supabase.unstable_unordered and start:
-            rows.reverse()
-
-        class Response:
-            data = rows[start : end + 1]
-
-        return Response()
-
-
-class DecisionMappingPaginationTests(unittest.TestCase):
-    def test_public_readers_do_not_skip_rows_when_unordered_pages_change_order(self):
-        cases = (
-            (
-                "municipalities",
-                fetch_municipalities,
-                lambda index: {"safe_name": f"kommun-{index:04}", "in_system": True},
-                "safe_name",
-                "kommun-1000",
-            ),
-            (
-                "proposals",
-                fetch_finished_proposal_decisions,
-                lambda index: {
-                    "municipality_safe_name": "kommun",
-                    "matter_id": f"matter-{index:04}",
-                    "raw_decision": f"Decision {index}",
-                    "voting_active": False,
-                },
-                "raw_decision",
-                "Decision 1000",
-            ),
-            (
-                "decision_mappings",
-                fetch_decision_mappings,
-                lambda index: {
-                    "municipality_safe_name": "kommun",
-                    "raw_decision": f"Decision {index:04}",
-                },
-                "raw_decision",
-                "Decision 1000",
-            ),
-        )
-
-        for table, fetch_rows, make_row, field, last_value in cases:
-            with self.subTest(table=table):
-                supabase = FakeSupabase(
-                    {table: [make_row(index) for index in range(1001)]},
-                    unstable_unordered=True,
-                )
-                fetched = fetch_rows(supabase)
-
-                self.assertEqual(len(fetched), 1001)
-                self.assertEqual(len({row[field] for row in fetched}), 1001)
-                self.assertIn(last_value, {row[field] for row in fetched})
-
-    def test_public_readers_return_all_rows_at_exact_page_boundaries(self):
-        cases = (
-            (
-                "municipalities",
-                fetch_municipalities,
-                lambda index: {"safe_name": f"kommun-{index}", "in_system": True},
-            ),
-            (
-                "proposals",
-                fetch_finished_proposal_decisions,
-                lambda index: {
-                    "municipality_safe_name": "kommun",
-                    "raw_decision": f"Decision {index}",
-                    "voting_active": False,
-                },
-            ),
-            (
-                "decision_mappings",
-                fetch_decision_mappings,
-                lambda index: {
-                    "municipality_safe_name": "kommun",
-                    "raw_decision": f"Decision {index}",
-                },
-            ),
-        )
-
-        for table, fetch_rows, make_row in cases:
-            with self.subTest(table=table):
-                supabase = FakeSupabase(
-                    {table: [make_row(index) for index in range(2000)]}
-                )
-                self.assertEqual(len(fetch_rows(supabase)), 2000)
-
-    def test_public_readers_accept_empty_result_sets(self):
-        supabase = FakeSupabase({})
-
-        self.assertEqual(fetch_municipalities(supabase), [])
-        self.assertEqual(fetch_finished_proposal_decisions(supabase), [])
-        self.assertEqual(fetch_decision_mappings(supabase), [])
-
-    def test_public_readers_propagate_later_page_failures_instead_of_reporting_partial_data(self):
-        cases = (
-            (
-                "municipalities",
-                fetch_municipalities,
-                {"safe_name": "kommun", "in_system": True},
-            ),
-            (
-                "proposals",
-                fetch_finished_proposal_decisions,
-                {
-                    "municipality_safe_name": "kommun",
-                    "raw_decision": "Decision",
-                    "voting_active": False,
-                },
-            ),
-            (
-                "decision_mappings",
-                fetch_decision_mappings,
-                {"municipality_safe_name": "kommun", "raw_decision": "Decision"},
-            ),
-        )
-
-        for table, fetch_rows, row in cases:
-            with self.subTest(table=table):
-                supabase = FakeSupabase(
-                    {table: [row] * 1001},
-                    failing_ranges={table: {(1000, 1999)}},
-                )
-                with self.assertRaisesRegex(ConnectionError, f"{table} page unavailable"):
-                    fetch_rows(supabase)
-
-    def test_finished_proposal_reader_keeps_existing_voting_and_raw_decision_filters(self):
-        supabase = FakeSupabase(
-            {
-                "proposals": [
-                    {
-                        "municipality_safe_name": "kommun",
-                        "raw_decision": "Finished municipal decision",
-                        "voting_active": False,
-                    },
-                    {
-                        "municipality_safe_name": "kommun",
-                        "raw_decision": "Still open for voting",
-                        "voting_active": True,
-                    },
-                    {
-                        "municipality_safe_name": "kommun",
-                        "raw_decision": None,
-                        "voting_active": False,
-                    },
-                ]
-            }
-        )
-
-        fetched = fetch_finished_proposal_decisions(supabase)
+        fetched = fetch_finished_proposal_decisions(self.conn)
 
         self.assertEqual(len(fetched), 1)
         self.assertEqual(fetched[0]["raw_decision"], "Finished municipal decision")
 
+    def test_municipality_reader_returns_every_kommun_in_safe_name_order(self):
+        self.add_municipality("gavle-2180", 2180)
+        self.add_municipality("falun-2080", 2080, in_system=False)
+
+        fetched = fetch_municipalities(self.conn)
+
+        self.assertEqual(
+            [row["safe_name"] for row in fetched], ["falun-2080", "gavle-2180"]
+        )
+        self.assertFalse(fetched[0]["in_system"])
+
+    def test_mapping_reader_returns_the_pair_and_its_national_status(self):
+        self.add_municipality("kommun-1", 1)
+        self.add_mapping("kommun-1", "Beslutad", "Beslut fattat")
+
+        self.assertEqual(
+            fetch_decision_mappings(self.conn),
+            [
+                {
+                    "municipality_safe_name": "kommun-1",
+                    "raw_decision": "Beslutad",
+                    "standardized_decision": "Beslut fattat",
+                }
+            ],
+        )
+
+    def test_the_readers_feed_compute_missing_map_end_to_end(self):
+        self.add_municipality("covered-kommun", 1)
+        self.add_municipality("late-kommun", 2)
+        self.add_proposal("covered-kommun", "a", raw_decision="Beslutad")
+        self.add_proposal("late-kommun", "b", raw_decision="Aldrig mappad")
+        self.add_mapping("covered-kommun", "Beslutad")
+
+        missing = compute_missing_map(
+            fetch_municipalities(self.conn),
+            fetch_finished_proposal_decisions(self.conn),
+            fetch_decision_mappings(self.conn),
+        )
+
+        self.assertFalse(missing["covered-kommun"])
+        self.assertTrue(missing["late-kommun"])
+
+
+class ComputeMissingMapTests(unittest.TestCase):
     def test_disconnected_kommun_is_never_flagged_for_an_unmapped_decision(self):
         missing = compute_missing_map(
             [{"safe_name": "disconnected-kommun", "in_system": False}],
@@ -267,84 +166,28 @@ class DecisionMappingPaginationTests(unittest.TestCase):
 
         self.assertFalse(missing["disconnected-kommun"])
 
-    def test_mapping_beyond_the_first_page_prevents_a_false_missing_decision_flag(self):
-        mappings = [
-            {
-                "municipality_safe_name": "other-kommun",
-                "raw_decision": f"Other decision {index}",
-            }
-            for index in range(1000)
-        ]
-        mappings.append(
-            {
-                "municipality_safe_name": "covered-kommun",
-                "raw_decision": "Mapped beyond the first page",
-            }
-        )
-        supabase = FakeSupabase({"decision_mappings": mappings})
-
-        fetched = fetch_decision_mappings(supabase)
+    def test_a_mapping_for_the_kommun_clears_the_flag(self):
         missing = compute_missing_map(
             [{"safe_name": "covered-kommun", "in_system": True}],
             [
                 {
                     "municipality_safe_name": "covered-kommun",
-                    "raw_decision": "Mapped beyond the first page",
+                    "raw_decision": "Beslutad",
                 }
             ],
-            fetched,
+            [{"municipality_safe_name": "covered-kommun", "raw_decision": "Beslutad"}],
         )
 
-        self.assertEqual(len(fetched), 1001)
         self.assertFalse(missing["covered-kommun"])
 
-    def test_unmapped_finished_forslag_beyond_the_first_page_flags_its_kommun(self):
-        finished = [
-            {
-                "municipality_safe_name": "covered-kommun",
-                "raw_decision": "Mapped decision",
-                "voting_active": False,
-            }
-            for _ in range(1000)
-        ]
-        finished.append(
-            {
-                "municipality_safe_name": "late-kommun",
-                "raw_decision": "Unmapped decision beyond first page",
-                "voting_active": False,
-            }
-        )
-        supabase = FakeSupabase({"proposals": finished})
-
-        fetched = fetch_finished_proposal_decisions(supabase)
+    def test_another_kommuns_mapping_does_not_cover_this_one(self):
         missing = compute_missing_map(
-            [{"safe_name": "late-kommun", "in_system": True}], fetched, []
+            [{"safe_name": "late-kommun", "in_system": True}],
+            [{"municipality_safe_name": "late-kommun", "raw_decision": "Beslutad"}],
+            [{"municipality_safe_name": "other-kommun", "raw_decision": "Beslutad"}],
         )
 
-        self.assertEqual(len(fetched), 1001)
         self.assertTrue(missing["late-kommun"])
-
-    def test_evaluates_connected_kommuner_beyond_the_first_supabase_page(self):
-        municipalities = [
-            {"safe_name": f"kommun-{index}", "in_system": True}
-            for index in range(1001)
-        ]
-        supabase = FakeSupabase({"municipalities": municipalities})
-
-        fetched = fetch_municipalities(supabase)
-        missing = compute_missing_map(
-            fetched,
-            [
-                {
-                    "municipality_safe_name": "kommun-1000",
-                    "raw_decision": "Unmapped municipal decision",
-                }
-            ],
-            [],
-        )
-
-        self.assertEqual(len(fetched), 1001)
-        self.assertTrue(missing["kommun-1000"])
 
 
 class UnknownNationalStatusTests(unittest.TestCase):

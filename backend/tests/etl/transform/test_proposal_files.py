@@ -1,7 +1,6 @@
 """Bifogade filer: mirror only Aktivt (Röstning pågår) Förslag."""
 
 import unittest
-from unittest.mock import MagicMock
 
 from etl.load.proposals_store import MemoryProposalsStore
 from etl.transform.proposal_files import (
@@ -20,42 +19,31 @@ class FakeResponse:
         return None
 
 
-class FakeBucket:
+class FakeObjectStore:
+    """The four methods etl.infra.storage_client.NeonObjectStore exposes."""
+
     def __init__(self):
         self.objects = {}
         self.removed = []
 
-    def upload(self, path, content, file_options=None):
-        self.objects[path] = content
+    def upload(self, key, body, *, content_type):
+        self.objects[key] = body
 
-    def get_public_url(self, path):
-        return f"https://storage.example/{path}"
+    def public_url(self, key):
+        return f"https://storage.example/{key}"
 
-    def list(self, path=""):
-        prefix = path.rstrip("/")
-        names = []
-        seen = set()
-        for key in self.objects:
-            if prefix and not key.startswith(prefix + "/"):
-                continue
-            rest = key[len(prefix) + 1 :] if prefix else key
-            name = rest.split("/", 1)[0]
-            if name not in seen:
-                seen.add(name)
-                names.append({"name": name})
-        return names
+    def list_keys(self, prefix):
+        return [key for key in self.objects if key.startswith(prefix)]
 
-    def remove(self, paths):
-        self.removed.extend(paths)
-        for path in paths:
-            self.objects.pop(path, None)
+    def remove(self, keys):
+        self.removed.extend(keys)
+        for key in keys:
+            self.objects.pop(key, None)
 
 
-def fake_supabase(bucket=None):
-    bucket = bucket or FakeBucket()
-    supabase = MagicMock()
-    supabase.storage.from_.return_value = bucket
-    return supabase, bucket
+def fake_storage():
+    store = FakeObjectStore()
+    return store, store
 
 
 class KeepsMirroredFilesTests(unittest.TestCase):
@@ -86,11 +74,11 @@ class KeepsMirroredFilesTests(unittest.TestCase):
 
 class ApplyProposalFilesTests(unittest.TestCase):
     def test_mirrors_when_aktivt(self):
-        supabase, bucket = fake_supabase()
+        storage, bucket = fake_storage()
         files = [{"name": "skiss.png", "url": "https://kommun.example/file/1"}]
 
         out = apply_proposal_files(
-            supabase,
+            storage,
             "gavle",
             "488861",
             files,
@@ -113,7 +101,7 @@ class ApplyProposalFilesTests(unittest.TestCase):
         self.assertEqual(bucket.objects["gavle/488861/0-skiss.png"], b"png-bytes")
 
     def test_does_not_download_when_avslutat(self):
-        supabase, bucket = fake_supabase()
+        storage, bucket = fake_storage()
         fetched = []
 
         def http_get(url, timeout=None):
@@ -121,7 +109,7 @@ class ApplyProposalFilesTests(unittest.TestCase):
             return FakeResponse()
 
         out = apply_proposal_files(
-            supabase,
+            storage,
             "gavle",
             "488861",
             [{"name": "skiss.png", "url": "https://kommun.example/file/1"}],
@@ -138,7 +126,7 @@ class ApplyProposalFilesTests(unittest.TestCase):
         self.assertEqual(bucket.objects, {})
 
     def test_removes_storage_objects_when_leaving_aktivt(self):
-        supabase, bucket = fake_supabase()
+        storage, bucket = fake_storage()
         path = "gavle/488861/0-skiss.png"
         bucket.objects[path] = b"png-bytes"
         files = [
@@ -151,7 +139,7 @@ class ApplyProposalFilesTests(unittest.TestCase):
         ]
 
         out = apply_proposal_files(
-            supabase,
+            storage,
             "gavle",
             "488861",
             files,
@@ -167,7 +155,7 @@ class ApplyProposalFilesTests(unittest.TestCase):
         self.assertNotIn(path, bucket.objects)
 
     def test_remirrors_from_source_url_when_becoming_aktivt_again(self):
-        supabase, bucket = fake_supabase()
+        storage, bucket = fake_storage()
         files = [
             {
                 "name": "skiss.png",
@@ -176,7 +164,7 @@ class ApplyProposalFilesTests(unittest.TestCase):
         ]
 
         out = apply_proposal_files(
-            supabase,
+            storage,
             "gavle",
             "488861",
             files,
@@ -190,12 +178,12 @@ class ApplyProposalFilesTests(unittest.TestCase):
         self.assertEqual(bucket.objects["gavle/488861/0-skiss.png"], b"png-bytes")
 
     def test_removes_bucket_objects_by_matter_prefix_when_json_has_no_storage_path(self):
-        supabase, bucket = fake_supabase()
+        storage, bucket = fake_storage()
         path = "gavle/488861/0-skiss.png"
         bucket.objects[path] = b"png-bytes"
 
         out = apply_proposal_files(
-            supabase,
+            storage,
             "gavle",
             "488861",
             [{"name": "skiss.png", "url": "https://kommun.example/file/1"}],
@@ -214,7 +202,7 @@ class ApplyProposalFilesTests(unittest.TestCase):
 class DropMirroredFilesOutsideKeepSetTests(unittest.TestCase):
     def test_strips_storage_for_row_no_longer_in_active_set(self):
         path = "gavle/100/0-skiss.png"
-        supabase, bucket = fake_supabase()
+        storage, bucket = fake_storage()
         bucket.objects[path] = b"png-bytes"
         store = MemoryProposalsStore(
             [
@@ -250,7 +238,7 @@ class DropMirroredFilesOutsideKeepSetTests(unittest.TestCase):
         )
 
         drop_mirrored_files_outside_keep_set(
-            supabase,
+            storage,
             store,
             "gavle",
             active_matter_ids={"200"},
@@ -267,7 +255,7 @@ class DropMirroredFilesOutsideKeepSetTests(unittest.TestCase):
 
     def test_deletes_orphaned_objects_after_files_json_already_lost_storage_path(self):
         path = "gavle/100/0-skiss.png"
-        supabase, bucket = fake_supabase()
+        storage, bucket = fake_storage()
         bucket.objects[path] = b"png-bytes"
         store = MemoryProposalsStore(
             [
@@ -287,7 +275,7 @@ class DropMirroredFilesOutsideKeepSetTests(unittest.TestCase):
         )
 
         drop_mirrored_files_outside_keep_set(
-            supabase,
+            storage,
             store,
             "gavle",
             active_matter_ids=set(),

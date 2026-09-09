@@ -895,7 +895,7 @@ class SyncDoesNotRequireClassifyTests(unittest.TestCase):
             active_matter_ids={"20"},
             archived_matter_ids=set(),
             orphan_stamp_allowed=True,
-            orphan_fallback={"standardized_decision": "Ej längre listad", "progress_num": None},
+            orphan_fallback={"standardized_decision": "Ej längre listad"},
         )
         stored = proposals.get("goteborg-1480", "20")
         self.assertEqual(stored["amne"], "Park")
