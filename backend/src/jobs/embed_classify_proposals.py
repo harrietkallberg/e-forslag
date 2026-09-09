@@ -52,46 +52,46 @@ def _progress_logger(done: int, total: int, phase: str) -> None:
 
 def main():
     load_env()
-    conn = connect(database_url())
-    proposals = NeonProposalsStore(conn)
-    amnen = NeonAmnenStore(conn)
-    embedder = GatewayEmbedder(
-        _require("AI_GATEWAY_API_KEY"),
-        model=os.environ.get("AMNE_EMBEDDING_MODEL") or DEFAULT_EMBEDDING_MODEL,
-    )
-    summarizer = AnthropicSummarizer(_require("ANTHROPIC_API_KEY"))
-    threshold = float(os.environ.get("AMNE_CLASSIFY_THRESHOLD") or DEFAULT_CLASSIFY_THRESHOLD)
-    batch_size = int(os.environ.get("AMNE_EMBED_BATCH_SIZE") or DEFAULT_EMBED_BATCH_SIZE)
-    shadow = _truthy("AMNE_SHADOW_MODE")
-    evaluations = NeonShadowEvaluationStore(conn) if shadow else None
-
-    result = run_amne_pipeline(
-        proposals,
-        amnen,
-        embedder,
-        summarizer=summarizer,
-        threshold=threshold,
-        batch_size=batch_size,
-        exemplar_rows=proposals.list_gbg_exemplars(),
-        on_progress=_progress_logger,
-        shadow=shadow,
-        evaluations=evaluations,
-    )
-    logger.info(
-        "Ämne pipeline done. shadow=%s summarized=%s embedded=%s classified=%s prototypes_updated=%s",
-        shadow,
-        result.summarized,
-        result.embedded,
-        result.classified,
-        result.prototypes_updated,
-    )
-    if shadow and evaluations is not None:
-        report = render_shadow_report(evaluations.list_all(), threshold=threshold)
-        report_path = Path(
-            os.environ.get("AMNE_SHADOW_REPORT_PATH") or "amne-shadow-review.md"
+    with connect(database_url()) as conn:
+        proposals = NeonProposalsStore(conn)
+        amnen = NeonAmnenStore(conn)
+        embedder = GatewayEmbedder(
+            _require("AI_GATEWAY_API_KEY"),
+            model=os.environ.get("AMNE_EMBEDDING_MODEL") or DEFAULT_EMBEDDING_MODEL,
         )
-        report_path.write_text(report, encoding="utf-8")
-        logger.info("Wrote shadow review report to %s", report_path.resolve())
+        summarizer = AnthropicSummarizer(_require("ANTHROPIC_API_KEY"))
+        threshold = float(os.environ.get("AMNE_CLASSIFY_THRESHOLD") or DEFAULT_CLASSIFY_THRESHOLD)
+        batch_size = int(os.environ.get("AMNE_EMBED_BATCH_SIZE") or DEFAULT_EMBED_BATCH_SIZE)
+        shadow = _truthy("AMNE_SHADOW_MODE")
+        evaluations = NeonShadowEvaluationStore(conn) if shadow else None
+
+        result = run_amne_pipeline(
+            proposals,
+            amnen,
+            embedder,
+            summarizer=summarizer,
+            threshold=threshold,
+            batch_size=batch_size,
+            exemplar_rows=proposals.list_gbg_exemplars(),
+            on_progress=_progress_logger,
+            shadow=shadow,
+            evaluations=evaluations,
+        )
+        logger.info(
+            "Ämne pipeline done. shadow=%s summarized=%s embedded=%s classified=%s prototypes_updated=%s",
+            shadow,
+            result.summarized,
+            result.embedded,
+            result.classified,
+            result.prototypes_updated,
+        )
+        if shadow and evaluations is not None:
+            report = render_shadow_report(evaluations.list_all(), threshold=threshold)
+            report_path = Path(
+                os.environ.get("AMNE_SHADOW_REPORT_PATH") or "amne-shadow-review.md"
+            )
+            report_path.write_text(report, encoding="utf-8")
+            logger.info("Wrote shadow review report to %s", report_path.resolve())
 
 
 if __name__ == "__main__":

@@ -40,7 +40,6 @@ def existing_proposal():
         "title": "Known proposal",
         "votes": 3,
         "voting_active": True,
-        "standardized_decision": "Röstning pågår",
         "description": "Previously fetched description",
         "summary": "Previously fetched source summary",
         "files": FILES,

@@ -27,7 +27,7 @@ from __future__ import annotations
 
 import os
 from pathlib import Path
-from typing import Collection, Mapping, Sequence
+from typing import Collection, Iterable, Mapping, Sequence
 
 POOLED_ENV = "DATABASE_URL"
 DIRECT_ENV = "DATABASE_URL_UNPOOLED"
@@ -98,11 +98,26 @@ def connect(url: str | None = None):
     return psycopg.connect(url, autocommit=True, row_factory=dict_row)
 
 
+# ADR 0008 keys every table that describes a Förslag on this pair.
+NATURAL_KEY = ("municipality_safe_name", "matter_id")
+
+
 def fetch(conn, sql: str, params: Sequence = ()) -> list[dict]:
     """Run one read and return its rows as plain dicts."""
     with conn.cursor() as cur:
         cur.execute(sql, params)
         return [dict(row) for row in cur.fetchall()]
+
+
+def check_columns(fields: Iterable[str], owned: Collection[str], *, table: str) -> None:
+    """Raise unless every field names a column `table` actually has.
+
+    PostgREST answered an unknown column with a 400; silently dropping one here
+    would turn a typo into data that quietly never gets written.
+    """
+    unknown = sorted(set(fields) - set(owned))
+    if unknown:
+        raise ValueError(f"{table} has no column " + ", ".join(unknown))
 
 
 def jsonb(row: Mapping, *columns: str) -> dict:

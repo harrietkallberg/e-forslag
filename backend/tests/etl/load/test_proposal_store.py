@@ -206,6 +206,39 @@ class NeonProposalsStoreTests(unittest.TestCase):
         }
         self.assertEqual(titles, {"1": "A", "2": "B"})
 
+    def test_a_failed_enrichment_write_rolls_back_the_proposal(self):
+        """Both halves or neither: a Förslag must never be split across the
+        ADR 0008 boundary, because delisted_at is a determination the view
+        honours outright."""
+        with self.assertRaises(Exception):
+            self.store.upsert(
+                "falun-2080",
+                [{"matter_id": "1", "title": "T", "summary_version": "not an integer"}],
+            )
+        self.assertEqual(self.rows("proposals"), [])
+        self.assertEqual(self.rows("proposal_enrichment"), [])
+
+    def test_a_failed_patch_rolls_back_the_half_that_succeeded(self):
+        self.store.upsert("falun-2080", [{"matter_id": "1", "votes": 1}])
+        with self.assertRaises(Exception):
+            self.store.patch_matter(
+                "falun-2080", "1", {"votes": 2, "summary_version": "not an integer"}
+            )
+        self.assertEqual(self.rows("proposals", "matter_id, votes")[0]["votes"], 1)
+
+    def test_the_connection_survives_a_failed_write(self):
+        """Per-Kommun isolation: one Kommun's bad row must not take the rest of
+        the run with it, which is why the connection is autocommit outside the
+        explicit block."""
+        with self.assertRaises(Exception):
+            self.store.upsert(
+                "falun-2080", [{"matter_id": "1", "summary_version": "not an integer"}]
+            )
+        self.store.upsert("falun-2080", [{"matter_id": "2", "title": "Next Kommun"}])
+        self.assertEqual(
+            [r["matter_id"] for r in self.rows("proposals", "matter_id")], ["2"]
+        )
+
     # -- reads ------------------------------------------------------------
 
     def test_list_by_municipality_resolves_status_through_the_mapping(self):

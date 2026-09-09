@@ -12,7 +12,7 @@ same order `proposals_public` uses; writes drop it.
 
 from typing import Mapping, Optional, Sequence
 
-from etl.infra.db import fetch, jsonb, upsert_sql
+from etl.infra.db import NATURAL_KEY, check_columns, fetch, jsonb, upsert_sql
 from etl.municipalities import GBG_MUNICIPALITY_SAFE_NAME, is_goteborg_municipality
 from etl.transform.decision_mapping import resolve_standardized_decision
 
@@ -65,8 +65,6 @@ ENRICHMENT_COLUMNS: frozenset[str] = frozenset(
 # whether to keep Bifogade filer, then dropped here: Status is a join now.
 DERIVED_ON_READ: frozenset[str] = frozenset({"standardized_decision"})
 
-KEY_COLUMNS = ("municipality_safe_name", "matter_id")
-
 
 def embedding_is_non_empty(embedding: object) -> bool:
     if embedding is None:
@@ -83,40 +81,34 @@ def split_fields(fields: Mapping) -> tuple[dict, dict]:
     column with a 400; silently dropping one here would turn a typo into data
     that quietly never gets written.
     """
-    source: dict = {}
-    enrichment: dict = {}
-    unknown: list[str] = []
-    for name, value in fields.items():
-        if name in DERIVED_ON_READ:
-            continue
-        if name in PROPOSAL_COLUMNS:
-            source[name] = value
-        elif name in ENRICHMENT_COLUMNS:
-            enrichment[name] = value
-        else:
-            unknown.append(name)
-    if unknown:
-        raise ValueError(
-            "No column owns "
-            + ", ".join(sorted(unknown))
-            + ". Source-owned columns live on proposals, derived ones on "
-            "proposal_enrichment (ADR 0008)."
-        )
+    check_columns(
+        (name for name in fields if name not in DERIVED_ON_READ),
+        PROPOSAL_COLUMNS | ENRICHMENT_COLUMNS,
+        table="proposals/proposal_enrichment",
+    )
+    source = {k: v for k, v in fields.items() if k in PROPOSAL_COLUMNS}
+    enrichment = {k: v for k, v in fields.items() if k in ENRICHMENT_COLUMNS}
     return source, enrichment
 
 
-# Every read joins the same three tables: the Förslag, what we derived about
-# it, and the Kommun's mapping for its raw label. The mapping column is named
-# `mapped_decision` so it cannot be mistaken for a stored Status.
+# Every read composes the Förslag with what we derived about it (ADR 0008).
 _FROM_PROPOSALS = """
   FROM proposals p
   LEFT JOIN proposal_enrichment e
     ON e.municipality_safe_name = p.municipality_safe_name
    AND e.matter_id = p.matter_id
-  LEFT JOIN decision_mappings m
+"""
+
+# Only the read that resolves Status also needs the Kommun's mapping for the
+# raw label. The column is aliased `mapped_decision` so it cannot be mistaken
+# for a stored Status, which ADR 0009 removed.
+_FROM_PROPOSALS_WITH_MAPPING = (
+    _FROM_PROPOSALS
+    + """  LEFT JOIN decision_mappings m
     ON m.municipality_safe_name = p.municipality_safe_name
    AND m.raw_decision = p.raw_decision
 """
+)
 
 
 def _with_status(row: dict) -> dict:
@@ -131,9 +123,6 @@ class NeonProposalsStore:
 
     def __init__(self, conn):
         self._conn = conn
-
-    def _fetch(self, sql: str, params: Sequence = ()) -> list[dict]:
-        return fetch(self._conn, sql, params)
 
     def upsert(self, municipality_safe_name: str, rows: Sequence[Mapping]) -> int:
         source_rows: list[dict] = []
@@ -152,7 +141,13 @@ class NeonProposalsStore:
         if not source_rows:
             return 0
 
-        with self._conn.cursor() as cur:
+        # One Förslag, two tables, one transaction. A failure between the halves
+        # would leave a row split across the ADR 0008 boundary, and since
+        # `delisted_at` is a determination `proposals_public` honours outright,
+        # a torn write is not benign. `transaction()` opens an explicit block on
+        # an autocommit connection and returns to autocommit after it, so the
+        # per-Kommun isolation the sync depends on is untouched.
+        with self._conn.transaction(), self._conn.cursor() as cur:
             self._executemany(cur, "proposals", source_rows, keep_existing=INGEST_OWNED_COLUMNS)
             self._executemany(cur, "proposal_enrichment", enrichment_rows)
         return len(source_rows)
@@ -172,16 +167,16 @@ class NeonProposalsStore:
         for columns, batch in by_columns.items():
             cur.executemany(
                 upsert_sql(
-                    table, columns, conflict=KEY_COLUMNS, keep_existing=keep_existing
+                    table, columns, conflict=NATURAL_KEY, keep_existing=keep_existing
                 ),
                 batch,
             )
 
     def list_by_municipality(self, municipality_safe_name: str) -> list[dict]:
-        rows = self._fetch(
+        rows = fetch(self._conn, 
             "SELECT p.matter_id, p.voting_active, p.rostlank, p.raw_decision, p.files,"
             " e.delisted_at, m.standardized_decision AS mapped_decision"
-            + _FROM_PROPOSALS
+            + _FROM_PROPOSALS_WITH_MAPPING
             + " WHERE p.municipality_safe_name = %s",
             (municipality_safe_name,),
         )
@@ -189,7 +184,7 @@ class NeonProposalsStore:
 
     def list_amne_sync_state(self, municipality_safe_name: str) -> list[dict]:
         """Fields needed to prepare Ämne/content-hash on sync without transferring embeddings."""
-        return self._fetch(
+        return fetch(self._conn, 
             "SELECT p.matter_id, e.content_hash, e.needs_embed, p.concerns, e.amne,"
             " (e.embedding IS NOT NULL AND cardinality(e.embedding) > 0) AS has_embedding,"
             " e.summary_status, e.summary_version, e.summary_source_hash, e.summary_attempts,"
@@ -207,12 +202,12 @@ class NeonProposalsStore:
             " p.concerns, e.amne, e.needs_embed, e.classification_summary, e.public_summary,"
             " e.summary_status, e.summary_status_reason"
         )
-        needing_text = self._fetch(
+        needing_text = fetch(self._conn, 
             f"SELECT {common}"
             + _FROM_PROPOSALS
             + " WHERE e.needs_embed AND e.embedding IS NULL"
         )
-        needing_classify = self._fetch(
+        needing_classify = fetch(self._conn, 
             f"SELECT {common}, e.embedding"
             + _FROM_PROPOSALS
             + " WHERE e.needs_embed AND e.embedding IS NOT NULL"
@@ -220,7 +215,7 @@ class NeonProposalsStore:
         return needing_text + needing_classify
 
     def list_needing_summary(self) -> list[dict]:
-        return self._fetch(
+        return fetch(self._conn, 
             "SELECT p.municipality_safe_name, p.matter_id, p.title, p.description, p.summary,"
             " e.amne, e.summary_status, e.summary_attempts, e.summary_version,"
             " e.summary_source_hash, e.classification_summary, e.public_summary,"
@@ -240,7 +235,7 @@ class NeonProposalsStore:
         )
         # The "has concerns and an embedding" filter runs in SQL rather than in
         # Python, so a Kommun's un-embedded rows never cross the wire.
-        return self._fetch(
+        return fetch(self._conn, 
             "SELECT p.matter_id, p.concerns, e.embedding, e.amne"
             + _FROM_PROPOSALS
             + " WHERE p.municipality_safe_name = %s"
@@ -257,7 +252,8 @@ class NeonProposalsStore:
     ) -> None:
         source, enrichment = split_fields(fields)
         matter_id = str(matter_id)
-        with self._conn.cursor() as cur:
+        # Both halves or neither — see the note on `upsert`.
+        with self._conn.transaction(), self._conn.cursor() as cur:
             if source:
                 assignments = ", ".join(f"{c} = %({c})s" for c in source)
                 cur.execute(
@@ -282,7 +278,7 @@ class NeonProposalsStore:
                 )
                 cur.execute(
                     upsert_sql(
-                        "proposal_enrichment", tuple(enrichment), conflict=KEY_COLUMNS
+                        "proposal_enrichment", tuple(enrichment), conflict=NATURAL_KEY
                     ),
                     enrichment,
                 )
@@ -293,21 +289,39 @@ class MemoryProposalsStore:
 
     Holds one flat dict per Förslag rather than mirroring the two-table split —
     what it has to match is the *shape callers see*, and the only place the
-    split shows through is Status, which it resolves with the same function
-    NeonProposalsStore uses.
+    split shows through is Status.
+
+    Status is resolved the way `NeonProposalsStore` resolves it: through
+    `decision_mappings`, keyed on the Förslag's `raw_decision`. Seed those with
+    the `decision_mappings` argument. A `standardized_decision` on a seeded row
+    is *dropped*, because it is not a column and a fake that honoured one would
+    let tests pass through a path production never takes.
     """
 
-    def __init__(self, seed: Sequence[Mapping] | None = None):
+    def __init__(
+        self,
+        seed: Sequence[Mapping] | None = None,
+        decision_mappings: Sequence[Mapping] | None = None,
+    ):
         self._rows: dict[tuple[str, str], dict] = {}
         for row in seed or []:
             key = (str(row["municipality_safe_name"]), str(row["matter_id"]))
-            self._rows[key] = dict(row)
+            stored = dict(row)
+            stored.pop("standardized_decision", None)
+            self._rows[key] = stored
+        self._mappings: dict[tuple[str, str], str] = {
+            (str(m["municipality_safe_name"]), str(m["raw_decision"])): m[
+                "standardized_decision"
+            ]
+            for m in decision_mappings or []
+        }
 
     def _resolved(self, row: Mapping) -> dict:
         out = dict(row)
-        out["standardized_decision"] = resolve_standardized_decision(
-            out, out.get("standardized_decision")
+        mapped = self._mappings.get(
+            (str(out.get("municipality_safe_name")), str(out.get("raw_decision")))
         )
+        out["standardized_decision"] = resolve_standardized_decision(out, mapped)
         return out
 
     def upsert(self, municipality_safe_name: str, rows: Sequence[Mapping]) -> int:

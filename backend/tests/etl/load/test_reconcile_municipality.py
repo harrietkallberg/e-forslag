@@ -119,7 +119,6 @@ class ReconcileMunicipalityTests(unittest.TestCase):
                     "municipality_safe_name": "ljusdal-2161",
                     "matter_id": "orphan",
                     "voting_active": True,
-                    "standardized_decision": "Röstning pågår",
                 }
             ]
         )
