@@ -1,6 +1,6 @@
 /** Neon adapter for staged connect (#51). */
 
-import { maybeOne, one, rows } from './db.js'
+import { maybeOne, one, queryRows } from './db.js'
 
 const MUNICIPALITY_COLUMNS = `municipality_code, safe_name, proper_name, in_system,
   active_url, archived_url, base_url, center_x, center_y, coordinates,
@@ -10,19 +10,21 @@ const MUNICIPALITY_COLUMNS = `municipality_code, safe_name, proper_name, in_syst
 /** Columns `updateFeedUrls` may set — what deriveStandardProviderFeeds returns. */
 const FEED_COLUMNS = ['base_url', 'active_url', 'archived_url']
 
+function findBySafeName(safeName) {
+  return maybeOne(
+    `SELECT ${MUNICIPALITY_COLUMNS} FROM municipalities WHERE safe_name = $1`,
+    [safeName],
+  )
+}
+
 export function createConnectKommunStore() {
   return {
-    async findBySafeName(safeName) {
-      return maybeOne(
-        `SELECT ${MUNICIPALITY_COLUMNS} FROM municipalities WHERE safe_name = $1`,
-        [safeName],
-      )
-    },
+    findBySafeName,
 
     async updateFeedUrls(safeName, feeds) {
       const columns = FEED_COLUMNS.filter((column) => column in feeds)
       if (columns.length === 0) {
-        return this.findBySafeName(safeName)
+        return findBySafeName(safeName)
       }
       const assignments = columns.map((column, i) => `${column} = $${i + 2}`)
       return one(
@@ -61,7 +63,7 @@ export function createConnectKommunStore() {
      * excluded here, as they were before.
      */
     async listArchivedProposalsForInference(safeName) {
-      return rows(
+      return queryRows(
         `SELECT standardized_decision, votes
            FROM proposals_public
           WHERE municipality_safe_name = $1

@@ -1,10 +1,13 @@
 const AKTIVT_STATUS = 'Röstning pågår'
 
+// `has_embedding` is not here: it was a PostgREST computed column and is
+// dropped with PostgREST (ADR 0007). The others are enrichment columns that
+// `proposals_public` mostly does not expose either; the list stays as the
+// belt to the view's braces, since this shapes whatever row it is handed.
 const INTERNAL_FIELDS = [
   'embedding',
   'needs_embed',
   'content_hash',
-  'has_embedding',
   'classification_summary',
   'public_summary',
   'summary_version',

@@ -8,7 +8,7 @@
  * the request itself asks for: Aktiva-only by default, and one Kommun.
  */
 
-export const PROPOSALS_PUBLIC_VIEW = 'proposals_public'
+const PROPOSALS_PUBLIC_VIEW = 'proposals_public'
 
 /**
  * Decide whether the proposals list should restrict to Aktiva only.

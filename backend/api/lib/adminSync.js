@@ -3,8 +3,10 @@
  * Active set and orphan-stamp permission come from the caller — never inferred
  * solely from payload voting_active (ADR 0002).
  *
- * `listByMunicipality` reads `proposals_public`, so the Status the reconcile
- * weighs is the one a visitor sees, computed by the view (ADR 0009/0011).
+ * `listByMunicipality` returns every Förslag of the Kommun with the Status
+ * `proposals_public` computes for it (ADR 0009/0011), plus `visitor_visible`
+ * — false when the view withheld the row and its Status is therefore unknown
+ * rather than absent.
  */
 
 import { orphanPatchForRow } from './orphanStatus.js'
@@ -143,11 +145,23 @@ export async function adminSync(
       if (row.voting_active) patch.voting_active = false
     }
 
-    if (orphanStampAllowed && !active.has(matterId) && !archived.has(matterId)) {
-      Object.assign(
-        patch,
-        orphanPatchForRow(row, orphanFallback, deps.now ? { now: deps.now } : undefined),
-      )
+    // Delisting is a determination about Status, so it needs a Status it can
+    // read. `proposals_public` withholds one for a Förslag whose raw label
+    // nobody has mapped — we do not know what the Kommun meant — and that is
+    // not the same as a Förslag that has no Status. Recording "delisted" on
+    // the strength of a label we cannot read would take it down for good:
+    // `delisted_at` beats any mapping an operator adds afterwards (ADR 0002
+    // as amended by 0008). So decline, the way ADR 0002 already declines when
+    // a leftover Status is Avslutat. Clearing Aktivt and backfilling Röstlänk
+    // above need no Status and still happen.
+    const statusIsReadable = row.visitor_visible !== false
+    if (
+      orphanStampAllowed &&
+      statusIsReadable &&
+      !active.has(matterId) &&
+      !archived.has(matterId)
+    ) {
+      Object.assign(patch, orphanPatchForRow(row, orphanFallback, { now: deps.now }))
     }
 
     if (!row.rostlank) {
