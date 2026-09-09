@@ -1,4 +1,6 @@
 [console_scripts]
+apply-neon-schema = migration.apply_schema:main
 check-decision-mappings = jobs.check_decision_mappings:main
 embed-classify-proposals = jobs.embed_classify_proposals:main
+migrate-supabase-to-neon = migration.supabase_to_neon:main
 sync-proposals = jobs.sync_proposals:main

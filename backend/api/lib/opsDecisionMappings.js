@@ -1,5 +1,10 @@
 /**
  * Per-Kommun decision mapping workspace for secret-gated ops.
+ *
+ * A mapping is written in exactly one row; every Förslag reflects it on the
+ * next read, because `proposals_public` computes Status by joining this table
+ * (ADR 0009). Nothing is stamped onto Förslag here, and no `progress_num` is
+ * carried through — it is dropped, not normalised.
  */
 
 import { authorizeOps } from './opsMunicipalities.js'
@@ -28,6 +33,11 @@ function isSentinelRaw(raw) {
 }
 
 /**
+ * Test double for the ops store. Its surface is exactly the real store's:
+ * mappings can be listed and written, Förslag can only be read for their raw
+ * labels. There is deliberately no way to write a Förslag from here — that is
+ * the whole of ADR 0009 expressed as an interface.
+ *
  * @param {{
  *   mappings?: Array<Record<string, unknown>>,
  *   proposals?: Array<Record<string, unknown>>,
@@ -61,43 +71,12 @@ export function createMemoryOpsDecisionStore({ mappings = [], proposals = [] } =
         .filter((row) => row.municipality_safe_name === municipalitySafeName)
         .map((row) => row.raw_decision)
     },
-    async getMapping(municipalitySafeName, rawDecision) {
-      const row = mappingRows.get(mappingKey(municipalitySafeName, rawDecision))
-      return row ? { ...row } : null
-    },
+    /**
+     * Writes the mapping and nothing else. Status is computed by join now
+     * (ADR 0009), so there is no Förslag to reapply it to.
+     */
     async applyMapping(row) {
-      const key = mappingKey(row.municipality_safe_name, row.raw_decision)
-      const previous = mappingRows.has(key) ? { ...mappingRows.get(key) } : null
-      mappingRows.set(key, { ...row })
-      try {
-        await store.reapplyToProposals(row.municipality_safe_name, row.raw_decision, {
-          standardized_decision: row.standardized_decision,
-          progress_num: row.progress_num,
-        })
-      } catch (err) {
-        if (previous) mappingRows.set(key, previous)
-        else mappingRows.delete(key)
-        throw err
-      }
-    },
-    async reapplyToProposals(municipalitySafeName, rawDecision, fields) {
-      for (let i = 0; i < proposalRows.length; i += 1) {
-        const row = proposalRows[i]
-        if (
-          row.municipality_safe_name === municipalitySafeName &&
-          row.raw_decision === rawDecision
-        ) {
-          proposalRows[i] = { ...row, ...fields }
-        }
-      }
-    },
-    async getProposal(municipalitySafeName, matterId) {
-      const row = proposalRows.find(
-        (p) =>
-          p.municipality_safe_name === municipalitySafeName &&
-          p.matter_id === matterId,
-      )
-      return row ? { ...row } : null
+      mappingRows.set(mappingKey(row.municipality_safe_name, row.raw_decision), { ...row })
     },
   }
   return store
@@ -107,17 +86,7 @@ function toWorkspaceMapping(row) {
   return {
     raw_decision: row.raw_decision,
     standardized_decision: row.standardized_decision,
-    progress_num: row.progress_num ?? null,
   }
-}
-
-export function mappingProgressNum(standardizedDecision, existingRow) {
-  if (!existingRow) return null
-  if (existingRow.standardized_decision === standardizedDecision) {
-    return existingRow.progress_num ?? null
-  }
-  if (standardizedDecision === 'Avvisat utan publicering') return null
-  return existingRow.progress_num ?? null
 }
 
 export function unmappedRawDecisions(mappings, rawDecisions) {
@@ -173,7 +142,6 @@ export async function getOpsDecisionWorkspace(
  * @param {{
  *   adminSecret: string | null | undefined,
  *   store: {
- *     getMapping(municipalitySafeName: string, rawDecision: string): Promise<object | null>,
  *     applyMapping(row: object): Promise<void>,
  *     listMappings(municipalitySafeName: string): Promise<object[]>,
  *     listProposalRawDecisions(municipalitySafeName: string): Promise<unknown[]>,
@@ -208,15 +176,11 @@ export async function upsertOpsDecisionMapping(
     return { status: 400, body: { error: 'Invalid Status' } }
   }
 
-  const existing = await deps.store.getMapping(municipalitySafeName, rawDecision)
-  const progressNum = mappingProgressNum(standardizedDecision, existing)
-  const row = {
+  await deps.store.applyMapping({
     municipality_safe_name: municipalitySafeName,
     raw_decision: rawDecision,
     standardized_decision: standardizedDecision,
-    progress_num: progressNum,
-  }
-  await deps.store.applyMapping(row)
+  })
 
   const mappings = await deps.store.listMappings(municipalitySafeName)
   const rawDecisions = await deps.store.listProposalRawDecisions(
