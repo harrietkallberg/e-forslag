@@ -10,3 +10,9 @@ __pycache__/
 
 # Environment variables
 .env
+.neon
+.env.local
+
+# Claude Code skills are regenerated from skills-lock.json and `neon skills`
+# (.agents/skills is the tracked copy)
+.claude/skills/

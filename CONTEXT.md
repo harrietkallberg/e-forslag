@@ -99,3 +99,11 @@ _Avoid_: Proposal detail page; modal/popup as the default inspect; per-surface o
 **Hela Sverige**:
 The national exploration surface for Förslag across Anslutna kommuner. Inspiration and Omföreslå ("glo och sno") live here. Browsing here never changes Hemkommun.
 _Avoid_: Other municipality pages, secondary kommunsida
+
+**Tröskel**:
+The number of votes a Förslag must reach on the Kommun's system for the Kommun to take it further. The Kommun owns the value; Mitt Förslag only estimates it from that Kommun's historical Förslag and asks an operator to confirm or override before it is trusted. Belongs to the Kommun, not to a Förslag. A Kommun may have changed its Tröskel over time, so a weak estimate usually means the history spans more than one value — not that the estimate is wrong.
+_Avoid_: voting_threshold (storage label); treating an estimate as confirmed; per-Förslag thresholds; presenting a Tröskel Mitt Förslag inferred as if the Kommun stated it
+
+**Staged kommun**:
+A Kommun whose feed URLs are saved and whose Förslag have been mirrored, but which an operator has not yet confirmed as Ansluten. Its Förslag are in Mitt Förslag but reach no visitor surface. Staging is a working state, not a resting one: it is shown to operators with its age, and expires if never confirmed.
+_Avoid_: Ansluten (until confirmed); treating staged Förslag as visitor-visible; leaving staging invisible on ops surfaces
