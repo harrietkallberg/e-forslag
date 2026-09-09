@@ -28,9 +28,9 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-from _backup_file import write_backup
-from etl.infra.db import connect, database_url, fetch, load_env
+from etl.infra.db import fetch
 from etl.municipalities import GBG_MUNICIPALITY_SAFE_NAME
+from jobs.reference_backup import run_backup
 
 # service number = the numeric id embedded in the feed URL, e.g. the 1274 in
 # https://sjalvservice.gavle.se/forslag/activedata/1274
@@ -84,27 +84,28 @@ def build_backup(rows: list[dict]) -> dict:
     }
 
 
-def main() -> None:
-    load_env()
-    with connect(database_url()) as conn:
-        rows = fetch_in_system_municipalities(conn)
-
-    if not rows:
-        # See the same guard in backup_decision_mappings.py: an empty read is a
-        # broken connection far more often than an emptied table.
-        raise SystemExit(
-            "Refusing to overwrite the backup: no in_system municipalities came back."
-        )
-
-    backup = build_backup(rows)
-    write_backup(backup, OUTPUT_PATH)
-
-    print(f"Wrote {len(backup['municipalities'])} municipalities to {OUTPUT_PATH}")
+def describe(backup: dict) -> str:
+    lines = [f"Wrote {len(backup['municipalities'])} municipalities to {OUTPUT_PATH}"]
     if backup["unresolved_safe_names"]:
-        print(
+        lines.append(
             "WARNING: could not extract a service number for: "
             + ", ".join(backup["unresolved_safe_names"])
         )
+    return "\n".join(lines)
+
+
+def main() -> None:
+    run_backup(
+        fetch_rows=fetch_in_system_municipalities,
+        build_backup=build_backup,
+        output_path=OUTPUT_PATH,
+        # The same guard as backup_decision_mappings.py, for the same reason: an
+        # empty read is a broken connection far more often than an emptied table.
+        empty_read_message=(
+            "Refusing to overwrite the backup: no in_system municipalities came back."
+        ),
+        describe=describe,
+    )
 
 
 if __name__ == "__main__":

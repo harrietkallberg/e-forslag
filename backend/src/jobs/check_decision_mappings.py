@@ -28,13 +28,15 @@ Assumed schema:
   - proposals: municipality_safe_name, raw_decision, voting_active
   - decision_mappings: municipality_safe_name, raw_decision
 
-Unlike scripts/backup_municipality_urls.py, this one IS meant to run
-unattended on a schedule, so it belongs next to sync_proposals.py and
-embed_classify_proposals.py under etl/jobs/ rather than in scripts/ — registered
-as the `check-decision-mappings` console script in pyproject.toml (same pattern
-as `etl-sync` and `etl-embed`). Env loading goes through etl.infra.db.load_env(),
-so all it needs in the environment is DATABASE_URL, which lives in the
-gitignored .env.local.
+It runs unattended on a schedule, so it lives next to sync_proposals.py and
+embed_classify_proposals.py under src/jobs/ rather than in scripts/ — registered
+as the `check-decision-mappings` console script in pyproject.toml, the same
+pattern as `sync-proposals` and `embed-classify-proposals`. (The docstring used
+to say `etl/jobs/`, and used to contrast this with the backup scripts as the
+ones nobody schedules. Neither holds: the path is `src/jobs/`, and
+`.github/workflows/backup-reference-data.yml` schedules the backups too.) Env
+loading goes through etl.infra.db.load_env(), so all it needs in the
+environment is DATABASE_URL, which lives in the gitignored .env.local.
 
 The reads used to page explicitly, because PostgREST capped a response at about
 1,000 rows and a silent truncation here would hide missing decision mappings.
@@ -52,7 +54,14 @@ import sys
 from collections import defaultdict
 
 from etl.infra.db import connect, database_url, fetch, load_env
-from etl.transform.decision_mapping import unknown_national_status
+
+# The whole mapping table, read the one way both this job and
+# scripts/backup_decision_mappings.py want it. The two used to hold
+# byte-identical copies of the same SELECT.
+from etl.transform.decision_mapping import (
+    fetch_decision_mappings,
+    unknown_national_status,
+)
 
 
 def fetch_municipalities(conn) -> list[dict]:
@@ -85,14 +94,6 @@ def fetch_finished_proposal_decisions(conn) -> list[dict]:
         " WHERE NOT p.voting_active AND p.raw_decision IS NOT NULL"
         "   AND e.delisted_at IS NULL"
         " ORDER BY p.municipality_safe_name, p.matter_id",
-    )
-
-
-def fetch_decision_mappings(conn) -> list[dict]:
-    return fetch(
-        conn,
-        "SELECT municipality_safe_name, raw_decision, standardized_decision"
-        " FROM decision_mappings ORDER BY municipality_safe_name, raw_decision",
     )
 
 
@@ -135,25 +136,24 @@ def missing_map_from_unmapped(
 ) -> dict[str, bool]:
     """Reduce the per-label report to the yes/no the column stores.
 
-    Split out from `compute_missing_map` because `_check` needs both halves and
-    the reduction must not be able to disagree with the report it is printed
-    beside: a Kommun named in the FAILURE lines and left unflagged in
-    `missing_decision_map` would be two answers to one question.
+    A reduction of `unmapped_labels` rather than a second pass over the same
+    rows, so the two answers cannot disagree: a Kommun named in the FAILURE
+    lines and left unflagged in `missing_decision_map` would be two answers to
+    one question.
+
+    (There was a `compute_missing_map` here that ran `unmapped_labels` and this
+    back to back. `_check` needs both halves anyway and so called them
+    separately, which left the wrapper with tests as its only caller — and a
+    test asserting the wrapper agrees with its own second line asserts nothing.)
     """
     return {muni["safe_name"]: muni["safe_name"] in unmapped for muni in municipalities}
 
 
-def compute_missing_map(
-    municipalities: list[dict],
-    finished_decisions: list[dict],
-    decision_mappings: list[dict],
-) -> dict[str, bool]:
-    unmapped = unmapped_labels(municipalities, finished_decisions, decision_mappings)
-    return missing_map_from_unmapped(municipalities, unmapped)
-
-
 def main() -> None:
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(
+        description="Flag Kommuner whose finished Förslag carry a raw_decision"
+        " no decision_mappings row covers. Fails the run when there is one."
+    )
     parser.add_argument(
         "--report-only",
         action="store_true",
@@ -218,6 +218,15 @@ def _check(conn, *, report_only: bool = False) -> None:
     if unknown_status:
         # Same failure, one step earlier: a Status outside the closed national
         # set (ADR 0005) is not a value any visitor surface knows how to show.
+        #
+        # This check is older than the escalation, not scope added with it: it
+        # was here as a WARNING and was already part of the exit condition under
+        # the old `--fail-on-missing`. Escalating one of the two and leaving the
+        # other behind would be the change. It is unreachable today — Phase 0
+        # put a CHECK constraint on the column, so the row cannot land — which
+        # makes it a tripwire on the schema's promise rather than on the data,
+        # and `tests/jobs/test_check_decision_mappings.py` pins the constraint
+        # itself so a later relaxation shows up as a red test.
         print(
             "FAILURE: decision_mappings uses Status names outside the national set: "
             + ", ".join(unknown_status)
