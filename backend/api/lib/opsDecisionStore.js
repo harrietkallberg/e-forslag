@@ -15,13 +15,13 @@
  * fully mapped.
  */
 
-import { rows } from './db.js'
+import { queryRows } from './db.js'
 
 export function createOpsDecisionStore() {
   return {
     /** @param {string} municipalitySafeName */
     async listMappings(municipalitySafeName) {
-      return rows(
+      return queryRows(
         `SELECT municipality_safe_name, raw_decision, standardized_decision
            FROM decision_mappings
           WHERE municipality_safe_name = $1
@@ -31,13 +31,14 @@ export function createOpsDecisionStore() {
     },
 
     /**
-     * Distinct labels only. PostgREST returned one row per Förslag and capped
-     * the response, so a Kommun with more Förslag than the cap could hide an
-     * unmapped label behind the cut.
+     * The set of raw labels, which is all `unmappedRawDecisions` looks at —
+     * it dedupes whatever it is given. Asking Postgres for the distinct set
+     * instead of one row per Förslag is the same answer without dragging
+     * Göteborg's 1,732 rows across the wire to throw them away.
      * @param {string} municipalitySafeName
      */
     async listProposalRawDecisions(municipalitySafeName) {
-      const found = await rows(
+      const found = await queryRows(
         `SELECT DISTINCT raw_decision
            FROM proposals
           WHERE municipality_safe_name = $1`,
@@ -54,7 +55,7 @@ export function createOpsDecisionStore() {
      * @param {{ municipality_safe_name: string, raw_decision: string, standardized_decision: string }} row
      */
     async applyMapping(row) {
-      await rows(
+      await queryRows(
         `INSERT INTO decision_mappings
            (municipality_safe_name, raw_decision, standardized_decision)
          VALUES ($1, $2, $3)

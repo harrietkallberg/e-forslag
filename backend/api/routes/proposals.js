@@ -1,5 +1,5 @@
 import { Router } from 'express'
-import { rows } from '../lib/db.js'
+import { queryRows } from '../lib/db.js'
 import { buildProposalsListQuery } from '../lib/proposalsListFilter.js'
 import { canonicalMunicipalitySafeName } from '../lib/municipalitySafeName.js'
 import { toPublicProposal } from '../lib/toPublicProposal.js'
@@ -21,7 +21,7 @@ proposalsRouter.get('/', async (req, res) => {
       limit,
     })
 
-    res.json((await rows(text, values)).map(toPublicProposal))
+    res.json((await queryRows(text, values)).map(toPublicProposal))
   } catch (err) {
     res.status(500).json({ error: err.message })
   }

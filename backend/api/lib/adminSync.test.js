@@ -231,6 +231,47 @@ describe('admin-sync reconcile', () => {
     assert.equal(row.votes, 42)
   })
 
+  it('still deactivates and backfills a Förslag whose Status it cannot read', async () => {
+    // Its raw label is unmapped, so proposals_public withholds the row and
+    // the reconcile sees visitor_visible: false. ADR 0011 needs voting_active
+    // cleared anyway, and Röstlänk is write-once (ADR 0008), so this is the
+    // only chance to backfill it.
+    const proposals = createMemoryProposalsStore([
+      {
+        municipality_safe_name: 'ljusdal-2161',
+        matter_id: 'unmapped',
+        voting_active: true,
+        raw_decision: 'Arkiverad - Bereds ej',
+        standardized_decision: null,
+        visitor_visible: false,
+        rostlank: null,
+      },
+    ])
+
+    await adminSync(
+      { proposals, now },
+      {
+        municipalitySafeName: 'ljusdal-2161',
+        rows: [],
+        activeMatterIds: [],
+        orphanStampAllowed: true,
+        orphanFallback: ORPHAN_FALLBACK,
+        baseUrl: 'https://sjalvservice.example.se/forslag/',
+      },
+    )
+
+    const row = await proposals.get('ljusdal-2161', 'unmapped')
+    assert.equal(row.voting_active, false)
+    assert.equal(
+      row.rostlank,
+      'https://sjalvservice.example.se/forslag/show/unmapped',
+    )
+    // But it is not delisted: we cannot read what the Kommun's label meant,
+    // and delisted_at would outlive an operator mapping it later.
+    assert.equal('delisted_at' in row, false)
+    assert.equal(row.raw_decision, 'Arkiverad - Bereds ej')
+  })
+
   it('skips orphan stamp when not allowed but still deactivates', async () => {
     const proposals = createMemoryProposalsStore([
       {
