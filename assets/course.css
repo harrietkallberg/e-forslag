@@ -1,0 +1,254 @@
+/* Shared stylesheet for the Mitt Förslag backend course.
+   Every lesson and reference document links this. Tufte-ish: generous margins,
+   a real reading measure, sidenotes rather than footnotes, and it prints well. */
+
+:root {
+  --ink: #1a1a18;
+  --ink-soft: #5c5b56;
+  --ink-faint: #8a8880;
+  --ground: #fffef9;
+  --rule: #e0ddd2;
+  --accent: #7a3b2e;
+  --accent-soft: #f5ece8;
+  --good: #2d5f3f;
+  --good-soft: #e8f1eb;
+  --bad: #8a2f2f;
+  --bad-soft: #f7e9e9;
+  --code-bg: #f4f2ea;
+  --measure: 34rem;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --ink: #e8e6df;
+    --ink-soft: #a8a59c;
+    --ink-faint: #7a776f;
+    --ground: #16161a;
+    --rule: #33323a;
+    --accent: #d99a86;
+    --accent-soft: #2a1f1c;
+    --good: #8fc7a4;
+    --good-soft: #1c2a21;
+    --bad: #e09292;
+    --bad-soft: #2c1d1d;
+    --code-bg: #1e1e24;
+  }
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+body {
+  background: var(--ground);
+  color: var(--ink);
+  font-family: et-book, Palatino, "Palatino Linotype", "Book Antiqua", Georgia, serif;
+  font-size: 1.05rem;
+  line-height: 1.62;
+  margin: 0;
+  padding: 4rem 2rem 6rem;
+  -webkit-font-smoothing: antialiased;
+}
+
+.sheet { max-width: 58rem; margin: 0 auto; }
+.sheet > * { max-width: var(--measure); }
+.sheet > .wide, .sheet > figure, .sheet > .quiz, .sheet > table { max-width: 100%; }
+
+/* ---- masthead ---- */
+
+.eyebrow {
+  font-family: "Iowan Old Style", Georgia, serif;
+  font-variant: small-caps;
+  letter-spacing: 0.09em;
+  color: var(--accent);
+  font-size: 0.92rem;
+  margin: 0 0 0.4rem;
+}
+
+h1 {
+  font-weight: 400;
+  font-size: 2.35rem;
+  line-height: 1.15;
+  margin: 0 0 0.6rem;
+  letter-spacing: -0.012em;
+}
+
+.standfirst {
+  font-size: 1.18rem;
+  color: var(--ink-soft);
+  font-style: italic;
+  margin: 0 0 2.6rem;
+}
+
+h2 {
+  font-weight: 400;
+  font-size: 1.5rem;
+  margin: 3rem 0 0.9rem;
+  letter-spacing: -0.008em;
+}
+
+h3 {
+  font-weight: 600;
+  font-size: 1.03rem;
+  font-family: system-ui, sans-serif;
+  letter-spacing: 0.01em;
+  margin: 2rem 0 0.6rem;
+}
+
+p { margin: 0 0 1.15rem; }
+
+a { color: var(--accent); text-underline-offset: 2px; }
+a:hover { text-decoration-thickness: 2px; }
+
+strong { font-weight: 600; }
+
+/* ---- code ---- */
+
+code, pre, .mono {
+  font-family: "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+  font-size: 0.86em;
+}
+
+code { background: var(--code-bg); padding: 0.1em 0.34em; border-radius: 3px; }
+
+pre {
+  background: var(--code-bg);
+  border-left: 2px solid var(--rule);
+  padding: 1rem 1.15rem;
+  overflow-x: auto;
+  line-height: 1.5;
+  margin: 0 0 1.3rem;
+}
+pre code { background: none; padding: 0; }
+
+.filename {
+  font-family: system-ui, sans-serif;
+  font-size: 0.75rem;
+  letter-spacing: 0.04em;
+  color: var(--ink-faint);
+  text-transform: uppercase;
+  margin: 0 0 0.3rem;
+}
+
+/* ---- sidenote ---- */
+
+.note {
+  border-left: 2px solid var(--accent);
+  background: var(--accent-soft);
+  padding: 0.85rem 1.1rem;
+  margin: 0 0 1.3rem;
+  font-size: 0.95rem;
+}
+.note p:last-child { margin-bottom: 0; }
+
+/* ---- before/after ---- */
+
+.split { display: grid; gap: 1.1rem; margin: 0 0 1.6rem; }
+@media (min-width: 46rem) { .split { grid-template-columns: 1fr 1fr; } }
+
+.panel { border: 1px solid var(--rule); padding: 1rem 1.15rem; }
+.panel h4 {
+  font-family: system-ui, sans-serif;
+  font-size: 0.72rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  margin: 0 0 0.7rem;
+  color: var(--ink-faint);
+}
+.panel.was { background: var(--bad-soft); border-color: var(--bad); }
+.panel.was h4 { color: var(--bad); }
+.panel.now { background: var(--good-soft); border-color: var(--good); }
+.panel.now h4 { color: var(--good); }
+.panel p:last-child, .panel ul:last-child { margin-bottom: 0; }
+
+/* ---- tables ---- */
+
+table { border-collapse: collapse; width: 100%; margin: 0 0 1.5rem; font-size: 0.94rem; }
+th, td { text-align: left; padding: 0.5rem 0.7rem; border-bottom: 1px solid var(--rule); vertical-align: top; }
+th {
+  font-family: system-ui, sans-serif;
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+  border-bottom-width: 2px;
+}
+.scroll { overflow-x: auto; margin: 0 0 1.5rem; }
+
+/* ---- quiz ---- */
+
+.quiz {
+  border: 1px solid var(--rule);
+  border-top: 3px solid var(--accent);
+  padding: 1.4rem 1.5rem;
+  margin: 2rem 0;
+  background: var(--code-bg);
+}
+.quiz h3 { margin-top: 0; }
+.q { margin: 0 0 1.8rem; }
+.q:last-of-type { margin-bottom: 0.6rem; }
+.q .stem { margin: 0 0 0.8rem; }
+.opts { display: grid; gap: 0.45rem; }
+
+.opt {
+  display: block;
+  width: 100%;
+  text-align: left;
+  font: inherit;
+  font-size: 0.95rem;
+  background: var(--ground);
+  color: var(--ink);
+  border: 1px solid var(--rule);
+  padding: 0.6rem 0.85rem;
+  cursor: pointer;
+  border-radius: 2px;
+}
+.opt:hover:not(:disabled) { border-color: var(--accent); }
+.opt:disabled { cursor: default; opacity: 0.75; }
+.opt.right { background: var(--good-soft); border-color: var(--good); color: var(--ink); opacity: 1; }
+.opt.wrong { background: var(--bad-soft); border-color: var(--bad); color: var(--ink); opacity: 1; }
+
+.verdict {
+  margin: 0.7rem 0 0;
+  font-size: 0.94rem;
+  padding: 0.6rem 0.85rem;
+  border-left: 2px solid var(--rule);
+}
+.verdict.right { border-color: var(--good); background: var(--good-soft); }
+.verdict.wrong { border-color: var(--bad); background: var(--bad-soft); }
+
+.score {
+  font-family: system-ui, sans-serif;
+  font-size: 0.86rem;
+  color: var(--ink-soft);
+  border-top: 1px solid var(--rule);
+  padding-top: 0.8rem;
+  margin-top: 1.2rem;
+}
+
+/* ---- footer ---- */
+
+.footer {
+  border-top: 1px solid var(--rule);
+  margin-top: 3.5rem;
+  padding-top: 1.4rem;
+  font-size: 0.94rem;
+  color: var(--ink-soft);
+}
+.footer h3 { margin-top: 0; }
+.footer ul { padding-left: 1.1rem; }
+.footer li { margin-bottom: 0.4rem; }
+
+.ask {
+  background: var(--accent-soft);
+  border-left: 2px solid var(--accent);
+  padding: 0.85rem 1.1rem;
+  font-size: 0.95rem;
+  margin-top: 1.6rem;
+}
+.ask p:last-child { margin-bottom: 0; }
+
+@media print {
+  body { padding: 0; font-size: 11pt; background: #fff; color: #000; }
+  .quiz, .ask { break-inside: avoid; }
+  .opt { display: none; }
+  a::after { content: " (" attr(href) ")"; font-size: 0.75em; color: #666; }
+}

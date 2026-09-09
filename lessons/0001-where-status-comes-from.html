@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lesson 1 — Where Status comes from now</title>
+<link rel="stylesheet" href="../assets/course.css">
+</head>
+<body>
+<main class="sheet">
+
+<p class="eyebrow">Lesson 1 · The Mitt Förslag backend</p>
+<h1>Where Status comes from now</h1>
+<p class="standfirst">On <code>main</code>, Status is a string the sync writes down. On this branch, nobody writes it — it is worked out afresh every time anyone reads. That single change removed three whole classes of bug and deliberately introduced one, and it is the thing to understand before anything else on the branch makes sense.</p>
+
+<h2>The one-sentence version</h2>
+
+<p><strong>Status is no longer stored. It is computed on read by a view called <code>proposals_public</code>, and that same view decides what a visitor may see.</strong></p>
+
+<p>Everything else in this lesson is consequences of that sentence.</p>
+
+<h2>What it was, and what it is</h2>
+
+<div class="split">
+  <div class="panel was">
+    <h4>On main</h4>
+    <p>The sync computed a Status and wrote it into <code>proposals.standardized_decision</code>.</p>
+    <p>When a Förslag disappeared from a Kommun's feeds, the sync wrote the literal string <code>'Ej längre listad'</code> into that same column — a <em>sentinel</em>.</p>
+    <p>Deciding what a visitor could see happened in application code, in JavaScript.</p>
+  </div>
+  <div class="panel now">
+    <h4>On feat/neon-migration</h4>
+    <p>Nothing writes Status. <code>proposals_public</code> derives it from a <code>LEFT JOIN</code> onto <code>decision_mappings</code>.</p>
+    <p>Disappearing is recorded as <code>proposal_enrichment.delisted_at</code> — a timestamp, in a different table.</p>
+    <p>Visitor visibility is the view's own <code>WHERE</code> clause. There is one copy of the rule, in SQL.</p>
+  </div>
+</div>
+
+<div class="note">
+<p><strong>Check this yourself.</strong> Run <code>git grep -l proposals_public origin/main</code>. It matches two files, and both are ADRs — the view existed as a <em>decision</em> on <code>main</code>, and as nothing else. Phase 0 is where it became code.</p>
+</div>
+
+<h2>The view, in full</h2>
+
+<p>This is the whole rule. It is worth reading twice, because almost every "why is this Förslag behaving like that?" question is answered somewhere in these lines.</p>
+
+<p class="filename">backend/migrations/neon/0001_initial_schema.sql:429</p>
+<pre><code>CASE
+  WHEN e.delisted_at IS NOT NULL
+    THEN 'Ej längre listad'
+  WHEN p.raw_decision IS NULL AND p.voting_active
+    THEN 'Röstning pågår'
+  ELSE m.standardized_decision
+END AS standardized_decision</code></pre>
+
+<p>Three branches, and <strong>the order is the design</strong>:</p>
+
+<ol>
+<li><strong>Delisting wins over everything.</strong> If <code>delisted_at</code> is set, no mapping can override it.</li>
+<li><strong>Otherwise, silence plus open voting means <em>Röstning pågår</em>.</strong> The Kommun has published no decision and the vote is live.</li>
+<li><strong>Otherwise, ask the mapping table.</strong> The Kommun's own raw label, joined onto <code>decision_mappings</code>.</li>
+</ol>
+
+<p>Then the visitor filter, at the end of the same view:</p>
+
+<p class="filename">backend/migrations/neon/0001_initial_schema.sql:465</p>
+<pre><code>WHERE
+  -- The Kommun has said nothing yet: no Status, still visible.
+  (standardized_decision IS NULL AND raw_decision IS NULL)
+  -- Or a Status that is not one ADR 0005 keeps off every visitor surface.
+  OR standardized_decision IN (
+       'Utreds ej, för få röster', 'Genomförs ej',
+       'Utredning pågår',          'Beslut fattat',
+       'Röstning pågår',           'Genomförs'
+     );</code></pre>
+
+<p>Six of the eight national Status values are listed. The two missing ones — <em>Ej längre listad</em> and <em>Avvisat utan publicering</em> — are the two your own <a href="../CONTEXT.md">CONTEXT.md</a> says are omitted from every visitor surface. They are not filtered out by a rule elsewhere; they are simply never selected.</p>
+
+<h2>The skill: four ways a Förslag goes invisible</h2>
+
+<p>This is the payoff. When someone reports a Förslag has vanished, the view says there are exactly four causes — and they are distinguishable by two columns.</p>
+
+<div class="scroll">
+<table>
+<thead>
+<tr><th>Cause</th><th>What the row looks like</th><th>Deliberate?</th></tr>
+</thead>
+<tbody>
+<tr>
+  <td><strong>Delisted</strong></td>
+  <td><code>delisted_at</code> is set</td>
+  <td>Yes — the feeds stopped listing it</td>
+</tr>
+<tr>
+  <td><strong>Rejected pre-publication</strong></td>
+  <td>maps to <em>Avvisat utan publicering</em></td>
+  <td>Yes — ADR 0005</td>
+</tr>
+<tr>
+  <td><strong>Unmapped label</strong></td>
+  <td><code>raw_decision</code> set, no <code>decision_mappings</code> row</td>
+  <td><strong>No.</strong> This is a bug in your mapping table</td>
+</tr>
+<tr>
+  <td><strong>Not in the database</strong></td>
+  <td>no row at all</td>
+  <td>Depends — check <code>sync_runs</code></td>
+</tr>
+</tbody>
+</table>
+</div>
+
+<p>The third one is the interesting case, and it is why <code>check-decision-mappings</code> now <em>fails</em> the job rather than warning. An unmapped raw label resolves to <code>NULL</code> — but <code>raw_decision</code> is not null, so the first <code>WHERE</code> branch is false, and <code>NULL</code> is in no <code>IN</code> list, so the second is false too. <strong>The Förslag silently leaves every visitor surface.</strong> Before Phase 4, that produced a warning nobody read.</p>
+
+<div class="note">
+<p><strong>The query that settles it.</strong> Given a <code>matter_id</code>, ask <code>proposals</code> and <code>proposal_enrichment</code> what they hold, and compare against what <code>proposals_public</code> returns. If the row exists in the first and not the second, the two columns that decide which of the four causes you have are <code>delisted_at</code> and <code>raw_decision</code>.</p>
+</div>
+
+<div class="quiz" data-quiz>
+<h3>Retrieval practice</h3>
+
+<div class="q"
+     data-answer="1"
+     data-why="delisted_at is checked first, before the mapping is consulted at all. That ordering is deliberate: a delisting is a determination the reconcile made, and a mapping added later must not silently undo it.">
+  <p class="stem">A Förslag has <code>delisted_at</code> set, <em>and</em> its <code>raw_decision</code> maps cleanly to <em>Genomförs</em>. What Status does the view report?</p>
+  <div class="opts">
+    <button class="opt">It reports Genomförs</button>
+    <button class="opt">It reports Ej längre listad</button>
+    <button class="opt">It reports both values</button>
+    <button class="opt">It reports nothing here</button>
+  </div>
+</div>
+
+<div class="q"
+     data-answer="3"
+     data-why="raw_decision IS NULL and voting_active is false, so branch two does not fire and the mapping join finds nothing — Status is NULL. But the first WHERE branch asks for exactly that: NULL Status and NULL raw_decision. The Kommun has said nothing, so the Förslag stays visible.">
+  <p class="stem">A Förslag has <code>raw_decision</code> NULL and <code>voting_active</code> false. Is it visible to visitors?</p>
+  <div class="opts">
+    <button class="opt">No — its Status is NULL</button>
+    <button class="opt">No — its voting has closed</button>
+    <button class="opt">Yes — but only on Startsidan</button>
+    <button class="opt">Yes — the Kommun said nothing</button>
+  </div>
+</div>
+
+<div class="q"
+     data-answer="0"
+     data-why="An unmapped label resolves to NULL Status, but raw_decision is NOT NULL — so the first WHERE branch fails, and NULL matches no value in the IN list, so the second fails too. The row vanishes from every visitor surface without any error being raised. This is why an unmapped label now fails CI.">
+  <p class="stem">A Kommun publishes a raw label nobody has mapped yet. What happens to that Förslag?</p>
+  <div class="opts">
+    <button class="opt">It vanishes from visitor surfaces</button>
+    <button class="opt">It shows with an empty Status</button>
+    <button class="opt">It shows as Röstning pågår</button>
+    <button class="opt">It raises an error on read</button>
+  </div>
+</div>
+
+<div class="q"
+     data-answer="2"
+     data-why="Both. The view is the authority, but an incoming row is not in the database yet, so its Status cannot be read back from a view — the Python resolver exists for exactly that moment. The duplication was accepted deliberately, and test_status_matches_the_view.py fails if the two ever disagree.">
+  <p class="stem">Where is the rule in the <code>CASE</code> block implemented on this branch?</p>
+  <div class="opts">
+    <button class="opt">Only inside the SQL view</button>
+    <button class="opt">Only in the Python resolver</button>
+    <button class="opt">In the view and in Python</button>
+    <button class="opt">In the view and in the API</button>
+  </div>
+</div>
+
+<p class="score" data-score></p>
+</div>
+
+<h2>What it removed — and what it cost</h2>
+
+<p>Three classes of bug stopped being possible. Each is quotable from the decision itself, not inferred:</p>
+
+<ol>
+<li><strong>Stale Status after a mapping edit.</strong> ADR 0009: <em>"Previously a mistyped or deleted mapping left stale values in place."</em> Editing <code>decision_mappings</code> changed nothing until something re-wrote the column.</li>
+<li><strong>The reapply pass and its disagreement window.</strong> A whole migration existed to push mapping changes back onto rows — <code>008_apply_ops_decision_mapping.sql</code>. ADR 0009: <em>"there is nothing left to reapply."</em> While it ran, the mapping and the Förslag disagreed.</li>
+<li><strong>The self-sealing delisting.</strong> The nastiest. ADR 0002 originally wrote a sentinel into <code>raw_decision</code>, and <code>orphan_patch_for_row</code>'s docstring records what that caused: <em>"a Kommun with no mapping for the sentinel would find its own delisted Förslag unreadable on the next run… so reconcile could never revise itself."</em> The record of the delisting destroyed the evidence needed to undo it.</li>
+</ol>
+
+<p>But this was a <strong>trade, not a free win</strong>, and the ADR is explicit about the price:</p>
+
+<div class="note">
+<p>ADR 0009: <em>"The failure direction reverses. Previously a mistyped or deleted mapping left stale values in place; now it hides Förslag. That is the correct direction for ADR 0005… but it means an operator edit can remove content."</em></p>
+</div>
+
+<p>Stale-but-visible became correct-or-invisible. For a product whose whole job is not showing two particular Status values to visitors, that is the right direction to fail in — but it is why <code>decision_mappings</code> is now <strong>load-bearing</strong>: losing it hides 5,847 of 7,578 rows, and every row in it is a human judgment that cannot be re-scraped. That single consequence is why Phase 4 built a committed, tracked backup of a table that had never been backed up at all.</p>
+
+<p>The other thing deriving bought is forward-looking: fixing a mapping now takes effect on the next read, for every affected Förslag, with no backfill. That is what makes the per-Kommun mapping editor <em>possible</em> — under the stored design, ADR 0009 notes, <em>"each drag would need a reapply pass with a window where the mapping and the Förslag disagree."</em></p>
+
+<div class="footer">
+<h3>Go and read the primary source</h3>
+<p>Before lesson 2, read <a href="../docs/adr/0009-status-derived-from-decision-mappings.md"><strong>ADR 0009 — Status derived from decision mappings</strong></a>, in this repo. It is short, it is the decision this lesson is downstream of, and it names the consequence that mattered most. Then skim <a href="../docs/adr/0008-source-ingest-derived-ownership.md">ADR 0008</a>, which explains why <code>delisted_at</code> lives in a different table from <code>raw_decision</code>.</p>
+
+<h3>Where this lesson points next</h3>
+<ul>
+<li><strong>Lesson 2 (likely):</strong> the three kinds of column — source, ingest-owned, derived — and why the sync is forbidden from touching two of them.</li>
+<li><strong>Reference:</strong> <a href="../reference/status-and-visibility.html">Status &amp; visibility — quick reference</a>, the compressed version of this lesson, for when you need the answer and not the reasoning.</li>
+</ul>
+
+<div class="ask">
+<p><strong>Ask me things.</strong> I am your teacher for this, and the parts of this branch that are genuinely unresolved are as interesting as the parts that work. Good questions to throw back at me: <em>"why was duplicating the Status rule in Python acceptable when duplication is normally the thing reviews catch?"</em> or <em>"show me a real Förslag in each of the four invisible states."</em></p>
+</div>
+</div>
+
+</main>
+<script src="../assets/quiz.js"></script>
+</body>
+</html>
