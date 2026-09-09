@@ -85,8 +85,9 @@ CREATE TABLE proposals (
   id                     UUID PRIMARY KEY DEFAULT gen_random_uuid(),
 
   -- Natural key. Every upsert, and proposal_enrichment, key on this pair.
+  -- ON DELETE RESTRICT: see the note above efterfragan.
   municipality_safe_name TEXT NOT NULL
-                           REFERENCES municipalities (safe_name) ON DELETE CASCADE,
+                           REFERENCES municipalities (safe_name) ON DELETE RESTRICT,
   matter_id              TEXT NOT NULL,
 
   -- Source-owned: only the sync may write these.
@@ -156,10 +157,18 @@ CREATE TABLE proposal_enrichment (
   summary_attempts            INTEGER NOT NULL DEFAULT 0,
   summary_status_reason       TEXT,
 
-  -- Delisting (ADR 0002 as amended by ADR 0008). Reconcile records when the
-  -- Förslag was last seen in the Kommun's active feed and when it stopped
-  -- being listed. proposals_public resolves *Ej längre listad* from these
-  -- timestamps instead of stamping a string onto the Förslag.
+  -- Delisting (ADR 0002 as amended by ADR 0008). proposals_public resolves
+  -- *Ej längre listad* from these timestamps instead of stamping a string onto
+  -- the Förslag.
+  --
+  -- `delisted_at` records a determination, not merely an absence: reconcile
+  -- sets it when it found the Förslag in neither the active nor the archived
+  -- feed AND its leftover Status was empty or Röstning pågår. ADR 0002's other
+  -- branch — "leftover Status already other, keep existing Status" — is
+  -- expressed by *not* setting it. That distinction has to live in the write,
+  -- because it cannot be recovered from a later read: an operator who maps the
+  -- Kommun's raw label afterwards would otherwise republish a Förslag that
+  -- reconcile had taken down.
   last_seen_in_active_feed_at TIMESTAMPTZ,
   delisted_at                 TIMESTAMPTZ,
 
@@ -191,8 +200,11 @@ CREATE INDEX idx_proposal_enrichment_summary_status
 
 CREATE TABLE decision_mappings (
   id                     UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  -- ON DELETE RESTRICT matters most here: losing this table hides 5,847 of
+  -- 7,579 Förslag, and every row is a human judgement that cannot be
+  -- re-scraped. See the note above efterfragan.
   municipality_safe_name TEXT NOT NULL
-                           REFERENCES municipalities (safe_name) ON DELETE CASCADE,
+                           REFERENCES municipalities (safe_name) ON DELETE RESTRICT,
   raw_decision           TEXT NOT NULL,
   standardized_decision  TEXT NOT NULL,
   created_at             TIMESTAMPTZ NOT NULL DEFAULT now(),
@@ -255,12 +267,22 @@ CREATE TABLE amne_shadow_evaluations (
 -- efterfragan — distinct anonymous client tokens per non-Ansluten Kommun
 -- ---------------------------------------------------------------------------
 -- Outreach signal only; not verified citizens. Tokens never leave the API.
+--
+-- Every child of municipalities is ON DELETE RESTRICT, not CASCADE. Deleting a
+-- Kommun is not a routine operation: the registry holds all 290 Swedish
+-- kommuner whether or not they are Ansluten, and ADR 0010's staged-kommun
+-- expiry takes a Kommun off Ansluten rather than removing its row — nothing in
+-- the product deletes one. A cascade would therefore buy no convenience, while
+-- making one stray DELETE destroy that Kommun's decision_mappings, which
+-- ADR 0009 calls the only data in the system that cannot be re-scraped, along
+-- with Förslag whose history ADR 0007 says we cannot assume is re-fetchable.
+-- RESTRICT fails loudly instead, and makes the operator mean it.
 
 CREATE TABLE efterfragan (
   id                     UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   client_token           TEXT NOT NULL,
   municipality_safe_name TEXT NOT NULL
-                           REFERENCES municipalities (safe_name) ON DELETE CASCADE,
+                           REFERENCES municipalities (safe_name) ON DELETE RESTRICT,
   created_at             TIMESTAMPTZ NOT NULL DEFAULT now(),
   UNIQUE (client_token, municipality_safe_name)
 );
@@ -313,34 +335,16 @@ CREATE TRIGGER amne_shadow_evaluations_set_updated_at
 --
 -- Status resolution, in order:
 --
---   1. Delisted (ADR 0002 as amended by 0008). A Förslag reconcile found in
---      neither the active nor the archived feed is *Ej längre listad* — unless
---      it already had some other Avslutat Status, which is kept. Resolved from
---      the delisted_at timestamp, not from a stamped string.
---   2. Still open for voting, and the Kommun has said nothing. voting_active is
---      source-owned and true exactly while the Kommun lists the Förslag as
---      open, and such a Förslag has no raw_decision to look up because nothing
---      has been decided yet.
---
---      This rule is not in ADR 0009, and it is here because ADR 0009 and
---      ADR 0005 pull against each other on exactly these rows: ADR 0009 says a
---      NULL raw_decision yields no Status, while ADR 0005 and CONTEXT.md say
---      Aktivt förslag is *exactly* Status Röstning pågår. 329 Förslag are both.
---      Resolved in ADR 0005's favour, because a pure join would take the Aktivt
---      chip off all 329 and — since toPublicProposal only exposes Bifogade
---      filer on Röstning pågår — hide all 129 mirrored attachments too. It is
---      also what the pipeline already does: etl/transform/decision_mapping.py
---      stamps Röstning pågår on any voting_active Förslag ("Still-open
---      proposals never have a raw_decision to look up — they always mean the
---      same thing"), so this moves an existing rule from a column into the view.
---
---      It is narrower than that stamp on purpose: gating on `raw_decision IS
---      NULL` keeps ADR 0009's fail-closed intact, so voting_active can never
---      publish a Förslag whose label nobody has mapped. On the migrated corpus
---      the narrowing moves no rows — all 36 voting_active Förslag that carry a
---      raw_decision carry a mapped one, and every one of those maps to Röstning
---      pågår — so both readings agree on 381 Aktiva today. Flagged for the
---      orchestrator rather than settled here.
+--   1. Delisted (ADR 0002 as amended by 0008), and it wins outright. ADR 0002's
+--      "leftover Status already other, keep existing Status" branch is carried
+--      by reconcile declining to set delisted_at at all, not by weighing the
+--      mapping against it here — see the column comment on
+--      proposal_enrichment.delisted_at. Recomputing that precedence on read
+--      would let a later mapping edit republish a delisted Förslag.
+--   2. Still open for voting, and the Kommun has said nothing: Röstning pågår,
+--      read from source-owned `voting_active`. **See ADR 0011**, which records
+--      why this amends ADR 0009, why it is narrower than the same rule in
+--      etl/transform/decision_mapping.py, and what removing it would cost.
 --   3. The Kommun's raw label, through decision_mappings. One row per label per
 --      Kommun; an operator's remap takes effect on the next read (ADR 0009).
 --
@@ -374,8 +378,6 @@ WITH resolved AS (
     e.public_summary,
     CASE
       WHEN e.delisted_at IS NOT NULL
-           AND (m.standardized_decision IS NULL
-                OR m.standardized_decision = 'Röstning pågår')
         THEN 'Ej längre listad'
       WHEN p.raw_decision IS NULL AND p.voting_active
         THEN 'Röstning pågår'

@@ -39,3 +39,20 @@ from production in both directions:
 | — | `proposals.updated_at` | kept, and now maintained by a trigger |
 | — | `municipalities.missing_decision_map` | kept — `check_decision_mappings` writes it |
 | RLS + `service_role` grants | — | dropped; Neon has no anon role and the Node API is the only door (ADR 0007) |
+
+## The corpus, as migrated
+
+The Phase 0 data migration loaded **7,579 Förslag across 53 Kommuner, 7,394 with
+embeddings**, matching live Supabase table-for-table. The Phase 0 spec and the
+2026-09-09 handoff both say 7,578: that count was taken before the daily sync ran
+on 2026-09-09, which touched 7,529 rows and brought in one more Förslag. The same
+drift shows in `summary_status = 'pending'` — 5,847 rather than the handoff's
+5,846. Nothing was duplicated; no duplicate `(municipality_safe_name, matter_id)`
+exists.
+
+`proposals_public` returns **7,181** of those rows, against 7,215 visible under
+the old stamped column. The 34 difference is entirely intended: 22 are Falun's
+ADR 0002 orphan sentinel, now resolved through `delisted_at` and omitted per
+ADR 0005 instead of shown without a Status chip, and 12 are rows the operator
+mapped on 2026-09-08/09 to *Avvisat utan publicering*, which ADR 0005 keeps off
+every visitor surface.

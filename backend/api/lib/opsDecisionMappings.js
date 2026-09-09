@@ -33,6 +33,11 @@ function isSentinelRaw(raw) {
 }
 
 /**
+ * Test double for the ops store. Its surface is exactly the real store's:
+ * mappings can be listed and written, Förslag can only be read for their raw
+ * labels. There is deliberately no way to write a Förslag from here — that is
+ * the whole of ADR 0009 expressed as an interface.
+ *
  * @param {{
  *   mappings?: Array<Record<string, unknown>>,
  *   proposals?: Array<Record<string, unknown>>,
@@ -72,14 +77,6 @@ export function createMemoryOpsDecisionStore({ mappings = [], proposals = [] } =
      */
     async applyMapping(row) {
       mappingRows.set(mappingKey(row.municipality_safe_name, row.raw_decision), { ...row })
-    },
-    async getProposal(municipalitySafeName, matterId) {
-      const row = proposalRows.find(
-        (p) =>
-          p.municipality_safe_name === municipalitySafeName &&
-          p.matter_id === matterId,
-      )
-      return row ? { ...row } : null
     },
   }
   return store
