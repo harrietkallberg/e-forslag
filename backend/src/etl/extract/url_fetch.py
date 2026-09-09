@@ -172,7 +172,6 @@ def _parse_list_proposal_rows(rows, page_type: str) -> List[Dict]:
                     "end_date": row[2],
                     "votes": row[3],
                     "voting_active": True,
-                    "progress_num": 2,
                 }
             )
         else:

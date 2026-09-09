@@ -3,9 +3,8 @@ import logging
 
 import requests
 from tqdm import tqdm
-from etl.infra.settings import load_env
-from etl.infra.storage_client import drop_mirrored_files
-from etl.infra.supabase_client import create_service_client
+from etl.infra.db import connect, database_url, load_env
+from etl.infra.storage_client import create_object_store, drop_mirrored_files
 from etl.transform.proposal_files import (
     apply_proposal_files,
     drop_mirrored_files_outside_keep_set,
@@ -23,9 +22,9 @@ from etl.transform.decision_mapping import (
 from etl.transform.normalize import normalize_for_db, attach_rostlank
 from etl.transform.amne import collect_promotions, is_goteborg_municipality, prepare_sync_row
 
-from etl.load.amnen_store import SupabaseAmnenStore
+from etl.load.amnen_store import NeonAmnenStore
 from etl.load.reconcile import sync_municipality_direct
-from etl.load.proposals_store import SupabaseProposalsStore
+from etl.load.proposals_store import NeonProposalsStore
 
 logging.basicConfig(level=logging.INFO)
 logging.getLogger("httpx").setLevel(logging.WARNING)
@@ -33,17 +32,10 @@ logging.getLogger("httpcore").setLevel(logging.WARNING)
 logger = logging.getLogger(__name__)
 
 
-def _require(name: str) -> str:
-    val = os.environ.get(name)
-    if not val:
-        raise ValueError(f"Missing required environment variable: {name}")
-    return val
-
-
 def resolve_write_mode(api_sync_url, sync_token):
     """
     Prefer HTTP admin-sync when both API_SYNC_URL and SYNC_TOKEN are set.
-    Otherwise write with the Supabase service role (what CI already has).
+    Otherwise write straight to the database (what CI already has).
     """
     url = (api_sync_url or "").strip()
     token = (sync_token or "").strip()
@@ -57,7 +49,7 @@ def prepare_proposal_for_sync(
     *,
     existing,
     detail_fetch_succeeded,
-    supabase,
+    storage,
     in_active_feed,
     mirror_concerns=False,
 ):
@@ -86,7 +78,7 @@ def prepare_proposal_for_sync(
     )
     if prepared.get("matter_id") and should_apply_files:
         prepared["files"] = apply_proposal_files(
-            supabase,
+            storage,
             prepared["municipality_safe_name"],
             str(prepared["matter_id"]),
             prepared.get("files") or [],
@@ -106,7 +98,7 @@ def prepare_proposal_for_sync(
                 and file_info.get("storage_path")
             ]
             if removed_files:
-                drop_mirrored_files(supabase, removed_files)
+                drop_mirrored_files(storage, removed_files)
 
     if not detail_fetch_succeeded:
         return prepared
@@ -190,7 +182,7 @@ def _truthy_env(name: str) -> bool:
 
 
 def municipalities_for_sync(
-    supabase,
+    conn,
     *,
     only_municipality: str | None,
     force_in_system: bool,
@@ -200,13 +192,11 @@ def municipalities_for_sync(
     SYNC_FORCE_IN_SYSTEM so ops can sync before Ansluten flips (#51).
     """
     if force_in_system and only_municipality:
-        mun_resp = (
-            supabase.table("municipalities")
-            .select("*")
-            .eq("safe_name", only_municipality)
-            .execute()
-        )
-        municipalities = mun_resp.data or []
+        with conn.cursor() as cur:
+            cur.execute(
+                "SELECT * FROM municipalities WHERE safe_name = %s", (only_municipality,)
+            )
+            municipalities = [dict(row) for row in cur.fetchall()]
         if not municipalities:
             logger.info(
                 "No municipality row matched MUNICIPALITY_SAFE_NAME=%s (force sync)",
@@ -214,13 +204,9 @@ def municipalities_for_sync(
             )
         return municipalities
 
-    mun_resp = (
-        supabase.table("municipalities")
-        .select("*")
-        .eq("in_system", True)
-        .execute()
-    )
-    municipalities = mun_resp.data or []
+    with conn.cursor() as cur:
+        cur.execute("SELECT * FROM municipalities WHERE in_system")
+        municipalities = [dict(row) for row in cur.fetchall()]
     if not municipalities:
         logger.info("No municipalities with in_system=true found; nothing to sync.")
         return []
@@ -237,8 +223,6 @@ def municipalities_for_sync(
 def main():
     load_env()
 
-    supabase_url = _require("SUPABASE_URL")
-    supabase_key = _require("SUPABASE_SERVICE_ROLE_KEY")
     api_sync_url = (os.environ.get("API_SYNC_URL") or "").strip()
     sync_token = (os.environ.get("SYNC_TOKEN") or "").strip()
     only_municipality = (os.environ.get("MUNICIPALITY_SAFE_NAME") or "").strip() or None
@@ -253,17 +237,18 @@ def main():
     else:
         if api_sync_url or sync_token:
             logger.warning(
-                "API_SYNC_URL/SYNC_TOKEN incomplete; falling back to direct Supabase upsert"
+                "API_SYNC_URL/SYNC_TOKEN incomplete; falling back to direct database upsert"
             )
         else:
-            logger.info("Write mode: direct Supabase upsert (API_SYNC_URL unset)")
+            logger.info("Write mode: direct database upsert (API_SYNC_URL unset)")
 
-    supabase = create_service_client(supabase_url, supabase_key)
-    proposals_store = SupabaseProposalsStore(supabase)
-    amnen_store = SupabaseAmnenStore(supabase)
+    conn = connect(database_url())
+    storage = create_object_store()
+    proposals_store = NeonProposalsStore(conn)
+    amnen_store = NeonAmnenStore(conn)
 
     municipalities = municipalities_for_sync(
-        supabase,
+        conn,
         only_municipality=only_municipality,
         force_in_system=force_in_system,
     )
@@ -278,7 +263,7 @@ def main():
         safe_name = mun["safe_name"]
         proper_name = mun.get("proper_name") or mun.get("name") or safe_name
         try:
-            context = fetch_municipality_context(supabase, safe_name)
+            context = fetch_municipality_context(conn, safe_name)
             orphan_fallback = orphan_fallback_from_context(context)
 
             if is_goteborg_municipality(safe_name):
@@ -315,7 +300,7 @@ def main():
                     row,
                     existing=existing_state.get(str(row["matter_id"])),
                     detail_fetch_succeeded=item.get("_detail_fetch_succeeded", True),
-                    supabase=supabase,
+                    storage=storage,
                     in_active_feed=matter_id in active_matter_ids,
                     mirror_concerns=is_goteborg_municipality(safe_name),
                 )
@@ -353,7 +338,7 @@ def main():
                 )
 
             drop_mirrored_files_outside_keep_set(
-                supabase,
+                storage,
                 proposals_store,
                 safe_name,
                 active_matter_ids,

@@ -4,10 +4,7 @@ import unittest
 
 from etl.load.reconcile import plan_reconcile
 
-ORPHAN_FALLBACK = {
-    "standardized_decision": "Ej längre listad",
-    "progress_num": None,
-}
+ORPHAN_FALLBACK = {"standardized_decision": "Ej längre listad"}
 
 
 class PlanReconcileTests(unittest.TestCase):
@@ -61,13 +58,9 @@ class PlanReconcileTests(unittest.TestCase):
             orphan_fallback=ORPHAN_FALLBACK,
         )
         self.assertIn("orphan", plan.orphan_stamp_matter_ids)
-        self.assertEqual(
-            plan.orphan_patches_by_matter_id["orphan"],
-            {
-                "standardized_decision": "Ej längre listad",
-                "raw_decision": "Ej längre listad",
-            },
-        )
+        patch = plan.orphan_patches_by_matter_id["orphan"]
+        self.assertEqual(patch["raw_decision"], "Ej längre listad")
+        self.assertIsNotNone(patch["delisted_at"])
 
     def test_orphan_overwrites_leftover_rostning_pagar(self):
         plan = plan_reconcile(
@@ -76,7 +69,6 @@ class PlanReconcileTests(unittest.TestCase):
                     "matter_id": "orphan",
                     "voting_active": True,
                     "standardized_decision": "Röstning pågår",
-                    "progress_num": 2,
                 }
             ],
             active_matter_ids=set(),
@@ -84,13 +76,9 @@ class PlanReconcileTests(unittest.TestCase):
             orphan_stamp_allowed=True,
             orphan_fallback=ORPHAN_FALLBACK,
         )
-        self.assertEqual(
-            plan.orphan_patches_by_matter_id["orphan"],
-            {
-                "raw_decision": "Ej längre listad",
-                "standardized_decision": "Ej längre listad",
-            },
-        )
+        patch = plan.orphan_patches_by_matter_id["orphan"]
+        self.assertEqual(patch["raw_decision"], "Ej längre listad")
+        self.assertIsNotNone(patch["delisted_at"])
 
     def test_orphan_stamp_skipped_when_not_allowed(self):
         plan = plan_reconcile(

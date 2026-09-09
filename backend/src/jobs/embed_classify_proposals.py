@@ -13,14 +13,13 @@ from etl.transform.amne import (
 )
 from etl.transform.amne_shadow_report import render_shadow_report
 
+from etl.infra.db import connect, database_url, load_env
 from etl.infra.embedder import DEFAULT_EMBEDDING_MODEL, GatewayEmbedder
-from etl.infra.settings import load_env
 from etl.infra.summarizer import AnthropicSummarizer
-from etl.infra.supabase_client import create_service_client
 
-from etl.load.proposals_store import SupabaseProposalsStore
-from etl.load.amnen_store import SupabaseAmnenStore
-from etl.load.shadow_evaluations_store import SupabaseShadowEvaluationStore
+from etl.load.proposals_store import NeonProposalsStore
+from etl.load.amnen_store import NeonAmnenStore
+from etl.load.shadow_evaluations_store import NeonShadowEvaluationStore
 
 logging.basicConfig(level=logging.INFO)
 logging.getLogger("httpx").setLevel(logging.WARNING)
@@ -53,11 +52,9 @@ def _progress_logger(done: int, total: int, phase: str) -> None:
 
 def main():
     load_env()
-    supabase = create_service_client(
-        _require("SUPABASE_URL"), _require("SUPABASE_SERVICE_ROLE_KEY")
-    )
-    proposals = SupabaseProposalsStore(supabase)
-    amnen = SupabaseAmnenStore(supabase)
+    conn = connect(database_url())
+    proposals = NeonProposalsStore(conn)
+    amnen = NeonAmnenStore(conn)
     embedder = GatewayEmbedder(
         _require("AI_GATEWAY_API_KEY"),
         model=os.environ.get("AMNE_EMBEDDING_MODEL") or DEFAULT_EMBEDDING_MODEL,
@@ -66,7 +63,7 @@ def main():
     threshold = float(os.environ.get("AMNE_CLASSIFY_THRESHOLD") or DEFAULT_CLASSIFY_THRESHOLD)
     batch_size = int(os.environ.get("AMNE_EMBED_BATCH_SIZE") or DEFAULT_EMBED_BATCH_SIZE)
     shadow = _truthy("AMNE_SHADOW_MODE")
-    evaluations = SupabaseShadowEvaluationStore(supabase) if shadow else None
+    evaluations = NeonShadowEvaluationStore(conn) if shadow else None
 
     result = run_amne_pipeline(
         proposals,
