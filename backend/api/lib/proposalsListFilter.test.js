@@ -24,6 +24,18 @@ describe('buildProposalsListQuery', () => {
     assert.equal(/FROM proposals\b/.test(text), false)
   })
 
+  it('shows only Anslutna kommuner, never a staged one (ADR 0010)', () => {
+    // A staged Kommun's Förslag are mirrored while an operator decides, and
+    // proposals_public has no idea whether the Kommun is Ansluten — it resolves
+    // Status per Förslag. Ansluten is a property of the Kommun, so the join is
+    // where it belongs, and it is not optional: there is no request shape that
+    // drops it.
+    for (const query of [{}, { include_avslutade: 'true' }]) {
+      const { text } = buildProposalsListQuery(query)
+      assert.match(text, /JOIN municipalities m[\s\S]*m\.in_system/)
+    }
+  })
+
   it('does not re-implement visibility — the view owns it', () => {
     const { text, values } = buildProposalsListQuery({ include_avslutade: 'true' })
     assert.equal(text.includes('standardized_decision'), false)
@@ -33,7 +45,7 @@ describe('buildProposalsListQuery', () => {
 
   it('restricts to Aktiva by default', () => {
     const { text } = buildProposalsListQuery({})
-    assert.match(text, /WHERE voting_active/)
+    assert.match(text, /WHERE p\.voting_active/)
   })
 
   it('drops the Aktiva filter when Avslutade are requested', () => {
@@ -58,7 +70,7 @@ describe('buildProposalsListQuery', () => {
     )
     assert.match(
       text,
-      /WHERE voting_active AND municipality_safe_name = \$1 LIMIT \$2$/,
+      /WHERE p\.voting_active AND p\.municipality_safe_name = \$1 LIMIT \$2$/,
     )
     assert.deepEqual(values, ['goteborg-1480', 10])
   })
