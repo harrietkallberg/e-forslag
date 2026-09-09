@@ -55,3 +55,10 @@ code, stop and surface it to the orchestrator rather than deciding unilaterally.
 
 - **`karlshamn-1082, Antaget av nämnd → Genomförs ej`** still looks inverted. The user
   is aware and will fix it themselves. **Do not fix it, and do not build around it.**
+
+- **`src/jobs/` belonged to Phase 1b, `backend/scripts/` to Phase 4.** The Phase 1b spec
+  said both "every `.table(...)` in `backend/src`" and "`src/jobs/*` and `scripts/*` —
+  Phase 4", which contradicted itself. Ruling: Phase 1b converted **data access** in
+  `src/etl/` and `src/jobs/`; Phase 4 owns `backend/scripts/` and every *behavioural*
+  change to the jobs. `etl/infra/supabase_client.py` survives for `backend/scripts/`
+  alone. Do not re-open.
