@@ -2,8 +2,10 @@
 
 Anything that tests SQL — the view, the ETL adapters, the jobs' readers — needs
 the same three steps: connect to the dev branch, create a schema nobody else is
-using, run `backend/migrations/neon/*.sql` into it. Doing that once here keeps
-the three test files from drifting apart on how they set up.
+using, run `backend/migrations/neon/0001_initial_schema.sql` into it. Doing that
+once here keeps the test files from drifting apart on how they set up. (A second
+migration file would need adding here; there is only the one today, and
+`migration.apply_schema` remains the thing that applies the whole series.)
 
 Every user of this skips when DATABASE_URL_UNPOOLED is absent, which is the case
 in CI: the Neon branch credentials are gitignored and the suite must pass

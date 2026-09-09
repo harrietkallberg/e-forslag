@@ -27,6 +27,7 @@ from __future__ import annotations
 
 import os
 from pathlib import Path
+from typing import Collection, Mapping, Sequence
 
 POOLED_ENV = "DATABASE_URL"
 DIRECT_ENV = "DATABASE_URL_UNPOOLED"
@@ -95,3 +96,54 @@ def connect(url: str | None = None):
     url = url or database_url()
     guard_not_production(url)
     return psycopg.connect(url, autocommit=True, row_factory=dict_row)
+
+
+def fetch(conn, sql: str, params: Sequence = ()) -> list[dict]:
+    """Run one read and return its rows as plain dicts."""
+    with conn.cursor() as cur:
+        cur.execute(sql, params)
+        return [dict(row) for row in cur.fetchall()]
+
+
+def jsonb(row: Mapping, *columns: str) -> dict:
+    """Wrap the named columns for a jsonb parameter.
+
+    psycopg will not adapt a bare list or dict to jsonb; it needs `Json`.
+    """
+    from psycopg.types.json import Json
+
+    out = dict(row)
+    for column in columns:
+        if out.get(column) is not None:
+            out[column] = Json(out[column])
+    return out
+
+
+def upsert_sql(
+    table: str,
+    columns: Sequence[str],
+    *,
+    conflict: Sequence[str],
+    keep_existing: Collection[str] = (),
+) -> str:
+    """An idempotent INSERT ... ON CONFLICT DO UPDATE over `columns`.
+
+    `keep_existing` names columns an update must not overwrite with a value —
+    ADR 0008's ingest-owned `rostlank` — while still filling one that is NULL.
+
+    Column names are interpolated, not bound: they never come from input, only
+    from the adapters' own allow-lists, which reject anything they do not own.
+    """
+    updatable = [c for c in columns if c not in conflict]
+    placeholders = ", ".join(f"%({c})s" for c in columns)
+    assignments = ", ".join(
+        f"{c} = COALESCE({table}.{c}, EXCLUDED.{c})"
+        if c in keep_existing
+        else f"{c} = EXCLUDED.{c}"
+        for c in updatable
+    )
+    sql = (
+        f"INSERT INTO {table} ({', '.join(columns)}) VALUES ({placeholders}) "
+        f"ON CONFLICT ({', '.join(conflict)}) DO "
+    )
+    return sql + (f"UPDATE SET {assignments}" if updatable else "NOTHING")

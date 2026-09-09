@@ -2,7 +2,14 @@
 
 import unittest
 
-from migration.supabase_storage_to_neon import copy_object, repoint_files, storage_paths
+from fakes import FakeObjectStore, FakeSession
+
+from migration.supabase_storage_to_neon import (
+    Outcome,
+    copy_object,
+    repoint_files,
+    storage_paths,
+)
 
 SUPABASE_URL = (
     "https://project.supabase.co/storage/v1/object/public/proposal_files/"
@@ -19,8 +26,15 @@ MIRRORED = {
 PROVENANCE_ONLY = {"name": "Bilaga.pdf", "source_url": "https://mark.se/file/2"}
 
 
+NEON_BASE = "https://branch.storage.neon.tech/proposal-files"
+
+
 def neon_url(key):
-    return f"https://branch.storage.neon.tech/proposal-files/{key}"
+    return f"{NEON_BASE}/{key}"
+
+
+def fake_store(**kwargs):
+    return FakeObjectStore(base=NEON_BASE, **kwargs)
 
 
 class StoragePathsTests(unittest.TestCase):
@@ -57,63 +71,31 @@ class RepointFilesTests(unittest.TestCase):
         repoint_files([entry], neon_url)
         self.assertEqual(entry["storage_url"], SUPABASE_URL)
 
+    def test_an_object_that_failed_to_copy_keeps_its_supabase_url(self):
+        """That link still works and is the only record of where the bytes are."""
+        self.assertIsNone(repoint_files([MIRRORED], neon_url, moved=set()))
 
-class FakeResponse:
-    def __init__(self, content=b"png", content_type="image/png"):
-        self.content = content
-        self.headers = {"content-type": content_type}
-
-    def raise_for_status(self):
-        return None
-
-
-class FakeSession:
-    def __init__(self, response=None, error=None):
-        self.response = response or FakeResponse()
-        self.error = error
-        self.requested = []
-
-    def get(self, url, timeout=None):
-        self.requested.append(url)
-        if self.error:
-            raise self.error
-        return self.response
-
-
-class FakeStore:
-    def __init__(self, present=(), upload_error=None):
-        self.objects = {}
-        self.present = set(present)
-        self.upload_error = upload_error
-        self.content_types = {}
-
-    def exists(self, key):
-        return key in self.present or key in self.objects
-
-    def upload(self, key, body, *, content_type):
-        if self.upload_error:
-            raise self.upload_error
-        self.objects[key] = body
-        self.content_types[key] = content_type
-
-    def public_url(self, key):
-        return neon_url(key)
+    def test_only_the_keys_that_moved_are_repointed(self):
+        other = {**MIRRORED, "storage_path": "other/1/0-a.pdf"}
+        out = repoint_files([MIRRORED, other], neon_url, moved={KEY})
+        self.assertEqual(out[0]["storage_url"], neon_url(KEY))
+        self.assertEqual(out[1]["storage_url"], SUPABASE_URL)
 
 
 class CopyObjectTests(unittest.TestCase):
     def test_copies_the_bytes_and_keeps_the_content_type(self):
-        session, store = FakeSession(), FakeStore()
+        session, store = FakeSession(), fake_store()
 
-        self.assertEqual(copy_object(session, store, MIRRORED), "copied")
+        self.assertEqual(copy_object(session, store, MIRRORED), Outcome.COPIED)
 
         self.assertEqual(session.requested, [SUPABASE_URL])
-        self.assertEqual(store.objects[KEY], b"png")
+        self.assertEqual(store.objects[KEY], b"png-bytes")
         self.assertEqual(store.content_types[KEY], "image/png")
 
     def test_an_object_already_in_the_bucket_is_not_fetched_again(self):
-        session, store = FakeSession(), FakeStore(present=[KEY])
+        session, store = FakeSession(), fake_store(present=[KEY])
 
-        self.assertEqual(copy_object(session, store, MIRRORED), "present")
+        self.assertEqual(copy_object(session, store, MIRRORED), Outcome.PRESENT)
         self.assertEqual(session.requested, [])
 
     def test_a_download_failure_is_reported_not_raised(self):
@@ -121,16 +103,16 @@ class CopyObjectTests(unittest.TestCase):
         logged = []
 
         self.assertEqual(
-            copy_object(session, FakeStore(), MIRRORED, log=logged.append), "failed"
+            copy_object(session, fake_store(), MIRRORED, log=logged.append), Outcome.FAILED
         )
         self.assertIn(KEY, logged[0])
 
     def test_an_upload_failure_is_reported_not_raised(self):
-        store = FakeStore(upload_error=RuntimeError("bucket missing"))
+        store = fake_store(upload_error=RuntimeError("bucket missing"))
         logged = []
 
         self.assertEqual(
-            copy_object(FakeSession(), store, MIRRORED, log=logged.append), "failed"
+            copy_object(FakeSession(), store, MIRRORED, log=logged.append), Outcome.FAILED
         )
         self.assertIn("bucket missing", logged[0])
 
@@ -139,7 +121,7 @@ class CopyObjectTests(unittest.TestCase):
         logged = []
 
         self.assertEqual(
-            copy_object(FakeSession(), FakeStore(), entry, log=logged.append), "failed"
+            copy_object(FakeSession(), fake_store(), entry, log=logged.append), Outcome.FAILED
         )
 
 

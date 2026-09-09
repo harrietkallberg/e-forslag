@@ -195,6 +195,34 @@ class ReconcileMunicipalityTests(unittest.TestCase):
             "https://sjalvservice.example.se/forslag/show/needs-link",
         )
 
+    def test_a_delisted_forslag_that_comes_back_becomes_visible_again(self):
+        """A relisted Förslag must not stay hidden: proposals_public resolves
+        delisted_at ahead of everything else, so reconcile has to clear it."""
+        store = MemoryProposalsStore(
+            [
+                {
+                    "municipality_safe_name": "ljusdal-2161",
+                    "matter_id": "returned",
+                    "voting_active": True,
+                    "raw_decision": None,
+                    "delisted_at": "2026-01-01T00:00:00+00:00",
+                }
+            ]
+        )
+
+        reconcile_municipality(
+            store,
+            municipality_safe_name="ljusdal-2161",
+            active_matter_ids={"returned"},
+            archived_matter_ids=set(),
+            orphan_stamp_allowed=True,
+            orphan_fallback=ORPHAN_FALLBACK,
+        )
+
+        row = store.get("ljusdal-2161", "returned")
+        self.assertIsNone(row["delisted_at"])
+        self.assertEqual(row["standardized_decision"], "Röstning pågår")
+
     def test_archived_hit_deactivated_but_not_orphan_stamped(self):
         store = MemoryProposalsStore(
             [

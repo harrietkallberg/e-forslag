@@ -12,6 +12,7 @@ same order `proposals_public` uses; writes drop it.
 
 from typing import Mapping, Optional, Sequence
 
+from etl.infra.db import fetch, jsonb, upsert_sql
 from etl.municipalities import GBG_MUNICIPALITY_SAFE_NAME, is_goteborg_municipality
 from etl.transform.decision_mapping import resolve_standardized_decision
 
@@ -104,29 +105,6 @@ def split_fields(fields: Mapping) -> tuple[dict, dict]:
     return source, enrichment
 
 
-def _jsonb(row: dict) -> dict:
-    """`files` is jsonb; psycopg needs it wrapped, not handed a bare list."""
-    if "files" in row and row["files"] is not None:
-        from psycopg.types.json import Json
-
-        return {**row, "files": Json(row["files"])}
-    return row
-
-
-def _upsert_sql(table: str, columns: Sequence[str], *, keep_existing: Sequence[str] = ()) -> str:
-    updatable = [c for c in columns if c not in KEY_COLUMNS]
-    placeholders = ", ".join(f"%({c})s" for c in columns)
-    assignments = ", ".join(
-        f"{c} = COALESCE({table}.{c}, EXCLUDED.{c})" if c in keep_existing else f"{c} = EXCLUDED.{c}"
-        for c in updatable
-    )
-    sql = (
-        f"INSERT INTO {table} ({', '.join(columns)}) VALUES ({placeholders}) "
-        f"ON CONFLICT ({', '.join(KEY_COLUMNS)}) DO "
-    )
-    return sql + (f"UPDATE SET {assignments}" if updatable else "NOTHING")
-
-
 # Every read joins the same three tables: the Förslag, what we derived about
 # it, and the Kommun's mapping for its raw label. The mapping column is named
 # `mapped_decision` so it cannot be mistaken for a stored Status.
@@ -155,9 +133,7 @@ class NeonProposalsStore:
         self._conn = conn
 
     def _fetch(self, sql: str, params: Sequence = ()) -> list[dict]:
-        with self._conn.cursor() as cur:
-            cur.execute(sql, params)
-            return [dict(row) for row in cur.fetchall()]
+        return fetch(self._conn, sql, params)
 
     def upsert(self, municipality_safe_name: str, rows: Sequence[Mapping]) -> int:
         source_rows: list[dict] = []
@@ -166,7 +142,7 @@ class NeonProposalsStore:
             source, enrichment = split_fields(row)
             source["municipality_safe_name"] = municipality_safe_name
             source["matter_id"] = str(source["matter_id"])
-            source_rows.append(_jsonb(source))
+            source_rows.append(jsonb(source, "files"))
             if enrichment:
                 enrichment.update(
                     municipality_safe_name=municipality_safe_name,
@@ -194,7 +170,12 @@ class NeonProposalsStore:
         for row in rows:
             by_columns.setdefault(tuple(sorted(row.keys())), []).append(row)
         for columns, batch in by_columns.items():
-            cur.executemany(_upsert_sql(table, columns, keep_existing=keep_existing), batch)
+            cur.executemany(
+                upsert_sql(
+                    table, columns, conflict=KEY_COLUMNS, keep_existing=keep_existing
+                ),
+                batch,
+            )
 
     def list_by_municipality(self, municipality_safe_name: str) -> list[dict]:
         rows = self._fetch(
@@ -283,12 +264,13 @@ class NeonProposalsStore:
                     f"UPDATE proposals SET {assignments}"
                     " WHERE municipality_safe_name = %(municipality_safe_name)s"
                     " AND matter_id = %(matter_id)s",
-                    _jsonb(
+                    jsonb(
                         {
                             **source,
                             "municipality_safe_name": municipality_safe_name,
                             "matter_id": matter_id,
-                        }
+                        },
+                        "files",
                     ),
                 )
             if enrichment:
@@ -299,7 +281,10 @@ class NeonProposalsStore:
                     municipality_safe_name=municipality_safe_name, matter_id=matter_id
                 )
                 cur.execute(
-                    _upsert_sql("proposal_enrichment", tuple(enrichment)), enrichment
+                    upsert_sql(
+                        "proposal_enrichment", tuple(enrichment), conflict=KEY_COLUMNS
+                    ),
+                    enrichment,
                 )
 
 
