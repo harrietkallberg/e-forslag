@@ -1,10 +1,6 @@
 import { Router } from 'express'
-import { supabase } from '../index.js'
-import {
-  applyVisitorVisibleFilter,
-  visitorVisibleRows,
-  votingActiveOnly,
-} from '../lib/proposalsListFilter.js'
+import { rows } from '../lib/db.js'
+import { buildProposalsListQuery } from '../lib/proposalsListFilter.js'
 import { canonicalMunicipalitySafeName } from '../lib/municipalitySafeName.js'
 import { toPublicProposal } from '../lib/toPublicProposal.js'
 
@@ -17,27 +13,15 @@ proposalsRouter.get('/', async (req, res) => {
       : req.query.municipality_safe_name
     const limit = req.query.limit ? Number(req.query.limit) : undefined
 
-    let query = supabase.from('proposals').select('*')
+    // proposals_public returns only rows a visitor may see and computes
+    // Status on read (ADR 0009/0011), so no visibility filter is left to
+    // apply here — and no deep link can reach an omitted Förslag.
+    const { text, values } = buildProposalsListQuery(req.query, {
+      municipalitySafeName,
+      limit,
+    })
 
-    if (votingActiveOnly(req.query)) {
-      query = query.eq('voting_active', true)
-    }
-
-    if (municipalitySafeName) {
-      query = query.eq('municipality_safe_name', municipalitySafeName)
-    }
-    query = applyVisitorVisibleFilter(query)
-    if (limit != null && limit > 0) {
-      query = query.limit(limit)
-    }
-
-    const { data, error } = await query
-
-    if (error) {
-      res.status(500).json({ error: error.message })
-      return
-    }
-    res.json(visitorVisibleRows(data ?? []).map(toPublicProposal))
+    res.json((await rows(text, values)).map(toPublicProposal))
   } catch (err) {
     res.status(500).json({ error: err.message })
   }
