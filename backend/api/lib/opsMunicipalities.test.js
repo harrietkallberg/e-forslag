@@ -104,6 +104,9 @@ describe('listOpsMunicipalities', () => {
         base_url: 'https://sjalvservice.falun.se/forslag/',
         active_url: 'https://sjalvservice.falun.se/forslag/activedata/99',
         archived_url: 'https://sjalvservice.falun.se/forslag/archiveddata/99',
+        staged_at: null,
+        staging_age_hours: null,
+        staging_expires_at: null,
         voting_threshold: null,
         voting_threshold_manually_verified: false,
       },
@@ -115,10 +118,31 @@ describe('listOpsMunicipalities', () => {
         base_url: null,
         active_url: null,
         archived_url: null,
+        staged_at: null,
+        staging_age_hours: null,
+        staging_expires_at: null,
         voting_threshold: null,
         voting_threshold_manually_verified: false,
       },
     ])
+  })
+
+  it('shows a staged Kommun with the age of its staging (ADR 0010)', async () => {
+    // Not-Ansluten alone cannot tell an attempt started last night from one
+    // abandoned a fortnight ago. The age is that difference.
+    const municipalities = trackingStore([
+      { ...FALUN, in_system: false, staged_at: '2026-09-08T12:00:00+00:00' },
+    ])
+
+    const result = await listOpsMunicipalities(
+      { adminSecret: ADMIN_SECRET, municipalities },
+      { providedSecret: ADMIN_SECRET, now: new Date('2026-09-09T12:00:00.000Z') },
+    )
+
+    assert.equal(result.body[0].in_system, false)
+    assert.equal(result.body[0].staged_at, '2026-09-08T12:00:00+00:00')
+    assert.equal(result.body[0].staging_age_hours, 24)
+    assert.equal(result.body[0].staging_expires_at, '2026-09-22T12:00:00.000Z')
   })
 
   it('fails closed when ADMIN_SECRET is shorter than 32 characters', async () => {
