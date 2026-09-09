@@ -23,11 +23,11 @@ export default [
       },
     },
     rules: {
-      // Unused function arguments are load-bearing here: `orphanFallback` is
-      // part of the admin-sync request contract the Python ETL still sends,
-      // and Express handlers take `(req, res)` whether or not both are read.
-      // A leading underscore marks a binding that exists only to be dropped,
-      // as when a test destructures one field away from a fixture.
+      // Unused function arguments are load-bearing here: Express handlers take
+      // `(req, res)` whether or not both are read, and a middleware's arity is
+      // what tells Express it is an error handler. A leading underscore marks a
+      // binding that exists only to be dropped, as when a test destructures one
+      // field away from a fixture.
       'no-unused-vars': [
         'error',
         { args: 'none', varsIgnorePattern: '^_', ignoreRestSiblings: true },

@@ -25,22 +25,25 @@ export function hasLeftoverStatus(row) {
 }
 
 /**
+ * The patch for a true orphan — in neither feed, nor this run's payload.
+ *
+ * **ADR 0002's `raw_decision` sentinel is no longer written.** It existed
+ * because there was nowhere else to record the determination; `delisted_at` is
+ * that place now, and ADR 0008 makes `raw_decision` source-owned — it mirrors
+ * what the Kommun published, and no Kommun published `Ej längre listad`.
+ * Writing it also made the determination self-sealing: a Kommun with no mapping
+ * for the sentinel would find its own delisted Förslag unreadable on the next
+ * run (see `visitor_visible` in adminSync.js), so reconcile could never revise
+ * itself. Rows migrated from Supabase keep the sentinel they arrived with;
+ * `ORPHAN_RAW_DECISION` stays exported because `opsDecisionMappings.js` still
+ * protects their mapping row.
+ *
+ * Mirrors `etl.transform.decision_mapping.orphan_patch_for_row`.
+ *
  * @param {Record<string, unknown>} existingRow a `proposals_public` row
- * @param {Record<string, unknown>} orphanFallback
  * @param {{ now?: () => Date }} [clock]
  */
-export function orphanPatchForRow(
-  existingRow,
-  orphanFallback,
-  { now = () => new Date() } = {},
-) {
-  /** @type {Record<string, unknown>} */
-  const patch = {}
-  if (!existingRow.raw_decision) {
-    patch.raw_decision = ORPHAN_RAW_DECISION
-  }
-  if (!hasLeftoverStatus(existingRow)) {
-    patch.delisted_at = now().toISOString()
-  }
-  return patch
+export function orphanPatchForRow(existingRow, { now = () => new Date() } = {}) {
+  if (hasLeftoverStatus(existingRow)) return {}
+  return { delisted_at: now().toISOString() }
 }
