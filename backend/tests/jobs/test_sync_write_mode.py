@@ -4,10 +4,7 @@ import unittest
 
 from jobs.sync_proposals import admin_sync_payload, resolve_write_mode
 
-ORPHAN_FALLBACK = {
-    "standardized_decision": "Ej längre listad",
-    "progress_num": None,
-}
+ORPHAN_FALLBACK = {"standardized_decision": "Ej längre listad"}
 
 
 class ResolveWriteModeTests(unittest.TestCase):
@@ -18,7 +15,7 @@ class ResolveWriteModeTests(unittest.TestCase):
         )
 
     def test_falls_back_to_direct_when_api_secrets_missing(self):
-        # Matches GitHub Actions today: SUPABASE_* set, API_SYNC_* empty
+        # Matches GitHub Actions today: DATABASE_URL set, API_SYNC_* empty
         self.assertEqual(resolve_write_mode("", ""), "direct")
         self.assertEqual(resolve_write_mode(None, None), "direct")
         self.assertEqual(resolve_write_mode("https://api.example/sync", ""), "direct")
