@@ -42,6 +42,27 @@ export function toJsonTimestamp(value) {
 }
 
 /**
+ * A JS `Date` rendered the way Postgres renders a `timestamptz` into JSON.
+ *
+ * Not every timestamp in a response body has been read out of a column. A
+ * derived instant — `staging_expires_at` is one, computed by adding the
+ * staging window to `staged_at` — never passes a type parser, so it would
+ * otherwise reach the client in `Date.toISOString()`'s form and sit in the
+ * same payload as the column it was derived from, spelled differently:
+ *
+ *     staged_at:          2026-09-08T12:00:00+00:00
+ *     staging_expires_at: 2026-09-22T12:00:00.000Z
+ *
+ * A `Date` holds milliseconds where Postgres holds microseconds, and Postgres
+ * trims a fractional part that is all zeroes, so the rendering is: drop the
+ * `Z`, drop `.000`, and always spell the offset `+00:00` — a `Date` is UTC.
+ */
+export function jsonTimestampFromDate(date) {
+  const [, whole, fraction] = /^(.+)\.(\d{3})Z$/.exec(date.toISOString())
+  return fraction === '000' ? `${whole}+00:00` : `${whole}.${fraction}+00:00`
+}
+
+/**
  * `DATE` and `NUMERIC` would need the same treatment — pg gives a Date for
  * the first and a string for the second, where Postgres JSON gives a plain
  * date and an unquoted number. Neither is registered here because the schema
