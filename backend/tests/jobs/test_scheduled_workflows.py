@@ -27,6 +27,12 @@ from repo_paths import BACKEND_DIR, WORKFLOWS_DIR
 
 # Every workflow that invokes a Python job, and the console script or module it
 # runs. backend-tests.yml is not one of them — it runs the test suites.
+#
+# All four read DATABASE_URL; only three of them currently run on a schedule.
+# `embed-classify-proposals.yml` has its `schedule:` and `workflow_dispatch:`
+# commented out, so it fires on nothing and would not report a missing secret.
+# Not asserted — uncommenting that cron is a decision, not a regression — but
+# the handoff's human-tasks list says so, because the secret note implies four.
 JOB_WORKFLOWS = {
     "sync-proposals.yml": "sync-proposals",
     "embed-classify-proposals.yml": "embed-classify-proposals",
