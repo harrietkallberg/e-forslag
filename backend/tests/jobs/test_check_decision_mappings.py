@@ -38,7 +38,13 @@ class BackendTestCommandTests(unittest.TestCase):
         backend_directory = Path(__file__).resolve().parents[2]
         package = json.loads((backend_directory / "package.json").read_text())
 
-        self.assertEqual(package["scripts"]["test"], "node --test api/lib/*.test.js")
+        # Phase 1a put eslint in front of the Node suite. What this test is for
+        # is that `npm test` still runs the maintained suite, not the exact
+        # command line, so it asserts on the tail rather than the whole string.
+        self.assertTrue(
+            package["scripts"]["test"].endswith("node --test api/lib/*.test.js"),
+            package["scripts"]["test"],
+        )
         self.assertEqual(
             package["scripts"]["test:aggregation"],
             "python -m pytest tests/etl tests/jobs tests/migration -q",
