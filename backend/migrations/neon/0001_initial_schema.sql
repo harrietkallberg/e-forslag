@@ -57,8 +57,8 @@ CREATE TABLE municipalities (
   -- working state, not a resting one, so it is timed: this is what lets an ops
   -- surface show a staging's **age** — an abandoned attempt is then visible
   -- rather than indistinguishable from a deliberate one — and what
-  -- connectKommun.expireStagedKommuner reads to discard the Förslag of a
-  -- staging nobody confirmed. Deliberately not the same fact as
+  -- connectKommun.expireStagedKommuner reads to end a staging nobody
+  -- confirmed. Deliberately not the same fact as
   -- `in_system = false`: 237 kommuner are simply not Ansluten and were never
   -- staged at all.
   staged_at                          TIMESTAMPTZ,
@@ -71,6 +71,18 @@ CREATE TABLE municipalities (
   -- while it is NULL — so a Kommun can never become Ansluten carrying broken
   -- or absent Förslag.
   staged_synced_at                   TIMESTAMPTZ,
+
+  -- Whether the Kommun was Ansluten when the open staging began; NULL whenever
+  -- there is none. This is what makes expiry safe to run unattended. An
+  -- abandoned staging is discarded — its mirrored Förslag deleted — and that
+  -- is right for a Kommun nobody ever connected, whose Förslag reached no
+  -- visitor. It would be destructive for a Kommun that was already Ansluten
+  -- and was merely being restaged with corrected feed URLs: a fortnight of
+  -- operator silence would then delete a live Kommun's Förslag and take it off
+  -- every visitor surface. Expiry reads this and reverts such a Kommun to
+  -- Ansluten instead, deleting nothing. Recorded when the staging opens,
+  -- because a fortnight later nothing else remembers which case it was.
+  staged_prior_in_system             BOOLEAN,
 
   -- Geography for the Startsida map.
   center_x                           DOUBLE PRECISION,

@@ -49,7 +49,8 @@ function createOpsMunicipalitiesStore() {
     async listAll() {
       return queryRows(
         `SELECT municipality_code, safe_name, proper_name, in_system, base_url,
-                active_url, archived_url, staged_at, staged_synced_at,
+                active_url, archived_url,
+                staged_at, staged_synced_at, staged_prior_in_system,
                 voting_threshold, voting_threshold_manually_verified
            FROM municipalities
           ORDER BY proper_name`,
@@ -69,16 +70,28 @@ adminMunicipalitiesRouter.get('/', async (req, res) => {
       return
     }
 
-    // Discard stagings nobody confirmed before listing, so the list an
+    // End the stagings nobody confirmed before listing, so the list an
     // operator reads is the truth rather than a promise (ADR 0010). This runs
     // here because the repo has no scheduler to hang it on and this is the one
     // surface where staging age is read; `expireStagedKommuner` is idempotent
     // and takes `now`, so a scheduled job can take it over unchanged. It is
     // deliberately behind the same secret check as the listing itself.
-    const discarded = await expireStagedKommuner({ store: createConnectKommunStore() })
+    //
+    // Discarded and reverted are logged apart because only the first deleted
+    // anything.
+    const { discarded, reverted } = await expireStagedKommuner({
+      store: createConnectKommunStore(),
+    })
     if (discarded.length > 0) {
       console.warn(
-        `Discarded ${discarded.length} expired staging(s): ${discarded.join(', ')}`,
+        `Discarded ${discarded.length} expired staging(s), deleting their Förslag: ` +
+          discarded.join(', '),
+      )
+    }
+    if (reverted.length > 0) {
+      console.warn(
+        `Reverted ${reverted.length} expired staging(s) to Ansluten, Förslag kept: ` +
+          reverted.join(', '),
       )
     }
 
