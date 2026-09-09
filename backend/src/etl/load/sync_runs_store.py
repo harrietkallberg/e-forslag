@@ -6,19 +6,28 @@ as succeeded or failed. Splitting them would put the run id in the job's hands
 for no benefit.
 
 **Per-Kommun isolation is the whole point of the run row.** The daily job walks
-53 Kommuner; one broken feed must not fail the other 52. So every method here
-is deliberately *survivable*: a bookkeeping failure is logged and swallowed
-rather than raised, because the alternative is that failing to record a
-Kommun's failure also stops the next Kommun from syncing. The one exception is
-`start`, which runs before any work and whose failure means the database is
-unreachable — there is nothing to isolate at that point.
+53 Kommuner; one broken feed must not fail the other 52. So the *counter*
+writes here are deliberately *survivable*: a bookkeeping failure is logged and
+swallowed rather than raised, because the alternative is that failing to record
+a Kommun's failure also stops the next Kommun from syncing.
 
-Raw first, transform second (Phase 2). `land_raw_payload` is called with the
-extractor's output *before* anything normalizes it, so a transform bug can be
-re-run over exactly what the fetch saw. Re-fetching instead would mean walking
-a Kommun's whole archive one rate-limited detail page at a time, and ADR 0007
-records that we do not know whether an archived feed still serves what it
-served yesterday.
+Two methods are not bookkeeping and do not get that treatment:
+
+* `start` runs before any work, and its failure means the database is
+  unreachable — there is nothing left to isolate at that point.
+* `land_raw_payload` **raises**, because what it writes is not a counter. Raw
+  first, transform second (Phase 2): the payload is landed with the extractor's
+  output *before* anything normalizes it, so a transform bug can be re-run over
+  exactly what the fetch saw. Re-fetching instead would mean walking a Kommun's
+  whole archive one rate-limited detail page at a time, and ADR 0007 records
+  that we do not know whether an archived feed still serves what it served
+  yesterday. The landed payload is also the substrate for the ADR 0007
+  verification. Swallowing a failed landing would leave the transform running
+  and `proposals` written from a payload nothing stored — a silent loss of the
+  evidence, which is worse than the Kommun failing. So a landing failure fails
+  that Kommun's run (recorded, with its error, by `fail`) and the job moves to
+  the next one. That is still per-Kommun isolation; it is just isolation at the
+  Kommun boundary rather than at the statement.
 """
 
 from __future__ import annotations
@@ -40,7 +49,10 @@ class SyncRunsStore(Protocol):
 
     def land_raw_payload(
         self, run_id: Optional[str], municipality_safe_name: str, payload: Mapping
-    ) -> None: ...
+    ) -> None:
+        """Store the fetch verbatim. **Raises if it cannot** — see the module
+        docstring: a payload that was not landed must not be transformed."""
+        ...
 
     def succeed(
         self, run_id: Optional[str], *, rows_seen: int, rows_upserted: int
@@ -50,10 +62,15 @@ class SyncRunsStore(Protocol):
         self,
         run_id: Optional[str],
         *,
-        error: str,
+        error: object,
         rows_seen: int = 0,
         rows_upserted: int = 0,
-    ) -> None: ...
+    ) -> None:
+        """Close a run as failed. `error` is whatever the caller caught — an
+        exception, a string, anything — and the store renders it into the
+        non-empty bounded text the `sync_runs` CHECK constraint demands, so no
+        caller has to remember to stringify first."""
+        ...
 
 
 def truncate_error(error: object, *, limit: int = 4000) -> str:
@@ -88,20 +105,29 @@ class NeonSyncRunsStore:
     def land_raw_payload(
         self, run_id: Optional[str], municipality_safe_name: str, payload: Mapping
     ) -> None:
+        """Land one Kommun's fetch as JSONB. **Not survivable — this raises.**
+
+        Every other write here is a counter, and losing a counter costs a line
+        in a report. Losing this costs the fetch itself: the transform would
+        run on, `proposals` would be written from a payload nothing stored, and
+        the row the ADR 0007 verification reads back would be yesterday's or
+        absent. An item psycopg cannot serialise and a failed INSERT both land
+        here, and both mean the same thing — raw first did not happen, so
+        transform second must not.
+        """
         from psycopg.types.json import Json
 
-        self._survivable(
-            "land raw payload for",
-            municipality_safe_name,
-            "INSERT INTO sync_raw_payloads"
-            " (municipality_safe_name, sync_run_id, fetched_at, payload)"
-            " VALUES (%s, %s, now(), %s)"
-            " ON CONFLICT (municipality_safe_name) DO UPDATE SET"
-            " sync_run_id = EXCLUDED.sync_run_id,"
-            " fetched_at = EXCLUDED.fetched_at,"
-            " payload = EXCLUDED.payload",
-            (municipality_safe_name, run_id, Json(dict(payload))),
-        )
+        with self._conn.cursor() as cur:
+            cur.execute(
+                "INSERT INTO sync_raw_payloads"
+                " (municipality_safe_name, sync_run_id, fetched_at, payload)"
+                " VALUES (%s, %s, now(), %s)"
+                " ON CONFLICT (municipality_safe_name) DO UPDATE SET"
+                " sync_run_id = EXCLUDED.sync_run_id,"
+                " fetched_at = EXCLUDED.fetched_at,"
+                " payload = EXCLUDED.payload",
+                (municipality_safe_name, run_id, Json(dict(payload))),
+            )
 
     def succeed(
         self, run_id: Optional[str], *, rows_seen: int, rows_upserted: int
@@ -112,7 +138,7 @@ class NeonSyncRunsStore:
         self,
         run_id: Optional[str],
         *,
-        error: str,
+        error: object,
         rows_seen: int = 0,
         rows_upserted: int = 0,
     ) -> None:
@@ -130,16 +156,18 @@ class NeonSyncRunsStore:
         )
 
     def _survivable(self, what: str, subject: object, sql: str, params) -> None:
-        """Run one bookkeeping write; log and continue if it fails.
+        """Run one counter write; log and continue if it fails.
 
         Bookkeeping must never be the reason a Kommun takes the run down with
         it. The connection is autocommit, so a failed statement here leaves the
-        next Kommun's statements unaffected.
+        next Kommun's statements unaffected. Only the run-row writes come
+        through here — `land_raw_payload` deliberately does not, because what
+        it stores is the fetch rather than a count of it.
         """
         try:
             with self._conn.cursor() as cur:
                 cur.execute(sql, params)
-        except Exception as exc:  # pragma: no cover - exercised by the memory double
+        except Exception as exc:
             logger.warning("Could not %s %s: %s", what, subject, exc)
 
 
@@ -149,6 +177,12 @@ class MemorySyncRunsStore:
     Holds the run rows as dicts in the order they were opened, which is what
     the job's tests assert on: that every Kommun got a row, and that a Kommun
     that threw got a `failed` row rather than none.
+
+    Nothing here can fail, so it says nothing about what the job does when a
+    bookkeeping write *does* fail. Tests that want that override a method to
+    raise (see `tests/jobs/test_sync_runs.py`), or drive `NeonSyncRunsStore`
+    against a connection whose `execute` raises
+    (`tests/etl/load/test_sync_runs_survivability.py`).
     """
 
     def __init__(self):
@@ -187,7 +221,7 @@ class MemorySyncRunsStore:
         self,
         run_id: Optional[str],
         *,
-        error: str,
+        error: object,
         rows_seen: int = 0,
         rows_upserted: int = 0,
     ) -> None:

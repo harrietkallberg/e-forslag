@@ -2,10 +2,14 @@
 
 The memory double in `tests/jobs/test_sync_runs.py` says what the job does with
 the bookkeeping; this says the SQL and its constraints agree — the CHECK that a
-failed run must carry an error, the JSONB round-trip, and the survivability
-that keeps a bookkeeping failure from taking the run down with it.
+failed run must carry an error, the JSONB round-trip, the survivability that
+keeps a counter's failure from taking the run down with it, and the one write
+that is deliberately *not* survivable.
 
-Skipped without DATABASE_URL_UNPOOLED, which is the case in CI.
+Skipped without DATABASE_URL_UNPOOLED, which is the case in CI. What can be
+said without Postgres is said in `test_sync_runs_survivability.py`, which runs
+everywhere; what is left here is what only a real database can answer — the
+CHECK constraint, the JSONB round trip, and the foreign keys.
 """
 
 import unittest
@@ -125,18 +129,35 @@ class NeonSyncRunsStoreTests(unittest.TestCase):
 
     def test_bookkeeping_that_fails_does_not_take_the_run_down_with_it(self):
         """Failing to record a Kommun's failure must not stop the next Kommun.
-        `start` is the exception — it runs before any work, and its failure
-        means the database is gone."""
+
+        Two methods are excepted, and both are excepted deliberately: `start`
+        runs before any work and its failure means the database is gone, and
+        `land_raw_payload` writes the fetch rather than a count of it — see the
+        test below."""
         run_id = self.store.start(MUNICIPALITY)
         # A run id that is not a uuid makes the UPDATE fail in the database.
         self.store.succeed("not-a-uuid", rows_seen=1, rows_upserted=1)
         self.store.fail("not-a-uuid", error="boom")
-        self.store.land_raw_payload(run_id, "no-such-kommun", {"items": []})
 
         # The connection is still usable and the real run still closes.
         self.store.succeed(run_id, rows_seen=1, rows_upserted=1)
         (run,) = self.runs()
         self.assertEqual(run["status"], SUCCEEDED)
+
+    def test_a_landing_the_database_refuses_raises_rather_than_being_swallowed(self):
+        """The one write here that is not survivable bookkeeping.
+
+        Swallowing it would leave `jobs.sync_proposals` transforming, and
+        `proposals` written, from a payload the database never took — losing
+        the only copy of what the fetch saw. The Kommun fails instead, and the
+        job moves to the next one."""
+        import psycopg
+
+        run_id = self.store.start(MUNICIPALITY)
+        with self.assertRaises(psycopg.errors.ForeignKeyViolation):
+            self.store.land_raw_payload(run_id, "no-such-kommun", {"items": []})
+
+        self.assertEqual(self.payloads(), [])
 
 
 if __name__ == "__main__":
