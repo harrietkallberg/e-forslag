@@ -212,10 +212,30 @@ class ProposalsPublicView(unittest.TestCase):
         self.delist("1")
         self.assertEqual(self.view(), {})
 
-    def test_delisting_keeps_a_leftover_status_that_is_already_avslutat(self):
-        self.add_mapping("Beslutad", "Beslut fattat")
+    def test_delisting_wins_over_a_later_mapping_of_the_raw_label(self):
+        # The republish hole. Reconcile delists a Förslag whose raw label was
+        # unmapped at the time; an operator maps that label to a visible Status
+        # months later. Recomputing ADR 0002's precedence on read would put the
+        # Förslag back on visitor surfaces. delisted_at is a determination, so
+        # it does not.
         self.add_proposal("1", raw_decision="Beslutad")
         self.delist("1")
+        self.assertEqual(self.view(), {})
+        self.add_mapping("Beslutad", "Beslut fattat")
+        self.assertEqual(self.view(), {})
+
+    def test_a_leftover_avslutat_status_is_kept_by_not_delisting_it(self):
+        # ADR 0002's "leftover Status already other → keep existing Status" is
+        # expressed in the write: reconcile leaves delisted_at NULL, so the
+        # Förslag keeps the Status its label maps to.
+        self.add_mapping("Beslutad", "Beslut fattat")
+        self.add_proposal("1", raw_decision="Beslutad")
+        with self.conn.cursor() as cur:
+            cur.execute(
+                "INSERT INTO proposal_enrichment (municipality_safe_name, matter_id,"
+                " last_seen_in_active_feed_at) VALUES ('falun-2080', '1', now())"
+            )
+        self.conn.commit()
         self.assertEqual(self.view(), {"1": "Beslut fattat"})
 
     def test_enrichment_without_delisting_changes_nothing(self):

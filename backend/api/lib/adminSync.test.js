@@ -4,7 +4,6 @@ import { adminSync, createMemoryProposalsStore } from './adminSync.js'
 
 const ORPHAN_FALLBACK = {
   standardized_decision: 'Ej längre listad',
-  progress_num: null,
 }
 
 describe('admin-sync reconcile', () => {
@@ -230,7 +229,7 @@ describe('admin-sync reconcile', () => {
         matter_id: 'orphan',
         voting_active: true,
         standardized_decision: 'Röstning pågår',
-        progress_num: 2,
+        votes: 42,
       },
     ])
 
@@ -247,8 +246,10 @@ describe('admin-sync reconcile', () => {
 
     const orphan = await proposals.get('ljusdal-2161', 'orphan')
     assert.equal(orphan.standardized_decision, 'Ej längre listad')
-    assert.equal(orphan.progress_num, 2)
     assert.equal(orphan.raw_decision, 'Ej längre listad')
+    // The orphan patch is narrow: it writes Status and the sentinel, and
+    // leaves every source-owned column the Kommun published alone (ADR 0002).
+    assert.equal(orphan.votes, 42)
   })
 
   it('skips orphan stamp when not allowed but still deactivates', async () => {
@@ -258,8 +259,8 @@ describe('admin-sync reconcile', () => {
         matter_id: 'orphan',
         voting_active: true,
         raw_decision: null,
-        progress_num: 2,
         standardized_decision: null,
+        votes: 42,
       },
     ])
 
@@ -276,8 +277,9 @@ describe('admin-sync reconcile', () => {
 
     const orphan = await proposals.get('ljusdal-2161', 'orphan')
     assert.equal(orphan.voting_active, false)
-    assert.equal(orphan.progress_num, 2)
     assert.equal(orphan.raw_decision, null)
+    assert.equal(orphan.standardized_decision, null)
+    assert.equal(orphan.votes, 42)
   })
 
   it('does not orphan-stamp a matter that appears in the payload outside the active set', async () => {
@@ -287,7 +289,6 @@ describe('admin-sync reconcile', () => {
         matter_id: 'archived-hit',
         voting_active: true,
         raw_decision: 'Beslutad',
-        progress_num: 2,
       },
     ])
 
@@ -300,7 +301,6 @@ describe('admin-sync reconcile', () => {
             matter_id: 'archived-hit',
             voting_active: false,
             raw_decision: 'Beslutad',
-            progress_num: 4,
           },
         ],
         activeMatterIds: [],
@@ -322,7 +322,6 @@ describe('admin-sync reconcile', () => {
         matter_id: 'archived-no-row',
         voting_active: true,
         raw_decision: 'Bifallen',
-        progress_num: 4,
       },
     ])
 
