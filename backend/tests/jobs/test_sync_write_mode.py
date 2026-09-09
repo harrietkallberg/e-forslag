@@ -2,7 +2,7 @@
 
 import unittest
 
-from jobs.sync_proposals import admin_sync_payload, resolve_write_mode
+from jobs.sync_proposals import WriteTarget, admin_sync_payload, resolve_write_mode
 
 
 class ResolveWriteModeTests(unittest.TestCase):
@@ -18,6 +18,31 @@ class ResolveWriteModeTests(unittest.TestCase):
         self.assertEqual(resolve_write_mode(None, None), "direct")
         self.assertEqual(resolve_write_mode("https://api.example/sync", ""), "direct")
         self.assertEqual(resolve_write_mode("", "token-only"), "direct")
+
+
+class WriteTargetTests(unittest.TestCase):
+    """The three write settings travel as one object because they are one
+    decision: `mode` is derived from the other two, and a half-configured pair
+    must never reach `post_rows` as credentials."""
+
+    def test_both_secrets_present_gives_an_http_target_carrying_them(self):
+        target = WriteTarget.resolve("https://api.example/api/admin-sync ", " secret")
+
+        self.assertTrue(target.writes_over_http)
+        self.assertEqual(target.api_sync_url, "https://api.example/api/admin-sync")
+        self.assertEqual(target.sync_token, "secret")
+
+    def test_a_half_configured_pair_writes_direct_and_says_so(self):
+        for url, token in (("https://api.example/sync", ""), ("", "token-only")):
+            with self.subTest(url=url, token=token):
+                target = WriteTarget.resolve(url, token)
+                self.assertFalse(target.writes_over_http)
+                self.assertEqual(target.mode, "direct")
+
+    def test_nothing_configured_is_the_ci_case(self):
+        target = WriteTarget.resolve(None, None)
+
+        self.assertEqual(target, WriteTarget("direct", "", ""))
 
 
 class AdminSyncPayloadTests(unittest.TestCase):
