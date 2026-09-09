@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from typing import Mapping, Sequence
 
+from etl.infra.db import fetch, upsert_sql
+
 SHADOW_COLUMNS: frozenset[str] = frozenset(
     {
         "municipality_safe_name",
@@ -19,6 +21,8 @@ SHADOW_COLUMNS: frozenset[str] = frozenset(
         "source_excerpt",
     }
 )
+
+KEY_COLUMNS = ("municipality_safe_name", "matter_id")
 
 
 class MemoryShadowEvaluationStore:
@@ -42,24 +46,19 @@ class NeonShadowEvaluationStore:
         self._conn = conn
 
     def upsert_evaluation(self, row: Mapping) -> None:
-        payload = {k: v for k, v in dict(row).items() if k in SHADOW_COLUMNS}
-        unknown = sorted(set(row) - SHADOW_COLUMNS)
+        payload = dict(row)
+        unknown = sorted(set(payload) - SHADOW_COLUMNS)
         if unknown:
             raise ValueError(
                 "amne_shadow_evaluations has no column " + ", ".join(unknown)
             )
-        columns = tuple(payload)
-        updatable = [c for c in columns if c not in ("municipality_safe_name", "matter_id")]
-        assignments = ", ".join(f"{c} = EXCLUDED.{c}" for c in updatable)
-        sql = (
-            f"INSERT INTO amne_shadow_evaluations ({', '.join(columns)})"
-            f" VALUES ({', '.join('%(' + c + ')s' for c in columns)})"
-            " ON CONFLICT (municipality_safe_name, matter_id) DO "
-        ) + (f"UPDATE SET {assignments}" if updatable else "NOTHING")
         with self._conn.cursor() as cur:
-            cur.execute(sql, payload)
+            cur.execute(
+                upsert_sql(
+                    "amne_shadow_evaluations", tuple(payload), conflict=KEY_COLUMNS
+                ),
+                payload,
+            )
 
     def list_all(self) -> list[dict]:
-        with self._conn.cursor() as cur:
-            cur.execute("SELECT * FROM amne_shadow_evaluations")
-            return [dict(row) for row in cur.fetchall()]
+        return fetch(self._conn, "SELECT * FROM amne_shadow_evaluations")

@@ -2,48 +2,14 @@
 
 import unittest
 
+from fakes import FakeObjectStore, FakeResponse
+
 from etl.load.proposals_store import MemoryProposalsStore
 from etl.transform.proposal_files import (
     apply_proposal_files,
     drop_mirrored_files_outside_keep_set,
     keeps_mirrored_files,
 )
-
-
-class FakeResponse:
-    def __init__(self, content=b"png-bytes", content_type="image/png"):
-        self.content = content
-        self.headers = {"content-type": content_type}
-
-    def raise_for_status(self):
-        return None
-
-
-class FakeObjectStore:
-    """The four methods etl.infra.storage_client.NeonObjectStore exposes."""
-
-    def __init__(self):
-        self.objects = {}
-        self.removed = []
-
-    def upload(self, key, body, *, content_type):
-        self.objects[key] = body
-
-    def public_url(self, key):
-        return f"https://storage.example/{key}"
-
-    def list_keys(self, prefix):
-        return [key for key in self.objects if key.startswith(prefix)]
-
-    def remove(self, keys):
-        self.removed.extend(keys)
-        for key in keys:
-            self.objects.pop(key, None)
-
-
-def fake_storage():
-    store = FakeObjectStore()
-    return store, store
 
 
 class KeepsMirroredFilesTests(unittest.TestCase):
@@ -74,7 +40,7 @@ class KeepsMirroredFilesTests(unittest.TestCase):
 
 class ApplyProposalFilesTests(unittest.TestCase):
     def test_mirrors_when_aktivt(self):
-        storage, bucket = fake_storage()
+        storage = bucket = FakeObjectStore()
         files = [{"name": "skiss.png", "url": "https://kommun.example/file/1"}]
 
         out = apply_proposal_files(
@@ -101,7 +67,7 @@ class ApplyProposalFilesTests(unittest.TestCase):
         self.assertEqual(bucket.objects["gavle/488861/0-skiss.png"], b"png-bytes")
 
     def test_does_not_download_when_avslutat(self):
-        storage, bucket = fake_storage()
+        storage = bucket = FakeObjectStore()
         fetched = []
 
         def http_get(url, timeout=None):
@@ -126,7 +92,7 @@ class ApplyProposalFilesTests(unittest.TestCase):
         self.assertEqual(bucket.objects, {})
 
     def test_removes_storage_objects_when_leaving_aktivt(self):
-        storage, bucket = fake_storage()
+        storage = bucket = FakeObjectStore()
         path = "gavle/488861/0-skiss.png"
         bucket.objects[path] = b"png-bytes"
         files = [
@@ -155,7 +121,7 @@ class ApplyProposalFilesTests(unittest.TestCase):
         self.assertNotIn(path, bucket.objects)
 
     def test_remirrors_from_source_url_when_becoming_aktivt_again(self):
-        storage, bucket = fake_storage()
+        storage = bucket = FakeObjectStore()
         files = [
             {
                 "name": "skiss.png",
@@ -178,7 +144,7 @@ class ApplyProposalFilesTests(unittest.TestCase):
         self.assertEqual(bucket.objects["gavle/488861/0-skiss.png"], b"png-bytes")
 
     def test_removes_bucket_objects_by_matter_prefix_when_json_has_no_storage_path(self):
-        storage, bucket = fake_storage()
+        storage = bucket = FakeObjectStore()
         path = "gavle/488861/0-skiss.png"
         bucket.objects[path] = b"png-bytes"
 
@@ -202,7 +168,7 @@ class ApplyProposalFilesTests(unittest.TestCase):
 class DropMirroredFilesOutsideKeepSetTests(unittest.TestCase):
     def test_strips_storage_for_row_no_longer_in_active_set(self):
         path = "gavle/100/0-skiss.png"
-        storage, bucket = fake_storage()
+        storage = bucket = FakeObjectStore()
         bucket.objects[path] = b"png-bytes"
         store = MemoryProposalsStore(
             [
@@ -255,7 +221,7 @@ class DropMirroredFilesOutsideKeepSetTests(unittest.TestCase):
 
     def test_deletes_orphaned_objects_after_files_json_already_lost_storage_path(self):
         path = "gavle/100/0-skiss.png"
-        storage, bucket = fake_storage()
+        storage = bucket = FakeObjectStore()
         bucket.objects[path] = b"png-bytes"
         store = MemoryProposalsStore(
             [

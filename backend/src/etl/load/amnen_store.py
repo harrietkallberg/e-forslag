@@ -4,15 +4,15 @@ from __future__ import annotations
 
 from typing import Mapping, Optional, Sequence
 
+from etl.infra.db import fetch
+
 
 class NeonAmnenStore:
     def __init__(self, conn):
         self._conn = conn
 
     def list_all(self) -> list[dict]:
-        with self._conn.cursor() as cur:
-            cur.execute("SELECT label, prototype, created_at FROM amnen")
-            return [dict(row) for row in cur.fetchall()]
+        return fetch(self._conn, "SELECT label, prototype, created_at FROM amnen")
 
     def list_labels(self) -> list[str]:
         return sorted(str(row["label"]) for row in self.list_all() if row.get("label"))

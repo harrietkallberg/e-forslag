@@ -60,9 +60,10 @@ def _source_url(file_info: Mapping) -> Optional[str]:
 class NeonObjectStore:
     """One bucket on one Neon branch, over the S3 API.
 
-    Deliberately four methods wide — upload, remove, list, public URL — because
-    that is all the mirror needs, and a narrow seam is what lets a test hand the
-    same shape to `mirror_proposal_files` without standing up an S3 stub.
+    Deliberately narrow — upload, remove, exists, list, public URL — because that
+    is all the mirror and the one-off object migration need between them, and a
+    small seam is what lets a test hand the same shape to `mirror_proposal_files`
+    without standing up an S3 stub.
     """
 
     def __init__(self, client, bucket: str = BUCKET_NAME, *, endpoint: str = ""):

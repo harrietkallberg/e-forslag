@@ -2,6 +2,8 @@
 
 import unittest
 
+from fakes import FakeObjectStore
+
 from etl.load.proposals_store import MemoryProposalsStore
 from etl.load.reconcile import sync_municipality_direct
 from etl.transform.amne import CURRENT_SUMMARY_VERSION, prepare_sync_row
@@ -20,26 +22,6 @@ FILES = [
     }
 ]
 ORPHAN_FALLBACK = {"standardized_decision": "Ej längre listad"}
-
-
-class FakeObjectStore:
-    """The etl.infra.storage_client.NeonObjectStore surface, seeded with one mirror."""
-
-    def __init__(self, seeded=True):
-        self.objects = {STORAGE_PATH: b"previously mirrored proposal"} if seeded else {}
-
-    def upload(self, key, body, *, content_type):
-        self.objects[key] = body
-
-    def public_url(self, key):
-        return f"https://storage.example/{key}"
-
-    def list_keys(self, prefix):
-        return [key for key in self.objects if key.startswith(prefix)]
-
-    def remove(self, keys):
-        for key in keys:
-            self.objects.pop(key, None)
 
 
 class MixedColumnBulkStore(MemoryProposalsStore):
@@ -87,7 +69,7 @@ class PrepareProposalForSyncTests(unittest.TestCase):
         previous = existing_proposal()
         previous["municipality_safe_name"] = "goteborg-1480"
         store = MemoryProposalsStore([previous])
-        bucket = FakeObjectStore()
+        bucket = FakeObjectStore({STORAGE_PATH: b'previously mirrored proposal'})
         incoming = {
             "municipality_safe_name": "goteborg-1480",
             "matter_id": MATTER_ID,
@@ -174,7 +156,7 @@ class PrepareProposalForSyncTests(unittest.TestCase):
             incoming,
             existing=store.list_amne_sync_state(MUNICIPALITY)[0],
             detail_fetch_succeeded=False,
-            storage=FakeObjectStore(seeded=False),
+            storage=FakeObjectStore(),
             in_active_feed=True,
         )
         store.upsert(MUNICIPALITY, [prepared])
@@ -199,7 +181,7 @@ class PrepareProposalForSyncTests(unittest.TestCase):
 
         previous = existing_proposal()
         store = MemoryProposalsStore([previous])
-        bucket = FakeObjectStore()
+        bucket = FakeObjectStore({STORAGE_PATH: b'previously mirrored proposal'})
         incoming = {
             "municipality_safe_name": MUNICIPALITY,
             "matter_id": MATTER_ID,
@@ -263,7 +245,7 @@ class PrepareProposalForSyncTests(unittest.TestCase):
             incoming,
             existing=store.list_amne_sync_state(MUNICIPALITY)[0],
             detail_fetch_succeeded=True,
-            storage=FakeObjectStore(seeded=False),
+            storage=FakeObjectStore(),
             in_active_feed=True,
         )
 
@@ -276,7 +258,7 @@ class PrepareProposalForSyncTests(unittest.TestCase):
         from jobs.sync_proposals import prepare_proposal_for_sync
 
         store = MemoryProposalsStore([existing_proposal()])
-        bucket = FakeObjectStore()
+        bucket = FakeObjectStore({STORAGE_PATH: b'previously mirrored proposal'})
         incoming = {
             "municipality_safe_name": MUNICIPALITY,
             "matter_id": MATTER_ID,
@@ -330,7 +312,7 @@ class PrepareProposalForSyncTests(unittest.TestCase):
             incoming,
             existing=store.list_amne_sync_state(MUNICIPALITY)[0],
             detail_fetch_succeeded=False,
-            storage=FakeObjectStore(seeded=False),
+            storage=FakeObjectStore(),
             in_active_feed=True,
         )
 
@@ -360,7 +342,7 @@ class PrepareProposalForSyncTests(unittest.TestCase):
             incoming,
             existing=None,
             detail_fetch_succeeded=False,
-            storage=FakeObjectStore(seeded=False),
+            storage=FakeObjectStore(),
             in_active_feed=True,
         )
 
@@ -391,7 +373,7 @@ class PrepareProposalForSyncTests(unittest.TestCase):
             with self.subTest(write_mode=write_mode):
                 existing = existing_proposal()
                 store = MemoryProposalsStore([existing])
-                bucket = FakeObjectStore()
+                bucket = FakeObjectStore({STORAGE_PATH: b'previously mirrored proposal'})
                 incoming = {
                     "municipality_safe_name": MUNICIPALITY,
                     "matter_id": MATTER_ID,

@@ -3,7 +3,7 @@ import logging
 
 import requests
 from tqdm import tqdm
-from etl.infra.db import connect, database_url, load_env
+from etl.infra.db import connect, database_url, fetch, load_env
 from etl.infra.storage_client import create_object_store, drop_mirrored_files
 from etl.transform.proposal_files import (
     apply_proposal_files,
@@ -192,11 +192,9 @@ def municipalities_for_sync(
     SYNC_FORCE_IN_SYSTEM so ops can sync before Ansluten flips (#51).
     """
     if force_in_system and only_municipality:
-        with conn.cursor() as cur:
-            cur.execute(
-                "SELECT * FROM municipalities WHERE safe_name = %s", (only_municipality,)
-            )
-            municipalities = [dict(row) for row in cur.fetchall()]
+        municipalities = fetch(
+            conn, "SELECT * FROM municipalities WHERE safe_name = %s", (only_municipality,)
+        )
         if not municipalities:
             logger.info(
                 "No municipality row matched MUNICIPALITY_SAFE_NAME=%s (force sync)",
@@ -204,9 +202,7 @@ def municipalities_for_sync(
             )
         return municipalities
 
-    with conn.cursor() as cur:
-        cur.execute("SELECT * FROM municipalities WHERE in_system")
-        municipalities = [dict(row) for row in cur.fetchall()]
+    municipalities = fetch(conn, "SELECT * FROM municipalities WHERE in_system")
     if not municipalities:
         logger.info("No municipalities with in_system=true found; nothing to sync.")
         return []

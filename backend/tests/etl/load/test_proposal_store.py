@@ -237,6 +237,18 @@ class NeonProposalsStoreTests(unittest.TestCase):
         row = self.store.list_by_municipality("falun-2080")[0]
         self.assertEqual(row["standardized_decision"], "Ej längre listad")
 
+    def test_clearing_delisted_at_makes_the_forslag_resolve_normally_again(self):
+        """Reconcile relists a Förslag by writing NULL; the upsert must honour it."""
+        self.add_mapping("Beslutad", "Beslut fattat")
+        self.store.upsert("falun-2080", [{"matter_id": "1", "raw_decision": "Beslutad"}])
+        self.store.patch_matter(
+            "falun-2080", "1", {"delisted_at": "2026-01-01T00:00:00+00:00"}
+        )
+        self.store.patch_matter("falun-2080", "1", {"delisted_at": None})
+        row = self.store.list_by_municipality("falun-2080")[0]
+        self.assertIsNone(row["delisted_at"])
+        self.assertEqual(row["standardized_decision"], "Beslut fattat")
+
     def test_amne_sync_state_reports_embedding_presence_not_the_vector(self):
         self.store.upsert(
             "falun-2080",

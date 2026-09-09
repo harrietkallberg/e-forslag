@@ -152,6 +152,66 @@ class PlanReconcileTests(unittest.TestCase):
             "https://sjalvservice.example.se/forslag/show/needs-link",
         )
 
+    def test_a_delisted_forslag_back_in_the_active_feed_is_relisted(self):
+        """Under the old shape the next upsert overwrote the Status sentinel;
+        delisting is a timestamp now, so something has to clear it."""
+        plan = plan_reconcile(
+            existing_rows=[
+                {
+                    "matter_id": "returned",
+                    "voting_active": False,
+                    "delisted_at": "2026-01-01T00:00:00+00:00",
+                }
+            ],
+            active_matter_ids={"returned"},
+            archived_matter_ids=set(),
+            orphan_stamp_allowed=True,
+            orphan_fallback=ORPHAN_FALLBACK,
+        )
+        self.assertIn("returned", plan.relist_matter_ids)
+
+    def test_a_delisted_forslag_back_in_the_archived_feed_is_relisted(self):
+        plan = plan_reconcile(
+            existing_rows=[
+                {
+                    "matter_id": "returned",
+                    "voting_active": False,
+                    "delisted_at": "2026-01-01T00:00:00+00:00",
+                }
+            ],
+            active_matter_ids=set(),
+            archived_matter_ids={"returned"},
+            orphan_stamp_allowed=True,
+            orphan_fallback=ORPHAN_FALLBACK,
+        )
+        self.assertIn("returned", plan.relist_matter_ids)
+
+    def test_a_forslag_that_was_never_delisted_is_not_relisted(self):
+        plan = plan_reconcile(
+            existing_rows=[{"matter_id": "ordinary", "voting_active": True}],
+            active_matter_ids={"ordinary"},
+            archived_matter_ids=set(),
+            orphan_stamp_allowed=True,
+            orphan_fallback=ORPHAN_FALLBACK,
+        )
+        self.assertEqual(plan.relist_matter_ids, frozenset())
+
+    def test_a_delisted_forslag_still_absent_stays_delisted(self):
+        plan = plan_reconcile(
+            existing_rows=[
+                {
+                    "matter_id": "gone",
+                    "voting_active": False,
+                    "delisted_at": "2026-01-01T00:00:00+00:00",
+                }
+            ],
+            active_matter_ids=set(),
+            archived_matter_ids=set(),
+            orphan_stamp_allowed=True,
+            orphan_fallback=ORPHAN_FALLBACK,
+        )
+        self.assertEqual(plan.relist_matter_ids, frozenset())
+
     def test_rostlank_not_invented_without_base_url_or_when_already_set(self):
         plan = plan_reconcile(
             existing_rows=[

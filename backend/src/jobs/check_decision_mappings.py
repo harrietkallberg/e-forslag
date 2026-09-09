@@ -41,18 +41,12 @@ import argparse
 import sys
 from collections import defaultdict
 
-from etl.infra.db import connect, database_url, load_env
+from etl.infra.db import connect, database_url, fetch, load_env
 from etl.transform.decision_mapping import unknown_national_status
 
 
-def _fetch(conn, sql: str) -> list[dict]:
-    with conn.cursor() as cur:
-        cur.execute(sql)
-        return [dict(row) for row in cur.fetchall()]
-
-
 def fetch_municipalities(conn) -> list[dict]:
-    return _fetch(
+    return fetch(
         conn,
         "SELECT safe_name, in_system, missing_decision_map FROM municipalities"
         " ORDER BY safe_name",
@@ -60,7 +54,7 @@ def fetch_municipalities(conn) -> list[dict]:
 
 
 def fetch_finished_proposal_decisions(conn) -> list[dict]:
-    return _fetch(
+    return fetch(
         conn,
         "SELECT municipality_safe_name, raw_decision FROM proposals"
         " WHERE NOT voting_active AND raw_decision IS NOT NULL"
@@ -69,7 +63,7 @@ def fetch_finished_proposal_decisions(conn) -> list[dict]:
 
 
 def fetch_decision_mappings(conn) -> list[dict]:
-    return _fetch(
+    return fetch(
         conn,
         "SELECT municipality_safe_name, raw_decision, standardized_decision"
         " FROM decision_mappings ORDER BY municipality_safe_name, raw_decision",

@@ -26,9 +26,11 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import enum
 import sys
+from collections import Counter
 from dataclasses import dataclass
-from typing import Any, Iterable, Mapping, Sequence
+from typing import Any, Collection, Iterable, Mapping, Sequence
 
 from migration.neon_connection import direct_url, guard_not_production, load_env
 
@@ -44,6 +46,14 @@ SELECT municipality_safe_name, matter_id, files
        )
  ORDER BY municipality_safe_name, matter_id
 """
+
+
+class Outcome(enum.Enum):
+    """What became of one mirrored attachment."""
+
+    COPIED = "copied"
+    PRESENT = "present"
+    FAILED = "failed"
 
 
 @dataclass
@@ -69,18 +79,30 @@ def storage_paths(files: Sequence[Mapping]) -> list[str]:
     ]
 
 
-def repoint_files(files: Sequence[Mapping], public_url) -> list[dict] | None:
-    """Return `files` with each mirrored entry's storage_url repointed, or None.
+def repoint_files(
+    files: Sequence[Mapping],
+    public_url,
+    *,
+    moved: Collection[str] | None = None,
+) -> list[dict] | None:
+    """Return `files` with each moved entry's storage_url repointed, or None.
 
     None means nothing changed, so the caller can skip the UPDATE. Entries with
     no storage_path are provenance-only and are passed through untouched.
+
+    `moved` names the keys that are demonstrably in the new bucket. An object
+    whose copy failed keeps its Supabase URL: that link still works today and
+    is the only record of where the bytes are, so overwriting it would make a
+    failed copy unrecoverable the moment the Supabase project is turned off.
+    None repoints everything, which only a caller that moved everything may ask
+    for.
     """
     changed = False
     out: list[dict] = []
     for entry in files or []:
         entry = dict(entry)
         path = entry.get("storage_path")
-        if path:
+        if path and (moved is None or path in moved):
             new_url = public_url(path)
             if entry.get("storage_url") != new_url:
                 entry["storage_url"] = new_url
@@ -94,28 +116,28 @@ def repoint_files(files: Sequence[Mapping], public_url) -> list[dict] | None:
 # --------------------------------------------------------------------------
 
 
-def copy_object(session, store, entry: Mapping, *, log=print) -> str:
-    """Copy one mirrored attachment. Returns 'copied', 'present' or 'failed'."""
+def copy_object(session, store, entry: Mapping, *, log=print) -> Outcome:
+    """Copy one mirrored attachment into the Neon bucket."""
     key = entry["storage_path"]
     source = entry.get("storage_url")
     if not source:
         log(f"  no storage_url for {key}; skipped")
-        return "failed"
+        return Outcome.FAILED
     if store.exists(key):
-        return "present"
+        return Outcome.PRESENT
     try:
         response = session.get(source, timeout=120)
         response.raise_for_status()
     except Exception as error:  # noqa: BLE001 - one bad object must not stop the run
         log(f"  download failed for {key}: {error}")
-        return "failed"
+        return Outcome.FAILED
     content_type = response.headers.get("content-type") or "application/octet-stream"
     try:
         store.upload(key, response.content, content_type=content_type)
     except Exception as error:  # noqa: BLE001
         log(f"  upload failed for {key}: {error}")
-        return "failed"
-    return "copied"
+        return Outcome.FAILED
+    return Outcome.COPIED
 
 
 def migrate(conn, store, *, limit: int | None = None, dry_run: bool = False, log=print) -> Counts:
@@ -123,6 +145,7 @@ def migrate(conn, store, *, limit: int | None = None, dry_run: bool = False, log
     from psycopg.types.json import Json
 
     counts = Counts()
+    outcomes: Counter = Counter()
     session = requests.Session()
 
     with conn.cursor() as cur:
@@ -132,23 +155,22 @@ def migrate(conn, store, *, limit: int | None = None, dry_run: bool = False, log
     for row in _limited(rows, limit):
         counts.rows += 1
         files = row["files"] or []
-        paths = storage_paths(files)
-        counts.objects += len(paths)
+        counts.objects += len(storage_paths(files))
         if dry_run:
             continue
 
+        moved: set[str] = set()
         for entry in files:
-            if not entry.get("storage_path"):
+            key = entry.get("storage_path")
+            if not key:
                 continue
             outcome = copy_object(session, store, entry, log=log)
-            if outcome == "copied":
-                counts.copied += 1
-            elif outcome == "present":
-                counts.already_present += 1
-            else:
-                counts.failed += 1
+            outcomes[outcome] += 1
+            if outcome is not Outcome.FAILED:
+                moved.add(key)
 
-        repointed = repoint_files(files, store.public_url)
+        # Only what is demonstrably in the new bucket gets its URL rewritten.
+        repointed = repoint_files(files, store.public_url, moved=moved)
         if repointed is not None:
             with conn.cursor() as cur:
                 cur.execute(
@@ -158,6 +180,9 @@ def migrate(conn, store, *, limit: int | None = None, dry_run: bool = False, log
                 )
             counts.rows_rewritten += 1
 
+    counts.copied = outcomes[Outcome.COPIED]
+    counts.already_present = outcomes[Outcome.PRESENT]
+    counts.failed = outcomes[Outcome.FAILED]
     return counts
 
 
