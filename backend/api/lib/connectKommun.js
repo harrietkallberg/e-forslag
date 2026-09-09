@@ -7,8 +7,8 @@
  * splits the act in two, because a **Tröskel** has to be confirmed by a person
  * and HTTP cannot wait for one:
  *
- *   **stage**   persists the feeds, syncs with `in_system` still false, and
- *               returns the estimated Tröskel **without saving it**.
+ *   **stage**   persists the feeds, syncs without publishing anything new,
+ *               and returns the estimated Tröskel **without saving it**.
  *   **confirm** saves the Tröskel the operator accepted or overrode, as
  *               manually verified, and flips Ansluten.
  *
@@ -20,12 +20,31 @@
  * ## Staging is a working state, not a resting one
  *
  * A staged Kommun's Förslag are in the database — that is the point, it is how
- * the operator sees what they are about to publish — but they reach no visitor
- * surface (`proposalsListFilter.js` requires Ansluten). The staging carries its
- * start time so an ops surface can show its **age**, and a staging nobody
- * confirms within `STAGING_MAX_AGE_MS` is discarded: its Förslag are deleted
- * and the clock is cleared. The feed URLs the operator typed survive that, as
- * they survive a failed sync (ADR 0006) — re-staging is then one request.
+ * the operator sees what they are about to publish. For a Kommun that is not
+ * yet Ansluten they reach no visitor surface (`proposalsListFilter.js` requires
+ * Ansluten). The staging carries its start time so an ops surface can show its
+ * **age**, and a staging nobody confirms within `STAGING_MAX_AGE_MS` ends by
+ * itself. The feed URLs the operator typed survive every ending, as they
+ * survive a failed sync (ADR 0006) — re-staging is then one request.
+ *
+ * ## Staging never un-publishes a working Kommun
+ *
+ * The two things staging can be are not the same act, and treating them as one
+ * is how this file previously grew a path that deleted a live Kommun's
+ * Förslag:
+ *
+ *   - Staging a Kommun **nobody has connected** is preparation. Nothing is
+ *     published yet; if it is abandoned, expiry *discards* it and the mirrored
+ *     Förslag go with it, having reached no visitor.
+ *   - Restaging a Kommun that is **already Ansluten** — an operator correcting
+ *     a feed URL — is an edit to something live. It stays Ansluten while its
+ *     sync succeeds, because nothing about it has got worse; only a *failed*
+ *     sync takes it off Ansluten, which is exactly ADR 0006's rule and no more
+ *     than it. If that edit is abandoned, expiry *reverts* it — Ansluten
+ *     restored, Förslag untouched.
+ *
+ * `staged_prior_in_system` is what carries that difference from the request
+ * that can still see it to the expiry a fortnight later that cannot.
  *
  * `expireStagedKommuner` takes `now` and is idempotent, so a scheduled job can
  * own it whenever this repo grows one. Until then the ops list calls it, which
@@ -36,7 +55,13 @@ import { deriveStandardProviderFeeds } from './standardProviderFeeds.js'
 import { estimateTroskel } from './estimateTroskel.js'
 import { toOpsMunicipality, verifyAdminSecret } from './opsMunicipalities.js'
 import { canonicalMunicipalitySafeName, GBG_MUNICIPALITY_SAFE_NAME } from './municipalitySafeName.js'
-import { STAGING_MAX_AGE_MS, hasStagedMirror, isStagingExpired } from './staging.js'
+import {
+  STAGING_MAX_AGE_MS,
+  hasStagedMirror,
+  isStagingExpired,
+  stagingCutoff,
+  wasAnslutenBeforeStaging,
+} from './staging.js'
 
 export { GBG_MUNICIPALITY_SAFE_NAME, STAGING_MAX_AGE_MS }
 
@@ -45,9 +70,12 @@ export function isStandardProviderKommun(safeName) {
 }
 
 /**
- * The in-memory stand-in for `connectKommunStore.js`. `discardedStagings`
- * records what an expiry deleted, which is the one effect a caller cannot
- * observe by reading the Kommun back.
+ * The in-memory stand-in for `connectKommunStore.js`. `discardedStagings` and
+ * `revertedStagings` record how each expiry ended, which is the one effect a
+ * caller cannot observe by reading the Kommun back — and the difference
+ * between them is whether Förslag were deleted, so a test has to be able to
+ * see it. `listHistoryForTroskel` doubles as the mirrored Förslag here: a
+ * discard drops them, a revert must not.
  */
 export function createMemoryConnectKommunStore(seed = []) {
   /** @type {Map<string, object>} */
@@ -56,62 +84,81 @@ export function createMemoryConnectKommunStore(seed = []) {
   const historyByMunicipality = new Map()
   /** @type {string[]} */
   const discardedStagings = []
+  /** @type {string[]} */
+  const revertedStagings = []
 
   const read = (safeName) => {
     const row = rows.get(safeName)
     return row ? { ...row } : null
   }
+  const clearStaging = (row) => {
+    row.staged_at = null
+    row.staged_synced_at = null
+    row.staged_prior_in_system = null
+  }
 
   return {
     discardedStagings,
+    revertedStagings,
 
     async findBySafeName(safeName) {
       return read(safeName)
     },
-    async updateFeedUrls(safeName, feeds) {
+    async beginStaging(safeName, feeds, stagedAt) {
       const row = rows.get(safeName)
       if (!row) return null
       Object.assign(row, feeds)
-      return read(safeName)
-    },
-    async beginStaging(safeName, stagedAt) {
-      const row = rows.get(safeName)
-      if (!row) return null
-      row.in_system = false
       row.staged_at = row.staged_at ?? stagedAt.toISOString()
       row.staged_synced_at = null
+      row.staged_prior_in_system = row.staged_prior_in_system ?? row.in_system
       return read(safeName)
     },
     async markStagingSynced(safeName, syncedAt) {
       const row = rows.get(safeName)
       if (!row) return null
       row.staged_synced_at = syncedAt.toISOString()
+      row.in_system = row.in_system || row.staged_prior_in_system === true
       return read(safeName)
     },
-    async confirm(safeName, threshold) {
+    async markStagingSyncFailed(safeName) {
+      const row = rows.get(safeName)
+      if (!row) return null
+      row.in_system = false
+      return read(safeName)
+    },
+    async confirm(safeName, troskel) {
       const row = rows.get(safeName)
       if (!row) return null
       row.in_system = true
-      row.staged_at = null
-      row.staged_synced_at = null
-      row.voting_threshold = threshold
+      clearStaging(row)
+      row.voting_threshold = troskel
       row.voting_threshold_manually_verified = true
       return read(safeName)
     },
     async listStagedBefore(cutoff) {
       return [...rows.values()]
         .filter((row) => row.staged_at && new Date(row.staged_at) < cutoff)
-        .map((row) => row.safe_name)
-        .sort()
+        .sort((a, b) => a.safe_name.localeCompare(b.safe_name))
+        .map((row) => ({
+          safe_name: row.safe_name,
+          staged_prior_in_system: row.staged_prior_in_system ?? null,
+        }))
     },
     async discardStaging(safeName) {
       const row = rows.get(safeName)
       if (!row) return null
       discardedStagings.push(safeName)
       historyByMunicipality.delete(safeName)
-      row.staged_at = null
-      row.staged_synced_at = null
+      clearStaging(row)
       row.in_system = false
+      return read(safeName)
+    },
+    async revertStaging(safeName) {
+      const row = rows.get(safeName)
+      if (!row) return null
+      revertedStagings.push(safeName)
+      clearStaging(row)
+      row.in_system = true
       return read(safeName)
     },
     async listHistoryForTroskel(safeName) {
@@ -134,19 +181,31 @@ function toConnectResponse(row, now, extras = {}) {
   return { ...toOpsMunicipality(row, now), ...extras }
 }
 
-/** The estimate as JSON, in the API's snake_case. Never saved by staging. */
+/**
+ * The estimate as JSON, in the API's snake_case. Never saved by staging.
+ *
+ * Both fields are always present, and `troskel_estimate_reason` is null
+ * exactly when there is an estimate. A caller reading one field should not
+ * have to distinguish `undefined` from `null` to find out whether the other
+ * one is there — three exits used to answer in three shapes.
+ *
+ * The estimate's own number is `troskel`, not `threshold`: `voting_threshold`
+ * is the storage label, which CONTEXT.md is explicit is not the word for this
+ * at product level. The column keeps its name; the payload does not borrow it.
+ */
 function toTroskelEstimate(estimate) {
   if (!estimate.ok) {
     return { troskel_estimate: null, troskel_estimate_reason: estimate.reason }
   }
   return {
     troskel_estimate: {
-      threshold: estimate.threshold,
+      troskel: estimate.threshold,
       confidence: estimate.confidence,
       agreed: estimate.agreed,
       considered: estimate.considered,
       likely_changed: estimate.likelyChanged,
     },
+    troskel_estimate_reason: null,
   }
 }
 
@@ -159,12 +218,20 @@ function toTroskelEstimate(estimate) {
 /**
  * Stage a Kommun: save its feeds, mirror its Förslag, estimate its Tröskel.
  *
- * Leaves the Kommun **not** Ansluten whatever happens, including when the sync
- * succeeds — only `confirmKommun` flips that. Replacing the feeds of a Kommun
- * that is already Ansluten therefore takes it off Ansluten for the length of
- * the staging, which is ADR 0006's rule for a failed reconfiguration applied
- * to every reconfiguration: the operator has changed where the Förslag come
- * from, and nobody has looked at the result yet.
+ * Staging never makes a Kommun Ansluten — only `confirmKommun` does that — and
+ * it never *un*-makes one either, except in the single case ADR 0006 names: a
+ * sync that failed. A Kommun that was already Ansluten and whose sync succeeds
+ * is a Kommun still serving the Förslag it was serving a second ago, from
+ * feeds we have just proved we can read; taking it off every visitor surface
+ * for the duration would be a self-inflicted outage.
+ *
+ * An earlier version staged unconditionally, un-publishing on the way in, on
+ * the reasoning that "the operator has changed where the Förslag come from and
+ * nobody has looked at the result yet". That reasoning does not survive
+ * contact with expiry: nobody *can* look at the result — the ops UI has no
+ * confirm control — so an edit to a live Kommun sat un-published until the
+ * fortnight ran out and expiry deleted its Förslag. The un-publish belongs on
+ * the failure path, where ADR 0006 put it, and nowhere else.
  *
  * @param {ConnectDeps} deps
  * @param {{ providedSecret: string | null | undefined, safeName: string,
@@ -202,21 +269,25 @@ export async function stageKommun(deps, input) {
     return { status: 400, body: { error: err instanceof Error ? err.message : String(err) } }
   }
 
-  await deps.store.updateFeedUrls(safeName, feeds)
-  // Before the sync, not after: a Kommun being restaged must be off visitor
-  // surfaces while its Förslag are replaced, and the staging clock has to
-  // survive a sync that never returns.
-  await deps.store.beginStaging(safeName, now)
+  // Feeds and clock in one write, before the sync: the staging has to survive
+  // a sync that never returns, and a Kommun must never end up pointed at feed
+  // URLs nobody has checked with no staging behind them to expire or confirm.
+  // It also records whether this Kommun was Ansluten before any of this, which
+  // is the only moment that fact is still knowable.
+  await deps.store.beginStaging(safeName, feeds, now)
 
   try {
     await deps.sync.run(safeName)
   } catch (err) {
-    const failed = await deps.store.findBySafeName(safeName)
+    // ADR 0006, and only here: a Kommun whose feeds we can no longer read
+    // comes off Ansluten until a later sync succeeds.
+    const failed = await deps.store.markStagingSyncFailed(safeName)
     return {
       status: 200,
       body: toConnectResponse(failed, now, {
         sync_error: err instanceof Error ? err.message : String(err),
         troskel_estimate: null,
+        troskel_estimate_reason: 'sync_failed',
       }),
     }
   }
@@ -231,12 +302,51 @@ export async function stageKommun(deps, input) {
   }
 }
 
-/** The operator's Tröskel: a positive whole number of votes, or nothing. */
+/**
+ * The operator's Tröskel: a positive whole number of votes.
+ *
+ * Two ways to have no Tröskel that used to answer the same way. "You did not
+ * send one" and "what you sent is not a number of votes" are different
+ * mistakes with different fixes — a form that forgot the field versus an
+ * operator who typed something wrong — and an operator staring at a rejected
+ * confirm deserves to be told which one they made.
+ *
+ * @returns {{ ok: true, troskel: number } | { ok: false, reason: 'missing' | 'invalid' }}
+ */
 function readConfirmedTroskel(value) {
-  if (value == null || value === '') return null
+  if (value == null || value === '') return { ok: false, reason: 'missing' }
   const troskel = Number(value)
-  if (!Number.isInteger(troskel) || troskel <= 0) return null
-  return troskel
+  if (!Number.isInteger(troskel) || troskel <= 0) return { ok: false, reason: 'invalid' }
+  return { ok: true, troskel }
+}
+
+/** What ending an expired staging says, and does. */
+const EXPIRY_MESSAGE = {
+  discarded: 'Staging expired and its Förslag were discarded; stage the Kommun again',
+  reverted:
+    'Staging expired; the Kommun is Ansluten again on its previous state, and its ' +
+    'Förslag were kept. Stage it again to retry the change.',
+}
+
+/**
+ * End a staging that has outlived its window, in the one way that is safe for
+ * this Kommun.
+ *
+ * Both callers — the ops list's sweep and a confirm that arrives too late —
+ * go through here, because the choice between deleting a Kommun's Förslag and
+ * putting the Kommun back is not one to make twice.
+ *
+ * @param {ConnectKommunStore} store
+ * @param {{ safe_name: string, staged_prior_in_system?: boolean | null }} row
+ * @returns {Promise<'discarded' | 'reverted'>}
+ */
+async function endExpiredStaging(store, row) {
+  if (wasAnslutenBeforeStaging(row)) {
+    await store.revertStaging(row.safe_name)
+    return 'reverted'
+  }
+  await store.discardStaging(row.safe_name)
+  return 'discarded'
 }
 
 /**
@@ -268,13 +378,8 @@ export async function confirmKommun(deps, input) {
     }
   }
   if (isStagingExpired(row, now)) {
-    await deps.store.discardStaging(safeName)
-    return {
-      status: 409,
-      body: {
-        error: 'Staging expired and its Förslag were discarded; stage the Kommun again',
-      },
-    }
+    const ending = await endExpiredStaging(deps.store, row)
+    return { status: 409, body: { error: EXPIRY_MESSAGE[ending] } }
   }
   if (!hasStagedMirror(row)) {
     // ADR 0006: a partial or failed sync must not flip Ansluten. Across two
@@ -288,32 +393,42 @@ export async function confirmKommun(deps, input) {
     }
   }
 
-  const troskel = readConfirmedTroskel(input.troskel)
-  if (troskel === null) {
+  const stated = readConfirmedTroskel(input.troskel)
+  if (!stated.ok) {
     return {
       status: 400,
-      body: { error: 'A Tröskel is required: confirming is the operator stating it' },
+      body: {
+        error:
+          stated.reason === 'missing'
+            ? 'A Tröskel is required: confirming is the operator stating it'
+            : 'A Tröskel must be a whole number of votes above zero',
+      },
     }
   }
 
-  const confirmed = await deps.store.confirm(safeName, troskel)
+  const confirmed = await deps.store.confirm(safeName, stated.troskel)
   return { status: 200, body: toConnectResponse(confirmed, now) }
 }
 
 /**
- * Discard every staging older than `STAGING_MAX_AGE_MS`, deleting the Förslag
- * it mirrored. Idempotent, and takes `now`, so it is safe to call on a read
- * and ready for a scheduled job to own.
+ * End every staging older than `STAGING_MAX_AGE_MS`. Idempotent, and takes
+ * `now`, so it is safe to call on a read and ready for a scheduled job to own.
+ *
+ * The two endings are reported separately because they are not the same
+ * event. A `discarded` Kommun lost the Förslag this staging mirrored; a
+ * `reverted` one lost nothing and is Ansluten again on the state it had before
+ * an operator started editing it. A log line that called both "discarded"
+ * would be describing a deletion that did not happen.
  *
  * @param {{ store: ConnectKommunStore }} deps
  * @param {{ now?: Date }} [options]
- * @returns {Promise<string[]>} the safe_names whose stagings were discarded
+ * @returns {Promise<{ discarded: string[], reverted: string[] }>}
  */
 export async function expireStagedKommuner(deps, { now = new Date() } = {}) {
-  const cutoff = new Date(now.getTime() - STAGING_MAX_AGE_MS)
-  const expired = await deps.store.listStagedBefore(cutoff)
-  for (const safeName of expired) {
-    await deps.store.discardStaging(safeName)
+  const expired = await deps.store.listStagedBefore(stagingCutoff(now))
+  const ended = { discarded: [], reverted: [] }
+  for (const row of expired) {
+    ended[await endExpiredStaging(deps.store, row)].push(row.safe_name)
   }
-  return expired
+  return ended
 }
