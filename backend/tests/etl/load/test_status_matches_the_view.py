@@ -222,8 +222,8 @@ class StatusResolutionMatchesTheView(unittest.TestCase):
 
 
 @needs_database
-class TheTwoReconcilesAgreeOnWhatTheyMayDelist(unittest.TestCase):
-    """`leftover_status_is_readable` (Python) vs `visitor_visible` (Node).
+class EtlDelistingAgreesWithAdminSyncsRuleTranscribedIntoPython(unittest.TestCase):
+    """The ETL's delisting predicate vs a *Python transcription* of the Node one.
 
     The two reconciles write the same database and must reach the same
     decision, but they ask the question differently: `api/lib/adminSync.js`
@@ -235,6 +235,23 @@ class TheTwoReconcilesAgreeOnWhatTheyMayDelist(unittest.TestCase):
     — a Förslag whose Status the view resolves but withholds (*Avvisat utan
     publicering*) is `visitor_visible: false` to Node and readable-but-Avslutat
     to the ETL. Both decline. If one day only one of them does, this fails.
+
+    **What this does not do, and the class is named for it.** Unlike
+    `StatusResolutionMatchesTheView` above — which executes the real
+    `proposals_public` and so genuinely binds the SQL to the Python — nothing
+    here runs `adminSync.js`. The database part is real (the corpus, the view,
+    `visitor_visible`), but the Node *decision* is restated in Python, in
+    `test_both_reconciles_delist_exactly_the_same_forslag`. A restatement
+    cannot catch the JS drifting away from it.
+
+    What does cover the JS side is `api/lib/adminSync.test.js` and
+    `api/lib/orphanStatus.test.js`, which pin `orphanPatchForRow` and
+    `hasLeftoverStatus` against the same rules in the same terms. So the
+    residual gap is narrow but real: **drift in how `adminSync.js` combines
+    and orders those predicates** — a guard moved above the readability check,
+    say — would be invisible to every test in the repo. Closing it needs a
+    cross-language bridge the repo does not have; building one is out of scope
+    here, and pretending this is one would be worse than saying so.
     """
 
     @classmethod
@@ -301,8 +318,12 @@ class TheTwoReconcilesAgreeOnWhatTheyMayDelist(unittest.TestCase):
 
         for matter_id, row in etl.items():
             with self.subTest(matter_id=matter_id):
-                # Node: decline unless the view kept the row, then apply the
-                # same leftover-Status test.
+                # Node, *transcribed*: `adminSync.js` declines unless the view
+                # kept the row (`statusIsReadable = row.visitor_visible !==
+                # false`), then applies the same leftover-Status test. The
+                # `visitor_visible` half is real — it came out of the view
+                # above — but this ordering is a hand copy of the JS, not the
+                # JS. See the class docstring.
                 node_row = node[matter_id]
                 node_delists = bool(node_row["visitor_visible"]) and not has_leftover_status(
                     node_row
