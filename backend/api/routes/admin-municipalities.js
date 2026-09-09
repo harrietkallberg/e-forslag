@@ -1,12 +1,13 @@
 import { Router } from 'express'
-import { supabase } from '../index.js'
+import { rows } from '../lib/db.js'
 import {
   createFailedSecretLimiter,
   listOpsMunicipalities,
   opsLimiterClientKey,
 } from '../lib/opsMunicipalities.js'
 import { connectKommun } from '../lib/connectKommun.js'
-import { createSupabaseConnectKommunStore } from '../lib/connectKommunStore.js'
+import { createConnectKommunStore } from '../lib/connectKommunStore.js'
+import { createOpsDecisionStore } from '../lib/opsDecisionStore.js'
 import { createOneKommunSyncRunner } from '../lib/runOneKommunSync.js'
 import { unmappedRawDecisions } from '../lib/opsDecisionMappings.js'
 
@@ -20,34 +21,10 @@ function getBearerToken(req) {
   return m ? m[1].trim() : null
 }
 
-function createSupabaseOpsDecisionStore() {
-  return {
-    async listMappings(municipalitySafeName) {
-      const { data, error } = await supabase
-        .from('decision_mappings')
-        .select('raw_decision, standardized_decision')
-        .eq('municipality_safe_name', municipalitySafeName)
-      if (error) throw error
-      return (data ?? []).map((row) => ({
-        municipality_safe_name: municipalitySafeName,
-        ...row,
-      }))
-    },
-    async listProposalRawDecisions(municipalitySafeName) {
-      const { data, error } = await supabase
-        .from('proposals')
-        .select('raw_decision')
-        .eq('municipality_safe_name', municipalitySafeName)
-      if (error) throw error
-      return (data ?? []).map((row) => row.raw_decision)
-    },
-  }
-}
-
-async function enrichWithUnmappedFlags(rows) {
-  const store = createSupabaseOpsDecisionStore()
+async function enrichWithUnmappedFlags(municipalities) {
+  const store = createOpsDecisionStore()
   return Promise.all(
-    rows.map(async (row) => {
+    municipalities.map(async (row) => {
       if (!row.in_system) {
         return { ...row, has_unmapped_decisions: false }
       }
@@ -62,17 +39,16 @@ async function enrichWithUnmappedFlags(rows) {
   )
 }
 
-function createSupabaseOpsMunicipalitiesStore() {
+function createOpsMunicipalitiesStore() {
   return {
     async listAll() {
-      const { data, error } = await supabase
-        .from('municipalities')
-        .select(
-          'municipality_code, safe_name, proper_name, in_system, base_url, active_url, archived_url, voting_threshold, voting_threshold_manually_verified',
-        )
-        .order('proper_name')
-      if (error) throw error
-      return data ?? []
+      return rows(
+        `SELECT municipality_code, safe_name, proper_name, in_system, base_url,
+                active_url, archived_url, voting_threshold,
+                voting_threshold_manually_verified
+           FROM municipalities
+          ORDER BY proper_name`,
+      )
     },
   }
 }
@@ -82,7 +58,7 @@ adminMunicipalitiesRouter.get('/', async (req, res) => {
     const result = await listOpsMunicipalities(
       {
         adminSecret: process.env.ADMIN_SECRET,
-        municipalities: createSupabaseOpsMunicipalitiesStore(),
+        municipalities: createOpsMunicipalitiesStore(),
         limiter: failedSecretLimiter,
       },
       {
@@ -108,7 +84,7 @@ adminMunicipalitiesRouter.post('/:safeName/connect', async (req, res) => {
     const result = await connectKommun(
       {
         adminSecret: process.env.ADMIN_SECRET,
-        store: createSupabaseConnectKommunStore(supabase),
+        store: createConnectKommunStore(),
         sync: createOneKommunSyncRunner(),
       },
       {
