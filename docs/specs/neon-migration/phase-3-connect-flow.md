@@ -11,9 +11,18 @@ single anomalous approval poisons it (Norrköping's *Beslut fattat* Förslag at 
 
 Replace it with the outlier-tolerant estimate ADR 0010 settles on:
 
-> For each Kommun, choose the smallest value divisible by 5 that minimises
-> `(failed with votes >= T) + (passed with votes < T)`, reporting the share of Förslag
-> it agrees with as confidence.
+> For each Kommun, among the values divisible by 5 that some Förslag of that Kommun
+> actually reached (`votes - votes % 5` over its history), choose the smallest that
+> minimises `(failed with votes >= T) + (passed with votes < T)`, reporting the share of
+> Förslag it agrees with as confidence.
+
+**The candidate set is attested values, not every multiple of five. This wording was
+corrected on 2026-09-09** — see ADR 0010's *Amendments*. The scoring function is flat
+between neighbouring vote counts, so whole runs of multiples tie and the smallest of the
+run wins. Considering *every* multiple therefore answers **195** for Göteborg (highest
+failure 193, lowest success 200) and **120** for Motala, at identical agreement to 200
+and 140 — and neither 195 nor 120 is a value any Kommun ever published. Restricting to
+attested values returns Göteborg's published 200, which is the external check below.
 
 **This estimator is already validated. Use `/tdd` — you have expected output to test
 against before you write it:**
@@ -42,12 +51,18 @@ because we computed it.
 ADR 0006's staged connect still holds — persist feed URLs and sync before flipping
 Ansluten — but connect becomes **two requests, because HTTP cannot wait for a human**:
 
-- **stage** — syncs with `in_system` false and **returns the estimate without saving
-  it**.
+- **stage** — syncs **without publishing anything new**, and **returns the estimate
+  without saving it**. It never makes a Kommun Ansluten, and it un-makes one only where
+  ADR 0006 says to: on a *failed* sync. A Kommun that was already Ansluten and whose
+  restaging syncs cleanly stays Ansluten throughout.
 - **confirm** — saves the Tröskel as *manually verified* and flips Ansluten.
 
-A staged Kommun's Förslag stay in the database while it is staged, and are **deleted if
-the staging expires unconfirmed**. The ops surface shows **staging age**, so an
+A staged Kommun's Förslag stay in the database while it is staged. When a staging expires
+unconfirmed, what happens depends on what the Kommun was before it: one that was **never
+Ansluten** is discarded and its Förslag deleted; one that was **already Ansluten** is
+reverted to Ansluten with its Förslag intact (corrected 2026-09-09 — see ADR 0010's
+*Amendments*; the earlier "always deleted" rule would have emptied a live Kommun a
+fortnight after an operator edited its feed URL). The ops surface shows **staging age**, so an
 abandoned attempt is visible rather than indistinguishable from a deliberate one.
 
 ## Deliberately not yours
