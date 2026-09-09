@@ -28,10 +28,15 @@ SUMMARY_STATUS_ERROR = "error"
 # Kommun writes, and it is correct only while it matches. It did not. The
 # constant read "Övrigt/annat" against a corpus that says "Övrigt/Annat", so the
 # exclusion never fired and 300 non-Göteborg Förslag across 44 Kommuner were
-# cosine-assigned the junk drawer. `tests/etl/transform/test_amne_vocabulary.py`
-# checks the string against the Gäller labels a real corpus holds; the match
-# below is normalized so the next drift in casing or padding is inert rather
-# than silent.
+# cosine-assigned the junk drawer. The match below is normalized, so the next
+# drift in casing or padding is inert rather than silent.
+#
+# The other failure — Göteborg introducing a *new* residual label, which ADR
+# 0003 expects — is anchored outside this file:
+# `tests/fixtures/goteborg_galler_vocabulary.json` tracks Göteborg's label set,
+# `tests/etl/transform/test_amne.py` asserts this frozenset against its residual
+# labels in CI, and `tests/etl/transform/test_amne_vocabulary.py` checks the
+# fixture against a real corpus. Keep this set and the fixture in step.
 RESIDUAL_AMNE = "Övrigt/Annat"
 COSINE_EXCLUDED_AMNEN = frozenset({RESIDUAL_AMNE})
 
@@ -43,6 +48,7 @@ _COSINE_EXCLUDED_NORMALIZED = frozenset(
 def is_cosine_excluded(label: str) -> bool:
     """True for a residual label cosine must never assign (ADR 0003)."""
     return label.strip().casefold() in _COSINE_EXCLUDED_NORMALIZED
+
 
 logger = logging.getLogger(__name__)
 

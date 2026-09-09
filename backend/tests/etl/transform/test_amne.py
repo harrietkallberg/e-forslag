@@ -2,6 +2,12 @@
 
 import unittest
 
+from goteborg_galler_vocabulary import (
+    VOCABULARY_PATH,
+    goteborg_galler_labels,
+    residual_labels,
+)
+
 from etl.load.amnen_store import MemoryAmnenStore
 from etl.load.proposals_store import MemoryProposalsStore
 from etl.load.reconcile import sync_municipality_direct
@@ -563,32 +569,63 @@ class ClassifyAmneTests(unittest.TestCase):
 
 
 class ResidualAmneIsTheLabelGoteborgPublishesTests(unittest.TestCase):
-    """The exclusion is a string match against data, so pin the string.
+    """The exclusion is a string match against data, so check it against the data.
 
     `COSINE_EXCLUDED_AMNEN` held `"Övrigt/annat"` while Göteborg publishes
     `"Övrigt/Annat"`, so the exclusion never fired and 300 non-Göteborg Förslag
     across 44 Kommuner were cosine-assigned the junk drawer ADR 0003 forbids.
-    The old test passed only because it built its prototypes from the same
-    typo. These assert the label as Göteborg spells it, so they fail against
-    any value production does not use — and they failed against the old
-    constant. `tests/etl/transform/test_amne_vocabulary.py` checks the same
-    string against the Gäller labels actually in the corpus.
+    The old test passed only because it built its prototypes from the same typo,
+    and the fix's first test passed because it hardcoded the corrected spelling
+    — the same arrangement, one letter luckier.
+
+    So the anchor is Göteborg's whole Gäller vocabulary, tracked as data in
+    `tests/fixtures/goteborg_galler_vocabulary.json` and checked against the
+    live corpus by `tests/etl/transform/test_amne_vocabulary.py`. This class
+    runs in CI, where there is no corpus; it asserts that production's exclusion
+    is exactly what the tracked vocabulary calls residual. See
+    `tests/goteborg_galler_vocabulary.py` for why the two halves need each
+    other.
     """
 
-    GOTEBORG_GALLER_RESIDUAL_LABEL = "Övrigt/Annat"
+    def setUp(self):
+        self.vocabulary = goteborg_galler_labels()
+        self.residual = residual_labels()
 
-    def test_the_excluded_label_is_spelled_the_way_goteborg_spells_it(self):
-        self.assertEqual(RESIDUAL_AMNE, self.GOTEBORG_GALLER_RESIDUAL_LABEL)
-        self.assertIn(self.GOTEBORG_GALLER_RESIDUAL_LABEL, COSINE_EXCLUDED_AMNEN)
+    def test_the_exclusion_is_exactly_the_vocabularys_residual_labels(self):
+        # Not "contains the one we know about": if Göteborg adds a second junk
+        # drawer and somebody records it in the fixture without excluding it,
+        # cosine would start assigning it. This is the assertion that says so.
+        self.assertEqual(set(COSINE_EXCLUDED_AMNEN), self.residual)
+        self.assertIn(RESIDUAL_AMNE, self.residual)
+
+    def test_every_residual_label_is_one_the_vocabulary_actually_holds(self):
+        # A residual label absent from the vocabulary is an exclusion that can
+        # never fire — which is the shape the original bug had.
+        self.assertTrue(self.residual)
+        self.assertEqual(sorted(self.residual - self.vocabulary), [])
+
+    def test_the_tracked_vocabulary_is_the_one_in_the_repo(self):
+        # It is a committed file, not a snapshot someone regenerates locally;
+        # the DB-backed test is what tells anyone it has gone stale.
+        self.assertTrue(VOCABULARY_PATH.exists(), VOCABULARY_PATH)
 
     def test_cosine_skips_the_label_as_goteborg_spells_it(self):
-        prototypes = {
-            self.GOTEBORG_GALLER_RESIDUAL_LABEL: [1.0, 0.0, 0.0],
-            "Trafik": [0.0, 1.0, 0.0],
-        }
-        self.assertIsNone(
-            classify_amne([0.95, 0.05, 0.0], prototypes, threshold=0.5)
-        )
+        for label in sorted(self.residual):
+            with self.subTest(label=label):
+                prototypes = {label: [1.0, 0.0, 0.0], "Trafik": [0.0, 1.0, 0.0]}
+                self.assertIsNone(
+                    classify_amne([0.95, 0.05, 0.0], prototypes, threshold=0.5)
+                )
+
+    def test_a_non_residual_label_from_the_same_vocabulary_still_classifies(self):
+        # The exclusion must take the junk drawer and nothing else with it.
+        for label in sorted(self.vocabulary - self.residual):
+            with self.subTest(label=label):
+                prototypes = {label: [1.0, 0.0, 0.0], "Trafik": [0.0, 1.0, 0.0]}
+                self.assertEqual(
+                    classify_amne([0.95, 0.05, 0.0], prototypes, threshold=0.5),
+                    label,
+                )
 
     def test_a_casing_or_padding_drift_cannot_silently_reopen_the_junk_drawer(self):
         # What made the original bug invisible was that a near-miss spelling

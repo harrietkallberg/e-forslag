@@ -1,4 +1,4 @@
-"""Pin the cosine exclusion to the Gäller vocabulary the corpus actually holds.
+"""Keep the tracked Gäller vocabulary honest against the corpus it describes.
 
 `COSINE_EXCLUDED_AMNEN` is a string match against data written by Göteborg, so
 it is only correct to the extent that the string is the one Göteborg publishes.
@@ -7,14 +7,19 @@ It was not: the constant held `"Övrigt/annat"` and the corpus holds
 across 44 Kommuner were cosine-assigned the junk drawer ADR 0003 forbids. The
 unit test that should have caught it built its prototypes from the same typo.
 
-`tests/etl/transform/test_amne.py` pins the spelling in CI. This file is the
-other half: it reads the Gäller labels out of a real corpus and fails if the
-excluded label is not among them, so the constant cannot drift away from the
-data again without something saying so.
+`tests/fixtures/goteborg_galler_vocabulary.json` is Göteborg's label set as
+committed to the repo, and `tests/etl/transform/test_amne.py` checks production
+against it in CI. This file is the other half: it reads the Gäller labels out of
+a real corpus and fails when the fixture and the corpus disagree — a label
+Göteborg has added (ADR 0003 expects the vocabulary to grow when it does), or
+one it has stopped publishing. That failure is the prompt to update the fixture,
+and updating it makes somebody say, in a tracked diff, whether the new label is
+another residual — the decision nothing was asking anyone to make before.
 
 It skips wherever there is no corpus to read — CI has no Neon credentials, and
 a schema-only branch has no Förslag — which makes it a tripwire for a human or
-an agent with a dev branch rather than a gate.
+an agent with a dev branch rather than a gate. That is why the fixture exists at
+all: it is what CI can check when this cannot run.
 
 It is the one test that reads a populated database rather than the throwaway
 schema `neon_test_schema` builds, because an empty schema has no vocabulary to
@@ -28,6 +33,9 @@ from __future__ import annotations
 import os
 import unittest
 
+from goteborg_galler_vocabulary import VOCABULARY_PATH
+from goteborg_galler_vocabulary import goteborg_galler_labels as tracked_labels
+
 from etl.infra.db import DIRECT_ENV, POOLED_ENV, connect, fetch, load_env
 from etl.municipalities import GBG_MUNICIPALITY_SAFE_NAME
 from etl.transform.amne import COSINE_EXCLUDED_AMNEN
@@ -35,7 +43,7 @@ from etl.transform.amne import COSINE_EXCLUDED_AMNEN
 load_env()
 
 
-def goteborg_galler_labels() -> set[str]:
+def published_galler_labels() -> set[str]:
     """Every distinct non-empty Gäller label Göteborg has published."""
     with connect() as conn:
         rows = fetch(
@@ -59,7 +67,7 @@ def goteborg_galler_labels() -> set[str]:
 class CosineExclusionMatchesTheRealVocabularyTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.labels = goteborg_galler_labels()
+        cls.labels = published_galler_labels()
         if not cls.labels:
             raise unittest.SkipTest(
                 "this branch carries no Göteborg Gäller labels to check against"
@@ -74,6 +82,26 @@ class CosineExclusionMatchesTheRealVocabularyTests(unittest.TestCase):
             "COSINE_EXCLUDED_AMNEN names labels absent from Göteborg's Gäller "
             f"vocabulary, so the exclusion cannot fire for them. Known: "
             f"{sorted(self.labels)}",
+        )
+
+    def test_the_tracked_vocabulary_still_matches_what_goteborg_publishes(self):
+        """The live tripwire for ADR 0003's "may grow when Göteborg introduces
+        a new label" — the case CI cannot see.
+
+        A new label is not a bug by itself. It is a decision nobody has made
+        yet: whether it is another residual, which cosine must never assign.
+        Failing here is what puts that decision in front of someone.
+        """
+        added = sorted(self.labels - tracked_labels())
+        removed = sorted(tracked_labels() - self.labels)
+
+        self.assertEqual(
+            (added, removed),
+            ([], []),
+            f"{VOCABULARY_PATH} no longer matches Göteborg's Gäller vocabulary."
+            f" Added: {added}. Gone: {removed}. Update the fixture, and if an"
+            " added label is another junk drawer, put it in residual_labels and"
+            " in etl.transform.amne.COSINE_EXCLUDED_AMNEN too (ADR 0003).",
         )
 
 
