@@ -72,3 +72,17 @@ For `backup_decision_mappings.py` this is part of your repoint — drop the colu
 For `map_decisions.py`, which you are **not** retiring yet, leave the file working
 against whatever it targets and note the `progress_num` references in your PR; do not
 half-migrate a script that is pending retirement.
+
+## 7. The scheduled workflows are broken until you fix them
+
+**This is the item that bites when `feat/neon-migration` reaches `main`.**
+
+All three scheduled GitHub Actions workflows still pass `SUPABASE_URL` / `SUPABASE_SERVICE_ROLE_KEY` to jobs that, after Phase 1b, need `DATABASE_URL`. Scheduled workflows run from the default branch, so nothing breaks while the work sits on a feature branch — and then the daily sync fails the moment it merges to `main`.
+
+Repoint every workflow that invokes a Python job to the Neon connection string, and say in your PR which repository secrets the human must add before the merge to `main`. **Do not invent secret names the repo does not hold** — name what is needed and leave the setting of them to the human.
+
+While you are in there: `backend-tests.yml` path-triggers on `backend/**` only. Do not widen it — frontend tests in CI are filed as issue #93.
+
+## 8. `backend/scripts/` still runs on supabase-py — that is yours
+
+Phase 1b converted `src/etl/` and `src/jobs/` but deliberately left `backend/scripts/` on the Supabase client, because those three scripts are your work. `backend/src/etl/infra/supabase_client.py` survives **only** for them. When you repoint `backup_decision_mappings.py` and `backup_municipality_urls.py` to Neon, check whether `supabase_client.py` still has a caller — `map_decisions.py` is the likely last one, and it is pending retirement, so say what should happen to that module rather than deleting it out from under a script you were told not to migrate.
