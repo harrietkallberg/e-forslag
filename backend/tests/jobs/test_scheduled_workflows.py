@@ -73,12 +73,19 @@ class ScheduledJobWorkflowsTargetNeonTests(unittest.TestCase):
     def test_the_repository_secrets_the_workflows_ask_for_stay_a_known_set(self):
         """A new secret name is a human task, so it must not appear silently.
 
-        Everything below except DATABASE_URL was already configured on the
-        repository before this phase. DATABASE_URL is the one addition, and the
-        merge to `main` fails on the first cron without it.
+        Everything below except DATABASE_URL and the AWS_* four was already
+        configured on the repository before this phase.
         """
         known = {
-            "DATABASE_URL",  # new — the human adds this before the merge to main
+            "DATABASE_URL",  # added before the merge to main
+            # Neon Object Storage, not Amazon. `jobs.sync_proposals` calls
+            # `create_object_store()` unconditionally at start-up, so the sync
+            # dies on the first line without these — as it did on the first
+            # real run against Neon, 2026-09-09. `neon env pull` writes them.
+            "AWS_ACCESS_KEY_ID",
+            "AWS_SECRET_ACCESS_KEY",
+            "AWS_ENDPOINT_URL_S3",
+            "AWS_REGION",
             "GOTEBORG_API_KEY",
             "API_SYNC_URL",
             "SYNC_TOKEN",
@@ -92,6 +99,9 @@ class ScheduledJobWorkflowsTargetNeonTests(unittest.TestCase):
 
         self.assertEqual(sorted(requested - known), [])
         self.assertIn("DATABASE_URL", requested)
+        for name in ("AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY",
+                     "AWS_ENDPOINT_URL_S3", "AWS_REGION"):
+            self.assertIn(name, requested, f"{name} must reach the sync job")
 
 
 class BackupWorkflowCommitsWhatItExportsTests(unittest.TestCase):
