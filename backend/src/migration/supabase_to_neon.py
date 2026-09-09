@@ -18,6 +18,7 @@ interrupted run is fixed by running it again. Reads from Supabase are read-only.
 
 Usage:
     python -m migration.supabase_to_neon [--limit N] [--skip-embeddings]
+                                        [--report-only] [--database-url URL]
 """
 
 from __future__ import annotations
@@ -157,17 +158,27 @@ def delisted_at_for(row: Mapping[str, Any]) -> Any:
     """When this Förslag stopped being listed, or None.
 
     Supabase has no such timestamp: ADR 0002's reconcile recorded delisting by
-    stamping the sentinel `Ej längre listad` into `raw_decision`, a column the
-    Kommun owns. ADR 0008 replaces that with a timestamp in enrichment, so the
-    migration reads the sentinel back out and uses the row's `updated_at` — the
-    closest thing to "when we noticed" that the old shape preserved.
+    stamping the sentinel `Ej längre listad`, and ADR 0008 replaces that with a
+    timestamp in enrichment. So the migration reads the sentinel back out and
+    uses the row's `updated_at` — the closest thing to "when we noticed" that
+    the old shape preserved.
+
+    **Both columns carry the sentinel, and which one depends on what the row
+    already held.** `orphan_patch_for_row` writes it into `raw_decision` only
+    when that column is empty, and into `standardized_decision` only when there
+    is no leftover Avslutat Status — so a delisted Förslag that arrived with a
+    raw label the Kommun published is marked in `standardized_decision` alone.
+    Reading only `raw_decision` would migrate those rows with no `delisted_at`,
+    and `proposals_public` would republish any whose raw label maps to a visible
+    Status — exactly the Förslag reconcile had taken down.
 
     `raw_decision` itself is migrated verbatim. Rewriting a source-owned column
     is the sync's business, and whether to stop writing the sentinel at all is
     Phase 2's call.
     """
-    if (row.get("raw_decision") or "").strip() == ORPHAN_RAW_DECISION:
-        return row.get("updated_at")
+    for column in ("raw_decision", "standardized_decision"):
+        if (row.get(column) or "").strip() == ORPHAN_RAW_DECISION:
+            return row.get("updated_at")
     return None
 
 
@@ -338,10 +349,13 @@ def migrate(conn, *, limit: int | None = None, skip_embeddings: bool = False, lo
     log(f"  {counts['municipalities']} rows")
 
     log("proposals + proposal_enrichment ...")
+    # standardized_decision is read but never written: delisted_at_for needs it
+    # to find ADR 0002's sentinel. Both timestamps are derived, not fetched.
     select = ",".join(
         dict.fromkeys(
             list(PROPOSAL_COLUMNS)
             + [c for c in ENRICHMENT_COLUMNS if c not in ("last_seen_in_active_feed_at", "delisted_at")]
+            + ["standardized_decision"]
         )
     )
     sources: list[dict] = []

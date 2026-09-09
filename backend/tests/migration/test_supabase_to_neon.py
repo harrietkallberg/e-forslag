@@ -132,11 +132,39 @@ class DerivedHalf(unittest.TestCase):
 class Delisting(unittest.TestCase):
     """ADR 0002's sentinel becomes ADR 0008's timestamp."""
 
-    def test_orphan_sentinel_becomes_a_delisted_timestamp(self):
+    def test_orphan_sentinel_in_raw_decision_becomes_a_delisted_timestamp(self):
         row = {**SUPABASE_ROW, "raw_decision": "Ej längre listad"}
         self.assertEqual(delisted_at_for(row), SUPABASE_ROW["updated_at"])
         _, enrichment = split_proposal(row)
         self.assertEqual(enrichment["delisted_at"], SUPABASE_ROW["updated_at"])
+
+    def test_orphan_sentinel_in_standardized_decision_alone_still_counts(self):
+        # orphan_patch_for_row stamps raw_decision only when it is empty. A
+        # Förslag delisted while carrying a label the Kommun had published is
+        # marked in standardized_decision alone — and if that label maps to a
+        # visible Status, missing it republishes a Förslag reconcile took down.
+        row = {
+            **SUPABASE_ROW,
+            "raw_decision": "Beslutad",
+            "standardized_decision": "Ej längre listad",
+        }
+        self.assertEqual(delisted_at_for(row), SUPABASE_ROW["updated_at"])
+        source, enrichment = split_proposal(row)
+        self.assertEqual(enrichment["delisted_at"], SUPABASE_ROW["updated_at"])
+        # and the Kommun's own label is still migrated untouched
+        self.assertEqual(source["raw_decision"], "Beslutad")
+
+    def test_the_sentinel_in_both_columns_is_the_same_delisting(self):
+        row = {
+            **SUPABASE_ROW,
+            "raw_decision": "Ej längre listad",
+            "standardized_decision": "Ej längre listad",
+        }
+        self.assertEqual(delisted_at_for(row), SUPABASE_ROW["updated_at"])
+
+    def test_a_visible_status_is_not_delisting(self):
+        row = {**SUPABASE_ROW, "standardized_decision": "Beslut fattat"}
+        self.assertIsNone(delisted_at_for(row))
 
     def test_raw_decision_is_still_migrated_verbatim(self):
         source, _ = split_proposal({**SUPABASE_ROW, "raw_decision": "Ej längre listad"})

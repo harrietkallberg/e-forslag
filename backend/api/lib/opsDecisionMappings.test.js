@@ -15,6 +15,17 @@ function authDeps(store) {
   }
 }
 
+/** Record every mapping write so a test can assert what was written, and how often. */
+function recordWrites(store) {
+  const writes = []
+  const applyMapping = store.applyMapping.bind(store)
+  store.applyMapping = async (row) => {
+    writes.push(row)
+    return applyMapping(row)
+  }
+  return writes
+}
+
 describe('getOpsDecisionWorkspace', () => {
   it('rejects a missing secret without reading mappings', async () => {
     const store = createMemoryOpsDecisionStore({
@@ -110,6 +121,7 @@ describe('upsertOpsDecisionMapping', () => {
       ],
     })
 
+    const writes = recordWrites(store)
     const result = await upsertOpsDecisionMapping(authDeps(store), {
       providedSecret: ADMIN_SECRET,
       municipalitySafeName: 'falun-2080',
@@ -130,17 +142,16 @@ describe('upsertOpsDecisionMapping', () => {
     ])
     assert.deepEqual(workspace.body.unmapped, ['Avslag'])
 
-    // Status is a join now: the mapping row is the only thing that changes,
-    // and every Förslag picks it up on the next read of proposals_public.
-    for (const [municipality, matterId] of [
-      ['falun-2080', 'a'],
-      ['falun-2080', 'b'],
-      ['falun-2080', 'c'],
-      ['malmo-1280', 'd'],
-    ]) {
-      const proposal = await store.getProposal(municipality, matterId)
-      assert.equal(proposal.standardized_decision, null)
-    }
+    // Status is a join now: one mapping row is written and nothing else, and
+    // every Förslag picks it up on the next read of proposals_public. The
+    // store has no way to write a Förslag at all — see its doc comment.
+    assert.deepEqual(writes, [
+      {
+        municipality_safe_name: 'falun-2080',
+        raw_decision: 'Beslutad',
+        standardized_decision: 'Beslut fattat',
+      },
+    ])
   })
 
   it('rejects Röstning pågår and the old six-label set as mapping targets', async () => {
@@ -155,6 +166,7 @@ describe('upsertOpsDecisionMapping', () => {
       ],
     })
 
+    const writes = recordWrites(store)
     for (const standardizedDecision of ['Röstning pågår', 'Avslag', 'Beslutad']) {
       const result = await upsertOpsDecisionMapping(authDeps(store), {
         providedSecret: ADMIN_SECRET,
@@ -171,8 +183,7 @@ describe('upsertOpsDecisionMapping', () => {
     })
     assert.deepEqual(workspace.body.mappings, [])
     assert.deepEqual(workspace.body.unmapped, ['Avslag'])
-    const a = await store.getProposal('falun-2080', 'a')
-    assert.equal(a.standardized_decision, null)
+    assert.deepEqual(writes, [])
   })
 
   it('surfaces a failed mapping write instead of reporting success', async () => {
@@ -228,6 +239,7 @@ describe('upsertOpsDecisionMapping', () => {
       ],
     })
 
+    const writes = recordWrites(store)
     const result = await upsertOpsDecisionMapping(authDeps(store), {
       providedSecret: ADMIN_SECRET,
       municipalitySafeName: 'falun-2080',
@@ -239,7 +251,9 @@ describe('upsertOpsDecisionMapping', () => {
     assert.deepEqual(result.body.mappings, [
       { raw_decision: 'Avslag', standardized_decision: 'Beslut fattat' },
     ])
-    const proposal = await store.getProposal('falun-2080', 'a')
-    assert.equal(proposal.standardized_decision, null)
+    // Retargeting an already-mapped label is still one row, not 7,579.
+    assert.equal(writes.length, 1)
+    assert.equal(writes[0].standardized_decision, 'Beslut fattat')
+    assert.equal('progress_num' in writes[0], false)
   })
 })

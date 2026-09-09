@@ -1,8 +1,10 @@
 """Neon connection strings, read from the environment — never inlined.
 
-Pooled vs direct matters on Neon (`neon-postgres`): the pooled hostname carries a
-`-pooler` suffix and routes through PgBouncer in transaction mode, which cannot
-hold session state. DDL and bulk loads take the direct connection.
+Everything in this package takes the **direct** (non-pooled) connection.
+`DATABASE_URL` is the pooled one: its hostname carries a `-pooler` suffix and it
+routes through PgBouncer in transaction mode, which cannot hold session state,
+so DDL and bulk loads must not use it. Phase 1a introduces pooled reads when the
+API needs them; there is nothing here to pool.
 """
 
 from __future__ import annotations
@@ -11,7 +13,6 @@ import os
 from pathlib import Path
 
 DIRECT_ENV = "DATABASE_URL_UNPOOLED"
-POOLED_ENV = "DATABASE_URL"
 
 PRODUCTION_BRANCH_ID = "br-muddy-band-b1apd9ov"
 
@@ -39,11 +40,6 @@ def load_env() -> None:
 def direct_url() -> str:
     """The direct (non-pooled) connection string. Use for DDL and bulk loads."""
     return _require(DIRECT_ENV)
-
-
-def pooled_url() -> str:
-    """The pooled connection string. Use for ordinary request traffic."""
-    return _require(POOLED_ENV)
 
 
 def _require(name: str) -> str:
