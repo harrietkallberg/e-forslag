@@ -155,11 +155,15 @@ def leftover_status_is_readable(row: Mapping[str, Any]) -> bool:
     access to `decision_mappings` of its own.
 
     `api/lib/adminSync.js` asks the same question by a different route: it joins
-    `proposals_public` and reads `visitor_visible`. The two agree on every
-    reconcile decision. Where the view withholds a row whose Status it *did*
-    resolve (*Avvisat utan publicering*, *Ej längre listad*), this returns True
-    and `has_leftover_status` declines instead — the Förslag is left alone
-    either way.
+    `proposals_public` and reads `visitor_visible`. Where the view withholds a
+    row whose Status it *did* resolve (*Avvisat utan publicering*, *Ej längre
+    listad*), this returns True and `has_leftover_status` declines instead — the
+    Förslag is left alone either way.
+
+    `tests/etl/load/test_status_matches_the_view.py` checks the two routes
+    against one seeded corpus, but it restates the Node decision in Python
+    rather than executing it; its docstring says what that does and does not
+    catch. Change one side and read the other.
     """
     if row.get("standardized_decision") is not None:
         return True
