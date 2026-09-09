@@ -15,7 +15,7 @@
  * fully mapped.
  */
 
-import { queryRows } from './db.js'
+import { execute, queryRows } from './db.js'
 
 export function createOpsDecisionStore() {
   return {
@@ -55,7 +55,7 @@ export function createOpsDecisionStore() {
      * @param {{ municipality_safe_name: string, raw_decision: string, standardized_decision: string }} row
      */
     async applyMapping(row) {
-      await queryRows(
+      await execute(
         `INSERT INTO decision_mappings
            (municipality_safe_name, raw_decision, standardized_decision)
          VALUES ($1, $2, $3)
