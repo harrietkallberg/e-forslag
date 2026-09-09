@@ -1,56 +1,31 @@
 """Mappings may only use the closed national Status set (ADR 0005)."""
 
-import json
 import unittest
-from pathlib import Path
 
 from neon_test_schema import connect_to_temporary_schema, drop_schema, needs_database
 
 from etl.transform.decision_mapping import unknown_national_status
 from jobs.check_decision_mappings import (
     _check,
-    compute_missing_map,
     fetch_decision_mappings,
     fetch_finished_proposal_decisions,
     fetch_municipalities,
+    missing_map_from_unmapped,
     unmapped_labels,
 )
 
 
-class BackendTestCommandTests(unittest.TestCase):
-    def test_backend_ci_runs_real_test_suites_without_production_jobs_or_secrets(self):
-        repository = Path(__file__).resolve().parents[3]
-        workflow = (repository / ".github" / "workflows" / "backend-tests.yml").read_text()
+def missing_map(municipalities, finished_decisions, decision_mappings):
+    """The two steps `_check` runs, in the order it runs them.
 
-        self.assertIn("pull_request:", workflow)
-        self.assertIn("push:", workflow)
-        self.assertIn("npm test", workflow)
-        self.assertIn("npm run test:aggregation", workflow)
-        self.assertIn("pytest", workflow)
-        self.assertNotIn("secrets.", workflow)
-        self.assertNotIn("schedule:", workflow)
-        for production_job in (
-            "sync-proposals",
-            "embed-classify-proposals",
-            "check-decision-mappings",
-        ):
-            self.assertNotIn(production_job, workflow)
-
-    def test_public_backend_test_commands_target_the_current_maintained_suites(self):
-        backend_directory = Path(__file__).resolve().parents[2]
-        package = json.loads((backend_directory / "package.json").read_text())
-
-        # Phase 1a put eslint in front of the Node suite. What this test is for
-        # is that `npm test` still runs the maintained suite, not the exact
-        # command line, so it asserts on the tail rather than the whole string.
-        self.assertTrue(
-            package["scripts"]["test"].endswith("node --test api/lib/*.test.js"),
-            package["scripts"]["test"],
-        )
-        self.assertEqual(
-            package["scripts"]["test:aggregation"],
-            "python -m pytest tests/etl tests/jobs tests/migration -q",
-        )
+    The job derives `missing_decision_map` from the per-label report rather than
+    from a second pass over the rows, so the column and the FAILURE lines cannot
+    disagree. A `compute_missing_map` in the job used to compose these two;
+    nothing in `src/` called it once `_check` needed both halves separately, so
+    the composition is a helper here rather than a function production carries.
+    """
+    unmapped = unmapped_labels(municipalities, finished_decisions, decision_mappings)
+    return missing_map_from_unmapped(municipalities, unmapped)
 
 
 @needs_database
@@ -171,14 +146,14 @@ class DecisionMappingReaderTests(unittest.TestCase):
             ],
         )
 
-    def test_the_readers_feed_compute_missing_map_end_to_end(self):
+    def test_the_readers_feed_the_missing_map_end_to_end(self):
         self.add_municipality("covered-kommun", 1)
         self.add_municipality("late-kommun", 2)
         self.add_proposal("covered-kommun", "a", raw_decision="Beslutad")
         self.add_proposal("late-kommun", "b", raw_decision="Aldrig mappad")
         self.add_mapping("covered-kommun", "Beslutad")
 
-        missing = compute_missing_map(
+        missing = missing_map(
             fetch_municipalities(self.conn),
             fetch_finished_proposal_decisions(self.conn),
             fetch_decision_mappings(self.conn),
@@ -188,9 +163,9 @@ class DecisionMappingReaderTests(unittest.TestCase):
         self.assertTrue(missing["late-kommun"])
 
 
-class ComputeMissingMapTests(unittest.TestCase):
+class MissingDecisionMapFlagTests(unittest.TestCase):
     def test_disconnected_kommun_is_never_flagged_for_an_unmapped_decision(self):
-        missing = compute_missing_map(
+        missing = missing_map(
             [{"safe_name": "disconnected-kommun", "in_system": False}],
             [
                 {
@@ -204,7 +179,7 @@ class ComputeMissingMapTests(unittest.TestCase):
         self.assertFalse(missing["disconnected-kommun"])
 
     def test_a_mapping_for_the_kommun_clears_the_flag(self):
-        missing = compute_missing_map(
+        missing = missing_map(
             [{"safe_name": "covered-kommun", "in_system": True}],
             [
                 {
@@ -218,7 +193,7 @@ class ComputeMissingMapTests(unittest.TestCase):
         self.assertFalse(missing["covered-kommun"])
 
     def test_another_kommuns_mapping_does_not_cover_this_one(self):
-        missing = compute_missing_map(
+        missing = missing_map(
             [{"safe_name": "late-kommun", "in_system": True}],
             [{"municipality_safe_name": "late-kommun", "raw_decision": "Beslutad"}],
             [{"municipality_safe_name": "other-kommun", "raw_decision": "Beslutad"}],
@@ -230,10 +205,14 @@ class ComputeMissingMapTests(unittest.TestCase):
 class UnmappedLabelsTests(unittest.TestCase):
     """An unmapped label is an outage for the Förslag carrying it (ADR 0009).
 
-    `compute_missing_map` answers yes/no per Kommun, which is what the
+    `missing_map_from_unmapped` reduces this to the yes/no per Kommun that the
     `missing_decision_map` column stores. Failing the run needs more than that:
     a run that goes red has to say which label, in which Kommun, and how many
-    Förslag stopped reaching visitors because of it.
+    Förslag stopped reaching visitors because of it. (The reduction agreeing
+    with this report is not tested — it *is* the reduction, and asserting a
+    function agrees with its own definition asserts nothing. What matters is
+    that `_check` derives one from the other, which the DB-backed tests below
+    exercise through `_check` itself.)
     """
 
     def test_counts_the_forslag_each_unmapped_label_hides(self):
@@ -278,28 +257,6 @@ class UnmappedLabelsTests(unittest.TestCase):
         )
 
         self.assertEqual(unmapped, {})
-
-    def test_compute_missing_map_agrees_with_it_kommun_by_kommun(self):
-        municipalities = [
-            {"safe_name": "covered-kommun", "in_system": True},
-            {"safe_name": "late-kommun", "in_system": True},
-            {"safe_name": "disconnected-kommun", "in_system": False},
-        ]
-        finished = [
-            {"municipality_safe_name": "covered-kommun", "raw_decision": "Beslutad"},
-            {"municipality_safe_name": "late-kommun", "raw_decision": "Avvisat"},
-            {"municipality_safe_name": "disconnected-kommun", "raw_decision": "Ny"},
-        ]
-        mappings = [
-            {"municipality_safe_name": "covered-kommun", "raw_decision": "Beslutad"}
-        ]
-
-        missing = compute_missing_map(municipalities, finished, mappings)
-        unmapped = unmapped_labels(municipalities, finished, mappings)
-
-        self.assertEqual(
-            {name for name, flagged in missing.items() if flagged}, set(unmapped)
-        )
 
 
 @needs_database

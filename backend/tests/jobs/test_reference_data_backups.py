@@ -14,6 +14,7 @@ the trail usable.
 
 from __future__ import annotations
 
+import importlib.util
 import inspect
 import json
 import subprocess
@@ -21,12 +22,34 @@ import tempfile
 import unittest
 from pathlib import Path
 
-import backup_decision_mappings as mappings_backup
-import backup_municipality_urls as urls_backup
-from _backup_file import write_backup
+from jobs.reference_backup import run_backup, save_backup, write_backup
 from neon_test_schema import connect_to_temporary_schema, drop_schema, needs_database
+from repo_paths import REPOSITORY, SCRIPTS_DIR
 
-REPOSITORY = Path(__file__).resolve().parents[3]
+
+def load_script(name: str):
+    """Import one entry point out of `backend/scripts/` by path.
+
+    `backend/scripts/` is a directory of entry points, not a package —
+    `pip install -e .` publishes `etl`, `jobs` and `migration`, not `scripts` —
+    so there is no import path to these two files. Putting the directory on
+    `sys.path` from `tests/conftest.py` was the old answer, and it shadowed
+    every module sharing a name with a file in there, for the whole suite, to
+    serve this one test module. Reaching in from here is the same reach, scoped
+    to the only place that makes it.
+
+    What the two scripts share lives in `jobs.reference_backup`, which is
+    published properly, so nothing here has to arrange their imports.
+    """
+    path = SCRIPTS_DIR / f"{name}.py"
+    spec = importlib.util.spec_from_file_location(f"scripts.{name}", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+mappings_backup = load_script("backup_decision_mappings")
+urls_backup = load_script("backup_municipality_urls")
 
 
 def is_gitignored(path: Path) -> bool:
@@ -38,6 +61,51 @@ def is_gitignored(path: Path) -> bool:
     if completed.returncode not in (0, 1):
         raise unittest.SkipTest(f"git check-ignore unavailable: {completed.stderr!r}")
     return completed.returncode == 0
+
+
+class OneBackupShapeForBothExportsTests(unittest.TestCase):
+    """Both exports run the same read-guard-write-report, from one place.
+
+    They used to hold their own copy of it, plus — for the mappings — a
+    byte-identical copy of `jobs.check_decision_mappings`'s SELECT, down to the
+    `ORDER BY` and the function name. Two copies of a thing is one place to fix
+    and one place to forget, and the one that gets forgotten fails at 08:00 UTC
+    rather than here.
+    """
+
+    def test_the_job_and_the_backup_run_the_very_same_mapping_read(self):
+        from jobs import check_decision_mappings
+
+        self.assertIs(
+            mappings_backup.fetch_decision_mappings,
+            check_decision_mappings.fetch_decision_mappings,
+        )
+
+    def test_both_exports_go_through_the_shared_run(self):
+        for module in (mappings_backup, urls_backup):
+            with self.subTest(module=module.__name__):
+                self.assertIs(module.run_backup, run_backup)
+
+    def test_an_empty_read_fails_the_run_and_leaves_the_backup_alone(self):
+        # The guard is the whole reason this is a shared function rather than a
+        # convention: an empty read is a broken connection far more often than
+        # an emptied table, and overwriting the only off-platform copy of
+        # unrecoverable data with `{}` is the loss these backups exist to stop.
+        with tempfile.TemporaryDirectory() as directory:
+            output_path = Path(directory) / "backup.json"
+            output_path.write_text('{"kept": true}\n', encoding="utf-8")
+
+            with self.assertRaises(SystemExit) as raised:
+                save_backup(
+                    [],
+                    build_backup=lambda rows: {"overwritten": True},
+                    output_path=output_path,
+                    empty_read_message="came back empty",
+                    describe=lambda backup: "unreachable",
+                )
+
+            self.assertIn("came back empty", str(raised.exception))
+            self.assertEqual(output_path.read_text(encoding="utf-8"), '{"kept": true}\n')
 
 
 class BackupsAreCommittableTests(unittest.TestCase):
