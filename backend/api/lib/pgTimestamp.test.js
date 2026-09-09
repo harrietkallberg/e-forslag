@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { toJsonTimestamp } from './pgTimestamp.js'
+import { jsonTimestampFromDate, toJsonTimestamp } from './pgTimestamp.js'
 
 /**
  * Every expectation here is a real pair, taken from the migrated corpus by
@@ -66,5 +66,33 @@ describe('toJsonTimestamp', () => {
 
   it('leaves NULL as null so the column stays nullable in the payload', () => {
     assert.equal(toJsonTimestamp(null), null)
+  })
+})
+
+describe('jsonTimestampFromDate', () => {
+  it('renders a derived instant the way a column of the same type is rendered', () => {
+    assert.equal(
+      jsonTimestampFromDate(new Date('2026-09-22T12:00:00.000Z')),
+      '2026-09-22T12:00:00+00:00',
+    )
+  })
+
+  it('never emits the Z form, so one payload cannot carry two spellings', () => {
+    const derived = jsonTimestampFromDate(new Date('2026-09-22T12:00:00.000Z'))
+    assert.equal(derived.endsWith('Z'), false)
+    assert.equal(derived, toJsonTimestamp('2026-09-22 12:00:00+00'))
+  })
+
+  it('keeps a fractional part Postgres would keep, and drops one it would trim', () => {
+    // Postgres stores microseconds and trims an all-zero fraction, so `.000`
+    // is not written at all while `.232` is written as `.232`.
+    assert.equal(
+      jsonTimestampFromDate(new Date('2026-01-23T20:29:13.232Z')),
+      '2026-01-23T20:29:13.232+00:00',
+    )
+    assert.equal(
+      jsonTimestampFromDate(new Date('2026-01-23T20:29:13.000Z')),
+      '2026-01-23T20:29:13+00:00',
+    )
   })
 })
