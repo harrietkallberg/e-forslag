@@ -2,12 +2,20 @@
  * Admin-sync write path: upsert then reconcile leftovers so they leave Aktivt.
  * Active set and orphan-stamp permission come from the caller — never inferred
  * solely from payload voting_active (ADR 0002).
+ *
+ * `listByMunicipality` returns every Förslag of the Kommun with the Status
+ * `proposals_public` computes for it (ADR 0009/0011), plus `visitor_visible`
+ * — false when the view withheld the row and its Status is therefore unknown
+ * rather than absent.
  */
 
 import { orphanPatchForRow } from './orphanStatus.js'
+import { PROPOSAL_WRITE_COLUMNS, splitProposalPatch } from './proposalWrite.js'
 
 /**
- * In-memory proposals adapter for tests.
+ * In-memory proposals adapter for tests. It enforces the same ownership the
+ * SQL store does: an upsert writes source- and ingest-owned columns only, and
+ * a patch has to name a field some table owns (ADR 0008).
  * @param {Array<Record<string, unknown>>} [seed]
  */
 export function createMemoryProposalsStore(seed = []) {
@@ -22,9 +30,15 @@ export function createMemoryProposalsStore(seed = []) {
       for (const row of incoming) {
         const matterId = String(row.matter_id)
         const k = key(municipalitySafeName, matterId)
+        const writable = Object.fromEntries(
+          PROPOSAL_WRITE_COLUMNS.filter((column) => column in row).map((column) => [
+            column,
+            row[column],
+          ]),
+        )
         rows.set(k, {
           ...rows.get(k),
-          ...row,
+          ...writable,
           municipality_safe_name: municipalitySafeName,
           matter_id: matterId,
         })
@@ -42,7 +56,8 @@ export function createMemoryProposalsStore(seed = []) {
       const k = key(municipalitySafeName, matterId)
       const existing = rows.get(k)
       if (!existing) return
-      rows.set(k, { ...existing, ...fields })
+      const { proposals, enrichment } = splitProposalPatch(fields)
+      rows.set(k, { ...existing, ...proposals, ...enrichment })
     },
     async get(municipalitySafeName, matterId) {
       const row = rows.get(key(municipalitySafeName, matterId))
@@ -79,7 +94,8 @@ function computeArchivedSet(active, explicitArchived, payloadIds) {
  *     upsert(municipalitySafeName: string, rows: object[]): Promise<number>,
  *     listByMunicipality(municipalitySafeName: string): Promise<object[]>,
  *     patchMatter(municipalitySafeName: string, matterId: string, fields: object): Promise<void>,
- *   }
+ *   },
+ *   now?: () => Date,
  * }} deps
  * @param {{
  *   municipalitySafeName: string,
@@ -87,7 +103,6 @@ function computeArchivedSet(active, explicitArchived, payloadIds) {
  *   activeMatterIds: Iterable<string>,
  *   archivedMatterIds?: Iterable<string>,
  *   orphanStampAllowed: boolean,
- *   orphanFallback: Record<string, unknown>,
  *   baseUrl?: string | null,
  * }} input
  */
@@ -99,7 +114,6 @@ export async function adminSync(
     activeMatterIds,
     archivedMatterIds = [],
     orphanStampAllowed,
-    orphanFallback,
     baseUrl = null,
   },
 ) {
@@ -119,18 +133,57 @@ export async function adminSync(
   const explicitArchived = new Set([...archivedMatterIds].map(String))
   const payloadIds = new Set(rows.map((r) => String(r.matter_id)))
   const archived = computeArchivedSet(active, explicitArchived, payloadIds)
+  // One timestamp for the whole Kommun, so a run's audit trail reads as one
+  // observation rather than as a scatter of microseconds.
+  const observedAt = (deps.now ? deps.now() : new Date()).toISOString()
 
   for (const row of existing) {
     const matterId = String(row.matter_id)
     /** @type {Record<string, unknown>} */
     const patch = {}
 
-    if (!active.has(matterId)) {
-      if (row.voting_active) patch.voting_active = false
+    if (active.has(matterId)) {
+      // The evidence behind any later delisting: the last moment we can show
+      // the Kommun still listed this Förslag. Phase 0 created the column and
+      // the data migration left it NULL, so every value in it was observed
+      // here.
+      patch.last_seen_in_active_feed_at = observedAt
+    } else if (row.voting_active) {
+      patch.voting_active = false
     }
 
-    if (orphanStampAllowed && !active.has(matterId) && !archived.has(matterId)) {
-      Object.assign(patch, orphanPatchForRow(row, orphanFallback))
+    // A Förslag the Kommun lists again is not delisted. Only positive evidence
+    // clears the determination — appearing in the active feed, the archived
+    // feed, or this run's payload — because nothing else can: `delisted_at` is
+    // resolved by `proposals_public` ahead of everything, and no mapping edit
+    // reaches it. A failed archived fetch therefore narrows the set that gets
+    // relisted rather than widening it, and can never republish by accident.
+    // Mirrors `plan_reconcile`'s `relist_matter_ids` (ADR 0002 as amended by
+    // 0008).
+    if (row.delisted_at && (active.has(matterId) || archived.has(matterId))) {
+      patch.delisted_at = null
+    }
+
+    // Delisting is a determination about Status, so it needs a Status it can
+    // read. `proposals_public` withholds one for a Förslag whose raw label
+    // nobody has mapped — we do not know what the Kommun meant — and that is
+    // not the same as a Förslag that has no Status. Recording "delisted" on
+    // the strength of a label we cannot read would take it down for good:
+    // `delisted_at` beats any mapping an operator adds afterwards (ADR 0002
+    // as amended by 0008). So decline, the way ADR 0002 already declines when
+    // a leftover Status is Avslutat. Clearing Aktivt and backfilling Röstlänk
+    // above need no Status and still happen.
+    // `etl.transform.decision_mapping.leftover_status_is_readable` asks the
+    // same question from the resolved Status instead of from the view; the two
+    // agree on every reconcile decision.
+    const statusIsReadable = row.visitor_visible !== false
+    if (
+      orphanStampAllowed &&
+      statusIsReadable &&
+      !active.has(matterId) &&
+      !archived.has(matterId)
+    ) {
+      Object.assign(patch, orphanPatchForRow(row, { now: () => new Date(observedAt) }))
     }
 
     if (!row.rostlank) {

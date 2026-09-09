@@ -1,0 +1,20 @@
+{
+  "captured_from": "SELECT DISTINCT concerns FROM proposals WHERE municipality_safe_name = 'goteborg-1480'",
+  "captured_on": "2026-09-09",
+  "labels": [
+    "Bygga och bo",
+    "Gata, park och lekplatser",
+    "Kultur och fritid",
+    "Miljö och hälsa",
+    "Skola och utbildning",
+    "Trafik och kommunikationer",
+    "Trygghet och säkerhet",
+    "Turism och näringsliv",
+    "Vård och omsorg",
+    "Övrigt/Annat"
+  ],
+  "note": "Every distinct Gäller (concerns) label Göteborg publishes, as spelled in the corpus. ADR 0003 seeds the national Ämne vocabulary from these and lets it grow when Göteborg introduces a new one. residual_labels are the junk-drawer labels cosine must never assign; etl.transform.amne.COSINE_EXCLUDED_AMNEN must equal that set. See tests/goteborg_galler_vocabulary.py.",
+  "residual_labels": [
+    "Övrigt/Annat"
+  ]
+}

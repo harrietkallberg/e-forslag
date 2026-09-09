@@ -4,9 +4,12 @@ version = "0.1.0"
 
 [tool.setuptools.packages.find]
 where = ["src"]
-include = ["etl*", "jobs*"]
+include = ["etl*", "jobs*", "migration*"]
 
 [project.scripts]
 sync-proposals = "jobs.sync_proposals:main"
 embed-classify-proposals = "jobs.embed_classify_proposals:main"
 check-decision-mappings = "jobs.check_decision_mappings:main"
+apply-neon-schema = "migration.apply_schema:main"
+migrate-supabase-to-neon = "migration.supabase_to_neon:main"
+migrate-supabase-storage-to-neon = "migration.supabase_storage_to_neon:main"

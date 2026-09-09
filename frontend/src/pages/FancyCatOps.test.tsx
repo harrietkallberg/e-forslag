@@ -4,37 +4,41 @@ import { ThemeProvider } from '../hooks/useTheme.tsx'
 import { AVSLUTADE_MAPPING_TARGETS } from '../lib/adminApi'
 import FancyCatOps from './FancyCatOps'
 
-vi.mock('../lib/adminApi', () => ({
+/**
+ * Only the requests are doubled.
+ *
+ * `AdminApiError`, `confirmRefusalReason` and the URL helpers are pure, and a
+ * hand-written stand-in for them is a second implementation that can quietly
+ * disagree with the real one — which is exactly how the page ended up
+ * branching on something the module does not do. The page's reading of a
+ * refusal is the thing under test here, so it has to be the real reading.
+ */
+vi.mock('../lib/adminApi', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../lib/adminApi')>()),
   getAdminSecret: vi.fn(),
   setAdminSecret: vi.fn(),
   apiAdminMunicipalities: vi.fn(),
-  apiAdminConnectKommun: vi.fn(),
+  apiAdminStageKommun: vi.fn(),
+  apiAdminConfirmKommun: vi.fn(),
   apiAdminDecisionWorkspace: vi.fn(),
   apiAdminUpsertDecisionMapping: vi.fn(),
-  extractServiceId: vi.fn((kommun: { active_url?: string | null }) => {
-    const feed = kommun.active_url || ''
-    return feed.split('/').filter(Boolean).at(-1) ?? ''
-  }),
-  extractFeedPath: vi.fn((feed: string | null, _base: string | null, fallback: string) => {
-    if (!feed) return fallback
-    const parts = feed.split('/').filter(Boolean)
-    return parts.at(-2) ?? fallback
-  }),
-  isConnectFormKommun: vi.fn(
-    (kommun: { safe_name: string }) => kommun.safe_name !== 'goteborg-1480',
-  ),
-  AVSLUTADE_MAPPING_TARGETS: [
-    'Avvisat utan publicering',
-    'Utreds ej, för få röster',
-    'Ej längre listad',
-    'Genomförs ej',
-    'Utredning pågår',
-    'Beslut fattat',
-    'Genomförs',
-  ],
 }))
 
 import * as adminApi from '../lib/adminApi'
+
+/** No staging open — most of the 290 kommuner, and every settled Ansluten one. */
+const NO_STAGING = {
+  staged_at: null,
+  staged_synced_at: null,
+  staging_age_hours: null,
+  staging_expires_at: null,
+  staged_prior_in_system: null,
+}
+
+const STAGED_AT = '2026-09-08T09:00:00+00:00'
+const EXPIRES_AT = '2026-09-22T09:00:00+00:00'
+/** Rendered the way the page renders it, so the assertion survives a timezone. */
+const EXPIRY_TEXT = new Date(EXPIRES_AT).toLocaleDateString('sv-SE')
 
 const FALUN = {
   municipality_code: 2080,
@@ -44,6 +48,7 @@ const FALUN = {
   base_url: 'https://sjalvservice.falun.se/forslag/',
   active_url: 'https://sjalvservice.falun.se/forslag/activedata/99',
   archived_url: 'https://sjalvservice.falun.se/forslag/archiveddata/99',
+  ...NO_STAGING,
   voting_threshold: 40,
   voting_threshold_manually_verified: false,
   has_unmapped_decisions: true,
@@ -57,6 +62,7 @@ const MALMO = {
   base_url: null,
   active_url: null,
   archived_url: null,
+  ...NO_STAGING,
   voting_threshold: null,
   voting_threshold_manually_verified: false,
   has_unmapped_decisions: false,
@@ -71,6 +77,47 @@ const MALMO_ANSLUTEN = {
   has_unmapped_decisions: true,
 }
 
+/** Malmö mid-staging: mirrored, not Ansluten, confirmable. */
+const MALMO_STAGED = {
+  ...MALMO,
+  base_url: 'https://sjalvservice.malmo.se/forslag/',
+  active_url: 'https://sjalvservice.malmo.se/forslag/activedata/42',
+  archived_url: 'https://sjalvservice.malmo.se/forslag/archiveddata/42',
+  staged_at: STAGED_AT,
+  staged_synced_at: STAGED_AT,
+  staging_age_hours: 27,
+  staging_expires_at: EXPIRES_AT,
+  staged_prior_in_system: false,
+}
+
+/** Staged, but no sync finished behind it — confirm would 409 (ADR 0006). */
+const MALMO_STAGED_SYNC_FAILED = { ...MALMO_STAGED, staged_synced_at: null }
+
+const CLEAR_ESTIMATE = {
+  troskel: 40,
+  confidence: 1,
+  agreed: 4,
+  considered: 4,
+  likely_changed: false,
+}
+
+const WEAK_ESTIMATE = {
+  troskel: 140,
+  confidence: 0.88,
+  agreed: 44,
+  considered: 50,
+  likely_changed: true,
+}
+
+function stageResult(overrides: Record<string, unknown> = {}) {
+  return {
+    ...MALMO_STAGED,
+    troskel_estimate: CLEAR_ESTIMATE,
+    troskel_estimate_reason: null,
+    ...overrides,
+  }
+}
+
 function renderOps() {
   return render(
     <ThemeProvider>
@@ -79,12 +126,22 @@ function renderOps() {
   )
 }
 
+/** A row of the kommun list — not an option of the connect form's select. */
+function kommunRow(properName: string) {
+  const row = screen
+    .getAllByRole('listitem')
+    .find((item) => item.textContent?.includes(properName))
+  expect(row).toBeDefined()
+  return row!
+}
+
 describe('FancyCatOps gate', () => {
   beforeEach(() => {
     vi.mocked(adminApi.getAdminSecret).mockReturnValue(null)
     vi.mocked(adminApi.setAdminSecret).mockReset()
     vi.mocked(adminApi.apiAdminMunicipalities).mockReset()
-    vi.mocked(adminApi.apiAdminConnectKommun).mockReset()
+    vi.mocked(adminApi.apiAdminStageKommun).mockReset()
+    vi.mocked(adminApi.apiAdminConfirmKommun).mockReset()
     vi.mocked(adminApi.apiAdminDecisionWorkspace).mockReset()
     vi.mocked(adminApi.apiAdminUpsertDecisionMapping).mockReset()
   })
@@ -150,40 +207,19 @@ describe('FancyCatOps gate', () => {
   })
 })
 
-describe('FancyCatOps connect', () => {
+describe('FancyCatOps staging', () => {
   beforeEach(() => {
     vi.mocked(adminApi.getAdminSecret).mockReturnValue('ops-secret')
     vi.mocked(adminApi.apiAdminMunicipalities).mockResolvedValue([FALUN, MALMO])
+    vi.mocked(adminApi.apiAdminStageKommun).mockReset()
+    vi.mocked(adminApi.apiAdminConfirmKommun).mockReset()
   })
 
-  it('shows a guiding example and standard-provider inputs after unlock', async () => {
+  async function stageMalmo() {
     renderOps()
-
-    await waitFor(() => {
-      expect(screen.getByRole('heading', { name: /anslut kommun/i })).toBeInTheDocument()
-    })
-    expect(screen.getByText(/gävle/i)).toBeInTheDocument()
-    expect(screen.getByLabelText(/base_url/i)).toBeInTheDocument()
-    expect(screen.getByLabelText(/service-id/i)).toBeInTheDocument()
-    expect(screen.getByLabelText(/aktiv feed-sökväg/i)).toHaveValue('activedata')
-    expect(screen.getByLabelText(/arkiverad feed-sökväg/i)).toHaveValue('archiveddata')
-  })
-
-  it('submits connect and shows sync errors without clearing staged URLs', async () => {
-    vi.mocked(adminApi.apiAdminConnectKommun).mockResolvedValue({
-      ...MALMO,
-      base_url: 'https://sjalvservice.malmo.se/forslag/',
-      active_url: 'https://sjalvservice.malmo.se/forslag/activedata/42',
-      archived_url: 'https://sjalvservice.malmo.se/forslag/archiveddata/42',
-      sync_error: 'feed unreachable',
-    })
-
-    renderOps()
-
     await waitFor(() => {
       expect(screen.getByLabelText(/^kommun$/i)).toBeInTheDocument()
     })
-
     fireEvent.change(screen.getByLabelText(/^kommun$/i), {
       target: { value: 'malmo-1280' },
     })
@@ -193,26 +229,493 @@ describe('FancyCatOps connect', () => {
     fireEvent.change(screen.getByLabelText(/service-id/i), {
       target: { value: '42' },
     })
+    fireEvent.click(screen.getByRole('button', { name: /spara och staga/i }))
+  }
+
+  it('shows a guiding example, the two steps, and standard-provider inputs', async () => {
+    renderOps()
+
+    await waitFor(() => {
+      expect(screen.getByRole('heading', { name: /anslut kommun/i })).toBeInTheDocument()
+    })
+    expect(screen.getByText(/gävle/i)).toBeInTheDocument()
+    expect(screen.getByText(/i två steg/i)).toBeInTheDocument()
+    expect(screen.getByLabelText(/base_url/i)).toBeInTheDocument()
+    expect(screen.getByLabelText(/service-id/i)).toBeInTheDocument()
+    expect(screen.getByLabelText(/aktiv feed-sökväg/i)).toHaveValue('activedata')
+    expect(screen.getByLabelText(/arkiverad feed-sökväg/i)).toHaveValue('archiveddata')
+  })
+
+  it('offers no Tröskel field while staging: the number belongs to confirm', async () => {
+    renderOps()
+
+    await waitFor(() => {
+      expect(screen.getByRole('heading', { name: /anslut kommun/i })).toBeInTheDocument()
+    })
+    expect(screen.queryByLabelText(/tröskel/i)).not.toBeInTheDocument()
+    expect(screen.queryByLabelText(/manuellt verifierad/i)).not.toBeInTheDocument()
+  })
+
+  it('stages without sending a Tröskel, and keeps the feed paths it was given', async () => {
+    vi.mocked(adminApi.apiAdminStageKommun).mockResolvedValue(stageResult())
+
+    renderOps()
+    await waitFor(() => {
+      expect(screen.getByLabelText(/^kommun$/i)).toBeInTheDocument()
+    })
+    fireEvent.change(screen.getByLabelText(/^kommun$/i), {
+      target: { value: 'malmo-1280' },
+    })
+    fireEvent.change(screen.getByLabelText(/base_url/i), {
+      target: { value: 'https://sjalvservice.malmo.se/forslag/' },
+    })
+    fireEvent.change(screen.getByLabelText(/service-id/i), { target: { value: '42' } })
     fireEvent.change(screen.getByLabelText(/aktiv feed-sökväg/i), {
       target: { value: 'feeds/activeproposaldata' },
     })
     fireEvent.change(screen.getByLabelText(/arkiverad feed-sökväg/i), {
       target: { value: 'feeds/archivedproposaldata' },
     })
-    fireEvent.click(screen.getByRole('button', { name: /spara och synka/i }))
+    fireEvent.click(screen.getByRole('button', { name: /spara och staga/i }))
 
     await waitFor(() => {
-      expect(screen.getByText(/feed unreachable/i)).toBeInTheDocument()
-    })
-    expect(adminApi.apiAdminConnectKommun).toHaveBeenCalledWith(
-      'malmo-1280',
-      expect.objectContaining({
+      expect(adminApi.apiAdminStageKommun).toHaveBeenCalledWith('malmo-1280', {
         base_url: 'https://sjalvservice.malmo.se/forslag/',
         service_id: '42',
         active_feed_path: 'feeds/activeproposaldata',
         archived_feed_path: 'feeds/archivedproposaldata',
+      })
+    })
+  })
+
+  it('shows the estimate with the share of Förslag it agrees with', async () => {
+    vi.mocked(adminApi.apiAdminStageKommun).mockResolvedValue(stageResult())
+
+    await stageMalmo()
+
+    await waitFor(() => {
+      expect(screen.getByText(/mitt förslags estimat/i)).toBeInTheDocument()
+    })
+    const estimate = screen.getByText(/mitt förslags estimat/i)
+    expect(estimate).toHaveTextContent('40 röster')
+    expect(estimate).toHaveTextContent('4 av 4 Förslag (100 %)')
+    expect(screen.getByText(/är staged/i)).toBeInTheDocument()
+    expect(screen.queryByText(/ändrat sin tröskel/i)).not.toBeInTheDocument()
+  })
+
+  it('says a weak estimate means the Kommun probably changed its Tröskel', async () => {
+    vi.mocked(adminApi.apiAdminStageKommun).mockResolvedValue(
+      stageResult({ troskel_estimate: WEAK_ESTIMATE }),
+    )
+
+    await stageMalmo()
+
+    await waitFor(() => {
+      expect(screen.getByText(/ändrat sin tröskel/i)).toBeInTheDocument()
+    })
+    expect(screen.getByText(/mitt förslags estimat/i)).toHaveTextContent(
+      '44 av 50 Förslag (88 %)',
+    )
+    // Not "the estimate is unreliable" — ADR 0010 is explicit about the
+    // difference.
+    expect(screen.queryByText(/opålitlig|otillförlitlig/i)).not.toBeInTheDocument()
+  })
+
+  it('explains a missing estimate from no history, and still offers confirm', async () => {
+    vi.mocked(adminApi.apiAdminStageKommun).mockResolvedValue(
+      stageResult({ troskel_estimate: null, troskel_estimate_reason: 'no_history' }),
+    )
+
+    await stageMalmo()
+
+    await waitFor(() => {
+      expect(screen.getByText(/inga förslag med avgjort utfall/i)).toBeInTheDocument()
+    })
+    expect(screen.getByLabelText(/tröskel \(antal röster\)/i)).toHaveValue('')
+    expect(screen.getByRole('button', { name: /bekräfta och anslut/i })).toBeInTheDocument()
+  })
+
+  it('explains a missing estimate from no candidate, and still offers confirm', async () => {
+    vi.mocked(adminApi.apiAdminStageKommun).mockResolvedValue(
+      stageResult({ troskel_estimate: null, troskel_estimate_reason: 'no_candidate' }),
+    )
+
+    await stageMalmo()
+
+    await waitFor(() => {
+      expect(screen.getByText(/inget rimligt tröskelvärde/i)).toBeInTheDocument()
+    })
+    expect(screen.getByLabelText(/tröskel \(antal röster\)/i)).toHaveValue('')
+    expect(screen.getByRole('button', { name: /bekräfta och anslut/i })).toBeInTheDocument()
+  })
+
+  it('offers no confirm at all when the sync failed', async () => {
+    vi.mocked(adminApi.apiAdminStageKommun).mockResolvedValue(
+      stageResult({
+        ...MALMO_STAGED_SYNC_FAILED,
+        sync_error: 'feed unreachable',
+        troskel_estimate: null,
+        troskel_estimate_reason: 'sync_failed',
       }),
     )
+
+    await stageMalmo()
+
+    await waitFor(() => {
+      expect(screen.getByText(/feed unreachable/i)).toBeInTheDocument()
+    })
+    expect(screen.getByText(/URL:erna är sparade/i)).toBeInTheDocument()
+    expect(screen.queryByLabelText(/tröskel \(antal röster\)/i)).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /bekräfta/i })).not.toBeInTheDocument()
+    // The list row says the same thing, and offers nothing that would 409.
+    expect(kommunRow('Malmö')).toHaveTextContent(/senaste synken misslyckades/i)
+  })
+
+  it('pre-fills confirm with the estimate, and confirms the accepted number', async () => {
+    vi.mocked(adminApi.apiAdminStageKommun).mockResolvedValue(stageResult())
+    vi.mocked(adminApi.apiAdminConfirmKommun).mockResolvedValue({
+      ...MALMO,
+      in_system: true,
+      voting_threshold: 40,
+      voting_threshold_manually_verified: true,
+    })
+
+    await stageMalmo()
+
+    await waitFor(() => {
+      expect(screen.getByLabelText(/tröskel \(antal röster\)/i)).toHaveValue('40')
+    })
+    expect(screen.getByText(/förifyllt med vårt estimat/i)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /bekräfta och anslut/i }))
+
+    await waitFor(() => {
+      expect(adminApi.apiAdminConfirmKommun).toHaveBeenCalledWith('malmo-1280', 40)
+    })
+    await waitFor(() => {
+      expect(kommunRow('Malmö')).toHaveTextContent('Ansluten')
+    })
+  })
+
+  it('confirms the operator’s override rather than the estimate', async () => {
+    vi.mocked(adminApi.apiAdminStageKommun).mockResolvedValue(stageResult())
+    vi.mocked(adminApi.apiAdminConfirmKommun).mockResolvedValue({
+      ...MALMO,
+      in_system: true,
+      voting_threshold: 200,
+      voting_threshold_manually_verified: true,
+    })
+
+    await stageMalmo()
+
+    const field = await screen.findByLabelText(/tröskel \(antal röster\)/i)
+    fireEvent.change(field, { target: { value: '200' } })
+    fireEvent.click(screen.getByRole('button', { name: /bekräfta och anslut/i }))
+
+    await waitFor(() => {
+      expect(adminApi.apiAdminConfirmKommun).toHaveBeenCalledWith('malmo-1280', 200)
+    })
+  })
+
+  it('refuses to confirm without a Tröskel, and sends nothing', async () => {
+    vi.mocked(adminApi.apiAdminStageKommun).mockResolvedValue(
+      stageResult({ troskel_estimate: null, troskel_estimate_reason: 'no_history' }),
+    )
+
+    await stageMalmo()
+
+    const button = await screen.findByRole('button', { name: /bekräfta och anslut/i })
+    fireEvent.click(button)
+
+    await waitFor(() => {
+      expect(screen.getByText(/ange en tröskel/i)).toBeInTheDocument()
+    })
+    expect(adminApi.apiAdminConfirmKommun).not.toHaveBeenCalled()
+  })
+
+  it('refuses a Tröskel that is not a whole number of votes', async () => {
+    vi.mocked(adminApi.apiAdminStageKommun).mockResolvedValue(stageResult())
+
+    await stageMalmo()
+
+    const field = await screen.findByLabelText(/tröskel \(antal röster\)/i)
+    fireEvent.change(field, { target: { value: '0' } })
+    fireEvent.click(screen.getByRole('button', { name: /bekräfta och anslut/i }))
+
+    await waitFor(() => {
+      expect(screen.getByText(/helt antal röster över noll/i)).toBeInTheDocument()
+    })
+    expect(adminApi.apiAdminConfirmKommun).not.toHaveBeenCalled()
+  })
+})
+
+describe('FancyCatOps confirming from the kommun list', () => {
+  beforeEach(() => {
+    vi.mocked(adminApi.getAdminSecret).mockReturnValue('ops-secret')
+    vi.mocked(adminApi.apiAdminMunicipalities).mockResolvedValue([FALUN, MALMO_STAGED])
+    vi.mocked(adminApi.apiAdminStageKommun).mockReset()
+    vi.mocked(adminApi.apiAdminConfirmKommun).mockReset()
+  })
+
+  it('shows a staged kommun with its age and expiry', async () => {
+    renderOps()
+
+    await waitFor(() => {
+      expect(kommunRow('Malmö')).toHaveTextContent(/staged sedan 27 timmar/i)
+    })
+    expect(kommunRow('Malmö')).toHaveTextContent(`upphör ${EXPIRY_TEXT}`)
+    expect(kommunRow('Malmö')).not.toHaveTextContent('Ej ansluten')
+    // What expiry would cost, which is not the same for every Kommun: this one
+    // was never Ansluten, so its mirrored Förslag would go (ADR 0010).
+    expect(kommunRow('Malmö')).toHaveTextContent(/förslagen tas då bort/i)
+  })
+
+  it('says a restaged Ansluten kommun would be put back, not emptied', async () => {
+    vi.mocked(adminApi.apiAdminMunicipalities).mockResolvedValue([
+      { ...MALMO_STAGED, in_system: true, staged_prior_in_system: true },
+    ])
+
+    renderOps()
+
+    await waitFor(() => {
+      expect(kommunRow('Malmö')).toHaveTextContent(/återgår då till ansluten/i)
+    })
+    expect(kommunRow('Malmö')).not.toHaveTextContent(/tas då bort/i)
+  })
+
+  it('confirms a staging from the list, in a session that never staged it', async () => {
+    vi.mocked(adminApi.apiAdminConfirmKommun).mockResolvedValue({
+      ...MALMO_STAGED,
+      ...NO_STAGING,
+      in_system: true,
+      voting_threshold: 140,
+      voting_threshold_manually_verified: true,
+    })
+
+    renderOps()
+
+    const row = await waitFor(() => kommunRow('Malmö'))
+    fireEvent.click(within(row).getByRole('button', { name: /bekräfta tröskel/i }))
+
+    // Nothing to pre-fill: the estimate lived in the staging response, which
+    // this session never saw.
+    const field = within(kommunRow('Malmö')).getByLabelText(/tröskel \(antal röster\)/i)
+    expect(field).toHaveValue('')
+    expect(
+      within(kommunRow('Malmö')).getByText(/räknas fram när kommunen stagas/i),
+    ).toBeInTheDocument()
+
+    fireEvent.change(field, { target: { value: '140' } })
+    fireEvent.click(
+      within(kommunRow('Malmö')).getByRole('button', { name: /bekräfta och anslut/i }),
+    )
+
+    await waitFor(() => {
+      expect(adminApi.apiAdminConfirmKommun).toHaveBeenCalledWith('malmo-1280', 140)
+    })
+    await waitFor(() => {
+      expect(kommunRow('Malmö')).toHaveTextContent('Ansluten')
+    })
+    expect(kommunRow('Malmö')).not.toHaveTextContent(/staged sedan/i)
+  })
+
+  it('offers no confirm on a staging whose sync never finished', async () => {
+    vi.mocked(adminApi.apiAdminMunicipalities).mockResolvedValue([
+      FALUN,
+      MALMO_STAGED_SYNC_FAILED,
+    ])
+
+    renderOps()
+
+    const row = await waitFor(() => kommunRow('Malmö'))
+    expect(row).toHaveTextContent(/staged sedan 27 timmar/i)
+    expect(row).toHaveTextContent(/senaste synken misslyckades/i)
+    expect(within(row).queryByRole('button', { name: /bekräfta/i })).not.toBeInTheDocument()
+  })
+
+  /** Bekräfta från raden, med den Tröskel operatören skriver in. */
+  async function confirmFromList(troskel = '140') {
+    renderOps()
+    const row = await waitFor(() => kommunRow('Malmö'))
+    fireEvent.click(within(row).getByRole('button', { name: /bekräfta tröskel/i }))
+    const field = within(kommunRow('Malmö')).getByLabelText(/tröskel \(antal röster\)/i)
+    fireEvent.change(field, { target: { value: troskel } })
+    fireEvent.click(
+      within(kommunRow('Malmö')).getByRole('button', { name: /bekräfta och anslut/i }),
+    )
+  }
+
+  it('says a discarded staging deleted the Förslag, in Swedish', async () => {
+    const { AdminApiError } = adminApi
+    vi.mocked(adminApi.apiAdminConfirmKommun).mockRejectedValue(
+      new AdminApiError(
+        'Staging expired and its Förslag were discarded; stage the Kommun again',
+        409,
+        'expired_discarded',
+      ),
+    )
+    // Expiry already happened server-side, so the next list is the truth.
+    vi.mocked(adminApi.apiAdminMunicipalities)
+      .mockResolvedValueOnce([FALUN, MALMO_STAGED])
+      .mockResolvedValue([FALUN, MALMO])
+
+    await confirmFromList()
+
+    await waitFor(() => {
+      expect(kommunRow('Malmö')).toHaveTextContent(/förslagen är borttagna/i)
+    })
+    expect(kommunRow('Malmö')).toHaveTextContent(/staga kommunen igen/i)
+    // The refusal is a state, not the server's English.
+    expect(screen.queryByText(/discarded/i)).not.toBeInTheDocument()
+    // The row reloaded, so it stops offering a confirm that cannot succeed.
+    expect(
+      within(kommunRow('Malmö')).queryByRole('button', { name: /bekräfta tröskel/i }),
+    ).not.toBeInTheDocument()
+  })
+
+  it('says a reverted staging kept them, which is the opposite outcome', async () => {
+    const { AdminApiError } = adminApi
+    vi.mocked(adminApi.apiAdminConfirmKommun).mockRejectedValue(
+      new AdminApiError(
+        'Staging expired; the Kommun is Ansluten again on its previous state',
+        409,
+        'expired_reverted',
+      ),
+    )
+    vi.mocked(adminApi.apiAdminMunicipalities)
+      .mockResolvedValueOnce([
+        FALUN,
+        { ...MALMO_STAGED, in_system: true, staged_prior_in_system: true },
+      ])
+      .mockResolvedValue([FALUN, { ...MALMO_ANSLUTEN, base_url: MALMO_STAGED.base_url }])
+
+    await confirmFromList()
+
+    await waitFor(() => {
+      expect(kommunRow('Malmö')).toHaveTextContent(/har kvar sina förslag/i)
+    })
+    expect(kommunRow('Malmö')).toHaveTextContent(/ansluten igen/i)
+    // Nothing was deleted here, and the row must not say it was.
+    expect(kommunRow('Malmö')).not.toHaveTextContent(/borttagna/i)
+  })
+
+  it('tells a staging that is gone from one whose sync never landed', async () => {
+    const { AdminApiError } = adminApi
+    vi.mocked(adminApi.apiAdminConfirmKommun).mockRejectedValue(
+      new AdminApiError('Kommun is not staged; stage it before confirming', 409, 'not_staged'),
+    )
+
+    await confirmFromList()
+
+    await waitFor(() => {
+      expect(kommunRow('Malmö')).toHaveTextContent(/inte staged längre/i)
+    })
+    expect(kommunRow('Malmö')).not.toHaveTextContent(/lyckad synk/i)
+  })
+
+  it('keeps a rejected Tröskel in the form rather than ending the staging', async () => {
+    // Near-unreachable behind the form's own check, but a 400 that does arrive
+    // is about the number, not about the staging: the operator stays where the
+    // field is.
+    const { AdminApiError } = adminApi
+    vi.mocked(adminApi.apiAdminConfirmKommun).mockRejectedValue(
+      new AdminApiError(
+        'A Tröskel must be a whole number of votes above zero',
+        400,
+        'troskel_invalid',
+      ),
+    )
+
+    const listLoadsBefore = vi.mocked(adminApi.apiAdminMunicipalities).mock.calls.length
+    await confirmFromList()
+
+    await waitFor(() => {
+      expect(kommunRow('Malmö')).toHaveTextContent(/servern avvisade tröskeln/i)
+    })
+    expect(
+      within(kommunRow('Malmö')).getByLabelText(/tröskel \(antal röster\)/i),
+    ).toHaveValue('140')
+    // The staging is untouched, so there is nothing to reload and nothing to
+    // close: the operator fixes the number where they typed it.
+    expect(vi.mocked(adminApi.apiAdminMunicipalities).mock.calls.length).toBe(
+      listLoadsBefore + 1,
+    )
+  })
+
+  it('says the Kommun probably moved its Tröskel when confirming from the list', async () => {
+    // The estimate lives in the staging response, and confirming from the list
+    // is the second entry point to the same staging. ADR 0010's reading of a
+    // weak share belongs to the estimate, not to the form it happens to be
+    // shown in.
+    vi.mocked(adminApi.apiAdminMunicipalities).mockResolvedValue([FALUN, MALMO])
+    vi.mocked(adminApi.apiAdminStageKommun).mockResolvedValue(
+      stageResult({ troskel_estimate: WEAK_ESTIMATE }),
+    )
+
+    renderOps()
+    await waitFor(() => {
+      expect(screen.getByLabelText(/^kommun$/i)).toBeInTheDocument()
+    })
+    fireEvent.change(screen.getByLabelText(/^kommun$/i), {
+      target: { value: 'malmo-1280' },
+    })
+    fireEvent.change(screen.getByLabelText(/base_url/i), {
+      target: { value: 'https://sjalvservice.malmo.se/forslag/' },
+    })
+    fireEvent.change(screen.getByLabelText(/service-id/i), { target: { value: '42' } })
+    fireEvent.click(screen.getByRole('button', { name: /spara och staga/i }))
+
+    const row = await waitFor(() => {
+      const found = kommunRow('Malmö')
+      expect(within(found).getByRole('button', { name: /bekräfta tröskel/i })).toBeInTheDocument()
+      return found
+    })
+    fireEvent.click(within(row).getByRole('button', { name: /bekräfta tröskel/i }))
+
+    const listConfirm = kommunRow('Malmö')
+    expect(within(listConfirm).getByLabelText(/tröskel \(antal röster\)/i)).toHaveValue('140')
+    expect(within(listConfirm).getByText(/ändrat sin tröskel/i)).toBeInTheDocument()
+    expect(within(listConfirm).getByText(/mitt förslags estimat/i)).toHaveTextContent(
+      '44 av 50 Förslag (88 %)',
+    )
+  })
+
+  it('pre-fills a previously confirmed Tröskel when an Ansluten kommun is restaged', async () => {
+    vi.mocked(adminApi.apiAdminMunicipalities).mockResolvedValue([
+      {
+        ...MALMO_STAGED,
+        in_system: true,
+        staged_prior_in_system: true,
+        voting_threshold: 90,
+        voting_threshold_manually_verified: true,
+      },
+    ])
+
+    renderOps()
+
+    const row = await waitFor(() => kommunRow('Malmö'))
+    fireEvent.click(within(row).getByRole('button', { name: /bekräfta tröskel/i }))
+
+    expect(
+      within(kommunRow('Malmö')).getByLabelText(/tröskel \(antal röster\)/i),
+    ).toHaveValue('90')
+    expect(
+      within(kommunRow('Malmö')).getByText(/tidigare bekräftade tröskel/i),
+    ).toBeInTheDocument()
+  })
+
+  it('never pre-fills a Tröskel nobody confirmed', async () => {
+    vi.mocked(adminApi.apiAdminMunicipalities).mockResolvedValue([
+      { ...MALMO_STAGED, voting_threshold: 75, voting_threshold_manually_verified: false },
+    ])
+
+    renderOps()
+
+    const row = await waitFor(() => kommunRow('Malmö'))
+    fireEvent.click(within(row).getByRole('button', { name: /bekräfta tröskel/i }))
+
+    expect(
+      within(kommunRow('Malmö')).getByLabelText(/tröskel \(antal röster\)/i),
+    ).toHaveValue('')
   })
 })
 
@@ -225,7 +728,6 @@ describe('FancyCatOps decision mapping workspace', () => {
         {
           raw_decision: 'Avslag',
           standardized_decision: 'Genomförs ej',
-          progress_num: 4,
         },
       ],
       unmapped: ['Beslutad'],
@@ -267,12 +769,10 @@ describe('FancyCatOps decision mapping workspace', () => {
         {
           raw_decision: 'Avslag',
           standardized_decision: 'Genomförs ej',
-          progress_num: 4,
         },
         {
           raw_decision: 'Beslutad',
           standardized_decision: 'Beslut fattat',
-          progress_num: null,
         },
       ],
       unmapped: [],
@@ -302,7 +802,6 @@ describe('FancyCatOps decision mapping workspace', () => {
       mappings: Array<{
         raw_decision: string
         standardized_decision: string
-        progress_num: number | null
       }>
       unmapped: string[]
     }) => void = () => {}
@@ -331,7 +830,6 @@ describe('FancyCatOps decision mapping workspace', () => {
           {
             raw_decision: 'Avslag',
             standardized_decision: 'Genomförs ej',
-            progress_num: 4,
           },
         ],
         unmapped: ['Beslutad'],
@@ -349,7 +847,6 @@ describe('FancyCatOps decision mapping workspace', () => {
       mappings: Array<{
         raw_decision: string
         standardized_decision: string
-        progress_num: number | null
       }>
       unmapped: string[]
     }) => void = () => {}
@@ -361,7 +858,6 @@ describe('FancyCatOps decision mapping workspace', () => {
             {
               raw_decision: 'Avslag',
               standardized_decision: 'Genomförs ej',
-              progress_num: 4,
             },
           ],
           unmapped: ['Beslutad'],
@@ -396,12 +892,10 @@ describe('FancyCatOps decision mapping workspace', () => {
           {
             raw_decision: 'Avslag',
             standardized_decision: 'Genomförs ej',
-            progress_num: 4,
           },
           {
             raw_decision: 'Beslutad',
             standardized_decision: 'Beslut fattat',
-            progress_num: null,
           },
         ],
         unmapped: [],

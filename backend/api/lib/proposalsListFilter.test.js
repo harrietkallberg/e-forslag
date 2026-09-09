@@ -1,8 +1,7 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import {
-  applyVisitorVisibleFilter,
-  visitorVisibleRows,
+  buildProposalsListQuery,
   votingActiveOnly,
 } from './proposalsListFilter.js'
 
@@ -16,57 +15,70 @@ describe('proposalsListFilter', () => {
     assert.equal(votingActiveOnly({ include_avslutade: 'true' }), false)
     assert.equal(votingActiveOnly({ include_avslutade: true }), false)
   })
+})
 
-  it('omits Avvisat utan publicering from visitor surfaces', () => {
-    const visible = visitorVisibleRows([
-      { matter_id: 'keep', standardized_decision: 'Beslut fattat' },
-      { matter_id: 'hidden', standardized_decision: 'Avvisat utan publicering' },
-    ])
-    assert.deepEqual(
-      visible.map((row) => row.matter_id),
-      ['keep'],
-    )
+describe('buildProposalsListQuery', () => {
+  it('reads the visitor view, never the proposals table (ADR 0009)', () => {
+    const { text } = buildProposalsListQuery({})
+    assert.match(text, /FROM proposals_public/)
+    assert.equal(/FROM proposals\b/.test(text), false)
   })
 
-  it('omits Ej längre listad from visitor surfaces', () => {
-    const visible = visitorVisibleRows([
-      { matter_id: 'keep', standardized_decision: 'Utredning pågår' },
-      { matter_id: 'hidden', standardized_decision: 'Ej längre listad' },
-    ])
-    assert.deepEqual(
-      visible.map((row) => row.matter_id),
-      ['keep'],
-    )
-  })
-
-  it('keeps Förslag with no Status', () => {
-    const visible = visitorVisibleRows([
-      { matter_id: 'keep', standardized_decision: null },
-    ])
-    assert.deepEqual(
-      visible.map((row) => row.matter_id),
-      ['keep'],
-    )
-  })
-
-  it('excludes omitted Status in SQL before limit, without dropping null Status', () => {
-    const calls = []
-    const query = {
-      or(filter) {
-        calls.push(filter)
-        return this
-      },
-      limit(n) {
-        this.n = n
-        return this
-      },
+  it('shows only Anslutna kommuner, never a staged one (ADR 0010)', () => {
+    // A staged Kommun's Förslag are mirrored while an operator decides, and
+    // proposals_public has no idea whether the Kommun is Ansluten — it resolves
+    // Status per Förslag. Ansluten is a property of the Kommun, so the join is
+    // where it belongs, and it is not optional: there is no request shape that
+    // drops it.
+    for (const query of [{}, { include_avslutade: 'true' }]) {
+      const { text } = buildProposalsListQuery(query)
+      assert.match(text, /JOIN municipalities m[\s\S]*m\.in_system/)
     }
-    const limited = applyVisitorVisibleFilter(query).limit(10)
-    assert.equal(calls.length, 1)
-    assert.match(calls[0], /standardized_decision\.is\.null/)
-    assert.match(calls[0], /"Avvisat utan publicering"/)
-    assert.match(calls[0], /"Ej längre listad"/)
-    assert.match(calls[0], /standardized_decision\.not\.in\./)
-    assert.equal(limited.n, 10)
+  })
+
+  it('does not re-implement visibility — the view owns it', () => {
+    const { text, values } = buildProposalsListQuery({ include_avslutade: 'true' })
+    assert.equal(text.includes('standardized_decision'), false)
+    assert.equal(values.includes('Avvisat utan publicering'), false)
+    assert.equal(values.includes('Ej längre listad'), false)
+  })
+
+  it('restricts to Aktiva by default', () => {
+    const { text } = buildProposalsListQuery({})
+    assert.match(text, /WHERE p\.voting_active/)
+  })
+
+  it('drops the Aktiva filter when Avslutade are requested', () => {
+    const { text } = buildProposalsListQuery({ include_avslutade: 'true' })
+    assert.equal(text.includes('voting_active'), false)
+    assert.equal(text.includes('WHERE'), false)
+  })
+
+  it('binds the Kommun rather than interpolating it', () => {
+    const { text, values } = buildProposalsListQuery(
+      {},
+      { municipalitySafeName: 'goteborg-1480' },
+    )
+    assert.match(text, /municipality_safe_name = \$1/)
+    assert.deepEqual(values, ['goteborg-1480'])
+  })
+
+  it('applies the limit last, so filtered rows never consume a slot', () => {
+    const { text, values } = buildProposalsListQuery(
+      {},
+      { municipalitySafeName: 'goteborg-1480', limit: 10 },
+    )
+    assert.match(
+      text,
+      /WHERE p\.voting_active AND p\.municipality_safe_name = \$1 LIMIT \$2$/,
+    )
+    assert.deepEqual(values, ['goteborg-1480', 10])
+  })
+
+  it('ignores a limit that is not a positive number', () => {
+    for (const limit of [undefined, null, 0, -5, Number.NaN]) {
+      const { text } = buildProposalsListQuery({}, { limit })
+      assert.equal(text.includes('LIMIT'), false, String(limit))
+    }
   })
 })
