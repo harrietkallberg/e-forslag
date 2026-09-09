@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Mapping, Sequence
 
-from etl.infra.db import fetch, upsert_sql
+from etl.infra.db import NATURAL_KEY, check_columns, fetch, upsert_sql
 
 SHADOW_COLUMNS: frozenset[str] = frozenset(
     {
@@ -21,9 +21,6 @@ SHADOW_COLUMNS: frozenset[str] = frozenset(
         "source_excerpt",
     }
 )
-
-KEY_COLUMNS = ("municipality_safe_name", "matter_id")
-
 
 class MemoryShadowEvaluationStore:
     def __init__(self, seed: Sequence[Mapping] | None = None):
@@ -47,15 +44,11 @@ class NeonShadowEvaluationStore:
 
     def upsert_evaluation(self, row: Mapping) -> None:
         payload = dict(row)
-        unknown = sorted(set(payload) - SHADOW_COLUMNS)
-        if unknown:
-            raise ValueError(
-                "amne_shadow_evaluations has no column " + ", ".join(unknown)
-            )
+        check_columns(payload, SHADOW_COLUMNS, table="amne_shadow_evaluations")
         with self._conn.cursor() as cur:
             cur.execute(
                 upsert_sql(
-                    "amne_shadow_evaluations", tuple(payload), conflict=KEY_COLUMNS
+                    "amne_shadow_evaluations", tuple(payload), conflict=NATURAL_KEY
                 ),
                 payload,
             )

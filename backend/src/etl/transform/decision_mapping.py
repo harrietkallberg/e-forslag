@@ -161,6 +161,13 @@ def orphan_patch_for_row(
     `raw_decision` still gets ADR 0002's sentinel when the Kommun published no
     label. Whether the sync should stop writing it is Phase 2's call — see
     `migration.supabase_to_neon.delisted_at_for`, which reads it back out.
+
+    **`orphan_fallback` is dead, pending Phase 2.** Orphan Status used to be
+    looked up in `decision_mappings` like any other raw label; it is a timestamp
+    now, so nothing here reads the argument. It stays because it is also a field
+    of the admin-sync HTTP body (`jobs.sync_proposals.admin_sync_payload`), which
+    the Node API consumes — removing it is a contract change, and it belongs with
+    Phase 2's reconcile rework rather than with the data-access swap.
     """
     patch: Dict[str, Any] = {}
     if not existing_row.get("raw_decision"):

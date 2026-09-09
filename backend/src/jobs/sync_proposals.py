@@ -238,121 +238,121 @@ def main():
         else:
             logger.info("Write mode: direct database upsert (API_SYNC_URL unset)")
 
-    conn = connect(database_url())
-    storage = create_object_store()
-    proposals_store = NeonProposalsStore(conn)
-    amnen_store = NeonAmnenStore(conn)
+    with connect(database_url()) as conn:
+        storage = create_object_store()
+        proposals_store = NeonProposalsStore(conn)
+        amnen_store = NeonAmnenStore(conn)
 
-    municipalities = municipalities_for_sync(
-        conn,
-        only_municipality=only_municipality,
-        force_in_system=force_in_system,
-    )
-    if not municipalities:
-        return
+        municipalities = municipalities_for_sync(
+            conn,
+            only_municipality=only_municipality,
+            force_in_system=force_in_system,
+        )
+        if not municipalities:
+            return
 
-    total_rows = 0
-    failures = 0
-    pbar = tqdm(municipalities, desc="Syncing municipalities", unit="mun")
+        total_rows = 0
+        failures = 0
+        pbar = tqdm(municipalities, desc="Syncing municipalities", unit="mun")
 
-    for mun in pbar:
-        safe_name = mun["safe_name"]
-        proper_name = mun.get("proper_name") or mun.get("name") or safe_name
-        try:
-            context = fetch_municipality_context(conn, safe_name)
-            orphan_fallback = orphan_fallback_from_context(context)
+        for mun in pbar:
+            safe_name = mun["safe_name"]
+            proper_name = mun.get("proper_name") or mun.get("name") or safe_name
+            try:
+                context = fetch_municipality_context(conn, safe_name)
+                orphan_fallback = orphan_fallback_from_context(context)
 
-            if is_goteborg_municipality(safe_name):
-                if not goteborg_api_key:
-                    raise ValueError("GOTEBORG_API_KEY is required to sync Göteborg")
-                raw_items = fetch_goteborg_unified(goteborg_api_key)
-                active_matter_ids, archived_matter_ids = _matter_sets_from_goteborg(raw_items)
-                orphan_stamp_allowed = True
-            else:
-                # Ops connect must not treat a softened archived/detail failure as success.
-                sync_fetch = fetch_municipality_for_sync(
-                    safe_name, urls=mun, strict=force_in_system
-                )
-                raw_items = sync_fetch.proposals
-                active_matter_ids = set(sync_fetch.active_matter_ids)
-                archived_matter_ids = set(sync_fetch.archived_matter_ids)
-                orphan_stamp_allowed = sync_fetch.orphan_stamp_allowed
+                if is_goteborg_municipality(safe_name):
+                    if not goteborg_api_key:
+                        raise ValueError("GOTEBORG_API_KEY is required to sync Göteborg")
+                    raw_items = fetch_goteborg_unified(goteborg_api_key)
+                    active_matter_ids, archived_matter_ids = _matter_sets_from_goteborg(raw_items)
+                    orphan_stamp_allowed = True
+                else:
+                    # Ops connect must not treat a softened archived/detail failure as success.
+                    sync_fetch = fetch_municipality_for_sync(
+                        safe_name, urls=mun, strict=force_in_system
+                    )
+                    raw_items = sync_fetch.proposals
+                    active_matter_ids = set(sync_fetch.active_matter_ids)
+                    archived_matter_ids = set(sync_fetch.archived_matter_ids)
+                    orphan_stamp_allowed = sync_fetch.orphan_stamp_allowed
 
-            rows_to_save = []
-            existing_state = {
-                str(row["matter_id"]): row
-                for row in proposals_store.list_amne_sync_state(safe_name)
-                if row.get("matter_id") is not None
-            }
-            for item in raw_items:
-                matter_id = str(item.get("proposal_id") or item.get("MatterId") or "")
-                row = normalize_for_db(
-                    item,
-                    municipality_safe_name=safe_name,
-                    base_url=mun.get("base_url"),
-                )
-                row = apply_standardized_decision(row, context)
-                row = prepare_proposal_for_sync(
-                    row,
-                    existing=existing_state.get(str(row["matter_id"])),
-                    detail_fetch_succeeded=item.get("_detail_fetch_succeeded", True),
-                    storage=storage,
-                    in_active_feed=matter_id in active_matter_ids,
-                    mirror_concerns=is_goteborg_municipality(safe_name),
-                )
-                rows_to_save.append(row)
+                rows_to_save = []
+                existing_state = {
+                    str(row["matter_id"]): row
+                    for row in proposals_store.list_amne_sync_state(safe_name)
+                    if row.get("matter_id") is not None
+                }
+                for item in raw_items:
+                    matter_id = str(item.get("proposal_id") or item.get("MatterId") or "")
+                    row = normalize_for_db(
+                        item,
+                        municipality_safe_name=safe_name,
+                        base_url=mun.get("base_url"),
+                    )
+                    row = apply_standardized_decision(row, context)
+                    row = prepare_proposal_for_sync(
+                        row,
+                        existing=existing_state.get(str(row["matter_id"])),
+                        detail_fetch_succeeded=item.get("_detail_fetch_succeeded", True),
+                        storage=storage,
+                        in_active_feed=matter_id in active_matter_ids,
+                        mirror_concerns=is_goteborg_municipality(safe_name),
+                    )
+                    rows_to_save.append(row)
 
-            # Promote new Göteborg Gäller labels into national amnen (no classify).
-            if is_goteborg_municipality(safe_name):
-                existing_labels = set(amnen_store.list_labels())
-                for label in collect_promotions(rows_to_save, existing_labels=existing_labels):
-                    amnen_store.upsert_label(label)
-                    existing_labels.add(label)
+                # Promote new Göteborg Gäller labels into national amnen (no classify).
+                if is_goteborg_municipality(safe_name):
+                    existing_labels = set(amnen_store.list_labels())
+                    for label in collect_promotions(rows_to_save, existing_labels=existing_labels):
+                        amnen_store.upsert_label(label)
+                        existing_labels.add(label)
 
-            if mode == "direct":
-                sync_municipality_direct(
+                if mode == "direct":
+                    sync_municipality_direct(
+                        proposals_store,
+                        municipality_safe_name=safe_name,
+                        rows=rows_to_save,
+                        active_matter_ids=active_matter_ids,
+                        archived_matter_ids=archived_matter_ids,
+                        orphan_stamp_allowed=orphan_stamp_allowed,
+                        orphan_fallback=orphan_fallback,
+                        base_url=mun.get("base_url"),
+                    )
+                else:
+                    post_rows(
+                        api_sync_url,
+                        sync_token,
+                        safe_name,
+                        rows_to_save,
+                        active_matter_ids=active_matter_ids,
+                        archived_matter_ids=archived_matter_ids,
+                        orphan_stamp_allowed=orphan_stamp_allowed,
+                        orphan_fallback=orphan_fallback,
+                        base_url=mun.get("base_url"),
+                    )
+
+                drop_mirrored_files_outside_keep_set(
+                    storage,
                     proposals_store,
-                    municipality_safe_name=safe_name,
-                    rows=rows_to_save,
-                    active_matter_ids=active_matter_ids,
-                    archived_matter_ids=archived_matter_ids,
-                    orphan_stamp_allowed=orphan_stamp_allowed,
-                    orphan_fallback=orphan_fallback,
-                    base_url=mun.get("base_url"),
-                )
-            else:
-                post_rows(
-                    api_sync_url,
-                    sync_token,
                     safe_name,
-                    rows_to_save,
-                    active_matter_ids=active_matter_ids,
-                    archived_matter_ids=archived_matter_ids,
-                    orphan_stamp_allowed=orphan_stamp_allowed,
-                    orphan_fallback=orphan_fallback,
-                    base_url=mun.get("base_url"),
+                    active_matter_ids,
                 )
 
-            drop_mirrored_files_outside_keep_set(
-                storage,
-                proposals_store,
-                safe_name,
-                active_matter_ids,
-            )
+                count = len(rows_to_save)
+                total_rows += count
+                if count:
+                    tqdm.write(f"{proper_name}: {count} proposals synced ({mode})")
+                else:
+                    tqdm.write(f"{proper_name}: No data found; reconcile applied ({mode})")
+            except Exception as e:
+                failures += 1
+                tqdm.write(f"{proper_name}: Sync failed. Error: {e}")
 
-            count = len(rows_to_save)
-            total_rows += count
-            if count:
-                tqdm.write(f"{proper_name}: {count} proposals synced ({mode})")
-            else:
-                tqdm.write(f"{proper_name}: No data found; reconcile applied ({mode})")
-        except Exception as e:
-            failures += 1
-            tqdm.write(f"{proper_name}: Sync failed. Error: {e}")
-
-    logger.info("Done. Total proposals synced: %s (failures=%s)", total_rows, failures)
-    if failures:
-        raise SystemExit(f"{failures} municipalities failed to sync")
+        logger.info("Done. Total proposals synced: %s (failures=%s)", total_rows, failures)
+        if failures:
+            raise SystemExit(f"{failures} municipalities failed to sync")
 
 
 if __name__ == "__main__":

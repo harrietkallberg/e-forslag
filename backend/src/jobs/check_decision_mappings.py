@@ -106,8 +106,11 @@ def main() -> None:
     args = parser.parse_args()
 
     load_env()
-    conn = connect(database_url())
+    with connect(database_url()) as conn:
+        _check(conn, fail_on_missing=args.fail_on_missing)
 
+
+def _check(conn, *, fail_on_missing: bool) -> None:
     municipalities = fetch_municipalities(conn)
     finished_decisions = fetch_finished_proposal_decisions(conn)
     decision_mappings = fetch_decision_mappings(conn)
@@ -146,7 +149,7 @@ def main() -> None:
             + ", ".join(unknown_status)
         )
 
-    if args.fail_on_missing and (still_flagged or unknown_status):
+    if fail_on_missing and (still_flagged or unknown_status):
         sys.exit(1)
 
 
