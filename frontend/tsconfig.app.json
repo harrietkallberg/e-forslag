@@ -5,11 +5,18 @@
     "useDefineForClassFields": true,
     "lib": ["ES2022", "DOM", "DOM.Iterable"],
     "module": "ESNext",
-    "types": ["vite/client"],
+    /* `node` is here for the two test files that read committed JSON off
+       disk: the published municipality maps, and the ops payload contract.
+       Without it `tsc -b` has been failing on `node:fs` since that first
+       test landed, which is how a typecheck nobody ran in CI ends up red. */
+    "types": ["vite/client", "node"],
     "skipLibCheck": true,
 
     /* Bundler mode */
     "moduleResolution": "bundler",
+    /* The ops payload contract is a committed JSON file the tests import
+       and assign to the ops types (ADR 0012). */
+    "resolveJsonModule": true,
     "allowImportingTsExtensions": true,
     "verbatimModuleSyntax": true,
     "moduleDetection": "force",
