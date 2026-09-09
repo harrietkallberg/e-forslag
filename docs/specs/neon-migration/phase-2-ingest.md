@@ -88,3 +88,16 @@ Test all four. Phase 0 pinned the read side with
 
 Getting rule 2 wrong hides Förslag that should be visible; getting rule 3 wrong hides
 them forever. Neither failure is visible from the view alone.
+
+## Notes from wave 1
+
+- **Rule 3 above (clear `delisted_at` on return) is already implemented** by Phase 1b as
+  `relist_matter_ids` in `backend/src/etl/load/reconcile.py`. Do not duplicate it —
+  verify it, and extend it to your reworked pipeline.
+- **`orphan_fallback` is dead but still threaded** through `sync_proposals.main` →
+  `sync_municipality_direct` → `plan_reconcile`, marked with a comment. Removing it
+  changes the admin-sync HTTP body the Node API consumes, so it was deferred to you.
+  Remove it on both sides together, or say why not.
+- The reconcile in `backend/api/lib/adminSync.js` (Node) and the one in
+  `backend/src/etl/load/reconcile.py` (Python) must agree. Read both before changing
+  either.

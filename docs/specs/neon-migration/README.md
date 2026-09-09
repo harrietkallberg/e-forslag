@@ -62,3 +62,37 @@ code, stop and surface it to the orchestrator rather than deciding unilaterally.
   `src/etl/` and `src/jobs/`; Phase 4 owns `backend/scripts/` and every *behavioural*
   change to the jobs. `etl/infra/supabase_client.py` survives for `backend/scripts/`
   alone. Do not re-open.
+
+## Constraints wave 1 created — every later phase is bound by these
+
+- **Status is implemented twice, and a test now pins them together.**
+  `proposals_public`'s `CASE` (SQL) and `etl.transform.decision_mapping.resolve_standardized_decision`
+  (Python) both encode ADR 0009 + ADR 0011. The duplication is necessary — an incoming
+  row is not in the database yet, so its Status cannot be read back — and
+  `backend/tests/etl/load/test_status_matches_the_view.py` fails if they disagree.
+  **If you change the view's `CASE`, change the resolver in the same commit, and vice
+  versa.** That test is deliberately the tripwire; do not weaken or skip it to get a
+  change through.
+
+- **`delisted_at` is a maintained determination, not an absence.** Set on positive
+  absence from both feeds, cleared on positive evidence of return. The view honours it
+  unconditionally as its first branch. See the column comment in
+  `backend/migrations/neon/0001_initial_schema.sql` and ADR 0002 as amended by 0008.
+
+- **Multi-table writes are transactional.** A Förslag spans `proposals` and
+  `proposal_enrichment`; both the Node (`withTransaction`) and Python
+  (`conn.transaction()`) sides wrap the pair. Per-Kommun isolation is preserved —
+  psycopg3's scoped transaction returns the connection to autocommit afterwards. Do not
+  reintroduce a split write.
+
+- **Timestamps are pinned to PostgREST's exact string form** by `api/lib/pgTimestamp.js`
+  (OIDs 1114/1184). The visitor contract includes the string form of every value. If you
+  add a column of a type `pg` decodes differently from Postgres JSON — `DATE`, `NUMERIC` —
+  register a parser and pin it with a test.
+
+- **`backend/` runs eslint `no-undef` as part of `npm test`.** Keep it green.
+
+- **Known pre-existing breakage, not yours to fix:** `backend/tests/test_rostlank.py`
+  imports `src.rostlank`, which does not exist. It has never been collectable; CI globs
+  `tests/etl tests/jobs tests/migration` only, so it is silently excluded. Run that same
+  selection rather than a bare `pytest tests`.

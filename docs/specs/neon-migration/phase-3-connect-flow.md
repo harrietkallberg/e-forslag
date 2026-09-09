@@ -66,3 +66,14 @@ abandoned attempt is visible rather than indistinguishable from a deliberate one
 The estimator reproduces all six validated values and reports 49/53 coverage; stage and
 confirm are separate requests with the ordering above; staging age and expiry are
 handled; tests (written first) and typecheck pass.
+
+## Notes from wave 1
+
+- **`inferVotingThreshold.js`'s `OMITTED_STATUSES` set is now dead** — it duplicates what
+  `proposals_public` already enforces. Phase 1a deliberately left it for you to delete
+  with full context rather than strip it out under a mechanical-swap brief.
+- Its rows now come from `proposals_public`, so the data reaching your estimator is
+  already visitor-filtered. Decide deliberately whether the estimator should see the
+  hidden rows too — a Tröskel is estimated from a Kommun's *history*, and 398 rows
+  (376 *Avvisat utan publicering* + 22 *Ej längre listad*) are not in that view. State
+  which population you estimate from and why.
