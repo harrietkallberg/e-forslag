@@ -1,5 +1,31 @@
+"""The daily ingest: fetch each in-system Kommun's feeds, land them, load them.
+
+The order of the four steps is the design, not an implementation detail:
+
+1. **Fetch both feeds.** Active and archived, from `municipalities`. Reconcile
+   needs both — a Förslag missing from the active feed alone is merely
+   Avslutat, while one missing from both is a candidate for delisting.
+2. **Land the raw payload as JSONB, before anything transforms it.** A
+   transform bug is then recoverable without re-fetching, which matters because
+   re-fetching means walking a Kommun's whole archive one rate-limited detail
+   page at a time, and ADR 0007 records that nobody knows whether an archived
+   feed still serves what it served yesterday. The transform then reads the
+   *landed* payload back, so what it consumes cannot be more than what was
+   stored.
+3. **Upsert source-owned columns.** `rostlank` is ingest-owned and written once
+   on insert; the delisting determination is never written by an upsert
+   (ADR 0008).
+4. **Reconcile absences into `delisted_at`**, an auditable timestamp, rather
+   than stamping a status string (ADR 0002 as amended by 0008).
+
+Every Kommun gets its own `sync_runs` row and its own try/except. One broken
+feed must not fail the other 52.
+"""
+
 import os
 import logging
+from dataclasses import dataclass
+from typing import Mapping, Optional
 
 import requests
 from tqdm import tqdm
@@ -17,19 +43,70 @@ from etl.extract.url_fetch import fetch_municipality_for_sync
 from etl.transform.decision_mapping import (
     fetch_municipality_context,
     apply_standardized_decision,
-    orphan_fallback_from_context,
 )
-from etl.transform.normalize import normalize_for_db, attach_rostlank
+from etl.transform.normalize import normalize_for_db
 from etl.transform.amne import collect_promotions, is_goteborg_municipality, prepare_sync_row
 
 from etl.load.amnen_store import NeonAmnenStore
 from etl.load.reconcile import sync_municipality_direct
 from etl.load.proposals_store import NeonProposalsStore
+from etl.load.sync_runs_store import NeonSyncRunsStore
 
 logging.basicConfig(level=logging.INFO)
 logging.getLogger("httpx").setLevel(logging.WARNING)
 logging.getLogger("httpcore").setLevel(logging.WARNING)
 logger = logging.getLogger(__name__)
+
+
+@dataclass(frozen=True)
+class RawFetch:
+    """What the feeds gave us, before any transform touched it.
+
+    `orphan_stamp_allowed` travels with the items because it cannot be
+    re-derived from them: an archived fetch that failed and softened to `[]`
+    looks exactly like a Kommun with an empty archive once the two lists are
+    flattened into one, and the difference decides whether reconcile may delist
+    anything at all (ADR 0002).
+    """
+
+    items: list
+    active_matter_ids: frozenset
+    archived_matter_ids: frozenset
+    orphan_stamp_allowed: bool
+
+    def as_payload(self) -> dict:
+        """The JSONB form landed in `sync_raw_payloads`."""
+        return {
+            "items": list(self.items),
+            "active_matter_ids": sorted(self.active_matter_ids),
+            "archived_matter_ids": sorted(self.archived_matter_ids),
+            "orphan_stamp_allowed": self.orphan_stamp_allowed,
+        }
+
+    @classmethod
+    def from_payload(cls, payload: Mapping) -> "RawFetch":
+        """Rebuild a fetch from what was landed — the transform's only input.
+
+        Round-tripping through the payload is what makes step 2 above a
+        guarantee rather than a hope: nothing can reach the transform that was
+        not stored first, so re-running the transform over the landed row
+        reproduces the same result.
+        """
+        return cls(
+            items=list(payload.get("items") or []),
+            active_matter_ids=frozenset(
+                str(m) for m in payload.get("active_matter_ids") or []
+            ),
+            archived_matter_ids=frozenset(
+                str(m) for m in payload.get("archived_matter_ids") or []
+            ),
+            orphan_stamp_allowed=bool(payload.get("orphan_stamp_allowed")),
+        )
+
+
+def matter_id_of(item: Mapping) -> str:
+    """The Kommun's own id for a raw feed item, or '' when it published none."""
+    return str(item.get("proposal_id") or item.get("MatterId") or "")
 
 
 def resolve_write_mode(api_sync_url, sync_token):
@@ -109,21 +186,26 @@ def prepare_proposal_for_sync(
 def admin_sync_payload(
     *,
     municipality_safe_name: str,
-    rows: list[dict],
+    rows: list,
     active_matter_ids,
     archived_matter_ids,
     orphan_stamp_allowed: bool,
-    orphan_fallback: dict,
     base_url=None,
 ) -> dict:
-    """HTTP body for admin-sync: explicit active/archived sets + orphan-stamp flag (ADR 0002)."""
+    """HTTP body for admin-sync: explicit active/archived sets + orphan-stamp flag (ADR 0002).
+
+    `orphan_fallback` is gone. It carried the Status to stamp on an orphan, from
+    the days when delisting was a string; it has read nothing since ADR 0008
+    made delisting a timestamp. The Node route was changed to ignore the field
+    in the same commit, so an older sync still sending it is accepted rather
+    than rejected.
+    """
     body = {
         "municipality_safe_name": municipality_safe_name,
         "rows": rows,
         "active_matter_ids": sorted(str(m) for m in active_matter_ids),
         "archived_matter_ids": sorted(str(m) for m in archived_matter_ids),
         "orphan_stamp_allowed": orphan_stamp_allowed,
-        "orphan_fallback": orphan_fallback,
     }
     if base_url:
         body["base_url"] = base_url
@@ -134,14 +216,14 @@ def post_rows(
     api_sync_url: str,
     token: str,
     municipality_safe_name: str,
-    rows: list[dict],
+    rows: list,
     *,
     active_matter_ids,
     archived_matter_ids,
     orphan_stamp_allowed: bool,
-    orphan_fallback: dict,
     base_url=None,
-) -> None:
+) -> int:
+    """POST one Kommun to admin-sync. Returns how many rows the API upserted."""
     resp = requests.post(
         api_sync_url,
         headers={
@@ -154,20 +236,23 @@ def post_rows(
             active_matter_ids=active_matter_ids,
             archived_matter_ids=archived_matter_ids,
             orphan_stamp_allowed=orphan_stamp_allowed,
-            orphan_fallback=orphan_fallback,
             base_url=base_url,
         ),
         timeout=60,
     )
     if resp.status_code >= 300:
         raise RuntimeError(f"API sync failed ({resp.status_code}): {resp.text}")
+    try:
+        return int((resp.json() or {}).get("upserted", len(rows)))
+    except ValueError:
+        return len(rows)
 
 
 def _matter_sets_from_goteborg(raw_items):
     active = set()
     archived = set()
     for item in raw_items:
-        matter_id = str(item.get("proposal_id") or item.get("MatterId") or "")
+        matter_id = matter_id_of(item)
         if not matter_id:
             continue
         if item.get("voting_active"):
@@ -175,6 +260,80 @@ def _matter_sets_from_goteborg(raw_items):
         else:
             archived.add(matter_id)
     return active, archived
+
+
+def fetch_raw(
+    municipality: Mapping,
+    *,
+    goteborg_api_key: Optional[str],
+    strict: bool,
+) -> RawFetch:
+    """Step 1: both feeds for one Kommun, untransformed.
+
+    Göteborg's portal serves one unified feed and splits into active/archived on
+    its own `Status`; every other Kommun has two URLs on its `municipalities`
+    row. Either way what comes back is the provider's own shape — normalizing it
+    is step 3's job, after it has been landed.
+    """
+    safe_name = municipality["safe_name"]
+    if is_goteborg_municipality(safe_name):
+        if not goteborg_api_key:
+            raise ValueError("GOTEBORG_API_KEY is required to sync Göteborg")
+        raw_items = fetch_goteborg_unified(goteborg_api_key)
+        active, archived = _matter_sets_from_goteborg(raw_items)
+        # One feed, so there is no archived fetch that can fail and no reason to
+        # withhold the orphan determination.
+        return RawFetch(raw_items, frozenset(active), frozenset(archived), True)
+
+    # Ops connect must not treat a softened archived/detail failure as success.
+    sync_fetch = fetch_municipality_for_sync(safe_name, urls=municipality, strict=strict)
+    return RawFetch(
+        items=list(sync_fetch.proposals),
+        active_matter_ids=frozenset(sync_fetch.active_matter_ids),
+        archived_matter_ids=frozenset(sync_fetch.archived_matter_ids),
+        orphan_stamp_allowed=sync_fetch.orphan_stamp_allowed,
+    )
+
+
+def transform_rows(
+    raw: RawFetch,
+    *,
+    municipality: Mapping,
+    context: Mapping,
+    existing_state: Mapping,
+    storage,
+) -> list:
+    """Step 3: the landed payload as rows the proposals store can write.
+
+    An item the Kommun published without an id is dropped rather than written
+    with an empty `matter_id`: the natural key is `(safe_name, matter_id)`, so
+    such rows would all collide on one junk row. Dropped items are the gap
+    between a run's `rows_seen` and its `rows_upserted`.
+    """
+    safe_name = municipality["safe_name"]
+    goteborg = is_goteborg_municipality(safe_name)
+    rows = []
+    for item in raw.items:
+        matter_id = matter_id_of(item)
+        if not matter_id:
+            logger.warning("%s: skipping a feed item with no matter_id", safe_name)
+            continue
+        row = normalize_for_db(
+            item,
+            municipality_safe_name=safe_name,
+            base_url=municipality.get("base_url"),
+        )
+        row = apply_standardized_decision(row, context)
+        row = prepare_proposal_for_sync(
+            row,
+            existing=existing_state.get(matter_id),
+            detail_fetch_succeeded=item.get("_detail_fetch_succeeded", True),
+            storage=storage,
+            in_active_feed=matter_id in raw.active_matter_ids,
+            mirror_concerns=goteborg,
+        )
+        rows.append(row)
+    return rows
 
 
 def _truthy_env(name: str) -> bool:
@@ -216,6 +375,107 @@ def municipalities_for_sync(
     return municipalities
 
 
+def sync_one_municipality(
+    municipality: Mapping,
+    *,
+    conn,
+    proposals_store,
+    amnen_store,
+    sync_runs,
+    storage,
+    mode: str,
+    api_sync_url: str,
+    sync_token: str,
+    goteborg_api_key: Optional[str],
+    strict: bool,
+    fetch=fetch_raw,
+) -> int:
+    """Fetch, land, transform, write and reconcile one Kommun. Returns rows written.
+
+    Isolated by the caller: anything raised here belongs to this Kommun alone.
+    The `sync_runs` row is opened before the fetch and closed on both paths, so
+    a Kommun that dies mid-run leaves a `running` row rather than no row —
+    which is the one thing a summary counter printed at the end cannot tell
+    apart from "never started".
+
+    `fetch` is the extract step, injectable so the load and reconcile steps can
+    be exercised without a live portal behind them.
+    """
+    safe_name = municipality["safe_name"]
+    run_id = sync_runs.start(safe_name)
+    rows_seen = 0
+    try:
+        context = fetch_municipality_context(conn, safe_name)
+
+        raw = fetch(municipality, goteborg_api_key=goteborg_api_key, strict=strict)
+        rows_seen = len(raw.items)
+
+        # Raw first, transform second. Reading the payload back is what makes
+        # that a guarantee: the transform cannot consume anything the landing
+        # did not store.
+        payload = raw.as_payload()
+        sync_runs.land_raw_payload(run_id, safe_name, payload)
+        raw = RawFetch.from_payload(payload)
+
+        existing_state = {
+            str(row["matter_id"]): row
+            for row in proposals_store.list_amne_sync_state(safe_name)
+            if row.get("matter_id") is not None
+        }
+        rows_to_save = transform_rows(
+            raw,
+            municipality=municipality,
+            context=context,
+            existing_state=existing_state,
+            storage=storage,
+        )
+
+        # Promote new Göteborg Gäller labels into national amnen (no classify).
+        if is_goteborg_municipality(safe_name):
+            existing_labels = set(amnen_store.list_labels())
+            for label in collect_promotions(rows_to_save, existing_labels=existing_labels):
+                amnen_store.upsert_label(label)
+                existing_labels.add(label)
+
+        if mode == "direct":
+            sync_municipality_direct(
+                proposals_store,
+                municipality_safe_name=safe_name,
+                rows=rows_to_save,
+                active_matter_ids=raw.active_matter_ids,
+                archived_matter_ids=raw.archived_matter_ids,
+                orphan_stamp_allowed=raw.orphan_stamp_allowed,
+                base_url=municipality.get("base_url"),
+            )
+            # The two-table write is one transaction, so there is no partial
+            # count to report: either every row landed or the call raised.
+            upserted = len(rows_to_save)
+        else:
+            upserted = post_rows(
+                api_sync_url,
+                sync_token,
+                safe_name,
+                rows_to_save,
+                active_matter_ids=raw.active_matter_ids,
+                archived_matter_ids=raw.archived_matter_ids,
+                orphan_stamp_allowed=raw.orphan_stamp_allowed,
+                base_url=municipality.get("base_url"),
+            )
+
+        drop_mirrored_files_outside_keep_set(
+            storage,
+            proposals_store,
+            safe_name,
+            raw.active_matter_ids,
+        )
+
+        sync_runs.succeed(run_id, rows_seen=rows_seen, rows_upserted=upserted)
+        return upserted
+    except Exception as error:
+        sync_runs.fail(run_id, error=error, rows_seen=rows_seen)
+        raise
+
+
 def main():
     load_env()
 
@@ -242,6 +502,7 @@ def main():
         storage = create_object_store()
         proposals_store = NeonProposalsStore(conn)
         amnen_store = NeonAmnenStore(conn)
+        sync_runs = NeonSyncRunsStore(conn)
 
         municipalities = municipalities_for_sync(
             conn,
@@ -256,91 +517,24 @@ def main():
         pbar = tqdm(municipalities, desc="Syncing municipalities", unit="mun")
 
         for mun in pbar:
-            safe_name = mun["safe_name"]
-            proper_name = mun.get("proper_name") or mun.get("name") or safe_name
+            proper_name = mun.get("proper_name") or mun.get("name") or mun["safe_name"]
+            # Per-Kommun isolation: one broken feed must not fail the other 52.
+            # The connection is autocommit, so a statement that failed inside
+            # this Kommun cannot poison the next one's.
             try:
-                context = fetch_municipality_context(conn, safe_name)
-                orphan_fallback = orphan_fallback_from_context(context)
-
-                if is_goteborg_municipality(safe_name):
-                    if not goteborg_api_key:
-                        raise ValueError("GOTEBORG_API_KEY is required to sync Göteborg")
-                    raw_items = fetch_goteborg_unified(goteborg_api_key)
-                    active_matter_ids, archived_matter_ids = _matter_sets_from_goteborg(raw_items)
-                    orphan_stamp_allowed = True
-                else:
-                    # Ops connect must not treat a softened archived/detail failure as success.
-                    sync_fetch = fetch_municipality_for_sync(
-                        safe_name, urls=mun, strict=force_in_system
-                    )
-                    raw_items = sync_fetch.proposals
-                    active_matter_ids = set(sync_fetch.active_matter_ids)
-                    archived_matter_ids = set(sync_fetch.archived_matter_ids)
-                    orphan_stamp_allowed = sync_fetch.orphan_stamp_allowed
-
-                rows_to_save = []
-                existing_state = {
-                    str(row["matter_id"]): row
-                    for row in proposals_store.list_amne_sync_state(safe_name)
-                    if row.get("matter_id") is not None
-                }
-                for item in raw_items:
-                    matter_id = str(item.get("proposal_id") or item.get("MatterId") or "")
-                    row = normalize_for_db(
-                        item,
-                        municipality_safe_name=safe_name,
-                        base_url=mun.get("base_url"),
-                    )
-                    row = apply_standardized_decision(row, context)
-                    row = prepare_proposal_for_sync(
-                        row,
-                        existing=existing_state.get(str(row["matter_id"])),
-                        detail_fetch_succeeded=item.get("_detail_fetch_succeeded", True),
-                        storage=storage,
-                        in_active_feed=matter_id in active_matter_ids,
-                        mirror_concerns=is_goteborg_municipality(safe_name),
-                    )
-                    rows_to_save.append(row)
-
-                # Promote new Göteborg Gäller labels into national amnen (no classify).
-                if is_goteborg_municipality(safe_name):
-                    existing_labels = set(amnen_store.list_labels())
-                    for label in collect_promotions(rows_to_save, existing_labels=existing_labels):
-                        amnen_store.upsert_label(label)
-                        existing_labels.add(label)
-
-                if mode == "direct":
-                    sync_municipality_direct(
-                        proposals_store,
-                        municipality_safe_name=safe_name,
-                        rows=rows_to_save,
-                        active_matter_ids=active_matter_ids,
-                        archived_matter_ids=archived_matter_ids,
-                        orphan_stamp_allowed=orphan_stamp_allowed,
-                        orphan_fallback=orphan_fallback,
-                        base_url=mun.get("base_url"),
-                    )
-                else:
-                    post_rows(
-                        api_sync_url,
-                        sync_token,
-                        safe_name,
-                        rows_to_save,
-                        active_matter_ids=active_matter_ids,
-                        archived_matter_ids=archived_matter_ids,
-                        orphan_stamp_allowed=orphan_stamp_allowed,
-                        orphan_fallback=orphan_fallback,
-                        base_url=mun.get("base_url"),
-                    )
-
-                drop_mirrored_files_outside_keep_set(
-                    storage,
-                    proposals_store,
-                    safe_name,
-                    active_matter_ids,
+                count = sync_one_municipality(
+                    mun,
+                    conn=conn,
+                    proposals_store=proposals_store,
+                    amnen_store=amnen_store,
+                    sync_runs=sync_runs,
+                    storage=storage,
+                    mode=mode,
+                    api_sync_url=api_sync_url,
+                    sync_token=sync_token,
+                    goteborg_api_key=goteborg_api_key,
+                    strict=force_in_system,
                 )
-
-                count = len(rows_to_save)
                 total_rows += count
                 if count:
                     tqdm.write(f"{proper_name}: {count} proposals synced ({mode})")

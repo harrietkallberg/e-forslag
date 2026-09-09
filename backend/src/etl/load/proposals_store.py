@@ -65,6 +65,27 @@ ENRICHMENT_COLUMNS: frozenset[str] = frozenset(
 # whether to keep Bifogade filer, then dropped here: Status is a join now.
 DERIVED_ON_READ: frozenset[str] = frozenset({"standardized_decision"})
 
+# The delisting determination — reconcile's to make, never an upsert's
+# (ADR 0002 as amended by 0008). The sync writes what the Kommun published;
+# `delisted_at` is not that, it is our conclusion about a Förslag's *absence*,
+# and `proposals_public` honours it ahead of every mapping. A stray value
+# arriving with a feed row would hide a Förslag that no later operator edit
+# could bring back, so the upsert refuses instead of trusting its caller.
+# `patch_matter`, which is how reconcile writes, is unaffected.
+RECONCILE_ONLY_COLUMNS: frozenset[str] = frozenset(
+    {"delisted_at", "last_seen_in_active_feed_at"}
+)
+
+
+def check_upsertable(fields: Mapping) -> None:
+    """Raise if a row bound for an upsert carries reconcile's determination."""
+    intruders = sorted(set(fields) & RECONCILE_ONLY_COLUMNS)
+    if intruders:
+        raise ValueError(
+            "The sync may not upsert " + ", ".join(intruders) + ": delisting is "
+            "reconcile's determination (ADR 0002 as amended by 0008)."
+        )
+
 
 def embedding_is_non_empty(embedding: object) -> bool:
     if embedding is None:
@@ -128,6 +149,7 @@ class NeonProposalsStore:
         source_rows: list[dict] = []
         enrichment_rows: list[dict] = []
         for row in rows:
+            check_upsertable(row)
             source, enrichment = split_fields(row)
             source["municipality_safe_name"] = municipality_safe_name
             source["matter_id"] = str(source["matter_id"])
@@ -326,6 +348,7 @@ class MemoryProposalsStore:
 
     def upsert(self, municipality_safe_name: str, rows: Sequence[Mapping]) -> int:
         for row in rows:
+            check_upsertable(row)  # same refusals the real store makes
             split_fields(row)  # same "no column owns this" check the real store makes
             matter_id = str(row["matter_id"])
             key = (municipality_safe_name, matter_id)

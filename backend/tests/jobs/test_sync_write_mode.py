@@ -4,8 +4,6 @@ import unittest
 
 from jobs.sync_proposals import admin_sync_payload, resolve_write_mode
 
-ORPHAN_FALLBACK = {"standardized_decision": "Ej längre listad"}
-
 
 class ResolveWriteModeTests(unittest.TestCase):
     def test_uses_api_when_both_secrets_set(self):
@@ -30,7 +28,6 @@ class AdminSyncPayloadTests(unittest.TestCase):
             active_matter_ids={"a"},
             archived_matter_ids={"b"},
             orphan_stamp_allowed=False,
-            orphan_fallback=ORPHAN_FALLBACK,
             base_url="https://sjalvservice.example.se/forslag/",
         )
         self.assertEqual(body["municipality_safe_name"], "ljusdal-2161")
@@ -38,7 +35,7 @@ class AdminSyncPayloadTests(unittest.TestCase):
         self.assertEqual(body["active_matter_ids"], ["a"])
         self.assertEqual(body["archived_matter_ids"], ["b"])
         self.assertIs(body["orphan_stamp_allowed"], False)
-        self.assertEqual(body["orphan_fallback"], ORPHAN_FALLBACK)
+        self.assertNotIn("orphan_fallback", body)
         self.assertEqual(body["base_url"], "https://sjalvservice.example.se/forslag/")
 
     def test_api_payload_sends_empty_rows_so_reconcile_still_runs(self):
@@ -48,14 +45,13 @@ class AdminSyncPayloadTests(unittest.TestCase):
             active_matter_ids=set(),
             archived_matter_ids=set(),
             orphan_stamp_allowed=True,
-            orphan_fallback=ORPHAN_FALLBACK,
             base_url=None,
         )
         self.assertEqual(body["rows"], [])
         self.assertEqual(body["active_matter_ids"], [])
         self.assertEqual(body["archived_matter_ids"], [])
         self.assertIs(body["orphan_stamp_allowed"], True)
-        self.assertEqual(body["orphan_fallback"], ORPHAN_FALLBACK)
+        self.assertNotIn("orphan_fallback", body)
         self.assertNotIn("base_url", body)
 
     def test_api_payload_lets_a_matter_be_archived_without_a_row_this_run(self):
@@ -65,7 +61,6 @@ class AdminSyncPayloadTests(unittest.TestCase):
             active_matter_ids=set(),
             archived_matter_ids={"c", "a", "b"},
             orphan_stamp_allowed=True,
-            orphan_fallback=ORPHAN_FALLBACK,
         )
         self.assertEqual(body["archived_matter_ids"], ["a", "b", "c"])
 

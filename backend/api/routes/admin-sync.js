@@ -38,13 +38,22 @@ function createProposalsStore() {
      * `visitor_visible` is the difference between "this Förslag has no
      * Status" and "we cannot read this Förslag's Status" — the view returns
      * the first and withholds the second. adminSync.js guards on it.
+     *
+     * `delisted_at` comes from `proposal_enrichment` and not from the view,
+     * which cannot expose it: a delisted Förslag is precisely what the view
+     * withholds. Reconcile needs it to spot a Förslag a feed has *returned*,
+     * so that the determination can be cleared — nothing else can clear it.
      */
     async listByMunicipality(municipalitySafeName) {
       return queryRows(
         `SELECT p.matter_id, p.voting_active, p.rostlank, p.raw_decision,
+                e.delisted_at,
                 v.standardized_decision,
                 (v.id IS NOT NULL) AS visitor_visible
            FROM proposals p
+           LEFT JOIN proposal_enrichment e
+             ON e.municipality_safe_name = p.municipality_safe_name
+            AND e.matter_id = p.matter_id
            LEFT JOIN proposals_public v ON v.id = p.id
           WHERE p.municipality_safe_name = $1`,
         [municipalitySafeName],
@@ -128,7 +137,11 @@ adminSyncRouter.post('/', async (req, res) => {
     const activeMatterIds = body.active_matter_ids
     const archivedMatterIds = body.archived_matter_ids
     const orphanStampAllowed = body.orphan_stamp_allowed
-    const orphanFallback = body.orphan_fallback
+    // `orphan_fallback` is deliberately not read. It carried the Status to
+    // stamp on an orphan, from when delisting was a string; ADR 0008 made it a
+    // timestamp and nothing has read the field since. The ETL stopped sending
+    // it in the same commit that removed it here, and it is ignored rather
+    // than rejected so that an older sync still sending it is accepted.
     const baseUrl = body.base_url ?? null
 
     if (!municipalitySafeName || typeof municipalitySafeName !== 'string') {
@@ -151,14 +164,6 @@ adminSyncRouter.post('/', async (req, res) => {
       res.status(400).json({ error: 'orphan_stamp_allowed must be a boolean' })
       return
     }
-    if (
-      orphanFallback == null ||
-      typeof orphanFallback !== 'object' ||
-      Array.isArray(orphanFallback)
-    ) {
-      res.status(400).json({ error: 'orphan_fallback must be an object' })
-      return
-    }
     if (baseUrl != null && typeof baseUrl !== 'string') {
       res.status(400).json({ error: 'base_url must be a string when provided' })
       return
@@ -176,7 +181,6 @@ adminSyncRouter.post('/', async (req, res) => {
         activeMatterIds,
         archivedMatterIds,
         orphanStampAllowed,
-        orphanFallback,
         baseUrl,
       },
     )
