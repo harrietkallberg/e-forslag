@@ -5,12 +5,34 @@ import {
   apiAdminDecisionWorkspace,
   apiAdminMunicipalities,
   apiAdminStageKommun,
+  confirmRefusalReason,
   extractFeedPath,
   extractServiceId,
   getAdminSecret,
   setAdminSecret,
   type OpsMunicipality,
 } from './adminApi'
+
+/**
+ * One stubbed `fetch` for a describe of request tests, installed and torn down
+ * around each of them. Four describes carried their own copy of this block.
+ */
+function stubbedFetch() {
+  const fetchMock = vi.fn()
+
+  beforeEach(() => {
+    sessionStorage.clear()
+    fetchMock.mockReset()
+    vi.stubGlobal('fetch', fetchMock)
+  })
+
+  afterEach(() => {
+    sessionStorage.clear()
+    vi.unstubAllGlobals()
+  })
+
+  return fetchMock
+}
 
 describe('admin secret storage', () => {
   beforeEach(() => {
@@ -33,18 +55,7 @@ describe('admin secret storage', () => {
 })
 
 describe('apiAdminMunicipalities', () => {
-  const fetchMock = vi.fn()
-
-  beforeEach(() => {
-    sessionStorage.clear()
-    fetchMock.mockReset()
-    vi.stubGlobal('fetch', fetchMock)
-  })
-
-  afterEach(() => {
-    sessionStorage.clear()
-    vi.unstubAllGlobals()
-  })
+  const fetchMock = stubbedFetch()
 
   it('sends the stored secret as a Bearer token', async () => {
     setAdminSecret('ops-secret')
@@ -97,18 +108,7 @@ describe('extractServiceId', () => {
 })
 
 describe('apiAdminStageKommun', () => {
-  const fetchMock = vi.fn()
-
-  beforeEach(() => {
-    sessionStorage.clear()
-    fetchMock.mockReset()
-    vi.stubGlobal('fetch', fetchMock)
-  })
-
-  afterEach(() => {
-    sessionStorage.clear()
-    vi.unstubAllGlobals()
-  })
+  const fetchMock = stubbedFetch()
 
   it('sends configurable feed paths to the connect route', async () => {
     setAdminSecret('ops-secret')
@@ -145,18 +145,7 @@ describe('apiAdminStageKommun', () => {
 })
 
 describe('apiAdminConfirmKommun', () => {
-  const fetchMock = vi.fn()
-
-  beforeEach(() => {
-    sessionStorage.clear()
-    fetchMock.mockReset()
-    vi.stubGlobal('fetch', fetchMock)
-  })
-
-  afterEach(() => {
-    sessionStorage.clear()
-    vi.unstubAllGlobals()
-  })
+  const fetchMock = stubbedFetch()
 
   it('states the operator’s Tröskel on the confirm route', async () => {
     setAdminSecret('ops-secret')
@@ -171,13 +160,16 @@ describe('apiAdminConfirmKommun', () => {
     expect(JSON.parse(init.body)).toEqual({ troskel: 140 })
   })
 
-  it('carries the refusal status, so the page can tell 400 from 409', async () => {
+  it('carries the refusal status and its name, so the page reads neither prose', async () => {
     setAdminSecret('ops-secret')
     fetchMock.mockResolvedValue({
       ok: false,
       status: 409,
       statusText: 'Conflict',
-      json: async () => ({ error: 'Staging expired and its Förslag were discarded' }),
+      json: async () => ({
+        error: 'Staging expired and its Förslag were discarded',
+        reason: 'expired_discarded',
+      }),
     })
 
     const refusal = await apiAdminConfirmKommun('malmo-1280', 140).catch((err: unknown) => err)
@@ -185,22 +177,32 @@ describe('apiAdminConfirmKommun', () => {
     expect(refusal).toBeInstanceOf(AdminApiError)
     expect((refusal as AdminApiError).status).toBe(409)
     expect((refusal as AdminApiError).message).toMatch(/expired/i)
+    // The name is what the page branches on: 409 alone cannot tell a discarded
+    // staging from a reverted one, and they are opposite outcomes.
+    expect(confirmRefusalReason(refusal)).toBe('expired_discarded')
+  })
+
+  it('reports no refusal name for something it has no branch for', async () => {
+    setAdminSecret('ops-secret')
+    fetchMock.mockResolvedValue({
+      ok: false,
+      status: 409,
+      statusText: 'Conflict',
+      json: async () => ({ error: 'Something new', reason: 'a_reason_from_the_future' }),
+    })
+
+    const refusal = await apiAdminConfirmKommun('malmo-1280', 140).catch((err: unknown) => err)
+
+    expect((refusal as AdminApiError).reason).toBe('a_reason_from_the_future')
+    // Callers get a state they have a branch for, or nothing — never a name
+    // they would have to guess at.
+    expect(confirmRefusalReason(refusal)).toBeNull()
+    expect(confirmRefusalReason(new Error('offline'))).toBeNull()
   })
 })
 
 describe('apiAdminDecisionWorkspace', () => {
-  const fetchMock = vi.fn()
-
-  beforeEach(() => {
-    sessionStorage.clear()
-    fetchMock.mockReset()
-    vi.stubGlobal('fetch', fetchMock)
-  })
-
-  afterEach(() => {
-    sessionStorage.clear()
-    vi.unstubAllGlobals()
-  })
+  const fetchMock = stubbedFetch()
 
   it('loads the decision mapping workspace for a Kommun', async () => {
     setAdminSecret('ops-secret')
