@@ -55,3 +55,36 @@ for all 5,846 non-Göteborg rows — it has never run). Both filed as tickets.
 `sync_proposals.py` follows the four rules above; `sync_runs` exists and isolates
 per-Kommun failure; the ingest has actually run on your dev branch; the diff report is
 committed; tests and typecheck pass.
+
+## Critical — `delisted_at` is a determination, not an absence
+
+Phase 0 changed how delisting resolves, and **the burden landed on your reconcile.**
+Read `docs/adr/0011-*`, ADR 0002, and the `delisted_at` comment in
+`backend/migrations/neon/0001_initial_schema.sql` before you write a line of it.
+
+`proposals_public` now reads `delisted_at IS NOT NULL → 'Ej längre listad'`
+**unconditionally**, as its first branch. It no longer recomputes ADR 0002's "unless it
+already had some other Avslutat Status" test on read — because that test cannot survive
+a read: an operator mapping the Kommun's raw label months later would flip the outcome
+and republish a Förslag reconcile had taken down.
+
+So **reconcile owns ADR 0002's decision now**, and must record its outcome:
+
+1. **Set `delisted_at`** only when the Förslag is in neither the active nor the archived
+   feed **AND** its leftover Status was empty or *Röstning pågår*.
+2. **Do not set it** when the Förslag already had some other Avslutat Status — that
+   Status is kept, and *not setting the timestamp* is how you express that. Setting it
+   anyway silently hides a Förslag that ADR 0002 says stays visible.
+3. **Clear it when a Förslag reappears** in either feed. A transient feed glitch must
+   not hide a Förslag permanently — nothing else can undo the determination, since no
+   mapping change reaches it.
+4. **Populate `last_seen_in_active_feed_at`.** Phase 0 created the column and left it
+   inert; the migration never fills it. It is the audit trail behind every delisting.
+
+Test all four. Phase 0 pinned the read side with
+`test_delisting_wins_over_a_later_mapping_of_the_raw_label` and
+`test_a_leftover_avslutat_status_is_kept_by_not_delisting_it` in
+`backend/tests/migration/test_proposals_public_view.py` — mirror them on the write side.
+
+Getting rule 2 wrong hides Förslag that should be visible; getting rule 3 wrong hides
+them forever. Neither failure is visible from the view alone.
