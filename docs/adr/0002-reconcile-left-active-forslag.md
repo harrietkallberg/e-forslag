@@ -4,8 +4,8 @@ A Förslag that disappears from a Kommun's open list must not stay Aktivt on Mit
 
 ## Amended by ADR 0008 — the sentinel is gone, the determination is a timestamp
 
-Two of the writes above no longer happen, and the table below should be read through this
-note. ADR 0008 moves derived data into `proposal_enrichment`, where delisting becomes
+Two of the writes above no longer happen, and the table below has been corrected to say
+what the code now does. ADR 0008 moves derived data into `proposal_enrichment`, where delisting becomes
 `delisted_at`:
 
 - **`standardized_decision` is not written.** ADR 0008 already records this: it is not a
@@ -20,10 +20,19 @@ note. ADR 0008 moves derived data into `proposal_enrichment`, where delisting be
   Röstning pågår → delist; leftover Status already other → keep it" is now expressed by
   *whether* `delisted_at` is set, and it has to live in the write, because a later read
   cannot recover it: an operator mapping the Kommun's raw label months afterwards would
-  otherwise republish a Förslag reconcile had taken down. Reconcile also declines when the
-  leftover Status cannot be *read* — a raw label nobody has mapped is not the same as no
-  label (ADR 0009), and delisting on the strength of one would outlive the very mapping
-  that would have explained it.
+  otherwise republish a Förslag reconcile had taken down.
+- **Delisting rule 1 is widened by a third branch: an *unreadable* leftover Status also
+  declines.** This is a change, not a restatement, so it is stated separately. Rule 1 as
+  written above tests "empty or Röstning pågår", and ADR 0009 splits what used to be one
+  empty case in two: a NULL `raw_decision` (the Kommun has said nothing — still delist)
+  and a raw label with no `decision_mappings` row (we do not know what the Kommun meant —
+  decline). Delisting on the strength of an unmapped label would outlive the very mapping
+  that would have explained it, since `delisted_at` outranks any mapping added later.
+  It costs 0 rows on today's corpus, and it is not new behaviour *system-wide* — the Node
+  reconcile in `api/lib/adminSync.js` has declined on `visitor_visible === false` since
+  before this amendment, and this is the Python side reaching the same answer by its own
+  route. Widening a decision is still the thing most easily missed on a re-read, which is
+  why it does not sit inside the bullet above.
 - **The determination is maintained, not written once.** It is cleared on positive
   evidence of return — the Förslag reappearing in either feed — because nothing else can
   clear it. `last_seen_in_active_feed_at` records the evidence behind it.
@@ -34,15 +43,20 @@ reads it forward.
 
 ## Decision table
 
+*Amended by ADR 0008 and ADR 0009: no row here writes a
+`raw_decision` sentinel or a `standardized_decision` any more. The delisting rows
+read as they now behave; the amendment above says why they changed.*
+
 | Situation | Choice |
 |---|---|
 | Not in this run's active feed | Must not stay Aktivt; keep the row (Avslutat). Visitor listing follows ADR 0005 |
 | Röstlänk on Avslutade | Keep / backfill show URL (same field) |
-| Orphan (in neither active nor archived nor payload) | Sentinel `raw_decision=Ej längre listad` when empty; never write `progress_num` |
-| Orphan leftover Status empty or Röstning pågår | Set Status to Ej längre listad (so it cannot stay Aktivt) |
-| Orphan leftover Status already other | Deactivate + optional sentinel; keep existing Status |
+| Orphan (in neither active nor archived nor payload) | Candidate for delisting; `progress_num` no longer exists (ADR 0009) |
+| Orphan leftover Status empty or Röstning pågår | Set `delisted_at`; the view resolves Ej längre listad from it (so it cannot stay Aktivt) |
+| Orphan leftover Status unreadable (raw label nobody has mapped) | Decline — leave `delisted_at` unset (the widened branch in the amendment above) |
+| Orphan leftover Status already other | Deactivate; leave `delisted_at` unset, which is how the existing Status is kept |
 | Active fetch fails | Fail Kommun sync; no deactivate / no orphan stamp |
-| Archived fetch fails | Still deactivate not-in-active; skip orphan Status/sentinel |
+| Archived fetch fails | Still deactivate not-in-active; skip the delisting determination |
 | Archived URL absent | Orphan stamp allowed |
 
 ## Considered Options
