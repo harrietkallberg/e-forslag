@@ -130,6 +130,35 @@ def resolve_write_mode(api_sync_url, sync_token):
     return "direct"
 
 
+@dataclass(frozen=True)
+class WriteTarget:
+    """Where a Kommun's rows go, and what it takes to get them there.
+
+    The three fields are one decision rather than three settings: `mode` is
+    *derived* from whether the other two are both present, and no caller ever
+    varies one without the others. Travelling as one object keeps them from
+    being passed inconsistently, and keeps `sync_one_municipality`'s signature
+    describing steps rather than configuration.
+    """
+
+    mode: str
+    api_sync_url: str = ""
+    sync_token: str = ""
+
+    @classmethod
+    def resolve(cls, api_sync_url, sync_token) -> "WriteTarget":
+        url = (api_sync_url or "").strip()
+        token = (sync_token or "").strip()
+        return cls(resolve_write_mode(url, token), url, token)
+
+    @property
+    def writes_over_http(self) -> bool:
+        return self.mode == "api"
+
+
+DIRECT_TO_DATABASE = WriteTarget("direct")
+
+
 def prepare_proposal_for_sync(
     row,
     *,
@@ -392,18 +421,17 @@ def sync_one_municipality(
     amnen_store,
     sync_runs,
     storage,
-    mode: str,
-    api_sync_url: str,
-    sync_token: str,
+    write_target: WriteTarget,
     goteborg_api_key: Optional[str],
     strict: bool,
     fetch=fetch_raw,
 ) -> int:
     """Fetch, land, transform, write and reconcile one Kommun. Returns rows written.
 
-    Isolated by the caller: anything raised here belongs to this Kommun alone.
-    The `sync_runs` row is opened before the fetch and closed on both paths, so
-    a Kommun that dies mid-run leaves a `running` row rather than no row —
+    Isolated by `sync_each_municipality`: anything raised here belongs to this
+    Kommun alone, and is recorded before it is re-raised. The `sync_runs` row is
+    opened before the fetch and closed on both paths, so a Kommun that dies
+    mid-run leaves a `running` row rather than no row —
     which is the one thing a summary counter printed at the end cannot tell
     apart from "never started".
 
@@ -450,7 +478,7 @@ def sync_one_municipality(
                 amnen_store.upsert_label(label)
                 existing_labels.add(label)
 
-        if mode == "direct":
+        if not write_target.writes_over_http:
             sync_municipality_direct(
                 proposals_store,
                 municipality_safe_name=safe_name,
@@ -465,8 +493,8 @@ def sync_one_municipality(
             upserted = len(rows_to_save)
         else:
             upserted = post_rows(
-                api_sync_url,
-                sync_token,
+                write_target.api_sync_url,
+                write_target.sync_token,
                 safe_name,
                 rows_to_save,
                 active_matter_ids=raw.active_matter_ids,
@@ -489,27 +517,66 @@ def sync_one_municipality(
         raise
 
 
+def sync_each_municipality(municipalities, sync_one, *, mode: str = "direct"):
+    """Run `sync_one` over every Kommun, isolating each failure. -> (rows, failures).
+
+    **This loop is the per-Kommun isolation the phase-2 spec asks for**, and it
+    is all of it: `sync_one_municipality` records the failed run and then
+    re-raises, which is only useful because something catches the re-raise and
+    keeps walking. One broken feed must not fail the other 52 — Kommun 3 of 53
+    throwing has to leave Kommun 4 syncing. The failure count comes back rather
+    than being swallowed here, so `main` can still exit non-zero: isolation
+    means the run continues, not that nobody is told.
+
+    Taking the per-Kommun work as one callable rather than as its nine
+    dependencies is what makes that testable: the loop's own behaviour has
+    nothing to do with feeds, stores or credentials.
+    """
+    total_rows = 0
+    failures = 0
+
+    for municipality in tqdm(municipalities, desc="Syncing municipalities", unit="mun"):
+        proper_name = (
+            municipality.get("proper_name")
+            or municipality.get("name")
+            or municipality["safe_name"]
+        )
+        # The connection is autocommit, so a statement that failed inside this
+        # Kommun cannot poison the next one's.
+        try:
+            count = sync_one(municipality)
+            total_rows += count
+            if count:
+                tqdm.write(f"{proper_name}: {count} proposals synced ({mode})")
+            else:
+                tqdm.write(f"{proper_name}: No data found; reconcile applied ({mode})")
+        except Exception as error:
+            failures += 1
+            tqdm.write(f"{proper_name}: Sync failed. Error: {error}")
+
+    return total_rows, failures
+
+
 def main():
     load_env()
 
-    api_sync_url = (os.environ.get("API_SYNC_URL") or "").strip()
-    sync_token = (os.environ.get("SYNC_TOKEN") or "").strip()
     only_municipality = (os.environ.get("MUNICIPALITY_SAFE_NAME") or "").strip() or None
     force_in_system = _truthy_env("SYNC_FORCE_IN_SYSTEM")
-    mode = resolve_write_mode(api_sync_url, sync_token)
+    write_target = WriteTarget.resolve(
+        os.environ.get("API_SYNC_URL"), os.environ.get("SYNC_TOKEN")
+    )
 
-    # Only required if Göteborg is in_system; keep strict to avoid silent partial syncs.
+    # Only required if Göteborg is Ansluten; keep strict to avoid silent partial syncs.
     goteborg_api_key = os.environ.get("GOTEBORG_API_KEY")
 
-    if mode == "api":
-        logger.info("Write mode: API admin-sync (%s)", api_sync_url)
+    if write_target.writes_over_http:
+        logger.info("Write mode: API admin-sync (%s)", write_target.api_sync_url)
+    elif write_target.api_sync_url or write_target.sync_token:
+        logger.warning(
+            "API_SYNC_URL/SYNC_TOKEN incomplete; falling back to direct database upsert"
+        )
     else:
-        if api_sync_url or sync_token:
-            logger.warning(
-                "API_SYNC_URL/SYNC_TOKEN incomplete; falling back to direct database upsert"
-            )
-        else:
-            logger.info("Write mode: direct database upsert (API_SYNC_URL unset)")
+        logger.info("Write mode: direct database upsert (API_SYNC_URL unset)")
 
     with connect(database_url()) as conn:
         storage = create_object_store()
@@ -525,37 +592,22 @@ def main():
         if not municipalities:
             return
 
-        total_rows = 0
-        failures = 0
-        pbar = tqdm(municipalities, desc="Syncing municipalities", unit="mun")
+        def sync_one(municipality):
+            return sync_one_municipality(
+                municipality,
+                conn=conn,
+                proposals_store=proposals_store,
+                amnen_store=amnen_store,
+                sync_runs=sync_runs,
+                storage=storage,
+                write_target=write_target,
+                goteborg_api_key=goteborg_api_key,
+                strict=force_in_system,
+            )
 
-        for mun in pbar:
-            proper_name = mun.get("proper_name") or mun.get("name") or mun["safe_name"]
-            # Per-Kommun isolation: one broken feed must not fail the other 52.
-            # The connection is autocommit, so a statement that failed inside
-            # this Kommun cannot poison the next one's.
-            try:
-                count = sync_one_municipality(
-                    mun,
-                    conn=conn,
-                    proposals_store=proposals_store,
-                    amnen_store=amnen_store,
-                    sync_runs=sync_runs,
-                    storage=storage,
-                    mode=mode,
-                    api_sync_url=api_sync_url,
-                    sync_token=sync_token,
-                    goteborg_api_key=goteborg_api_key,
-                    strict=force_in_system,
-                )
-                total_rows += count
-                if count:
-                    tqdm.write(f"{proper_name}: {count} proposals synced ({mode})")
-                else:
-                    tqdm.write(f"{proper_name}: No data found; reconcile applied ({mode})")
-            except Exception as e:
-                failures += 1
-                tqdm.write(f"{proper_name}: Sync failed. Error: {e}")
+        total_rows, failures = sync_each_municipality(
+            municipalities, sync_one, mode=write_target.mode
+        )
 
         logger.info("Done. Total proposals synced: %s (failures=%s)", total_rows, failures)
         if failures:
