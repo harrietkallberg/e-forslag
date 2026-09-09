@@ -29,7 +29,7 @@ function createSupabaseProposalsStore() {
       const { data, error } = await supabase
         .from('proposals')
         .select(
-          'matter_id, voting_active, rostlank, progress_num, standardized_decision, raw_decision',
+          'matter_id, voting_active, rostlank, standardized_decision, raw_decision',
         )
         .eq('municipality_safe_name', municipalitySafeName)
       if (error) throw error

@@ -24,7 +24,7 @@ function createSupabaseOpsDecisionStore() {
     async listMappings(municipalitySafeName) {
       const { data, error } = await supabase
         .from('decision_mappings')
-        .select('raw_decision, standardized_decision, progress_num')
+        .select('raw_decision, standardized_decision')
         .eq('municipality_safe_name', municipalitySafeName)
         .order('raw_decision')
       if (error) throw error
@@ -41,27 +41,23 @@ function createSupabaseOpsDecisionStore() {
       if (error) throw error
       return (data ?? []).map((row) => row.raw_decision)
     },
-    async getMapping(municipalitySafeName, rawDecision) {
-      const { data, error } = await supabase
-        .from('decision_mappings')
-        .select('raw_decision, standardized_decision, progress_num')
-        .eq('municipality_safe_name', municipalitySafeName)
-        .eq('raw_decision', rawDecision)
-        .maybeSingle()
-      if (error) throw error
-      if (!data) return null
-      return {
-        municipality_safe_name: municipalitySafeName,
-        ...data,
-      }
-    },
+    /**
+     * One row, upserted. `apply_ops_decision_mapping` used to write the
+     * mapping and restamp every matching Förslag in one transaction; with
+     * Status computed by join there is nothing left to reapply (ADR 0009),
+     * so the function is gone and this is a plain upsert.
+     */
     async applyMapping(row) {
-      const { error } = await supabase.rpc('apply_ops_decision_mapping', {
-        p_municipality_safe_name: row.municipality_safe_name,
-        p_raw_decision: row.raw_decision,
-        p_standardized_decision: row.standardized_decision,
-        p_progress_num: row.progress_num,
-      })
+      const { error } = await supabase
+        .from('decision_mappings')
+        .upsert(
+          {
+            municipality_safe_name: row.municipality_safe_name,
+            raw_decision: row.raw_decision,
+            standardized_decision: row.standardized_decision,
+          },
+          { onConflict: 'municipality_safe_name,raw_decision' },
+        )
       if (error) throw error
     },
   }

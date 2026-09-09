@@ -225,7 +225,6 @@ describe('FancyCatOps decision mapping workspace', () => {
         {
           raw_decision: 'Avslag',
           standardized_decision: 'Genomförs ej',
-          progress_num: 4,
         },
       ],
       unmapped: ['Beslutad'],
@@ -267,12 +266,10 @@ describe('FancyCatOps decision mapping workspace', () => {
         {
           raw_decision: 'Avslag',
           standardized_decision: 'Genomförs ej',
-          progress_num: 4,
         },
         {
           raw_decision: 'Beslutad',
           standardized_decision: 'Beslut fattat',
-          progress_num: null,
         },
       ],
       unmapped: [],
@@ -302,7 +299,6 @@ describe('FancyCatOps decision mapping workspace', () => {
       mappings: Array<{
         raw_decision: string
         standardized_decision: string
-        progress_num: number | null
       }>
       unmapped: string[]
     }) => void = () => {}
@@ -331,7 +327,6 @@ describe('FancyCatOps decision mapping workspace', () => {
           {
             raw_decision: 'Avslag',
             standardized_decision: 'Genomförs ej',
-            progress_num: 4,
           },
         ],
         unmapped: ['Beslutad'],
@@ -349,7 +344,6 @@ describe('FancyCatOps decision mapping workspace', () => {
       mappings: Array<{
         raw_decision: string
         standardized_decision: string
-        progress_num: number | null
       }>
       unmapped: string[]
     }) => void = () => {}
@@ -361,7 +355,6 @@ describe('FancyCatOps decision mapping workspace', () => {
             {
               raw_decision: 'Avslag',
               standardized_decision: 'Genomförs ej',
-              progress_num: 4,
             },
           ],
           unmapped: ['Beslutad'],
@@ -396,12 +389,10 @@ describe('FancyCatOps decision mapping workspace', () => {
           {
             raw_decision: 'Avslag',
             standardized_decision: 'Genomförs ej',
-            progress_num: 4,
           },
           {
             raw_decision: 'Beslutad',
             standardized_decision: 'Beslut fattat',
-            progress_num: null,
           },
         ],
         unmapped: [],
