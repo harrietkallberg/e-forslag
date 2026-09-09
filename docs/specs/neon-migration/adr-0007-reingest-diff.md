@@ -21,7 +21,9 @@ decommissioned, so it is committed rather than left in a terminal.
 (Hudiksvall), 2020-05 (Sollefteå) and 2021-01 (Bollnäs) — so a rolling window is not a
 property of the platform. Of the 475 Förslag the feeds no longer serve, 320 are ones the
 Kommun never gave a decision label, and **no archived feed publishes an unlabelled row at
-all** — that single rule, not age, explains the bulk of the gap. **The one exception is
+all** — that single rule, not age, explains the bulk of the gap. Because it is a rule
+rather than an age boundary, **it does not stop at cutover**: every unlabelled Förslag
+that closes from here on will be delisted the same way (see cause 1). **The one exception is
 Gävle**, whose archive serves nothing with an `end_date` on or before 2024-09-14 while
 serving everything after it, a boundary sharp enough (last lost 2024-09-14, first kept
 2024-09-28, no overlap) that it cannot be a coincidence of labelling. Whether Gävle's
@@ -96,6 +98,29 @@ Every one of the 320 rows a reconcile would newly delist has `raw_decision IS NU
 across all 52 censused Kommuner **not one row in any archived feed carries an empty
 label** — 0 of 5,137 archived rows. A Förslag that closes without the Kommun recording a
 decision simply drops off the portal.
+
+**This is a standing rule, not a backlog, and that is the part worth carrying forward.**
+The 320 are one-time only in the sense that they are the arrears — every unlabelled
+Förslag that has closed to date. The rule that produced them keeps running: every
+Förslag whose voting ends without the Kommun recording a decision leaves both feeds,
+reconcile finds it in neither, its leftover Status is empty, and ADR 0002 rule 1 delists
+it. **So unlabelled Förslag will keep leaving visitor surfaces, a few each week, for as
+long as Kommuner close Förslag without labelling them.** That is correct behaviour under
+ADR 0002 and ADR 0009 — a Förslag the Kommun's own portal no longer lists and about
+which it has said nothing has no Status to show — but it should be understood as an
+ongoing property of the system rather than as a cutover cost that is paid once and done.
+It also means the 5.5% below is a floor, not a total.
+
+Two things follow, neither of them a change to the rule:
+
+- **The lever is `decision_mappings`, and it is the same lever ADR 0009 already made
+  load-bearing.** A Kommun that starts labelling its closed Förslag stops contributing;
+  a Förslag delisted while unlabelled is *not* recovered by a mapping added later, since
+  `delisted_at` outranks the mapping on read. Only the Förslag reappearing in a feed
+  clears it.
+- **`sync_runs` makes the rate observable.** Delistings per run are countable per Kommun
+  from the run rows and `delisted_at`; a Kommun whose count climbs is one to ask about.
+  Nobody is watching that today.
 
 This is a *behavioural* rule, not a *temporal* one, and the two are easy to confuse
 because undecided Förslag skew old. The month-by-month tables separate them: in
@@ -179,6 +204,11 @@ chip and 4 as *Röstning pågår*. A first full sync therefore removes about 5.5
 non-Göteborg corpus from visitor surfaces. That is ADR 0002 and ADR 0005 working as
 designed on Förslag the Kommun's own portal no longer lists, but it is a visible change
 and should not arrive as a surprise.
+
+**The 5.5% is the arrears, not the whole cost.** 316 of the 320 carry no decision label,
+and cause 1 is a standing rule: unlabelled Förslag will keep being delisted as they
+close, indefinitely, at whatever rate Kommuner keep closing Förslag without labelling
+them. This table describes the first sync; it is not a one-off write-down.
 
 Two smaller confirmations from the same data:
 
