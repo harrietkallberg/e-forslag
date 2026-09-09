@@ -39,20 +39,14 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from _backup_file import write_backup
-from etl.infra.db import connect, database_url, fetch, load_env
+# The same read `jobs.check_decision_mappings` runs. It used to be a
+# byte-identical copy here — same SQL, same ORDER BY, same name — which is one
+# SELECT with two places to fix.
+from etl.transform.decision_mapping import fetch_decision_mappings
+from jobs.reference_backup import run_backup
 
 BACKEND_DIR = Path(__file__).resolve().parent.parent
 OUTPUT_PATH = BACKEND_DIR / "backups" / "decision_mappings.json"
-
-
-def fetch_decision_mappings(conn) -> list[dict]:
-    return fetch(
-        conn,
-        "SELECT municipality_safe_name, raw_decision, standardized_decision"
-        " FROM decision_mappings"
-        " ORDER BY municipality_safe_name, raw_decision",
-    )
 
 
 def build_backup(rows: list[dict]) -> dict:
@@ -65,27 +59,27 @@ def build_backup(rows: list[dict]) -> dict:
     return {"municipality_decision_mappings": mappings}
 
 
-def main() -> None:
-    load_env()
-    with connect(database_url()) as conn:
-        rows = fetch_decision_mappings(conn)
+def describe(backup: dict) -> str:
+    mappings = backup["municipality_decision_mappings"]
+    return (
+        f"Wrote {sum(len(v) for v in mappings.values())} raw-decision mappings"
+        f" across {len(mappings)} municipalities to {OUTPUT_PATH}"
+    )
 
-    if not rows:
+
+def main() -> None:
+    run_backup(
+        fetch_rows=fetch_decision_mappings,
+        build_backup=build_backup,
+        output_path=OUTPUT_PATH,
         # An empty read is far likelier to be a broken connection than a
         # deliberately emptied table, and replacing the only off-platform copy
         # of 191 human judgements with `{}` is the exact loss this script exists
-        # to prevent. Fail loudly rather than commit the emptiness.
-        raise SystemExit(
+        # to prevent.
+        empty_read_message=(
             "Refusing to overwrite the backup: decision_mappings came back empty."
-        )
-
-    backup = build_backup(rows)
-    write_backup(backup, OUTPUT_PATH)
-
-    mappings = backup["municipality_decision_mappings"]
-    print(
-        f"Wrote {sum(len(v) for v in mappings.values())} raw-decision mappings"
-        f" across {len(mappings)} municipalities to {OUTPUT_PATH}"
+        ),
+        describe=describe,
     )
 
 

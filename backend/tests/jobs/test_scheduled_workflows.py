@@ -10,18 +10,20 @@ SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY to jobs that now read DATABASE_URL.
 Nothing else in the suite reads these files, so a repoint that missed one would
 be invisible until the cron fired. These tests are the tripwire.
 
-`backend-tests.yml` is deliberately excluded: it runs no production job, takes
-no secrets, and its `backend/**` path filter stays as it is (frontend tests in
-CI are issue #93).
+`backend-tests.yml` is excluded from the *job* workflows below: it runs no
+production job, takes no secrets, and its `backend/**` path filter stays as it
+is (frontend tests in CI are issue #93). It is still asserted on here, at the
+bottom — this file is where the repo's workflow assertions live, so that a
+change to a `.yml` has one place to break rather than several unrelated ones.
 """
 
 from __future__ import annotations
 
+import json
 import re
 import unittest
-from pathlib import Path
 
-WORKFLOWS_DIR = Path(__file__).resolve().parents[3] / ".github" / "workflows"
+from repo_paths import BACKEND_DIR, WORKFLOWS_DIR
 
 # Every workflow that invokes a Python job, and the console script or module it
 # runs. backend-tests.yml is not one of them — it runs the test suites.
@@ -122,11 +124,50 @@ class BackupWorkflowCommitsWhatItExportsTests(unittest.TestCase):
 
 
 class BackendTestsWorkflowStaysAsItIsTests(unittest.TestCase):
+    """What CI runs on a push, and what it must never run.
+
+    These moved here from `tests/jobs/test_check_decision_mappings.py`, which
+    had nothing to do with either: a change to `backend-tests.yml` should break
+    the file about workflows, not the file about decision mappings.
+    """
+
     def test_the_path_filter_is_not_widened_to_the_frontend(self):
         # Frontend tests in CI are filed as issue #93, deliberately not built.
         workflow = workflow_text("backend-tests.yml")
         self.assertIn("backend/**", workflow)
         self.assertNotIn("frontend/", workflow)
+
+    def test_backend_ci_runs_real_test_suites_without_production_jobs_or_secrets(self):
+        workflow = workflow_text("backend-tests.yml")
+
+        self.assertIn("pull_request:", workflow)
+        self.assertIn("push:", workflow)
+        self.assertIn("npm test", workflow)
+        self.assertIn("npm run test:aggregation", workflow)
+        self.assertIn("pytest", workflow)
+        self.assertNotIn("secrets.", workflow)
+        self.assertNotIn("schedule:", workflow)
+        for production_job in (
+            "sync-proposals",
+            "embed-classify-proposals",
+            "check-decision-mappings",
+        ):
+            self.assertNotIn(production_job, workflow)
+
+    def test_public_backend_test_commands_target_the_current_maintained_suites(self):
+        package = json.loads((BACKEND_DIR / "package.json").read_text())
+
+        # Phase 1a put eslint in front of the Node suite. What this test is for
+        # is that `npm test` still runs the maintained suite, not the exact
+        # command line, so it asserts on the tail rather than the whole string.
+        self.assertTrue(
+            package["scripts"]["test"].endswith("node --test api/lib/*.test.js"),
+            package["scripts"]["test"],
+        )
+        self.assertEqual(
+            package["scripts"]["test:aggregation"],
+            "python -m pytest tests/etl tests/jobs tests/migration -q",
+        )
 
 
 if __name__ == "__main__":
