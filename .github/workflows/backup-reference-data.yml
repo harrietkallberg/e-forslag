@@ -35,6 +35,13 @@ jobs:
     steps:
       - name: Check out repo
         uses: actions/checkout@v4
+        with:
+          # The commit step rebases onto whatever landed since checkout, and
+          # `actions/checkout` defaults to `fetch-depth: 1` — a single commit
+          # with no common history to rebase against, so the rebase is a
+          # coin flip on how far the branch has moved. Full history is a
+          # small repo's worth of clone time and makes it deterministic.
+          fetch-depth: 0
 
       - name: Set up Python
         uses: actions/setup-python@v5
@@ -78,8 +85,21 @@ jobs:
             exit 0
           fi
           git commit -m "chore(backup): refresh decision mappings and municipality URLs"
-          # A push that lands between checkout and here would reject this one,
-          # and a backup that fails silently is what this workflow exists to
-          # stop. Rebase onto whatever arrived and try again.
-          git pull --rebase --autostash
-          git push
+          # A push that lands between checkout and here rejects this one, and a
+          # backup that does not get committed is not a backup (ADR 0009). So
+          # rebase onto whatever arrived and try again — and try more than once,
+          # because a single retry loses the same race a second pusher wins.
+          for attempt in 1 2 3 4 5; do
+            git pull --rebase --autostash
+            if git push; then
+              echo "Pushed the refreshed backups on attempt $attempt."
+              exit 0
+            fi
+            echo "Push rejected on attempt $attempt; the branch moved again."
+            sleep $((attempt * 5))
+          done
+          echo "Could not push the refreshed backups after 5 attempts."
+          echo "If the branch was not busy, check that the default branch lets"
+          echo "github-actions[bot] push — a ruleset or branch protection that"
+          echo "requires a pull request rejects this every night."
+          exit 1
