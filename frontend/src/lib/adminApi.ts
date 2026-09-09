@@ -57,7 +57,6 @@ export function extractFeedPath(
 export type OpsDecisionMapping = {
   raw_decision: string
   standardized_decision: string
-  progress_num: number | null
 }
 
 export type OpsDecisionWorkspace = {
