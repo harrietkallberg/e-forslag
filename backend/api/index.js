@@ -3,13 +3,18 @@ import { fileURLToPath } from 'url'
 import { dirname, join } from 'path'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
-// Load backend/.env.local when running from backend/ (api/index.js is in api/)
-dotenv.config({ path: join(__dirname, '..', '.env.local') })
-dotenv.config({ path: join(__dirname, '..', '.env') })
+const BACKEND_DIR = join(__dirname, '..')
+const REPO_ROOT = join(BACKEND_DIR, '..')
+// backend/ first, then the repo root, where `neon env pull` writes
+// DATABASE_URL. dotenv never overwrites a value already set, so the
+// backend-local file wins where both define a name.
+dotenv.config({ path: join(BACKEND_DIR, '.env.local') })
+dotenv.config({ path: join(BACKEND_DIR, '.env') })
+dotenv.config({ path: join(REPO_ROOT, '.env.local') })
+dotenv.config({ path: join(REPO_ROOT, '.env') })
 
 import express from 'express'
 import cors from 'cors'
-import { createClient } from '@supabase/supabase-js'
 import { proposalsRouter } from './routes/proposals.js'
 import { municipalitiesRouter } from './routes/municipalities.js'
 import { efterfraganRouter } from './routes/efterfragan.js'
@@ -17,8 +22,6 @@ import { adminSyncRouter } from './routes/admin-sync.js'
 import { adminMunicipalitiesRouter } from './routes/admin-municipalities.js'
 import { adminDecisionMappingsRouter } from './routes/admin-decision-mappings.js'
 
-const SUPABASE_URL = process.env.SUPABASE_URL
-const SUPABASE_SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY
 const PORT = Number(process.env.PORT) || 3000
 // Allow common Vite dev origins (vite.config can use port 5173 or 5174 and host localhost or 127.0.0.1)
 const CORS_ORIGIN = process.env.CORS_ORIGIN
@@ -30,12 +33,12 @@ const CORS_ORIGIN = process.env.CORS_ORIGIN
       'http://127.0.0.1:5174',
     ]
 
-if (!SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY) {
-  console.error('Missing SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY. Set them in backend/.env.local (or .env).')
+// The API is the only door to the data now (ADR 0007): no PostgREST, no anon
+// key, no public read path around it.
+if (!process.env.DATABASE_URL) {
+  console.error('Missing DATABASE_URL. Set it in .env.local (repo root) or backend/.env.local.')
   process.exit(1)
 }
-
-export const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY)
 
 const app = express()
 app.use(cors({ origin: CORS_ORIGIN, credentials: false }))
