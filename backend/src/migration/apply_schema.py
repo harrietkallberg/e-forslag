@@ -74,10 +74,10 @@ def parse_migration_filenames(filenames: Iterable[str]) -> list[tuple[str, str]]
     return parsed
 
 
-def pending(all_migrations: Sequence[tuple[str, str]], applied: Iterable[str]) -> list[tuple[str, str]]:
+def pending(all_migrations: Sequence[Migration], applied: Iterable[str]) -> list[Migration]:
     """Migrations not yet recorded in the ledger, in order."""
     done = set(applied)
-    return [entry for entry in all_migrations if entry[0] not in done]
+    return [migration for migration in all_migrations if migration.version not in done]
 
 
 def discover(directory: Path | None = None) -> list[Migration]:
@@ -107,8 +107,7 @@ def applied_versions(conn, *, create_ledger: bool = True) -> list[str]:
 def apply_all(conn, directory: Path | None = None, *, dry_run: bool = False) -> list[Migration]:
     """Apply every pending migration. Returns the ones applied (or pending, on a dry run)."""
     found = discover(directory)
-    already = applied_versions(conn, create_ledger=not dry_run)
-    todo = [m for m in found if m.version not in set(already)]
+    todo = pending(found, applied_versions(conn, create_ledger=not dry_run))
     if dry_run:
         conn.rollback()
         return todo

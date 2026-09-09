@@ -200,12 +200,6 @@ def embedding_row(row: Mapping[str, Any]) -> dict[str, Any] | None:
     }
 
 
-def split_proposals(rows: Iterable[Mapping[str, Any]]):
-    """Split many rows. Yields (source, enrichment) pairs."""
-    for row in rows:
-        yield split_proposal(row)
-
-
 # --------------------------------------------------------------------------
 # SQL
 # --------------------------------------------------------------------------
@@ -227,8 +221,10 @@ def upsert_sql(table: str, columns: Sequence[str], conflict: Sequence[str]) -> s
 # Supabase reads (read-only)
 # --------------------------------------------------------------------------
 
-PAGE = 1000
-EMBEDDING_PAGE = 100
+# PostgREST caps a response at 1000 rows. Embeddings page far smaller:
+# 1536 doubles per Förslag is megabytes of JSON per page.
+SUPABASE_PAGE_SIZE = 1000
+EMBEDDING_PAGE_SIZE = 100
 
 
 def _session():
@@ -257,8 +253,14 @@ ORDER_BY: Mapping[str, str] = {
 }
 
 
-def fetch_all(table: str, select: str, *, page: int = PAGE, limit: int | None = None) -> Iterator[dict]:
-    """Page a Supabase table. PostgREST caps a response at 1000 rows."""
+def fetch_all(table: str, select: str, *, page: int = SUPABASE_PAGE_SIZE, limit: int | None = None) -> Iterator[dict]:
+    """Page a Supabase table over plain REST.
+
+    `etl.load.proposals_store` pages the same way, but through the supabase-py
+    client. This module deliberately does not: it must keep reading Supabase
+    after Phase 1b deletes that client, and it must die with Supabase rather
+    than leave a dependency behind in the pipeline.
+    """
     session, base = _session()
     start = 0
     yielded = 0
@@ -373,7 +375,7 @@ def migrate(conn, *, limit: int | None = None, skip_embeddings: bool = False, lo
                         for row in fetch_all(
                             "proposals",
                             "id,municipality_safe_name,matter_id,embedding",
-                            page=EMBEDDING_PAGE,
+                            page=EMBEDDING_PAGE_SIZE,
                             limit=limit,
                         )
                     )
@@ -441,9 +443,9 @@ def migrate(conn, *, limit: int | None = None, skip_embeddings: bool = False, lo
 RECONCILE_SQL = """
 SELECT
   (SELECT count(*) FROM municipalities)                                    AS municipalities,
-  (SELECT count(*) FROM municipalities WHERE in_system)                    AS kommuner_anslutna,
+  (SELECT count(*) FROM municipalities WHERE in_system)                    AS municipalities_ansluten,
   (SELECT count(*) FROM proposals)                                         AS proposals,
-  (SELECT count(DISTINCT municipality_safe_name) FROM proposals)           AS kommuner_med_forslag,
+  (SELECT count(DISTINCT municipality_safe_name) FROM proposals)           AS municipalities_with_proposals,
   (SELECT count(*) FROM proposal_enrichment)                               AS enrichment,
   (SELECT count(*) FROM proposal_enrichment WHERE embedding IS NOT NULL)   AS embeddings,
   (SELECT count(*) FROM proposal_enrichment WHERE delisted_at IS NOT NULL) AS delisted,

@@ -120,7 +120,7 @@ CREATE INDEX idx_proposals_municipality
 CREATE INDEX idx_proposals_municipality_raw_decision
   ON proposals (municipality_safe_name, raw_decision);
 
--- Aktiva är default-vyn på Kommunsidan.
+-- Kommunsidan and the filters default to Aktiva förslag.
 CREATE INDEX idx_proposals_voting_active
   ON proposals (municipality_safe_name)
   WHERE voting_active;
@@ -317,14 +317,30 @@ CREATE TRIGGER amne_shadow_evaluations_set_updated_at
 --      neither the active nor the archived feed is *Ej längre listad* — unless
 --      it already had some other Avslutat Status, which is kept. Resolved from
 --      the delisted_at timestamp, not from a stamped string.
---   2. Still open for voting. voting_active is source-owned and true exactly
---      while the Kommun lists the Förslag as open; such a Förslag has no
---      raw_decision to look up, because the Kommun has not decided anything
---      yet. This is the rule etl/transform/decision_mapping.py already applies
---      ("Still-open proposals never have a raw_decision to look up — they
---      always mean the same thing"), moved from a stamped column into the view.
---      Without it the 329 currently-active Förslag would lose the Aktivt
---      identity ADR 0005 defines as *exactly* Status Röstning pågår.
+--   2. Still open for voting, and the Kommun has said nothing. voting_active is
+--      source-owned and true exactly while the Kommun lists the Förslag as
+--      open, and such a Förslag has no raw_decision to look up because nothing
+--      has been decided yet.
+--
+--      This rule is not in ADR 0009, and it is here because ADR 0009 and
+--      ADR 0005 pull against each other on exactly these rows: ADR 0009 says a
+--      NULL raw_decision yields no Status, while ADR 0005 and CONTEXT.md say
+--      Aktivt förslag is *exactly* Status Röstning pågår. 329 Förslag are both.
+--      Resolved in ADR 0005's favour, because a pure join would take the Aktivt
+--      chip off all 329 and — since toPublicProposal only exposes Bifogade
+--      filer on Röstning pågår — hide all 129 mirrored attachments too. It is
+--      also what the pipeline already does: etl/transform/decision_mapping.py
+--      stamps Röstning pågår on any voting_active Förslag ("Still-open
+--      proposals never have a raw_decision to look up — they always mean the
+--      same thing"), so this moves an existing rule from a column into the view.
+--
+--      It is narrower than that stamp on purpose: gating on `raw_decision IS
+--      NULL` keeps ADR 0009's fail-closed intact, so voting_active can never
+--      publish a Förslag whose label nobody has mapped. On the migrated corpus
+--      the narrowing moves no rows — all 36 voting_active Förslag that carry a
+--      raw_decision carry a mapped one, and every one of those maps to Röstning
+--      pågår — so both readings agree on 381 Aktiva today. Flagged for the
+--      orchestrator rather than settled here.
 --   3. The Kommun's raw label, through decision_mappings. One row per label per
 --      Kommun; an operator's remap takes effect on the next read (ADR 0009).
 --
