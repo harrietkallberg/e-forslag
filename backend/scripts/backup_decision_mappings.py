@@ -32,15 +32,14 @@ NOT NULL with a CHECK against the closed national set (ADR 0005), so an
 uncategorized row can no longer be stored, let alone reported.
 
 Usage (from backend/):
-    python scripts/backup_decision_mappings.py [--output PATH]
+    python scripts/backup_decision_mappings.py
 """
 
 from __future__ import annotations
 
-import argparse
-import json
 from pathlib import Path
 
+from _backup_file import write_backup
 from etl.infra.db import connect, database_url, fetch, load_env
 
 BACKEND_DIR = Path(__file__).resolve().parent.parent
@@ -66,26 +65,7 @@ def build_backup(rows: list[dict]) -> dict:
     return {"municipality_decision_mappings": mappings}
 
 
-def write_backup(backup: dict, output_path: Path) -> None:
-    # Sorted and newline-terminated so a diff shows what changed and nothing
-    # else. The scheduled workflow commits only when this file actually moves.
-    output_path.parent.mkdir(parents=True, exist_ok=True)
-    output_path.write_text(
-        json.dumps(backup, ensure_ascii=False, indent=2, sort_keys=True) + "\n",
-        encoding="utf-8",
-    )
-
-
 def main() -> None:
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument(
-        "--output",
-        type=Path,
-        default=OUTPUT_PATH,
-        help=f"Where to write the backup (default: {OUTPUT_PATH}).",
-    )
-    args = parser.parse_args()
-
     load_env()
     with connect(database_url()) as conn:
         rows = fetch_decision_mappings(conn)
@@ -100,12 +80,12 @@ def main() -> None:
         )
 
     backup = build_backup(rows)
-    write_backup(backup, args.output)
+    write_backup(backup, OUTPUT_PATH)
 
     mappings = backup["municipality_decision_mappings"]
     print(
         f"Wrote {sum(len(v) for v in mappings.values())} raw-decision mappings"
-        f" across {len(mappings)} municipalities to {args.output}"
+        f" across {len(mappings)} municipalities to {OUTPUT_PATH}"
     )
 
 

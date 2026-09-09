@@ -78,4 +78,8 @@ jobs:
             exit 0
           fi
           git commit -m "chore(backup): refresh decision mappings and municipality URLs"
+          # A push that lands between checkout and here would reject this one,
+          # and a backup that fails silently is what this workflow exists to
+          # stop. Rebase onto whatever arrived and try again.
+          git pull --rebase --autostash
           git push

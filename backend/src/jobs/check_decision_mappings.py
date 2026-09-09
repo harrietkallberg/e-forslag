@@ -129,13 +129,27 @@ def unmapped_labels(
     return unmapped
 
 
+def missing_map_from_unmapped(
+    municipalities: list[dict],
+    unmapped: dict[str, dict[str, int]],
+) -> dict[str, bool]:
+    """Reduce the per-label report to the yes/no the column stores.
+
+    Split out from `compute_missing_map` because `_check` needs both halves and
+    the reduction must not be able to disagree with the report it is printed
+    beside: a Kommun named in the FAILURE lines and left unflagged in
+    `missing_decision_map` would be two answers to one question.
+    """
+    return {muni["safe_name"]: muni["safe_name"] in unmapped for muni in municipalities}
+
+
 def compute_missing_map(
     municipalities: list[dict],
     finished_decisions: list[dict],
     decision_mappings: list[dict],
 ) -> dict[str, bool]:
     unmapped = unmapped_labels(municipalities, finished_decisions, decision_mappings)
-    return {muni["safe_name"]: muni["safe_name"] in unmapped for muni in municipalities}
+    return missing_map_from_unmapped(municipalities, unmapped)
 
 
 def main() -> None:
@@ -162,7 +176,7 @@ def _check(conn, *, report_only: bool = False) -> None:
     decision_mappings = fetch_decision_mappings(conn)
 
     unmapped = unmapped_labels(municipalities, finished_decisions, decision_mappings)
-    computed = compute_missing_map(municipalities, finished_decisions, decision_mappings)
+    computed = missing_map_from_unmapped(municipalities, unmapped)
 
     newly_flagged: list[str] = []
     newly_cleared: list[str] = []
