@@ -1,4 +1,14 @@
 /**
+ * The visitor proposals list, as SQL.
+ *
+ * Visibility is no longer this module's job. `proposals_public` returns only
+ * rows a visitor may see (ADR 0009 as amended by ADR 0011), so the omitted
+ * Status values cannot leak through a forgotten filter here — including
+ * through a deep link, which finds nothing. What is left is the two filters
+ * the request itself asks for: Aktiva-only by default, and one Kommun.
+ */
+
+/**
  * Decide whether the proposals list should restrict to Aktiva only.
  * Default: Aktiva. Opt in to Avslutade via include_avslutade.
  */
@@ -8,31 +18,33 @@ export function votingActiveOnly(query = {}) {
   return !includeAvslutade
 }
 
-/** Status values omitted from all visitor surfaces (ADR 0005). */
-const OMITTED_FROM_VISITOR = [
-  'Avvisat utan publicering',
-  'Ej längre listad',
-]
-const OMITTED_FROM_VISITOR_SET = new Set(OMITTED_FROM_VISITOR)
-
 /**
- * PostgREST clause: keep null Status; drop omitted visitor Status.
- * Apply on the query before limit so omitted rows do not consume slots.
+ * @param {{ include_avslutade?: unknown }} [query] the request query string
+ * @param {{ municipalitySafeName?: string, limit?: number }} [options]
+ *   `municipalitySafeName` is already canonicalised by the caller (#41).
+ * @returns {{ text: string, values: unknown[] }}
  */
-function visitorVisibleOrClause() {
-  const quoted = OMITTED_FROM_VISITOR.map((value) => `"${value}"`).join(',')
-  return `standardized_decision.is.null,standardized_decision.not.in.(${quoted})`
-}
+export function buildProposalsListQuery(query = {}, options = {}) {
+  const { municipalitySafeName, limit } = options
+  const conditions = []
+  const values = []
 
-/** Exclude omitted Status at query time. Chain before .limit(). */
-export function applyVisitorVisibleFilter(query) {
-  return query.or(visitorVisibleOrClause())
-}
+  if (votingActiveOnly(query)) {
+    conditions.push('voting_active')
+  }
+  if (municipalitySafeName) {
+    values.push(municipalitySafeName)
+    conditions.push(`municipality_safe_name = $${values.length}`)
+  }
 
-/**
- * Drop Förslag whose Status must not appear on visitor surfaces,
- * including the public proposals API.
- */
-export function visitorVisibleRows(rows = []) {
-  return rows.filter((row) => !OMITTED_FROM_VISITOR_SET.has(row.standardized_decision))
+  let text = `SELECT * FROM proposals_public`
+  if (conditions.length > 0) {
+    text += ` WHERE ${conditions.join(' AND ')}`
+  }
+  if (limit != null && limit > 0) {
+    values.push(limit)
+    text += ` LIMIT $${values.length}`
+  }
+
+  return { text, values }
 }
