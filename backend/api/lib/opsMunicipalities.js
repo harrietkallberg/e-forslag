@@ -130,10 +130,27 @@ export function authorizeOps(deps, { providedSecret, clientKey }) {
 }
 
 /**
+ * The whole ops listing request: the gate, the housekeeping the listing has to
+ * be true after, and the rows.
+ *
+ * `authorizeOps` runs here and nowhere else on the way in. It used to run
+ * twice — once in the route, to gate the expiry sweep, and again inside this
+ * function — so one failed guess could be counted twice or not at all,
+ * depending on which of the two calls was handed the limiter. One request,
+ * one gate.
+ *
+ * `expireStagings` runs before the read, so the list an operator sees is the
+ * truth rather than a promise: a staging whose window ran out overnight has
+ * already ended by the time its row is projected. It is a dependency rather
+ * than a direct call because this module knows nothing about connect, and
+ * because the day this repo grows a scheduler the route simply stops passing
+ * it.
+ *
  * @param {{
  *   adminSecret: string | null | undefined,
  *   municipalities: { listAll(): Promise<object[]> },
  *   limiter?: { isLimited(clientKey: string): boolean, recordFailure(clientKey: string): void },
+ *   expireStagings?: (now: Date) => Promise<unknown>,
  * }} deps
  * @param {{ providedSecret: string | null | undefined, clientKey?: string, now?: Date }} input
  */
@@ -141,6 +158,7 @@ export async function listOpsMunicipalities(deps, { providedSecret, clientKey, n
   const denied = authorizeOps(deps, { providedSecret, clientKey })
   if (denied) return denied
   const at = now ?? new Date()
+  if (deps.expireStagings) await deps.expireStagings(at)
   const rows = await deps.municipalities.listAll()
   return { status: 200, body: rows.map((row) => toOpsMunicipality(row, at)) }
 }

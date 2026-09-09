@@ -1,7 +1,6 @@
 import { Router } from 'express'
 import { queryRows } from '../lib/db.js'
 import {
-  authorizeOps,
   createFailedSecretLimiter,
   listOpsMunicipalities,
   opsLimiterClientKey,
@@ -59,50 +58,48 @@ function createOpsMunicipalitiesStore() {
   }
 }
 
+/**
+ * End the stagings nobody confirmed, before the list is read, so what an
+ * operator sees is the truth rather than a promise (ADR 0010). This hangs off
+ * the listing because the repo has no scheduler and this is the one surface
+ * where staging age is read; `expireStagedKommuner` is idempotent and takes
+ * `now`, so a scheduled job can take it over unchanged and this dependency
+ * simply stops being passed.
+ *
+ * Discarded and reverted are logged apart because only the first deleted
+ * anything.
+ */
+async function expireStagings(now) {
+  const { discarded, reverted } = await expireStagedKommuner(
+    { store: createConnectKommunStore() },
+    { now },
+  )
+  if (discarded.length > 0) {
+    console.warn(
+      `Discarded ${discarded.length} expired staging(s), deleting their Förslag: ` +
+        discarded.join(', '),
+    )
+  }
+  if (reverted.length > 0) {
+    console.warn(
+      `Reverted ${reverted.length} expired staging(s) to Ansluten, Förslag kept: ` +
+        reverted.join(', '),
+    )
+  }
+}
+
 adminMunicipalitiesRouter.get('/', async (req, res) => {
   try {
-    const denied = authorizeOps(
-      { adminSecret: process.env.ADMIN_SECRET, limiter: failedSecretLimiter },
-      { providedSecret: getBearerToken(req), clientKey: opsLimiterClientKey(req) },
-    )
-    if (denied) {
-      res.status(denied.status).json(denied.body)
-      return
-    }
-
-    // End the stagings nobody confirmed before listing, so the list an
-    // operator reads is the truth rather than a promise (ADR 0010). This runs
-    // here because the repo has no scheduler to hang it on and this is the one
-    // surface where staging age is read; `expireStagedKommuner` is idempotent
-    // and takes `now`, so a scheduled job can take it over unchanged. It is
-    // deliberately behind the same secret check as the listing itself.
-    //
-    // Discarded and reverted are logged apart because only the first deleted
-    // anything.
-    const { discarded, reverted } = await expireStagedKommuner({
-      store: createConnectKommunStore(),
-    })
-    if (discarded.length > 0) {
-      console.warn(
-        `Discarded ${discarded.length} expired staging(s), deleting their Förslag: ` +
-          discarded.join(', '),
-      )
-    }
-    if (reverted.length > 0) {
-      console.warn(
-        `Reverted ${reverted.length} expired staging(s) to Ansluten, Förslag kept: ` +
-          reverted.join(', '),
-      )
-    }
-
-    // No limiter here: the gate above already ran, and it is the only place a
-    // failed guess should be counted.
+    // One gate for the whole request, inside listOpsMunicipalities — the
+    // expiry sweep runs behind it, not in front of a second copy of it.
     const result = await listOpsMunicipalities(
       {
         adminSecret: process.env.ADMIN_SECRET,
+        limiter: failedSecretLimiter,
         municipalities: createOpsMunicipalitiesStore(),
+        expireStagings,
       },
-      { providedSecret: getBearerToken(req) },
+      { providedSecret: getBearerToken(req), clientKey: opsLimiterClientKey(req) },
     )
     if (result.status !== 200) {
       res.status(result.status).json(result.body)
