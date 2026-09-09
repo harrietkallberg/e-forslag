@@ -25,7 +25,7 @@ function createSupabaseOpsDecisionStore() {
     async listMappings(municipalitySafeName) {
       const { data, error } = await supabase
         .from('decision_mappings')
-        .select('raw_decision, standardized_decision, progress_num')
+        .select('raw_decision, standardized_decision')
         .eq('municipality_safe_name', municipalitySafeName)
       if (error) throw error
       return (data ?? []).map((row) => ({

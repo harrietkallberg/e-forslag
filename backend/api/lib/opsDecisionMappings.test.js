@@ -23,7 +23,6 @@ describe('getOpsDecisionWorkspace', () => {
           municipality_safe_name: 'falun-2080',
           raw_decision: 'Avslag',
           standardized_decision: 'Genomförs ej',
-          progress_num: 4,
         },
       ],
     })
@@ -46,13 +45,11 @@ describe('getOpsDecisionWorkspace', () => {
           municipality_safe_name: 'falun-2080',
           raw_decision: 'Avslag',
           standardized_decision: 'Genomförs ej',
-          progress_num: 4,
         },
         {
           municipality_safe_name: 'malmo-1280',
           raw_decision: 'Bifallen',
           standardized_decision: 'Genomförs',
-          progress_num: 3,
         },
       ],
       proposals: [
@@ -76,7 +73,6 @@ describe('getOpsDecisionWorkspace', () => {
       {
         raw_decision: 'Avslag',
         standardized_decision: 'Genomförs ej',
-        progress_num: 4,
       },
     ])
     assert.deepEqual(result.body.unmapped, ['Beslutad'])
@@ -84,7 +80,7 @@ describe('getOpsDecisionWorkspace', () => {
 })
 
 describe('upsertOpsDecisionMapping', () => {
-  it('upserts the mapping and immediately re-applies Status to matching Förslag', async () => {
+  it('upserts the mapping without stamping Status onto Förslag (ADR 0009)', async () => {
     const store = createMemoryOpsDecisionStore({
       proposals: [
         {
@@ -92,28 +88,24 @@ describe('upsertOpsDecisionMapping', () => {
           matter_id: 'a',
           raw_decision: 'Beslutad',
           standardized_decision: null,
-          progress_num: null,
         },
         {
           municipality_safe_name: 'falun-2080',
           matter_id: 'b',
           raw_decision: 'Beslutad',
           standardized_decision: null,
-          progress_num: 2,
         },
         {
           municipality_safe_name: 'falun-2080',
           matter_id: 'c',
           raw_decision: 'Avslag',
           standardized_decision: null,
-          progress_num: null,
         },
         {
           municipality_safe_name: 'malmo-1280',
           matter_id: 'd',
           raw_decision: 'Beslutad',
           standardized_decision: null,
-          progress_num: null,
         },
       ],
     })
@@ -134,21 +126,21 @@ describe('upsertOpsDecisionMapping', () => {
       {
         raw_decision: 'Beslutad',
         standardized_decision: 'Beslut fattat',
-        progress_num: null,
       },
     ])
     assert.deepEqual(workspace.body.unmapped, ['Avslag'])
 
-    const a = await store.getProposal('falun-2080', 'a')
-    const b = await store.getProposal('falun-2080', 'b')
-    const c = await store.getProposal('falun-2080', 'c')
-    const d = await store.getProposal('malmo-1280', 'd')
-    assert.equal(a.standardized_decision, 'Beslut fattat')
-    assert.equal(a.progress_num, null)
-    assert.equal(b.standardized_decision, 'Beslut fattat')
-    assert.equal(b.progress_num, null)
-    assert.equal(c.standardized_decision, null)
-    assert.equal(d.standardized_decision, null)
+    // Status is a join now: the mapping row is the only thing that changes,
+    // and every Förslag picks it up on the next read of proposals_public.
+    for (const [municipality, matterId] of [
+      ['falun-2080', 'a'],
+      ['falun-2080', 'b'],
+      ['falun-2080', 'c'],
+      ['malmo-1280', 'd'],
+    ]) {
+      const proposal = await store.getProposal(municipality, matterId)
+      assert.equal(proposal.standardized_decision, null)
+    }
   })
 
   it('rejects Röstning pågår and the old six-label set as mapping targets', async () => {
@@ -183,54 +175,7 @@ describe('upsertOpsDecisionMapping', () => {
     assert.equal(a.standardized_decision, null)
   })
 
-  it('keeps progress_num when Status is unchanged and applies #62 when Status changes', async () => {
-    const store = createMemoryOpsDecisionStore({
-      mappings: [
-        {
-          municipality_safe_name: 'falun-2080',
-          raw_decision: 'Avslag',
-          standardized_decision: 'Genomförs ej',
-          progress_num: 4,
-        },
-      ],
-      proposals: [
-        {
-          municipality_safe_name: 'falun-2080',
-          matter_id: 'a',
-          raw_decision: 'Avslag',
-          standardized_decision: 'Genomförs ej',
-          progress_num: 4,
-        },
-      ],
-    })
-
-    const sameStatus = await upsertOpsDecisionMapping(authDeps(store), {
-      providedSecret: ADMIN_SECRET,
-      municipalitySafeName: 'falun-2080',
-      rawDecision: 'Avslag',
-      standardizedDecision: 'Genomförs ej',
-    })
-    assert.equal(sameStatus.status, 200)
-    assert.equal(sameStatus.body.mappings[0].progress_num, 4)
-    assert.equal(
-      (await store.getProposal('falun-2080', 'a')).progress_num,
-      4,
-    )
-
-    const newStatus = await upsertOpsDecisionMapping(authDeps(store), {
-      providedSecret: ADMIN_SECRET,
-      municipalitySafeName: 'falun-2080',
-      rawDecision: 'Avslag',
-      standardizedDecision: 'Avvisat utan publicering',
-    })
-    assert.equal(newStatus.status, 200)
-    assert.equal(newStatus.body.mappings[0].progress_num, null)
-    const proposal = await store.getProposal('falun-2080', 'a')
-    assert.equal(proposal.standardized_decision, 'Avvisat utan publicering')
-    assert.equal(proposal.progress_num, null)
-  })
-
-  it('writes null progress_num for new mapping rows', async () => {
+  it('surfaces a failed mapping write instead of reporting success', async () => {
     const store = createMemoryOpsDecisionStore({
       proposals: [
         {
@@ -238,33 +183,39 @@ describe('upsertOpsDecisionMapping', () => {
           matter_id: 'a',
           raw_decision: 'Beslutad',
           standardized_decision: null,
-          progress_num: 3,
         },
       ],
     })
+    store.applyMapping = async () => {
+      throw new Error('decision_mappings upsert failed')
+    }
 
-    const result = await upsertOpsDecisionMapping(authDeps(store), {
+    await assert.rejects(
+      () =>
+        upsertOpsDecisionMapping(authDeps(store), {
+          providedSecret: ADMIN_SECRET,
+          municipalitySafeName: 'falun-2080',
+          rawDecision: 'Beslutad',
+          standardizedDecision: 'Beslut fattat',
+        }),
+      { message: 'decision_mappings upsert failed' },
+    )
+
+    const workspace = await getOpsDecisionWorkspace(authDeps(store), {
       providedSecret: ADMIN_SECRET,
       municipalitySafeName: 'falun-2080',
-      rawDecision: 'Beslutad',
-      standardizedDecision: 'Ej längre listad',
     })
-
-    assert.equal(result.status, 200)
-    assert.equal(result.body.mappings[0].progress_num, null)
-    const proposal = await store.getProposal('falun-2080', 'a')
-    assert.equal(proposal.standardized_decision, 'Ej längre listad')
-    assert.equal(proposal.progress_num, null)
+    assert.deepEqual(workspace.body.mappings, [])
+    assert.deepEqual(workspace.body.unmapped, ['Beslutad'])
   })
 
-  it('keeps progress_num when retargeting between mapped Avslutade Status values', async () => {
+  it('a remapped label is a single row change, not a rewrite of every Förslag', async () => {
     const store = createMemoryOpsDecisionStore({
       mappings: [
         {
           municipality_safe_name: 'falun-2080',
           raw_decision: 'Avslag',
           standardized_decision: 'Genomförs ej',
-          progress_num: 4,
         },
       ],
       proposals: [
@@ -272,8 +223,7 @@ describe('upsertOpsDecisionMapping', () => {
           municipality_safe_name: 'falun-2080',
           matter_id: 'a',
           raw_decision: 'Avslag',
-          standardized_decision: 'Genomförs ej',
-          progress_num: 4,
+          standardized_decision: null,
         },
       ],
     })
@@ -286,46 +236,9 @@ describe('upsertOpsDecisionMapping', () => {
     })
 
     assert.equal(result.status, 200)
-    assert.equal(result.body.mappings[0].progress_num, 4)
-    assert.equal(
-      (await store.getProposal('falun-2080', 'a')).progress_num,
-      4,
-    )
-  })
-
-  it('does not keep a mapping when reapplication to Förslag fails', async () => {
-    const store = createMemoryOpsDecisionStore({
-      proposals: [
-        {
-          municipality_safe_name: 'falun-2080',
-          matter_id: 'a',
-          raw_decision: 'Beslutad',
-          standardized_decision: null,
-          progress_num: null,
-        },
-      ],
-    })
-    store.reapplyToProposals = async () => {
-      throw new Error('proposals update failed')
-    }
-
-    await assert.rejects(
-      () =>
-        upsertOpsDecisionMapping(authDeps(store), {
-          providedSecret: ADMIN_SECRET,
-          municipalitySafeName: 'falun-2080',
-          rawDecision: 'Beslutad',
-          standardizedDecision: 'Beslut fattat',
-        }),
-      { message: 'proposals update failed' },
-    )
-
-    const workspace = await getOpsDecisionWorkspace(authDeps(store), {
-      providedSecret: ADMIN_SECRET,
-      municipalitySafeName: 'falun-2080',
-    })
-    assert.deepEqual(workspace.body.mappings, [])
-    assert.deepEqual(workspace.body.unmapped, ['Beslutad'])
+    assert.deepEqual(result.body.mappings, [
+      { raw_decision: 'Avslag', standardized_decision: 'Beslut fattat' },
+    ])
     const proposal = await store.getProposal('falun-2080', 'a')
     assert.equal(proposal.standardized_decision, null)
   })

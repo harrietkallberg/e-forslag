@@ -71,10 +71,6 @@ describe('visitor Status chip', () => {
     ).toBeNull()
   })
 
-  it('does not encode Status from progress_num', () => {
-    expect(statusChip(proposal({ progress_num: 3 }))).toBeNull()
-  })
-
   it('does not let voting_active override a visible Status', () => {
     expect(
       statusChip(
