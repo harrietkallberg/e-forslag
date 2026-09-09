@@ -32,12 +32,13 @@ jobs:
         working-directory: backend
         run: pip install -e .
 
-      # Report-only: flags municipalities.missing_decision_map, never fails
-      # the workflow. Add --fail-on-missing here instead if you'd rather get
-      # a red run / cron-style failure email whenever something is flagged.
+      # This run goes red when a label is unmapped, and that is the point.
+      # Under ADR 0009 Status is a join onto decision_mappings, so an unmapped
+      # raw_decision omits its Förslag from every visitor surface — an outage
+      # for those rows rather than a cosmetic gap. The job fails by default
+      # now; do not add --report-only here to quiet it.
       - name: Run decision mapping coverage check
         working-directory: backend
         env:
-          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
-          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
         run: check-decision-mappings
