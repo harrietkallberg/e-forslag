@@ -19,7 +19,12 @@ from fakes import FakeConn, FakeObjectStore
 from etl.load.amnen_store import MemoryAmnenStore
 from etl.load.proposals_store import MemoryProposalsStore
 from etl.load.sync_runs_store import FAILED, RUNNING, SUCCEEDED, MemorySyncRunsStore
-from jobs.sync_proposals import RawFetch, sync_one_municipality
+from jobs.sync_proposals import (
+    DIRECT_TO_DATABASE,
+    RawFetch,
+    sync_each_municipality,
+    sync_one_municipality,
+)
 
 MUNICIPALITY = {
     "safe_name": "ljusdal-2161",
@@ -59,9 +64,7 @@ class SyncOneMunicipality(unittest.TestCase):
             amnen_store=MemoryAmnenStore(),
             sync_runs=self.sync_runs,
             storage=self.storage,
-            mode="direct",
-            api_sync_url="",
-            sync_token="",
+            write_target=DIRECT_TO_DATABASE,
             goteborg_api_key=None,
             strict=False,
             fetch=fetch,
@@ -168,9 +171,7 @@ class SyncOneMunicipality(unittest.TestCase):
             amnen_store=MemoryAmnenStore(),
             sync_runs=self.sync_runs,
             storage=FakeObjectStore(),
-            mode="direct",
-            api_sync_url="",
-            sync_token="",
+            write_target=DIRECT_TO_DATABASE,
             goteborg_api_key=None,
             strict=False,
             fetch=lambda municipality, **_: RawFetch([], frozenset(), frozenset(), True),
@@ -213,9 +214,7 @@ class SyncOneMunicipality(unittest.TestCase):
                 amnen_store=MemoryAmnenStore(),
                 sync_runs=self.sync_runs,
                 storage=FakeObjectStore(),
-                mode="direct",
-                api_sync_url="",
-                sync_token="",
+                write_target=DIRECT_TO_DATABASE,
                 goteborg_api_key=None,
                 strict=False,
                 fetch=lambda municipality, **_: RawFetch(
@@ -259,6 +258,71 @@ class SyncOneMunicipality(unittest.TestCase):
         self.assertFalse(leftover["voting_active"])
         self.assertIsNotNone(leftover["delisted_at"])
         self.assertEqual(self.sync_runs.runs[0]["status"], SUCCEEDED)
+
+
+class PerKommunIsolation(unittest.TestCase):
+    """`sync_each_municipality` — the loop that turns a re-raise into "next Kommun".
+
+    `sync_one_municipality` records a failed run and re-raises, which is only
+    worth anything because something catches it and keeps walking. That
+    something is this loop, and the phase-2 spec's whole reason for `sync_runs`
+    is what it does: "one broken feed must not fail the whole run."
+    """
+
+    KOMMUNER = [
+        {"safe_name": "hogsby-821", "proper_name": "Högsby"},
+        {"safe_name": "vingaker-428", "proper_name": "Vingåker"},
+        {"safe_name": "sorsele-2422", "proper_name": "Sorsele"},
+    ]
+
+    def test_a_kommun_that_throws_leaves_the_next_one_syncing(self):
+        visited = []
+
+        def sync_one(municipality):
+            visited.append(municipality["safe_name"])
+            if municipality["safe_name"] == "vingaker-428":
+                raise RuntimeError("archived feed returned 503")
+            return 7
+
+        total_rows, failures = sync_each_municipality(self.KOMMUNER, sync_one)
+
+        # Kommun 3 was reached, which is the point of the whole arrangement.
+        self.assertEqual(
+            visited, ["hogsby-821", "vingaker-428", "sorsele-2422"]
+        )
+        self.assertEqual(failures, 1)
+        # The broken Kommun contributes nothing to the total; the others do.
+        self.assertEqual(total_rows, 14)
+
+    def test_every_kommun_failing_still_walks_all_of_them(self):
+        def sync_one(municipality):
+            raise RuntimeError("boom")
+
+        total_rows, failures = sync_each_municipality(self.KOMMUNER, sync_one)
+
+        self.assertEqual(failures, 3)
+        self.assertEqual(total_rows, 0)
+
+    def test_a_clean_run_reports_no_failures(self):
+        total_rows, failures = sync_each_municipality(self.KOMMUNER, lambda _m: 2)
+
+        self.assertEqual((total_rows, failures), (6, 0))
+
+    def test_a_kommun_with_no_rows_is_not_a_failure(self):
+        """A Kommun that publishes nothing still had its reconcile applied; it
+        must not be counted with the Kommuner that broke."""
+        total_rows, failures = sync_each_municipality(self.KOMMUNER, lambda _m: 0)
+
+        self.assertEqual((total_rows, failures), (0, 0))
+
+    def test_a_kommun_row_with_no_proper_name_still_gets_reported(self):
+        """`proper_name` is nullable on `municipalities`; the loop must not
+        raise while formatting a progress line."""
+        total_rows, failures = sync_each_municipality(
+            [{"safe_name": "ovanaker-2121"}], lambda _m: 1
+        )
+
+        self.assertEqual((total_rows, failures), (1, 0))
 
 
 if __name__ == "__main__":
