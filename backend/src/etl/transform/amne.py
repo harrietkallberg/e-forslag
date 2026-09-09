@@ -40,9 +40,9 @@ _COSINE_EXCLUDED_NORMALIZED = frozenset(
 )
 
 
-def is_cosine_excluded(label: object) -> bool:
+def is_cosine_excluded(label: str) -> bool:
     """True for a residual label cosine must never assign (ADR 0003)."""
-    return str(label or "").strip().casefold() in _COSINE_EXCLUDED_NORMALIZED
+    return label.strip().casefold() in _COSINE_EXCLUDED_NORMALIZED
 
 logger = logging.getLogger(__name__)
 

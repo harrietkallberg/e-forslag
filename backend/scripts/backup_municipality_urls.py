@@ -20,16 +20,15 @@ that *someone* confirmed the Tröskel at some point (ADR 0010), not that this
 backup re-checked it against the Kommun's current policy.
 
 Usage (from backend/):
-    python scripts/backup_municipality_urls.py [--output PATH]
+    python scripts/backup_municipality_urls.py
 """
 
 from __future__ import annotations
 
-import argparse
-import json
 import re
 from pathlib import Path
 
+from _backup_file import write_backup
 from etl.infra.db import connect, database_url, fetch, load_env
 from etl.municipalities import GBG_MUNICIPALITY_SAFE_NAME
 
@@ -85,24 +84,7 @@ def build_backup(rows: list[dict]) -> dict:
     }
 
 
-def write_backup(backup: dict, output_path: Path) -> None:
-    output_path.parent.mkdir(parents=True, exist_ok=True)
-    output_path.write_text(
-        json.dumps(backup, ensure_ascii=False, indent=2, sort_keys=True) + "\n",
-        encoding="utf-8",
-    )
-
-
 def main() -> None:
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument(
-        "--output",
-        type=Path,
-        default=OUTPUT_PATH,
-        help=f"Where to write the backup (default: {OUTPUT_PATH}).",
-    )
-    args = parser.parse_args()
-
     load_env()
     with connect(database_url()) as conn:
         rows = fetch_in_system_municipalities(conn)
@@ -115,9 +97,9 @@ def main() -> None:
         )
 
     backup = build_backup(rows)
-    write_backup(backup, args.output)
+    write_backup(backup, OUTPUT_PATH)
 
-    print(f"Wrote {len(backup['municipalities'])} municipalities to {args.output}")
+    print(f"Wrote {len(backup['municipalities'])} municipalities to {OUTPUT_PATH}")
     if backup["unresolved_safe_names"]:
         print(
             "WARNING: could not extract a service number for: "

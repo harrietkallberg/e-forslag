@@ -23,6 +23,7 @@ from pathlib import Path
 
 import backup_decision_mappings as mappings_backup
 import backup_municipality_urls as urls_backup
+from _backup_file import write_backup
 from neon_test_schema import connect_to_temporary_schema, drop_schema, needs_database
 
 REPOSITORY = Path(__file__).resolve().parents[3]
@@ -125,7 +126,7 @@ class DecisionMappingBackupTests(unittest.TestCase):
     def write_to_temp(self, name: str, rows: list[dict]) -> str:
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "nested" / name
-            mappings_backup.write_backup(mappings_backup.build_backup(rows), path)
+            write_backup(mappings_backup.build_backup(rows), path)
             return path.read_text(encoding="utf-8")
 
 

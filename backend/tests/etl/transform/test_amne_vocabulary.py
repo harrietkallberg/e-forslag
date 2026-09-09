@@ -14,8 +14,13 @@ data again without something saying so.
 
 It skips wherever there is no corpus to read — CI has no Neon credentials, and
 a schema-only branch has no Förslag — which makes it a tripwire for a human or
-an agent with a dev branch rather than a gate. `guard_not_production` still
-applies: this reads whatever `DATABASE_URL` names, and refuses production.
+an agent with a dev branch rather than a gate.
+
+It is the one test that reads a populated database rather than the throwaway
+schema `neon_test_schema` builds, because an empty schema has no vocabulary to
+check against; that is the whole point of it. It still goes through
+`etl.infra.db`, so the production tripwire that refuses the production branch
+applies here too.
 """
 
 from __future__ import annotations
@@ -23,39 +28,33 @@ from __future__ import annotations
 import os
 import unittest
 
-from etl.infra.db import guard_not_production, load_env
+from etl.infra.db import DIRECT_ENV, POOLED_ENV, connect, fetch, load_env
 from etl.municipalities import GBG_MUNICIPALITY_SAFE_NAME
 from etl.transform.amne import COSINE_EXCLUDED_AMNEN
 
 load_env()
 
-try:
-    import psycopg
-    from psycopg.rows import dict_row
-except ImportError:  # pragma: no cover - psycopg is a hard dependency
-    psycopg = None
-    dict_row = None
-
-DATABASE_URL = os.environ.get("DATABASE_URL") or os.environ.get("DATABASE_URL_UNPOOLED")
-
 
 def goteborg_galler_labels() -> set[str]:
     """Every distinct non-empty Gäller label Göteborg has published."""
-    guard_not_production(DATABASE_URL)
-    with psycopg.connect(DATABASE_URL, autocommit=True, row_factory=dict_row) as conn:
-        with conn.cursor() as cur:
-            cur.execute(
-                "SELECT DISTINCT concerns FROM proposals"
-                " WHERE municipality_safe_name = %s"
-                "   AND concerns IS NOT NULL AND concerns <> ''",
-                (GBG_MUNICIPALITY_SAFE_NAME,),
-            )
-            return {row["concerns"].strip() for row in cur.fetchall()}
+    with connect() as conn:
+        rows = fetch(
+            conn,
+            "SELECT DISTINCT concerns FROM proposals"
+            " WHERE municipality_safe_name = %s"
+            "   AND concerns IS NOT NULL AND concerns <> ''",
+            (GBG_MUNICIPALITY_SAFE_NAME,),
+        )
+    return {row["concerns"].strip() for row in rows}
 
 
+# The same pair `etl.infra.db.database_url` accepts, so the test runs wherever
+# the ETL itself would connect rather than skipping on a branch that only names
+# the unpooled string.
 @unittest.skipIf(
-    psycopg is None or not DATABASE_URL,
-    "needs psycopg and a DATABASE_URL naming a Neon dev branch",
+    not (os.environ.get(POOLED_ENV) or os.environ.get(DIRECT_ENV)),
+    f"needs {POOLED_ENV} or {DIRECT_ENV} naming a Neon dev branch"
+    " carrying the corpus",
 )
 class CosineExclusionMatchesTheRealVocabularyTests(unittest.TestCase):
     @classmethod
