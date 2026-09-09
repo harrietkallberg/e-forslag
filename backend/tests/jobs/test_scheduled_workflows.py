@@ -106,6 +106,20 @@ class BackupWorkflowCommitsWhatItExportsTests(unittest.TestCase):
         self.assertIn("git commit", self.workflow)
         self.assertIn("git push", self.workflow)
 
+    def test_a_lost_push_race_is_retried_rather_than_failing_the_backup(self):
+        """One rebase-and-push is not enough — the next racer wins the same way.
+
+        The commit *is* the backup (ADR 0009), so a push rejected because the
+        branch moved has to be retried rather than reported as a failed run.
+        """
+        self.assertIn("for attempt in", self.workflow)
+        self.assertIn("git pull --rebase --autostash", self.workflow)
+
+    def test_the_checkout_fetches_the_history_the_rebase_needs(self):
+        # actions/checkout defaults to fetch-depth: 1, which leaves the rebase
+        # above with no common history to rebase onto.
+        self.assertIn("fetch-depth: 0", self.workflow)
+
 
 class BackendTestsWorkflowStaysAsItIsTests(unittest.TestCase):
     def test_the_path_filter_is_not_widened_to_the_frontend(self):
