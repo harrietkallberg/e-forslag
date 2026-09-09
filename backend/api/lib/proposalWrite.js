@@ -78,18 +78,22 @@ export function buildProposalsUpsert(municipalitySafeName, rows) {
     }
   }
 
-  const values = []
+  // The Kommun goes in first and is $1 for every tuple, so each placeholder
+  // is simply the value's own position. Pushing it afterwards would make the
+  // arithmetic below encode a shift that had not happened yet.
+  const values = [municipalitySafeName]
   const tuples = rows.map((row) => {
-    const placeholders = [`$1`]
-    values.push(String(row.matter_id))
-    placeholders.push(`$${values.length + 1}`)
-    for (const column of columns) {
-      values.push(encode(column, row[column]))
-      placeholders.push(`$${values.length + 1}`)
+    const placeholders = ['$1']
+    const tupleValues = [
+      String(row.matter_id),
+      ...columns.map((column) => encode(column, row[column])),
+    ]
+    for (const value of tupleValues) {
+      values.push(value)
+      placeholders.push(`$${values.length}`)
     }
     return `(${placeholders.join(', ')})`
   })
-  values.unshift(municipalitySafeName)
 
   const assignments = columns.map((column) => `${column} = EXCLUDED.${column}`)
   // A key-only payload still has to come back through RETURNING so the

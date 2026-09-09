@@ -1,6 +1,6 @@
 /** Neon adapter for staged connect (#51). */
 
-import { maybeOne, one, queryRows } from './db.js'
+import { buildAssignments, maybeOne, one, queryRows } from './db.js'
 
 const MUNICIPALITY_COLUMNS = `municipality_code, safe_name, proper_name, in_system,
   active_url, archived_url, base_url, center_x, center_y, coordinates,
@@ -26,7 +26,7 @@ export function createConnectKommunStore() {
       if (columns.length === 0) {
         return findBySafeName(safeName)
       }
-      const assignments = columns.map((column, i) => `${column} = $${i + 2}`)
+      const assignments = buildAssignments(columns, 2)
       return one(
         `UPDATE municipalities SET ${assignments.join(', ')}
           WHERE safe_name = $1

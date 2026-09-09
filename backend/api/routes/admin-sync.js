@@ -1,5 +1,10 @@
 import { Router } from 'express'
-import { queryRows } from '../lib/db.js'
+import {
+  buildAssignments,
+  buildPlaceholders,
+  queryRows,
+  withTransaction,
+} from '../lib/db.js'
 import { adminSync } from '../lib/adminSync.js'
 import { buildProposalsUpsert, splitProposalPatch } from '../lib/proposalWrite.js'
 
@@ -50,45 +55,55 @@ function createProposalsStore() {
      * A patch can span both tables: source-owned columns land on `proposals`,
      * delisting lands on `proposal_enrichment`, which may not have a row yet
      * (ADR 0008).
+     *
+     * One transaction, because the two halves are not independent. A
+     * delisting patch clears `voting_active` on one table and writes
+     * `delisted_at` on the other, and since Phase 0 `delisted_at` is a
+     * *determination* the view honours unconditionally. A failure between
+     * the statements would leave a Förslag neither Aktivt nor delisted, and
+     * the next reconcile would not repair it — the view would show it with
+     * no Status, which reconcile reads as a legitimate state. Both halves
+     * land or neither does.
      */
     async patchMatter(municipalitySafeName, matterId, fields) {
       const { proposals, enrichment } = splitProposalPatch(fields)
-
       const proposalColumns = Object.keys(proposals)
-      if (proposalColumns.length > 0) {
-        const assignments = proposalColumns.map(
-          (column, i) => `${column} = $${i + 3}`,
-        )
-        await queryRows(
-          `UPDATE proposals SET ${assignments.join(', ')}
-            WHERE municipality_safe_name = $1 AND matter_id = $2`,
-          [
-            municipalitySafeName,
-            matterId,
-            ...proposalColumns.map((column) => proposals[column]),
-          ],
-        )
-      }
-
       const enrichmentColumns = Object.keys(enrichment)
-      if (enrichmentColumns.length > 0) {
-        const placeholders = enrichmentColumns.map((_, i) => `$${i + 3}`)
-        const assignments = enrichmentColumns.map(
-          (column) => `${column} = EXCLUDED.${column}`,
-        )
-        await queryRows(
-          `INSERT INTO proposal_enrichment
-             (municipality_safe_name, matter_id, ${enrichmentColumns.join(', ')})
-           VALUES ($1, $2, ${placeholders.join(', ')})
-           ON CONFLICT (municipality_safe_name, matter_id)
-           DO UPDATE SET ${assignments.join(', ')}`,
-          [
-            municipalitySafeName,
-            matterId,
-            ...enrichmentColumns.map((column) => enrichment[column]),
-          ],
-        )
-      }
+      if (proposalColumns.length === 0 && enrichmentColumns.length === 0) return
+
+      await withTransaction(async (run) => {
+        if (proposalColumns.length > 0) {
+          await run(
+            `UPDATE proposals
+                SET ${buildAssignments(proposalColumns, 3).join(', ')}
+              WHERE municipality_safe_name = $1 AND matter_id = $2`,
+            [
+              municipalitySafeName,
+              matterId,
+              ...proposalColumns.map((column) => proposals[column]),
+            ],
+          )
+        }
+
+        if (enrichmentColumns.length > 0) {
+          const placeholders = buildPlaceholders(enrichmentColumns.length, 3)
+          const assignments = enrichmentColumns.map(
+            (column) => `${column} = EXCLUDED.${column}`,
+          )
+          await run(
+            `INSERT INTO proposal_enrichment
+               (municipality_safe_name, matter_id, ${enrichmentColumns.join(', ')})
+             VALUES ($1, $2, ${placeholders.join(', ')})
+             ON CONFLICT (municipality_safe_name, matter_id)
+             DO UPDATE SET ${assignments.join(', ')}`,
+            [
+              municipalitySafeName,
+              matterId,
+              ...enrichmentColumns.map((column) => enrichment[column]),
+            ],
+          )
+        }
+      })
     },
   }
 }

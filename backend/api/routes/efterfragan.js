@@ -1,5 +1,5 @@
 import { Router } from 'express'
-import { maybeOne, queryRows } from '../lib/db.js'
+import { execute, maybeOne, one } from '../lib/db.js'
 import { countEfterfragan, recordEfterfragan } from '../lib/efterfragan.js'
 import { canonicalMunicipalitySafeName } from '../lib/municipalitySafeName.js'
 
@@ -23,7 +23,7 @@ function createEfterfraganStore() {
     async upsert(clientToken, municipalitySafeName) {
       // A distinct token per Kommun is the whole signal, so a repeat writes
       // nothing at all rather than rewriting the row it already has.
-      await queryRows(
+      await execute(
         `INSERT INTO efterfragan (client_token, municipality_safe_name)
          VALUES ($1, $2)
          ON CONFLICT (client_token, municipality_safe_name) DO NOTHING`,
