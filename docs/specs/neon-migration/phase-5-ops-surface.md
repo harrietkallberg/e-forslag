@@ -113,7 +113,8 @@ frontend; the tests mock the API. Both are added, and only one of them closes th
 
 Connect stages and shows the estimate with its agreement share; a staged kommun is
 confirmable from the list, with its age and expiry visible, and inline after staging;
-the Tröskel is pre-filled from the estimate and required on confirm; all three
+the Tröskel is pre-filled from the best source the payload carries (Amendment 1) and
+required on confirm; all three
 no-estimate reasons behave as specified and `sync_failed` offers no confirm; the dead
 connect fields and their input are gone; `frontend-tests.yml` runs `tsc -b` and vitest;
 the generated fixture is asserted from both sides; the whole suite and typecheck pass.
