@@ -205,12 +205,21 @@ class NeonProposalsStore:
         return [_with_status(row) for row in rows]
 
     def list_amne_sync_state(self, municipality_safe_name: str) -> list[dict]:
-        """Fields needed to prepare Ämne/content-hash on sync without transferring embeddings."""
-        return fetch(self._conn, 
+        """What the sync needs about a Kommun's stored rows, minus the vectors.
+
+        Two questions, one round trip. It has always answered "how do I prepare
+        Ämne and the content hash for this row?"; since ADR 0013 it also
+        answers "does this Förslag's detail page have to be fetched at all?",
+        which is what `title`, `raw_decision`, `end_date` and `voting_active`
+        are for. A second query for one decision per row would be a second read
+        of exactly these rows.
+        """
+        return fetch(self._conn,
             "SELECT p.matter_id, e.content_hash, e.needs_embed, p.concerns, e.amne,"
             " (e.embedding IS NOT NULL AND cardinality(e.embedding) > 0) AS has_embedding,"
             " e.summary_status, e.summary_version, e.summary_source_hash, e.summary_attempts,"
-            " p.description, p.summary, p.files"
+            " p.description, p.summary, p.files,"
+            " p.title, p.raw_decision, p.end_date, p.voting_active"
             + _FROM_PROPOSALS
             + " WHERE p.municipality_safe_name = %s",
             (municipality_safe_name,),
@@ -384,6 +393,11 @@ class MemoryProposalsStore:
                 "description": row.get("description"),
                 "summary": row.get("summary"),
                 "files": row.get("files"),
+                # The ADR 0013 detail-skip predicate reads these four.
+                "title": row.get("title"),
+                "raw_decision": row.get("raw_decision"),
+                "end_date": row.get("end_date"),
+                "voting_active": row.get("voting_active"),
             }
             for row in self.list_by_municipality(municipality_safe_name)
         ]

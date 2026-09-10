@@ -54,6 +54,7 @@ from etl.infra.db import (
     reconnecting,
     session_answers,
 )
+from etl.extract.url_fetch import fetch_municipality_for_sync
 from etl.load.amnen_store import NeonAmnenStore
 from etl.load.proposals_store import NeonProposalsStore
 from etl.load.sync_runs_store import FAILED, RUNNING, SUCCEEDED, NeonSyncRunsStore
@@ -252,6 +253,128 @@ class OnTheDirectEndpoint(unittest.TestCase):
         self.assertEqual(
             self.written(), {"falun-2080": 2, "norrkoping-581": 2, "motala-583": 2}
         )
+
+
+    def test_a_suspend_during_the_detail_walk_is_repaired_before_the_post_fetch_read(self):
+        """ADR 0013's two state reads and this file's proxy, through the real walk.
+
+        The skip decision reads stored state *before* the detail walk; the
+        transform reads it again *after*, because it writes ADR 0003 enrichment
+        back from it and a pre-walk snapshot would roll back whatever the
+        embed/classify job finished meanwhile. The walk is exactly where Neon
+        suspends the compute, so everything after it follows a dead session.
+
+        In the order the job runs, the first operation after the walk is the
+        landing: that is what finds the session gone and replaces it, and the
+        post-fetch read and the transform then run on the new session. This
+        drives the real `fetch_municipality_for_sync` over a portal double, so
+        the skip decision, the kill mid-walk, the reconnect, the second read and
+        the count recorded in `sync_runs` are all the real code.
+        """
+        base = "https://forslag.example.se/forslag"
+        kommun = {
+            **self.KOMMUNER[0],
+            "base_url": base,
+            "active_url": f"{base}/activedata/1",
+            "archived_url": f"{base}/archiveddata/1",
+        }
+        conn = self.reconnecting_session()
+
+        class Response:
+            def __init__(self, rows=None, text=""):
+                self._rows, self.text = rows, text
+
+            def raise_for_status(self):
+                return None
+
+            def json(self):
+                return {"rows": self._rows}
+
+        detail_requests: list[str] = []
+        suspend_during_walk = {"armed": False}
+
+        def portal(url, timeout=30):
+            if "activedata" in url:
+                return Response([["aktivt-1", "Ett aktivt förslag", "2026-12-01", 3]])
+            if "archiveddata" in url:
+                return Response(
+                    [["avslutat-1", "Ett avslutat förslag", "Bifallen", "2025-03-01", 214]]
+                )
+            matter_id = url.rsplit("/", 1)[-1]
+            detail_requests.append(matter_id)
+            if suspend_during_walk["armed"]:
+                suspend_during_walk["armed"] = False
+                self.kill(conn)
+                # Outlast the real idle check, so the next operation pings first.
+                time.sleep(IDLE_CHECK_SECONDS + 1)
+            return Response(
+                text=f"<html><body><p><strong>Beskrivning</strong> Text för {matter_id}"
+                "</p></body></html>"
+            )
+
+        def fetch(municipality, *, existing_state, full_refetch, **_kwargs):
+            fetched = fetch_municipality_for_sync(
+                municipality["safe_name"],
+                municipality,
+                http_get=portal,
+                existing_state=existing_state,
+                full_refetch=full_refetch,
+            )
+            return RawFetch(
+                items=list(fetched.proposals),
+                active_matter_ids=fetched.active_matter_ids,
+                archived_matter_ids=fetched.archived_matter_ids,
+                orphan_stamp_allowed=fetched.orphan_stamp_allowed,
+            )
+
+        sync_one = partial(
+            sync_one_municipality,
+            conn=conn,
+            proposals_store=NeonProposalsStore(conn),
+            amnen_store=NeonAmnenStore(conn),
+            sync_runs=NeonSyncRunsStore(conn),
+            storage=FakeObjectStore(),
+            write_target=DIRECT_TO_DATABASE,
+            goteborg_api_key=None,
+            strict=False,
+            fetch=fetch,
+        )
+
+        # First run: nothing stored yet, so both detail pages are read and the
+        # Avslutat förslag gets the content_hash that makes it skippable.
+        self.assertEqual(sync_one(kommun), 2)
+        self.assertEqual(sorted(detail_requests), ["aktivt-1", "avslutat-1"])
+        detail_requests.clear()
+
+        # Second run: the compute goes away in the middle of the walk.
+        session_before = backend_pid(conn)
+        suspend_during_walk["armed"] = True
+        written = sync_one(kommun)
+
+        with self.reader.cursor() as cur:
+            cur.execute(
+                "SELECT status, skipped, error FROM sync_runs"
+                " WHERE municipality_safe_name = %s ORDER BY started_at DESC LIMIT 1",
+                (kommun["safe_name"],),
+            )
+            latest = cur.fetchone()
+            cur.execute(
+                "SELECT description FROM proposals"
+                " WHERE municipality_safe_name = %s AND matter_id = %s",
+                (kommun["safe_name"], "avslutat-1"),
+            )
+            kept = cur.fetchone()["description"]
+
+        # The skip applied, and the walk that lost the session was the Aktivt one.
+        self.assertEqual(detail_requests, ["aktivt-1"])
+        # The Kommun synced in full on a session opened after the drop.
+        self.assertEqual(written, 2)
+        self.assertEqual(latest["status"], SUCCEEDED, latest["error"])
+        self.assertNotEqual(backend_pid(conn), session_before)
+        # The count reached sync_runs through the replaced session.
+        self.assertEqual(latest["skipped"], 1)
+        # And the skipped Förslag kept the details the first run fetched.
+        self.assertEqual(kept, "Text för avslutat-1")
 
 
 @unittest.skipUnless(HAS_POOLED, "needs DATABASE_URL (pooled) and DATABASE_URL_UNPOOLED")
