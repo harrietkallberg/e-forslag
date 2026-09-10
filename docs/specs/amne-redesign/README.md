@@ -14,13 +14,19 @@ Phases 1–4 follow Phase 0 and do not start until it reports. Each phase lists 
 6. **All LLM and embedding calls go through Vercel AI Gateway.**
 7. **Out of scope:** collections, the finer ~50-type vocabulary, Filter-by-Ämne, and an embedder comparison.
 
-## Phase 0 — Evidence *(in progress)*
+## Phase 0 — Ämnesannotering *(the Ämne work is paused until this reports)*
 
-The researcher extends the pre-study. The brief: which input gives the best Ämne when trained on Göteborg and applied elsewhere, comparing structured fields, raw text and a prose summary with no prescribed syntax. It also measures the template artefact per input, and cross-Kommun similarity as lift over a random-pair baseline.
+Göteborg's labels proved too noisy to be the answer key (see the Phase 0 spec). The operator annotates blind in FancyCatOps instead.
 
-- **The researcher delivers** a report, reproducible code with a fixed seed, and a **labelling sheet**: 100 visible non-Göteborg Förslag drawn in proportion to Kommun size, with no prediction visible.
-- **The human labels the sheet blind.** "Fits nowhere" counts as Övrigt/Annat.
-- **Exit:** the input is chosen by ADR 0014's rule and the result is written into the ADR. Today's cosine Ämne is scored on the same 100 as the baseline, the ADR moves to `accepted`, and ADR 0003 gets `status: superseded by ADR-0014`.
+- **Build the page:** `phase-0-annotation-page.md`.
+- **Annotate over several days.** Every visible Förslag in a fixed random order, about 1 in 20 of them re-checks.
+- **Analyse afterwards, outside the page:**
+  - the operator's own consistency, from the re-checks;
+  - Göteborg's reliability, from annotated Göteborg Förslag against their Gäller label;
+  - the answer key, from annotated non-Göteborg Förslag.
+- **Exit:** the input comparison from ADR 0014 is re-run against the annotations with real embeddings, one extraction model and the cosine baseline. The result is written into the ADR, and the ADR is accepted or revisited.
+
+The researcher's pre-study (TF-IDF, LLM answer key) is superseded as evidence. Its 100-row spreadsheet and the rule sheet are shelved.
 
 ## Phase 1 — Summarizer on the Gateway
 
@@ -47,8 +53,8 @@ The researcher extends the pre-study. The brief: which input gives the best Ämn
   - Regularization and the "too unsure" threshold are chosen within the training folds.
   - Övrigt/Annat is a class.
 - **The artifact** is a versioned JSON file holding the model version, the labels, weights and biases, the threshold, the input variant, the embedder id and a hash of the training set. The nightly job loads it and predicts in plain Python, with no numpy.
-- **The gate:** the model is scored on the 100 hand labels against the cosine baseline. It passes if it has a higher share of correct shown chips, with coverage of at least ~70%. The report goes to the human, who decides.
-- **May not decide:** lowering the bar, or reusing the 100 for further tuning after the gate.
+- **The gate:** the model is scored on the annotated non-Göteborg Förslag against the cosine baseline. It passes if it has a higher share of correct shown chips, with coverage of at least ~70%. The report goes to the human, who decides.
+- **May not decide:** lowering the bar, or reusing the annotations for further tuning after the gate.
 
 ## Phase 3 — The job and the shadow run
 
@@ -70,7 +76,7 @@ The researcher extends the pre-study. The brief: which input gives the best Ämn
 ## Upkeep (runbook, written in Phase 4)
 
 - **Retrain by hand,** roughly once a year or when Göteborg adds a label.
-- **A new version must do at least as well on the 100,** then re-labels every non-Göteborg Förslag in one run.
+- **A new version must do at least as well on the annotations,** then re-labels every non-Göteborg Förslag in one run.
 - **A new Göteborg label** joins the classifier once it has about 20 examples. Until then it appears only on Göteborg's own Förslag.
 
 ## Open until Phase 0 reports
