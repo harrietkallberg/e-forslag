@@ -224,3 +224,19 @@ class FakeClock:
 
     def idle(self, seconds: float) -> None:
         self.now += seconds
+
+
+def fake_ping(conn) -> bool:
+    """The idle check, asked of a `FakeConn` over its cursor.
+
+    The real check (`etl.infra.db.session_answers`) drives libpq directly so it
+    can put a deadline on the wait, and a double has no libpq underneath. This
+    asks the double the same question the only way it can answer: a `SELECT 1`
+    that is recorded like any statement, and that fails if the session is gone.
+    """
+    try:
+        with conn.cursor() as cur:
+            cur.execute("SELECT 1", ())
+        return True
+    except Exception:
+        return False

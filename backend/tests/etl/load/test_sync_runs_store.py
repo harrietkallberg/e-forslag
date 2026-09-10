@@ -31,8 +31,8 @@ from neon_test_schema import (
 
 from etl.infra.db import ReconnectingConnection, connect
 from etl.load.sync_runs_store import (
-    ABANDONED,
     FAILED,
+    NEVER_FINISHED_ERROR,
     RUNNING,
     SUCCEEDED,
     NeonSyncRunsStore,
@@ -246,15 +246,14 @@ class ASessionThatGoesAwayMidRun(unittest.TestCase):
         to notice it first.
         """
         def open_session():
+            # A new session starts on the default search_path, so the factory
+            # puts it back on this test's throwaway schema every time.
             session = connect(DATABASE_URL)
+            self.apply_search_path(session)
             self.sessions.append(session)
             return session
 
-        conn = ReconnectingConnection(
-            open_session,
-            idle_check_seconds=idle_check_seconds,
-            on_connect=self.apply_search_path,
-        )
+        conn = ReconnectingConnection(open_session, idle_check_seconds=idle_check_seconds)
         self.addCleanup(conn.close)
         return conn
 
@@ -334,8 +333,8 @@ class ASessionThatGoesAwayMidRun(unittest.TestCase):
         self.assertEqual(run["status"], SUCCEEDED)
 
     def test_a_reconnected_session_is_a_new_session(self):
-        """Which is why anything session-scoped has to be re-applied. The ETL
-        sets none in production — it runs on the pooled endpoint, where
+        """Which is why anything session-scoped has to come from the factory.
+        The ETL sets none in production — it runs on the pooled endpoint, where
         transaction mode forbids session state — but a test's `search_path` is
         exactly the kind of thing that would silently not survive."""
         conn = self.reconnecting_session(idle_check_seconds=0)
@@ -411,6 +410,53 @@ class ASessionThatGoesAwayMidRun(unittest.TestCase):
         with self.assertRaises(psycopg.errors.ForeignKeyViolation):
             store.land_raw_payload(run_id, "no-such-kommun", {"items": []})
 
+    # -- REQUIRED 3 of the review: the session's state decides, not the class --
+
+    def test_a_statement_refused_on_a_healthy_session_is_not_re_issued(self):
+        """A lock or statement timeout is an `OperationalError` in psycopg
+        3.3.5, exactly like the `AdminShutdown` a suspend produces. What tells
+        them apart is that psycopg leaves the connection open after the first
+        two, which this shows against a real session: the bookkeeping write is
+        refused, logged, and not re-issued, and the session is kept."""
+        for setting in ("lock_timeout", "statement_timeout"):
+            with self.subTest(setting):
+                conn = self.reconnecting_session(idle_check_seconds=0)
+                store = NeonSyncRunsStore(conn)
+                run_id = store.start(MUNICIPALITY)
+                with conn.cursor() as cur:
+                    cur.execute(f"SET {setting} = '300ms'")
+                pid = self.backend_of(conn)
+                opened = len(self.sessions)
+
+                # Another connection holds the row, so the UPDATE is refused on
+                # the store's perfectly healthy session.
+                with self.assertLogs("etl.load.sync_runs_store", "WARNING") as logged:
+                    with self.conn.transaction(), self.conn.cursor() as holder:
+                        holder.execute(
+                            "SELECT id FROM sync_runs WHERE id = %s FOR UPDATE", (run_id,)
+                        )
+                        store.succeed(run_id, rows_seen=1, rows_upserted=1)
+
+                # The warning carries psycopg's own reason for the refusal.
+                reason = "due to " + setting.replace("_", " ")
+                self.assertTrue(
+                    any(reason in line for line in logged.output), logged.output
+                )
+                self.assertFalse(conn.closed)  # psycopg kept the session
+                self.assertEqual(len(self.sessions), opened)  # none was thrown away
+                self.assertEqual(self.backend_of(conn), pid)  # it is the same one
+                self.assertEqual(self.status_of(run_id), RUNNING)  # not re-issued
+
+    def backend_of(self, conn) -> int:
+        with conn.cursor() as cur:
+            cur.execute("SELECT pg_backend_pid() AS pid")
+            return cur.fetchone()["pid"]
+
+    def status_of(self, run_id) -> str:
+        with self.conn.cursor() as cur:
+            cur.execute("SELECT status FROM sync_runs WHERE id = %s", (run_id,))
+            return cur.fetchone()["status"]
+
     # -- deliverable 3: a stuck `running` row is detectable -------------------
 
     def test_a_run_that_never_finished_is_visible_to_the_next_one(self):
@@ -434,13 +480,16 @@ class ASessionThatGoesAwayMidRun(unittest.TestCase):
 
         current = store.start(MUNICIPALITY)
 
-        abandoned, running = self.runs(MUNICIPALITY)
-        self.assertEqual(str(abandoned["id"]), died)
-        self.assertEqual(abandoned["status"], FAILED)
-        self.assertEqual(abandoned["error"], ABANDONED)
-        self.assertIsNotNone(abandoned["finished_at"])
-        # The CHECK constraint is satisfied by an abandoned row like any other
-        # failure: it says why, which is the whole requirement.
+        settled, running = self.runs(MUNICIPALITY)
+        self.assertEqual(str(settled["id"]), died)
+        self.assertEqual(settled["status"], FAILED)
+        self.assertEqual(settled["error"], NEVER_FINISHED_ERROR)
+        # Nobody knows when it died, so no time is claimed for it. When it was
+        # settled is the next row's `started_at`.
+        self.assertIsNone(settled["finished_at"])
+        self.assertGreaterEqual(running["started_at"], settled["started_at"])
+        # The CHECK constraint is satisfied by a never-finished row like any
+        # other failure: it says why, which is the whole requirement.
         self.assertEqual(str(running["id"]), current)
         self.assertEqual(running["status"], RUNNING)
         self.assertEqual(

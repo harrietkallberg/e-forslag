@@ -34,7 +34,7 @@ from typing import Mapping, Optional
 
 import requests
 from tqdm import tqdm
-from etl.infra.db import database_url, fetch, load_env, reconnecting
+from etl.infra.db import fetch, load_env, reconnecting
 from etl.infra.storage_client import create_object_store, drop_mirrored_files
 from etl.transform.proposal_files import (
     apply_proposal_files,
@@ -591,7 +591,7 @@ def main():
     # transaction, so a drop that lands mid-write fails that Kommun and
     # `sync_each_municipality` carries on — rather than taking out every
     # Kommun that has not run yet.
-    with reconnecting(database_url()) as conn:
+    with reconnecting() as conn:
         storage = create_object_store()
         proposals_store = NeonProposalsStore(conn)
         amnen_store = NeonAmnenStore(conn)
