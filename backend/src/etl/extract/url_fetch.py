@@ -8,7 +8,7 @@ from typing import List, Dict, Optional
 from urllib.parse import urljoin
 from tqdm import tqdm
 
-from etl.extract.detail_skip import should_fetch_details
+from etl.transform.detail_skip import should_fetch_details
 
 # Set up logging
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(levelname)s - %(message)s')
@@ -222,7 +222,7 @@ def fetch_municipality_for_sync(
     page: given `existing_state` (the stored rows by `matter_id`), a Förslag
     the list feed says cannot have changed is carried through with
     `_detail_fetch_skipped` set and no HTTP call spent on it. See
-    `etl.extract.detail_skip` and ADR 0013.
+    `etl.transform.detail_skip` and ADR 0013.
 
     Without `existing_state` nothing is skipped and this behaves exactly as it
     did before — an ops one-off or a test that passes no stored rows still gets
@@ -242,8 +242,10 @@ def fetch_municipality_for_sync(
             # Deliberately *not* `_detail_fetch_succeeded = False`. That flag
             # means the page was asked for and gave nothing, and a consumer has
             # to be able to tell "we know less than we did" from "we did not
-            # ask, because nothing can have changed". Leaving it unset says
-            # neither, which is what happened.
+            # ask, because nothing can have changed". A skipped item carries
+            # only this flag; `detail_outcome` below is the one place that
+            # turns the pair into a state, so no reader has to know that an
+            # absent `_detail_fetch_succeeded` is not a success.
             proposal["_detail_fetch_skipped"] = True
             detailed_proposals.append(proposal)
             continue

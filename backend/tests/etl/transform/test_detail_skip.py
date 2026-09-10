@@ -12,7 +12,7 @@ from __future__ import annotations
 import unittest
 from datetime import datetime, timezone
 
-from etl.extract.detail_skip import should_fetch_details
+from etl.transform.detail_skip import should_fetch_details
 
 
 def archived_item(**overrides) -> dict:
@@ -145,6 +145,47 @@ class EveryConditionThatForcesAFetchTests(unittest.TestCase):
     def test_full_refetch_overrides_every_condition(self):
         self.assertTrue(
             should_fetch_details(archived_item(), stored_row(), full_refetch=True)
+        )
+
+
+class TheComparisonUsesTheColumnsTheSyncWritesTests(unittest.TestCase):
+    """The predicate must read a feed item the way the pipeline writes it.
+
+    `normalize_for_db` owns which raw feed key means which column — `title` or
+    `Rubrik`, `end_date` or `Slutdatum` or `Röstning avslutad`. A predicate
+    holding a second copy of that mapping would drift silently, and it can
+    drift in the *unsafe* direction: two keys that both resolve to None compare
+    equal, which reads as "unchanged" and skips.
+    """
+
+    def test_every_compared_column_is_one_normalize_for_db_produces(self):
+        from etl.transform.detail_skip import COMPARED_COLUMNS
+        from etl.transform.normalize import normalize_for_db
+
+        produced = normalize_for_db(archived_item(), municipality_safe_name="x")
+
+        for column in COMPARED_COLUMNS + ("end_date", "voting_active"):
+            with self.subTest(column=column):
+                self.assertIn(column, produced)
+
+    def test_a_feed_using_the_other_key_spelling_is_still_compared(self):
+        """Rubrik/Slutdatum is Göteborg's shape, and Göteborg is exempt today.
+
+        Pinned anyway: if the predicate ever stopped going through
+        `normalize_for_db`, this is the case that would start reading every
+        title as None and skipping on a comparison of two absences.
+        """
+        item = {
+            "proposal_id": "4711",
+            "Rubrik": "Bygg en cykelbana längs Runn",
+            "raw_decision": "Bifallen",
+            "Slutdatum": "2025-03-01",
+            "voting_active": False,
+        }
+
+        self.assertFalse(should_fetch_details(item, stored_row()))
+        self.assertTrue(
+            should_fetch_details(item, stored_row(title="Något helt annat"))
         )
 
 
