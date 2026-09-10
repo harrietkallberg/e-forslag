@@ -93,6 +93,7 @@ class FakeCursor:
 
     def execute(self, sql, params=()):
         self._conn.statements.append((" ".join(sql.split()), params))
+        self._conn.raise_if_the_session_is_gone()
         if self._conn.execute_error is not None:
             raise self._conn.execute_error
         self._rows = self._conn.next_rows()
@@ -114,17 +115,112 @@ class FakeConn:
 
     `execute_error` makes every statement raise it *after* being recorded,
     which is how a test says "the database rejected this write" without a
-    database — a constraint violation, a dead connection, a value psycopg
-    cannot adapt. Real psycopg raises from `execute`, so the double does too.
+    database — a constraint violation, a value psycopg cannot adapt. Real
+    psycopg raises from `execute`, so the double does too.
+
+    `dies_after` is the other kind of failure, and the double keeps them apart
+    because the code under test does: after that many statements the session is
+    gone, every statement raises `OperationalError` and `closed` reads True —
+    which is what psycopg does once Neon has taken the compute away. Passing 0
+    makes a connection that is dead on arrival. Nothing here re-opens itself;
+    `ReconnectingConnection` is handed a factory that produces a *new* FakeConn.
     """
 
-    def __init__(self, result_sets=(), *, execute_error=None):
+    def __init__(self, result_sets=(), *, execute_error=None, dies_after=None):
         self._result_sets = [list(rows) for rows in result_sets]
         self.statements: list[tuple[str, object]] = []
         self.execute_error = execute_error
+        self.dies_after = dies_after
+        self.closed = False
+
+    def raise_if_the_session_is_gone(self) -> None:
+        """Kill the session once `dies_after` statements have been recorded."""
+        if self.dies_after is None:
+            return
+        if len(self.statements) > self.dies_after or self.closed:
+            self.closed = True
+            raise operational_error(
+                "the connection is closed"
+                if len(self.statements) > self.dies_after + 1
+                else "SSL connection has been closed unexpectedly"
+            )
 
     def next_rows(self) -> list[dict]:
         return self._result_sets.pop(0) if self._result_sets else []
 
     def cursor(self):
+        if self.closed:
+            raise operational_error("the connection is closed")
         return FakeCursor(self)
+
+    def transaction(self):
+        return FakeTransaction(self)
+
+    def close(self):
+        self.closed = True
+
+
+def operational_error(message: str) -> Exception:
+    """The exception psycopg raises when the session, not the statement, failed.
+
+    Falls back to a plain `RuntimeError` if psycopg is not importable, so the
+    doubles still work; every test that turns on the distinction asserts on
+    behaviour rather than on the class.
+    """
+    try:
+        import psycopg
+    except ImportError:  # pragma: no cover - psycopg is a hard dependency
+        return RuntimeError(message)
+    return psycopg.OperationalError(message)
+
+
+class FakeTransaction:
+    """`psycopg`'s explicit transaction block, as far as the stores use it.
+
+    Records that a block was opened and whether it came out cleanly, which is
+    what a test needs to say "the drop landed inside the transaction".
+    """
+
+    def __init__(self, conn):
+        self._conn = conn
+        conn.transactions_opened = getattr(conn, "transactions_opened", 0) + 1
+
+    def __enter__(self):
+        self._conn.statements.append(("BEGIN", ()))
+        return self
+
+    def __exit__(self, exc_type, *_rest):
+        self._conn.statements.append(("COMMIT" if exc_type is None else "ROLLBACK", ()))
+        return False
+
+
+class FakeSessions:
+    """A connection factory that hands out one prepared `FakeConn` per call.
+
+    `FakeSessions(FakeConn(dies_after=1), FakeConn())` reads as "the session
+    dies on its second statement, and the next one opened is healthy" — the
+    shape of the #109 incident. Calls past the prepared ones get a healthy
+    connection, so a test only has to describe the sessions it cares about.
+    """
+
+    def __init__(self, *connections):
+        self.prepared = list(connections)
+        self.opened: list[FakeConn] = []
+
+    def __call__(self) -> FakeConn:
+        conn = self.prepared.pop(0) if self.prepared else FakeConn()
+        self.opened.append(conn)
+        return conn
+
+
+class FakeClock:
+    """A monotonic clock a test moves by hand, so an idle window needs no wait."""
+
+    def __init__(self, now: float = 1000.0):
+        self.now = now
+
+    def __call__(self) -> float:
+        return self.now
+
+    def idle(self, seconds: float) -> None:
+        self.now += seconds
