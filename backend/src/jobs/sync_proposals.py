@@ -20,7 +20,11 @@ The order of the four steps is the design, not an implementation detail:
    than stamping a status string (ADR 0002 as amended by 0008).
 
 Every Kommun gets its own `sync_runs` row and its own try/except. One broken
-feed must not fail the other 52.
+feed must not fail the other 52 — and neither must a dropped connection, which
+is shared state and so is not isolated by that try/except at all. `main` holds
+a `ReconnectingConnection` (see `etl.infra.db`) for exactly that: Neon suspends
+an idle compute, and step 1 above is minutes of pure HTTP with the connection
+sitting idle.
 """
 
 import os
@@ -30,7 +34,7 @@ from typing import Mapping, Optional
 
 import requests
 from tqdm import tqdm
-from etl.infra.db import connect, database_url, fetch, load_env
+from etl.infra.db import database_url, fetch, load_env, reconnecting
 from etl.infra.storage_client import create_object_store, drop_mirrored_files
 from etl.transform.proposal_files import (
     apply_proposal_files,
@@ -578,7 +582,14 @@ def main():
     else:
         logger.info("Write mode: direct database upsert (API_SYNC_URL unset)")
 
-    with connect(database_url()) as conn:
+    # One connection for all 53 Kommuner, but not one *session*: the walk
+    # inside a Kommun goes minutes without database traffic and Neon
+    # suspends the compute under it (#109). `reconnecting` hands the stores
+    # a live session before each new operation and refuses to do so inside a
+    # transaction, so a drop that lands mid-write fails that Kommun and
+    # `sync_each_municipality` carries on — rather than taking out every
+    # Kommun that has not run yet.
+    with reconnecting(database_url()) as conn:
         storage = create_object_store()
         proposals_store = NeonProposalsStore(conn)
         amnen_store = NeonAmnenStore(conn)
