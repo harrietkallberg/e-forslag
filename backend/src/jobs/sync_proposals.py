@@ -437,7 +437,9 @@ def sync_one_municipality(
     opened before the fetch and closed on both paths, so a Kommun that dies
     mid-run leaves a `running` row rather than no row —
     which is the one thing a summary counter printed at the end cannot tell
-    apart from "never started".
+    apart from "never started". A `running` row that outlives its job is
+    settled by the next run for the same Kommun (`sync_runs.start`), so it
+    stops reading as work in progress.
 
     `fetch` is the extract step, injectable so the load and reconcile steps can
     be exercised without a live portal behind them.
