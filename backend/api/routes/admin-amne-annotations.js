@@ -31,7 +31,6 @@ function opsDeps() {
     adminSecret: process.env.ADMIN_SECRET,
     store: createAmneAnnotationStore(),
     limiter: failedSecretLimiter,
-    random: Math.random,
   }
 }
 

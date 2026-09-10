@@ -11,6 +11,7 @@ import {
   RECHECK_MIN_ANSWERS_AGO,
   RECHECK_RATE,
   recheckCandidates,
+  stateDraw,
   submitAmneAnnotation,
   toAnnotationCard,
   undoAmneAnnotation,
@@ -60,14 +61,15 @@ function corpus(count) {
   return Array.from({ length: count }, (_, i) => forslag(i + 1))
 }
 
-function deps(store, random = NEVER) {
-  return { adminSecret: ADMIN_SECRET, store, random }
+/** `draw` stands in for `stateDraw`; the tests' draws ignore the state unless they say otherwise. */
+function deps(store, draw = NEVER) {
+  return { adminSecret: ADMIN_SECRET, store, draw }
 }
 
 const AUTH = { providedSecret: ADMIN_SECRET }
 
-async function next(store, random) {
-  const result = await getNextAmneAnnotation(deps(store, random), AUTH)
+async function next(store, draw) {
+  const result = await getNextAmneAnnotation(deps(store, draw), AUTH)
   assert.equal(result.status, 200)
   return result.body
 }
@@ -85,8 +87,8 @@ function answerFor(card, overrides = {}) {
   }
 }
 
-async function answer(store, card, overrides = {}, random = NEVER) {
-  const result = await submitAmneAnnotation(deps(store, random), {
+async function answer(store, card, overrides = {}, draw = NEVER) {
+  const result = await submitAmneAnnotation(deps(store, draw), {
     ...AUTH,
     answer: answerFor(card, overrides),
   })
@@ -258,24 +260,77 @@ describe('re-checks', () => {
     }
   })
 
-  it('come out at about one in twenty over many draws', async () => {
-    const store = createMemoryAmneAnnotationStore({ proposals: corpus(80), labels: LABELS })
-    await labelInOrder(store, 60)
-    const queueHead = (await next(store)).card.proposal_id
-
-    // A fixed-seed LCG: deterministic, and uniform enough to count with.
-    let s = 12345
-    const random = () => {
-      s = (s * 1103515245 + 12345) % 2 ** 31
-      return s / 2 ** 31
-    }
+  it('come out at about one in twenty across states, from the default draw', () => {
     let rechecks = 0
-    const draws = 2000
-    for (let i = 0; i < draws; i++) {
-      if ((await next(store, random)).card.proposal_id !== queueHead) rechecks++
+    const states = 2000
+    for (let answered = 0; answered < states; answered++) {
+      const roll = stateDraw(answered, 'roll')
+      assert.ok(roll >= 0 && roll < 1)
+      if (roll < RECHECK_RATE) rechecks++
     }
 
-    assert.ok(rechecks > draws / 20 - 40 && rechecks < draws / 20 + 40, `${rechecks} re-checks`)
+    assert.ok(rechecks > states / 20 - 40 && rechecks < states / 20 + 40, `${rechecks} re-checks`)
+    // A function of the state, not a roll: asking again gives the same answer.
+    assert.equal(stateDraw(123, 'roll'), stateDraw(123, 'roll'))
+    assert.notEqual(stateDraw(123, 'roll'), stateDraw(123, 'pick'))
+  })
+
+  it('serve the same re-check on every call at a state that draws one, and undo brings it back', async () => {
+    const store = createMemoryAmneAnnotationStore({ proposals: corpus(200), labels: LABELS })
+    let state = await next(store)
+    let answered = 0
+    // Answer new cards until the default draw says "re-check" at a state
+    // where a candidate exists (51+ answers).
+    while (answered <= RECHECK_MIN_ANSWERS_AGO || stateDraw(answered, 'roll') >= RECHECK_RATE) {
+      state = await answer(store, state.card)
+      answered++
+      assert.ok(answered < 190, 'no re-check state within the corpus')
+    }
+    const queueHead = (await next(store)).card
+
+    const reloads = []
+    for (let i = 0; i < 5; i++) reloads.push((await next(store, stateDraw)).card)
+
+    assert.notDeepEqual(reloads[0], queueHead, 'this state draws a re-check')
+    for (const card of reloads) assert.deepEqual(card, reloads[0], 'a reload serves the same card')
+
+    await answer(store, reloads[0], {}, stateDraw)
+    const undone = await undoAmneAnnotation(deps(store, stateDraw), AUTH)
+    assert.deepEqual(undone.body.card, reloads[0])
+    assert.deepEqual((await next(store, stateDraw)).card, reloads[0], 'and so does /next after the undo')
+  })
+
+  it('are never drawn from a Förslag that was skipped, even one labelled earlier', () => {
+    const history = [
+      { proposal_id: uuid(1), outcome: 'labelled' },
+      { proposal_id: uuid(1), outcome: 'skipped' }, // a skipped re-check
+      { proposal_id: uuid(2), outcome: 'labelled' },
+      ...Array.from({ length: 55 }, (_, i) => ({ proposal_id: uuid(100 + i), outcome: 'labelled' })),
+    ]
+
+    const eligible = recheckCandidates(history)
+
+    assert.equal(eligible.includes(uuid(1)), false, 'a skipped card does not return')
+    assert.ok(eligible.includes(uuid(2)))
+    assert.deepEqual(eligible, [...eligible].sort(), 'sorted, so a draw maps to one Förslag')
+  })
+
+  it('do not serve a skipped re-check again', async () => {
+    const store = createMemoryAmneAnnotationStore({ proposals: corpus(200), labels: LABELS })
+    const labelled = await labelInOrder(store, 60)
+    const recheck = await next(store, () => 0)
+    const skippedId = recheck.card.proposal_id
+    assert.ok(labelled.slice(0, 10).includes(skippedId), 'a re-check was served')
+    await answer(store, recheck.card, { outcome: 'skipped', label: null })
+    let state = await next(store)
+    for (let i = 0; i < 60; i++) state = await answer(store, state.card)
+
+    // Force a re-check at every candidate index: the skipped one is not among them.
+    for (const pick of [0, 0.2, 0.4, 0.6, 0.8, 0.999]) {
+      const draws = [0, pick]
+      const served = await next(store, () => draws.shift())
+      assert.notEqual(served.card.proposal_id, skippedId)
+    }
   })
 
   it('are not served before anything is 50 answers old', async () => {

@@ -37,6 +37,26 @@ export const RECHECK_RATE = 1 / 20
  */
 export const RECHECK_MIN_ANSWERS_AGO = 50
 
+/**
+ * The draw behind the re-check decision: a number in [0, 1) derived from the
+ * state, never rolled.
+ *
+ * `purpose` is `'roll'` (re-check or not, against `RECHECK_RATE`) or `'pick'`
+ * (which candidate). The state is the number of answers given. A rolled draw
+ * made GET /next non-idempotent: the head of the queue never changes on a
+ * reload, so a card that changed on reload was a re-check — and the re-check
+ * on screen was lost. Derived from the state, the same state serves the same
+ * card on every call, and an undo, which restores the previous count, brings
+ * back what was shown before it. No server-side memory is needed for either.
+ *
+ * @param {number} answerCount
+ * @param {'roll' | 'pick'} purpose
+ */
+export function stateDraw(answerCount, purpose) {
+  const hex = createHash('md5').update(`${QUEUE_SEED}:${purpose}:${answerCount}`).digest('hex')
+  return parseInt(hex.slice(0, 13), 16) / 2 ** 52
+}
+
 /** The cap on an opening text that has no sentence end to stop at. */
 export const OPENING_TEXT_MAX_CHARS = 400
 
@@ -92,17 +112,27 @@ export function toAnnotationCard(row) {
   }
 }
 
-/** The 10 Ämnen in one fixed order, which is also the order of keys 1–9, 0. */
+/**
+ * The Ämne vocabulary's 10 labels in one fixed order, which is also the order
+ * of keys 1–9, 0. Övrigt/Annat is among them as an answer ("fits nowhere"),
+ * not as an Ämne (CONTEXT.md).
+ */
 export function orderLabels(labels) {
   return [...labels].sort((a, b) => a.localeCompare(b, 'sv'))
 }
 
 /**
- * Förslag that may be served as a re-check: labelled at some point, still
+ * Förslag that may be served as a re-check, sorted by id so a draw maps to
+ * the same one every time: labelled at some point, never skipped, still
  * visible, and not answered at all in the last `minAnswersAgo` answers.
  *
  * "Not answered at all" rather than "not labelled": a Förslag re-checked five
  * answers ago was labelled five answers ago, whatever its first row says.
+ * This is stricter than the spec's "labelled at least 50 answers ago", on
+ * purpose.
+ *
+ * "Never skipped" because a skipped card does not return (spec), and that
+ * holds for a skipped re-check too, whatever the earlier label.
  *
  * @param {Array<{ proposal_id: string | null, outcome: string }>} history
  *   every answer, oldest first; `proposal_id` is null for a Förslag no longer
@@ -111,22 +141,26 @@ export function orderLabels(labels) {
 export function recheckCandidates(history, minAnswersAgo = RECHECK_MIN_ANSWERS_AGO) {
   const lastIndex = new Map()
   const labelled = new Set()
+  const skipped = new Set()
   history.forEach((answer, index) => {
     if (!answer.proposal_id) return
     lastIndex.set(answer.proposal_id, index)
     if (answer.outcome === 'labelled') labelled.add(answer.proposal_id)
+    if (answer.outcome === 'skipped') skipped.add(answer.proposal_id)
   })
   const newest = history.length - 1
   const out = []
   for (const [proposalId, index] of lastIndex) {
-    if (labelled.has(proposalId) && newest - index >= minAnswersAgo) out.push(proposalId)
+    if (labelled.has(proposalId) && !skipped.has(proposalId) && newest - index >= minAnswersAgo) {
+      out.push(proposalId)
+    }
   }
-  return out
+  return out.sort()
 }
 
-async function stateWith(store, row) {
+async function stateWith(store, row, counted = null) {
   const labels = orderLabels(await store.listLabels())
-  const progress = await store.countAnswers()
+  const progress = counted ?? (await store.countAnswers())
   return {
     card: row ? toAnnotationCard(row) : null,
     labels,
@@ -138,21 +172,30 @@ async function stateWith(store, row) {
  * The next card: the first Förslag in the fixed order with no answer — or,
  * about one time in twenty, a re-check. Only a new card decides whether the
  * queue is empty; re-checks interleave with the queue and do not outlast it.
+ *
+ * Both draws are functions of the answer count (`stateDraw`), so this is
+ * idempotent between answers: a reload cannot tell a re-check from a new
+ * card by whether it changes, nor lose one.
  */
-async function nextState(store, random) {
+async function nextState(store, draw) {
   let row = await store.nextUnannotated(QUEUE_SEED)
-  if (row && random() < RECHECK_RATE) {
+  const progress = await store.countAnswers()
+  const answered = progress.labelled + progress.skipped
+  if (row && draw(answered, 'roll') < RECHECK_RATE) {
     const candidates = recheckCandidates(await store.answerHistory())
     if (candidates.length > 0) {
-      const picked = candidates[Math.min(candidates.length - 1, Math.floor(random() * candidates.length))]
-      row = (await store.findVisibleProposalById(picked)) ?? row
+      const index = Math.min(
+        candidates.length - 1,
+        Math.floor(draw(answered, 'pick') * candidates.length),
+      )
+      row = (await store.findVisibleProposalById(candidates[index])) ?? row
     }
   }
-  return stateWith(store, row)
+  return stateWith(store, row, progress)
 }
 
-function randomOf(deps) {
-  return typeof deps.random === 'function' ? deps.random : Math.random
+function drawOf(deps) {
+  return typeof deps.draw === 'function' ? deps.draw : stateDraw
 }
 
 function refuse(error) {
@@ -164,14 +207,14 @@ function refuse(error) {
  *   adminSecret: string | null | undefined,
  *   store: ReturnType<typeof createMemoryAmneAnnotationStore>,
  *   limiter?: { isLimited(clientKey: string): boolean, recordFailure(clientKey: string): void },
- *   random?: () => number,
+ *   draw?: (answerCount: number, purpose: "roll" | "pick") => number,
  * }} deps
  * @param {{ providedSecret: string | null | undefined, clientKey?: string }} input
  */
 export async function getNextAmneAnnotation(deps, { providedSecret, clientKey }) {
   const denied = authorizeOps(deps, { providedSecret, clientKey })
   if (denied) return denied
-  return { status: 200, body: await nextState(deps.store, randomOf(deps)) }
+  return { status: 200, body: await nextState(deps.store, drawOf(deps)) }
 }
 
 /**
@@ -238,7 +281,7 @@ export async function submitAmneAnnotation(deps, { providedSecret, clientKey, an
     shown_text: shownText,
   })
 
-  return { status: 200, body: await nextState(deps.store, randomOf(deps)) }
+  return { status: 200, body: await nextState(deps.store, drawOf(deps)) }
 }
 
 /**
@@ -259,7 +302,7 @@ export async function undoAmneAnnotation(deps, { providedSecret, clientKey }) {
     removed.municipality_safe_name,
     removed.matter_id,
   )
-  if (!again) return { status: 200, body: await nextState(deps.store, randomOf(deps)) }
+  if (!again) return { status: 200, body: await nextState(deps.store, drawOf(deps)) }
   return { status: 200, body: await stateWith(deps.store, again) }
 }
 

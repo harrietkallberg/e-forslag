@@ -611,7 +611,7 @@ function KommunListItem({
   )
 }
 
-/** Tangenterna 1–9, 0 väljer Ämne nummer 1–10, i den ordning servern ger dem. */
+/** Tangenterna 1–9, 0 väljer etikett nummer 1–10, i den ordning servern ger dem. */
 const AMNE_KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0'] as const
 
 /**
@@ -638,7 +638,11 @@ function isTextEntry(target: EventTarget | null): boolean {
  * jämförelse, ingen andel som stämmer, ingen gissning.
  *
  * Sidan används för hundratals kort i rad, så den är enkel och snabb: ett val
- * skickas direkt, svaret är nästa kort, och siffertangenterna väljer Ämne.
+ * skickas direkt, svaret är nästa kort, och siffertangenterna väljer etikett.
+ *
+ * Siffertangenterna gäller bara när fokus ligger på sidan självt eller inuti
+ * den här sektionen. Annars skulle en siffra tryckt med fokus på en knapp i
+ * kommunlistan eller mappningsvyn arkivera en etikett på kortet.
  */
 function AmneAnnotationSection() {
   const { themeMode } = useTheme()
@@ -650,6 +654,7 @@ function AmneAnnotationSection() {
   const [error, setError] = useState<string | null>(null)
   // Två snabba tangenttryck får inte bli två svar på samma kort.
   const inFlight = useRef(false)
+  const sectionRef = useRef<HTMLElement>(null)
 
   useEffect(() => {
     let cancelled = false
@@ -703,7 +708,10 @@ function AmneAnnotationSection() {
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
       if (event.ctrlKey || event.metaKey || event.altKey) return
-      if (isTextEntry(event.target)) return
+      const target = event.target
+      const inSection = target instanceof Node && sectionRef.current?.contains(target)
+      if (target !== document.body && !inSection) return
+      if (isTextEntry(target)) return
       const index = (AMNE_KEYS as readonly string[]).indexOf(event.key)
       const label = index === -1 ? undefined : state?.labels[index]
       if (!label || !state?.card) return
@@ -718,6 +726,7 @@ function AmneAnnotationSection() {
 
   return (
     <section
+      ref={sectionRef}
       aria-labelledby="amne-annotation-heading"
       style={{ marginBottom: spacing.xxxl, maxWidth: 720 }}
     >
@@ -737,7 +746,7 @@ function AmneAnnotationSection() {
           <p style={{ marginBottom: spacing.md }}>{state.card.text}</p>
           <div
             role="group"
-            aria-label="Ämne"
+            aria-label="Etikett"
             style={{ display: 'flex', flexWrap: 'wrap', gap: spacing.sm, marginBottom: spacing.md }}
           >
             {state.labels.map((label, index) => (
