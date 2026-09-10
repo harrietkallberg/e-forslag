@@ -16,7 +16,7 @@ from __future__ import annotations
 
 import unittest
 
-from fakes import FakeObjectStore
+from fakes import FakeConn, FakeObjectStore
 
 from etl.extract.url_fetch import fetch_municipality_for_sync
 from etl.load.proposals_store import MemoryProposalsStore
@@ -312,6 +312,128 @@ class ASkipDeletesNothingTests(unittest.TestCase):
         self.assertEqual(bucket.removed, [])
         self.assertIn(orphan, bucket.objects)
         self.assertEqual(prepared["files"], [])
+
+
+class TheThreeDetailOutcomesAreReadInOnePlaceTests(unittest.TestCase):
+    """Three states on two flags, so nothing may infer one from a default.
+
+    A skipped item carries `_detail_fetch_skipped` and *no*
+    `_detail_fetch_succeeded`, because nothing was asked and neither True nor
+    False describes that. The `.get(..., True)` default is still needed — a
+    payload landed before this flag existed really did fetch everything — so
+    the two flags have to be resolved together rather than read independently.
+    """
+
+    def test_a_skipped_item_never_reads_as_a_successful_fetch(self):
+        from jobs.sync_proposals import detail_outcome
+
+        self.assertEqual(detail_outcome({"_detail_fetch_skipped": True}), (True, False))
+
+    def test_the_two_flags_can_never_both_be_true(self):
+        """Even a payload asserting both resolves to skipped.
+
+        Without this, the caller's correctness would rest on testing the skip
+        branch first — a property of statement order rather than of the data.
+        """
+        from jobs.sync_proposals import detail_outcome
+
+        self.assertEqual(
+            detail_outcome(
+                {"_detail_fetch_skipped": True, "_detail_fetch_succeeded": True}
+            ),
+            (True, False),
+        )
+
+    def test_a_fetched_and_an_unavailable_item_are_still_told_apart(self):
+        from jobs.sync_proposals import detail_outcome
+
+        self.assertEqual(detail_outcome({"_detail_fetch_succeeded": True}), (False, True))
+        self.assertEqual(
+            detail_outcome({"_detail_fetch_succeeded": False}), (False, False)
+        )
+
+    def test_a_payload_from_before_the_skip_existed_still_reads_as_fetched(self):
+        from jobs.sync_proposals import detail_outcome
+
+        self.assertEqual(detail_outcome({"proposal_id": "1"}), (False, True))
+
+
+class TheTransformReadsCurrentEnrichmentTests(unittest.TestCase):
+    """The skip decision and the transform need *different* reads of state.
+
+    `prepare_sync_row` carries `summary_status`, `summary_attempts` and
+    `needs_embed` forward out of `existing`, and those belong to the separable
+    embed/classify job (ADR 0003). A snapshot taken before a multi-minute
+    detail walk would roll back whatever that job finished while we fetched, so
+    the transform's read must happen after the fetch — even though the skip
+    decision's read must happen before it.
+    """
+
+    def test_state_is_read_again_after_the_fetch_rather_than_reused(self):
+        from etl.load.sync_runs_store import MemorySyncRunsStore
+        from jobs.sync_proposals import (
+            DIRECT_TO_DATABASE,
+            RawFetch,
+            sync_one_municipality,
+        )
+
+        events: list[str] = []
+
+        class WatchingStore(MemoryProposalsStore):
+            def list_amne_sync_state(self, municipality_safe_name):
+                events.append("read")
+                return super().list_amne_sync_state(municipality_safe_name)
+
+        store = WatchingStore(
+            [
+                {
+                    "municipality_safe_name": MUNICIPALITY,
+                    "matter_id": UNCHANGED,
+                    "title": "Ett avslutat förslag",
+                    "raw_decision": "Bifallen",
+                    "voting_active": False,
+                }
+            ]
+        )
+
+        def fake_fetch(municipality, *, goteborg_api_key, strict, existing_state,
+                       full_refetch):
+            events.append("fetch")
+            return RawFetch(
+                items=[
+                    {
+                        "proposal_id": UNCHANGED,
+                        "title": "Ett avslutat förslag",
+                        "raw_decision": "Bifallen",
+                        "voting_active": False,
+                        "_detail_fetch_skipped": True,
+                    }
+                ],
+                active_matter_ids=frozenset(),
+                archived_matter_ids=frozenset({UNCHANGED}),
+                orphan_stamp_allowed=True,
+            )
+
+        sync_one_municipality(
+            {"safe_name": MUNICIPALITY, "base_url": BASE_URL},
+            # fetch_municipality_context asks for the threshold, then the mappings.
+            conn=FakeConn([[{"voting_threshold": 50}], []]),
+            proposals_store=store,
+            amnen_store=None,
+            sync_runs=MemorySyncRunsStore(),
+            storage=FakeObjectStore(),
+            write_target=DIRECT_TO_DATABASE,
+            goteborg_api_key=None,
+            strict=False,
+            fetch=fake_fetch,
+        )
+
+        self.assertEqual(
+            events,
+            ["read", "fetch", "read"],
+            "one read before the fetch for the skip decision, one after it so"
+            " the transform writes back from current ADR 0003 enrichment",
+        )
 
 
 class TheSkipCountReachesSyncRunsTests(unittest.TestCase):
