@@ -8,6 +8,8 @@ from typing import List, Dict, Optional
 from urllib.parse import urljoin
 from tqdm import tqdm
 
+from etl.extract.detail_skip import should_fetch_details
+
 # Set up logging
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(levelname)s - %(message)s')
 logger = logging.getLogger(__name__)
@@ -209,16 +211,43 @@ def fetch_municipality_for_sync(
     *,
     strict: bool = False,
     http_get=None,
+    existing_state: Optional[Dict[str, Dict]] = None,
+    full_refetch: bool = False,
 ) -> MunicipalitySyncFetch:
-    """Fetch list feeds + details, preserving active/archived sets for reconcile."""
+    """Fetch list feeds + details, preserving active/archived sets for reconcile.
+
+    Both list feeds are always fetched in full — reconcile's delisting
+    determination reads nothing but those two sets, so nothing decided here can
+    cause a false delisting. What is conditional is the per-Förslag detail
+    page: given `existing_state` (the stored rows by `matter_id`), a Förslag
+    the list feed says cannot have changed is carried through with
+    `_detail_fetch_skipped` set and no HTTP call spent on it. See
+    `etl.extract.detail_skip` and ADR 0013.
+
+    Without `existing_state` nothing is skipped and this behaves exactly as it
+    did before — an ops one-off or a test that passes no stored rows still gets
+    a complete fetch.
+    """
     base_url = urls.get("base_url")
     lists = fetch_municipality_lists(urls, http_get=http_get, strict=strict)
     all_proposals = list(lists.active) + list(lists.archived)
+    known = existing_state or {}
 
     detailed_proposals = []
     pbar = tqdm(all_proposals, desc="   Fetching details", leave=False, position=1)
 
     for proposal in pbar:
+        existing = known.get(str(proposal["proposal_id"]))
+        if not should_fetch_details(proposal, existing, full_refetch=full_refetch):
+            # Deliberately *not* `_detail_fetch_succeeded = False`. That flag
+            # means the page was asked for and gave nothing, and a consumer has
+            # to be able to tell "we know less than we did" from "we did not
+            # ask, because nothing can have changed". Leaving it unset says
+            # neither, which is what happened.
+            proposal["_detail_fetch_skipped"] = True
+            detailed_proposals.append(proposal)
+            continue
+        proposal["_detail_fetch_skipped"] = False
         details = fetch_proposal_details(
             proposal["proposal_id"],
             base_url,
