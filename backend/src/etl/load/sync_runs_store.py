@@ -28,6 +28,17 @@ Two methods are not bookkeeping and do not get that treatment:
   that Kommun's run (recorded, with its error, by `fail`) and the job moves to
   the next one. That is still per-Kommun isolation; it is just isolation at the
   Kommun boundary rather than at the statement.
+
+**Survivable was never meant to mean "give up quietly".** The first unattended
+national sync (#109) proved the difference: Neon suspended the compute during a
+Kommun's walk, `fail` was called on a dead session, `_survivable` logged
+*"Could not record a failed run … the connection is closed"* and swallowed it,
+and the only trace left of that Kommun was a `running` row that stayed
+`running`. So the counter writes now reach for a live session before they
+settle for a log line — see `_survivable` for exactly how far that goes and why
+it is the one write in the codebase allowed to be re-issued. `land_raw_payload`
+still raises and is still never re-issued: the distinction that matters is
+between a counter and the fetch itself, and nothing here flattens it.
 """
 
 from __future__ import annotations
@@ -35,11 +46,25 @@ from __future__ import annotations
 import logging
 from typing import Mapping, Optional, Protocol
 
+from etl.infra.db import fetch, lost_the_connection, reconnect
+
 logger = logging.getLogger(__name__)
 
 RUNNING = "running"
 SUCCEEDED = "succeeded"
 FAILED = "failed"
+
+# What a run row says about itself when the job that opened it never came back.
+# `sync_runs.status` is CHECK-constrained to the three values above, so an
+# abandoned run is a `failed` one whose error says how it was worked out — which
+# is also the honest description: nobody recorded a result for it. Reusing
+# `failed` keeps every "how did this Kommun's last few runs go?" query reading
+# the same three states rather than growing a fourth it has to learn.
+ABANDONED = (
+    "abandoned: no result was ever recorded for this run, and a later run for "
+    "the same Kommun has started. The run's job died before it could close the "
+    "row — see issue #109."
+)
 
 
 class SyncRunsStore(Protocol):
@@ -94,6 +119,16 @@ class NeonSyncRunsStore:
         self._conn = conn
 
     def start(self, municipality_safe_name: str) -> Optional[str]:
+        """Open this Kommun's run row, after settling any that never closed.
+
+        A run that dies mid-Kommun leaves `running` behind, and nothing about
+        that row distinguishes "in progress" from "died three hours ago" — the
+        national sync of #109 left `norrkoping-581` running for good. The next
+        run for the same Kommun is the thing that can tell: it is here, so the
+        previous one is not in progress. It records that rather than leaving the
+        row to be read as a live one.
+        """
+        self._settle_unfinished_runs(municipality_safe_name)
         with self._conn.cursor() as cur:
             cur.execute(
                 "INSERT INTO sync_runs (municipality_safe_name, status)"
@@ -101,6 +136,60 @@ class NeonSyncRunsStore:
                 (municipality_safe_name, RUNNING),
             )
             return str(cur.fetchone()["id"])
+
+    def unfinished_runs(self, municipality_safe_name: str) -> list[dict]:
+        """This Kommun's run rows still marked `running`, oldest first.
+
+        Empty during a healthy sync of any other Kommun, and empty between
+        runs. A row in here outside the Kommun's own sync window is a run that
+        died — which is the question `sync_runs` could not answer before.
+        """
+        return fetch(
+            self._conn,
+            "SELECT id, started_at FROM sync_runs"
+            " WHERE municipality_safe_name = %s AND status = %s"
+            " ORDER BY started_at",
+            (municipality_safe_name, RUNNING),
+        )
+
+    def _settle_unfinished_runs(self, municipality_safe_name: str) -> None:
+        """Close every still-`running` row for this Kommun as abandoned.
+
+        Bookkeeping about a *previous* run, so it is survivable twice over: a
+        read that fails is logged and today's sync proceeds, and each UPDATE
+        goes through `_survivable`. Failing to tidy yesterday's row must not be
+        the reason this Kommun does not sync today.
+
+        `AND status = 'running'` on the UPDATE means the one case this could get
+        wrong — a second sync of the *same* Kommun genuinely running at the same
+        time, which `sync_raw_payloads` already cannot represent, since it holds
+        one row per Kommun — settles to the real run's own `succeeded` or
+        `failed` whenever that run closes.
+        """
+        try:
+            unfinished = self.unfinished_runs(municipality_safe_name)
+        except Exception as error:
+            logger.warning(
+                "Could not check %s for runs that never finished: %s",
+                municipality_safe_name,
+                error,
+            )
+            return
+        for run in unfinished:
+            run_id = str(run["id"])
+            logger.warning(
+                "Run %s for %s never finished (started %s); recording it as abandoned",
+                run_id,
+                municipality_safe_name,
+                run.get("started_at"),
+            )
+            self._survivable(
+                "record an abandoned run for",
+                run_id,
+                "UPDATE sync_runs SET status = %s, error = %s, finished_at = now()"
+                " WHERE id = %s AND status = %s",
+                (FAILED, ABANDONED, run_id, RUNNING),
+            )
 
     def land_raw_payload(
         self, run_id: Optional[str], municipality_safe_name: str, payload: Mapping
@@ -156,19 +245,69 @@ class NeonSyncRunsStore:
         )
 
     def _survivable(self, what: str, subject: object, sql: str, params) -> None:
-        """Run one counter write; log and continue if it fails.
+        """Run one counter write; reach for a live session if the session died;
+        log and continue if it still fails.
 
         Bookkeeping must never be the reason a Kommun takes the run down with
         it. The connection is autocommit, so a failed statement here leaves the
         next Kommun's statements unaffected. Only the run-row writes come
         through here — `land_raw_payload` deliberately does not, because what
         it stores is the fetch rather than a count of it.
+
+        **Why this one write may be re-issued when nothing else may.** #109's
+        worst case is precisely a `fail` whose connection is what failed: the
+        Kommun died *because* the session died, so the write that would record
+        the death is issued on a corpse and the failure leaves no trace at all.
+        `ReconnectingConnection` covers most of that by reconnecting before this
+        statement; what is left is the drop that lands on the statement itself,
+        and for that the write has to be issued again on a new session.
+
+        Three things make re-issuing this specific statement safe, and all three
+        have to hold:
+
+        * it is **outside a transaction** — `reconnect` refuses inside one, so a
+          half-written Kommun can never be resumed on a fresh session;
+        * it is **idempotent**: an UPDATE of one row by primary key to constants
+          the caller already has. Running it twice leaves exactly what running
+          it once leaves, so it does not matter whether the lost session
+          committed the first one;
+        * it is re-issued **only when the connection is what failed**. A CHECK
+          violation or a malformed id is the statement being wrong, and retrying
+          it would just fail again on a session thrown away for nothing.
+
+        None of that is true of `land_raw_payload` (not a counter, and its
+        failure must stop the Kommun) or of the two-table Förslag write (one
+        transaction, ADR 0008), and neither is re-issued anywhere.
         """
         try:
-            with self._conn.cursor() as cur:
-                cur.execute(sql, params)
-        except Exception as exc:
-            logger.warning("Could not %s %s: %s", what, subject, exc)
+            self._execute(sql, params)
+            return
+        except Exception as error:
+            if not (lost_the_connection(self._conn, error) and reconnect(self._conn)):
+                logger.warning("Could not %s %s: %s", what, subject, error)
+                return
+            lost = error
+
+        logger.info(
+            "The connection died trying to %s %s (%s); re-issuing on a new session",
+            what,
+            subject,
+            lost,
+        )
+        try:
+            self._execute(sql, params)
+        except Exception as error:
+            logger.warning(
+                "Could not %s %s on a reconnected session either: %s (first: %s)",
+                what,
+                subject,
+                error,
+                lost,
+            )
+
+    def _execute(self, sql: str, params) -> None:
+        with self._conn.cursor() as cur:
+            cur.execute(sql, params)
 
 
 class MemorySyncRunsStore:
@@ -176,7 +315,9 @@ class MemorySyncRunsStore:
 
     Holds the run rows as dicts in the order they were opened, which is what
     the job's tests assert on: that every Kommun got a row, and that a Kommun
-    that threw got a `failed` row rather than none.
+    that threw got a `failed` row rather than none. `start` settles a Kommun's
+    unfinished rows the way the Neon store does, so a test can say what a
+    second run finds after a first one died.
 
     Nothing here can fail, so it says nothing about what the job does when a
     bookkeeping write *does* fail. Tests that want that override a method to
@@ -190,6 +331,8 @@ class MemorySyncRunsStore:
         self.raw_payloads: dict[str, dict] = {}
 
     def start(self, municipality_safe_name: str) -> str:
+        for run in self.unfinished_runs(municipality_safe_name):
+            run.update(status=FAILED, error=ABANDONED, finished=True)
         run_id = str(len(self.runs))
         self.runs.append(
             {
@@ -238,6 +381,13 @@ class MemorySyncRunsStore:
             rows_upserted=rows_upserted,
             finished=True,
         )
+
+    def unfinished_runs(self, municipality_safe_name: str) -> list[dict]:
+        return [
+            run
+            for run in self.by_municipality(municipality_safe_name)
+            if run["status"] == RUNNING
+        ]
 
     def by_municipality(self, municipality_safe_name: str) -> list[dict]:
         return [
