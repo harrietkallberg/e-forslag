@@ -22,6 +22,15 @@ vi.mock('../lib/adminApi', async (importOriginal) => ({
   apiAdminConfirmKommun: vi.fn(),
   apiAdminDecisionWorkspace: vi.fn(),
   apiAdminUpsertDecisionMapping: vi.fn(),
+  // The annotation section loads a card as soon as the page is unlocked, so
+  // every test that unlocks it gets an empty queue unless it says otherwise.
+  apiAdminAmneAnnotationNext: vi.fn(async () => ({
+    card: null,
+    labels: [],
+    progress: { labelled: 0, skipped: 0 },
+  })),
+  apiAdminAmneAnnotationAnswer: vi.fn(),
+  apiAdminAmneAnnotationUndo: vi.fn(),
 }))
 
 import * as adminApi from '../lib/adminApi'
@@ -905,5 +914,239 @@ describe('FancyCatOps decision mapping workspace', () => {
     expect(screen.getByText(/beslutsmappning — malmö/i)).toBeInTheDocument()
     expect(screen.getByText('Malmö-etikett')).toBeInTheDocument()
     expect(screen.queryByText('Beslutad')).not.toBeInTheDocument()
+  })
+})
+
+describe('FancyCatOps Ämnesannotering', () => {
+  const AMNEN = [
+    'Bygga och bo',
+    'Gata, park och lekplatser',
+    'Kultur och fritid',
+    'Miljö och hälsa',
+    'Skola och utbildning',
+    'Trafik och kommunikationer',
+    'Trygghet och säkerhet',
+    'Turism och näringsliv',
+    'Vård och omsorg',
+    'Övrigt/Annat',
+  ]
+
+  const CARD = {
+    proposal_id: '6f1c2a3e-0b4d-4c5e-9f60-7a8b9c0d1e2f',
+    title: 'Fler cykelbanor längs älven',
+    text: 'Cykelbanan tar slut vid bron. Förlängningen skulle knyta ihop stråket.',
+  }
+
+  const NEXT_CARD = {
+    proposal_id: '0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d',
+    title: 'Utegym i parken',
+    text: 'Ett utegym i parken vore bra för alla',
+  }
+
+  function annotationState(card: typeof CARD | null, labelled = 0, skipped = 0) {
+    return { card, labels: AMNEN, progress: { labelled, skipped } }
+  }
+
+  beforeEach(() => {
+    vi.mocked(adminApi.getAdminSecret).mockReturnValue('ops-secret')
+    vi.mocked(adminApi.apiAdminMunicipalities).mockResolvedValue([FALUN])
+    vi.mocked(adminApi.apiAdminAmneAnnotationNext).mockReset()
+    vi.mocked(adminApi.apiAdminAmneAnnotationNext).mockResolvedValue(annotationState(CARD))
+    vi.mocked(adminApi.apiAdminAmneAnnotationAnswer).mockReset()
+    vi.mocked(adminApi.apiAdminAmneAnnotationAnswer).mockResolvedValue(
+      annotationState(NEXT_CARD, 1, 0),
+    )
+    vi.mocked(adminApi.apiAdminAmneAnnotationUndo).mockReset()
+    vi.mocked(adminApi.apiAdminAmneAnnotationUndo).mockResolvedValue(annotationState(CARD))
+  })
+
+  function section() {
+    return screen.getByRole('region', { name: /ämnesannotering/i })
+  }
+
+  async function renderCard() {
+    renderOps()
+    await waitFor(() => {
+      expect(within(section()).getByText(CARD.title)).toBeInTheDocument()
+    })
+    return section()
+  }
+
+  function lastAnswer() {
+    const calls = vi.mocked(adminApi.apiAdminAmneAnnotationAnswer).mock.calls
+    expect(calls.length).toBeGreaterThan(0)
+    return calls.at(-1)![0]
+  }
+
+  it('shows the title, the opening text, the ten Ämnen in order and the counts', async () => {
+    const region = await renderCard()
+
+    expect(within(region).getByText(CARD.text)).toBeInTheDocument()
+    const buttons = within(within(region).getByRole('group', { name: /ämne/i })).getAllByRole(
+      'button',
+    )
+    expect(buttons.map((button) => button.textContent)).toEqual(
+      AMNEN.map((label, i) => `${(i + 1) % 10} ${label}`),
+    )
+    expect(region).toHaveTextContent('Märkta: 0 · Överhoppade: 0')
+  })
+
+  it('submits at once when a label is clicked, echoing what the card showed', async () => {
+    const region = await renderCard()
+
+    fireEvent.click(within(region).getByRole('button', { name: /kultur och fritid/i }))
+
+    await waitFor(() => {
+      expect(within(section()).getByText(NEXT_CARD.title)).toBeInTheDocument()
+    })
+    expect(lastAnswer()).toEqual({
+      proposal_id: CARD.proposal_id,
+      outcome: 'labelled',
+      label: 'Kultur och fritid',
+      unsure: false,
+      note: null,
+      shown_title: CARD.title,
+      shown_text: CARD.text,
+    })
+    expect(section()).toHaveTextContent('Märkta: 1 · Överhoppade: 0')
+  })
+
+  it('submits the matching Ämne on a number key, with unsure and the note', async () => {
+    const region = await renderCard()
+    fireEvent.click(within(region).getByRole('checkbox', { name: /osäker/i }))
+    fireEvent.change(within(region).getByLabelText(/anteckning/i), {
+      target: { value: 'nämner en bro' },
+    })
+
+    fireEvent.keyDown(document.body, { key: '6' })
+
+    await waitFor(() => {
+      expect(adminApi.apiAdminAmneAnnotationAnswer).toHaveBeenCalledTimes(1)
+    })
+    expect(lastAnswer()).toMatchObject({
+      label: 'Trafik och kommunikationer',
+      unsure: true,
+      note: 'nämner en bro',
+    })
+    // The next card starts clean.
+    await waitFor(() => {
+      expect(within(section()).getByRole('checkbox', { name: /osäker/i })).not.toBeChecked()
+    })
+    expect(within(section()).getByLabelText(/anteckning/i)).toHaveValue('')
+  })
+
+  it('picks the tenth Ämne with 0', async () => {
+    await renderCard()
+
+    fireEvent.keyDown(document.body, { key: '0' })
+
+    await waitFor(() => {
+      expect(adminApi.apiAdminAmneAnnotationAnswer).toHaveBeenCalledTimes(1)
+    })
+    expect(lastAnswer().label).toBe('Övrigt/Annat')
+  })
+
+  it('does not submit while the operator types digits in the note', async () => {
+    const region = await renderCard()
+    const note = within(region).getByLabelText(/anteckning/i)
+
+    for (const key of ['1', '2', '0']) fireEvent.keyDown(note, { key })
+
+    expect(adminApi.apiAdminAmneAnnotationAnswer).not.toHaveBeenCalled()
+  })
+
+  it('ignores number keys with a modifier held', async () => {
+    await renderCard()
+
+    fireEvent.keyDown(document.body, { key: '1', ctrlKey: true })
+
+    expect(adminApi.apiAdminAmneAnnotationAnswer).not.toHaveBeenCalled()
+  })
+
+  it('records a skip with no label', async () => {
+    vi.mocked(adminApi.apiAdminAmneAnnotationAnswer).mockResolvedValue(
+      annotationState(NEXT_CARD, 0, 1),
+    )
+    const region = await renderCard()
+
+    fireEvent.click(within(region).getByRole('button', { name: /hoppa över/i }))
+
+    await waitFor(() => {
+      expect(section()).toHaveTextContent('Märkta: 0 · Överhoppade: 1')
+    })
+    expect(lastAnswer()).toMatchObject({
+      proposal_id: CARD.proposal_id,
+      outcome: 'skipped',
+      label: null,
+    })
+  })
+
+  it('undoes the last answer and shows that Förslag again', async () => {
+    const region = await renderCard()
+    fireEvent.click(within(region).getByRole('button', { name: /bygga och bo/i }))
+    await waitFor(() => {
+      expect(within(section()).getByText(NEXT_CARD.title)).toBeInTheDocument()
+    })
+
+    fireEvent.click(within(section()).getByRole('button', { name: /ångra/i }))
+
+    await waitFor(() => {
+      expect(within(section()).getByText(CARD.title)).toBeInTheDocument()
+    })
+    expect(adminApi.apiAdminAmneAnnotationUndo).toHaveBeenCalledTimes(1)
+    expect(section()).toHaveTextContent('Märkta: 0 · Överhoppade: 0')
+  })
+
+  it('offers no undo before anything is answered', async () => {
+    const region = await renderCard()
+
+    expect(within(region).getByRole('button', { name: /ångra/i })).toBeDisabled()
+  })
+
+  it('says plainly when nothing is left', async () => {
+    vi.mocked(adminApi.apiAdminAmneAnnotationNext).mockResolvedValue(annotationState(null, 7181, 12))
+
+    renderOps()
+
+    await waitFor(() => {
+      expect(within(section()).getByText(/inget kvar/i)).toBeInTheDocument()
+    })
+    expect(within(section()).queryByRole('group', { name: /ämne/i })).not.toBeInTheDocument()
+    fireEvent.keyDown(document.body, { key: '1' })
+    expect(adminApi.apiAdminAmneAnnotationAnswer).not.toHaveBeenCalled()
+  })
+
+  it('renders nothing Kommun-identifying, even if the server sent it', async () => {
+    // A backend regression that leaked the Kommun, the Gäller label or the
+    // current Ämne onto the card must still not reach the screen or the answer.
+    vi.mocked(adminApi.apiAdminAmneAnnotationNext).mockResolvedValue({
+      ...annotationState(CARD),
+      card: {
+        ...CARD,
+        municipality_safe_name: 'goteborg-1480',
+        matter_id: 'matter-1480',
+        concerns: 'Gäller-etikett',
+        amne: 'Nuvarande-ämne',
+        proper_name: 'Göteborg',
+      } as typeof CARD,
+    })
+    const region = await renderCard()
+
+    for (const leak of ['goteborg', 'Göteborg', 'matter-1480', 'Gäller-etikett', 'Nuvarande-ämne']) {
+      expect(region.textContent).not.toContain(leak)
+    }
+    fireEvent.keyDown(document.body, { key: '1' })
+    await waitFor(() => {
+      expect(adminApi.apiAdminAmneAnnotationAnswer).toHaveBeenCalledTimes(1)
+    })
+    expect(Object.keys(lastAnswer()).sort()).toEqual([
+      'label',
+      'note',
+      'outcome',
+      'proposal_id',
+      'shown_text',
+      'shown_title',
+      'unsure',
+    ])
   })
 })
