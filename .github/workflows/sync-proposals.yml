@@ -11,10 +11,18 @@ on:
         description: 'Vilken kommun? (safe_name, e.g. falun-2080). Empty = all in_system.'
         required: false
         default: ''
+      full:
+        description: 'Re-fetch every detail page, including unchanged Avslutade förslag (ADR 0013). For when a kommun has edited its archive in place.'
+        type: boolean
+        required: false
+        default: false
 jobs:
   sync:
     runs-on: ubuntu-latest
-    # Full national scrape is slow (detail fetch + rate limit).
+    # A --full scrape still walks every detail page behind the rate limit, so
+    # the ceiling stays where it was. The scheduled run skips unchanged
+    # Avslutade förslag (ADR 0013) and finishes well inside it; this timeout is
+    # now sized for the manual full re-fetch, which is the slow case.
     timeout-minutes: 360
 
     steps:
@@ -58,4 +66,12 @@ jobs:
           AWS_ENDPOINT_URL_S3: ${{ secrets.AWS_ENDPOINT_URL_S3 }}
           AWS_REGION: ${{ secrets.AWS_REGION }}
           MUNICIPALITY_SAFE_NAME: ${{ github.event.inputs.municipality }}
-        run: sync-proposals
+          # Unset on the scheduled run, which is the whole point: the cron
+          # takes the skip and only a human asking for it gets --full.
+          SYNC_FULL: ${{ github.event.inputs.full }}
+        run: |
+          if [ "$SYNC_FULL" = "true" ]; then
+            sync-proposals --full
+          else
+            sync-proposals
+          fi
