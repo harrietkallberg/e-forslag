@@ -236,7 +236,7 @@ async function annotationBodies() {
   const deps = {
     adminSecret: ADMIN_SECRET,
     store: createMemoryAmneAnnotationStore({ proposals: ANNOTATION_FORSLAG, labels: AMNEN }),
-    random: NO_RECHECK,
+    draw: NO_RECHECK,
   }
   const auth = { providedSecret: ADMIN_SECRET }
 

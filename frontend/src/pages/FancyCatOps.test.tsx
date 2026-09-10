@@ -978,11 +978,11 @@ describe('FancyCatOps Ämnesannotering', () => {
     return calls.at(-1)![0]
   }
 
-  it('shows the title, the opening text, the ten Ämnen in order and the counts', async () => {
+  it('shows the title, the opening text, the ten labels in order and the counts', async () => {
     const region = await renderCard()
 
     expect(within(region).getByText(CARD.text)).toBeInTheDocument()
-    const buttons = within(within(region).getByRole('group', { name: /ämne/i })).getAllByRole(
+    const buttons = within(within(region).getByRole('group', { name: /etikett/i })).getAllByRole(
       'button',
     )
     expect(buttons.map((button) => button.textContent)).toEqual(
@@ -1011,7 +1011,7 @@ describe('FancyCatOps Ämnesannotering', () => {
     expect(section()).toHaveTextContent('Märkta: 1 · Överhoppade: 0')
   })
 
-  it('submits the matching Ämne on a number key, with unsure and the note', async () => {
+  it('submits the matching label on a number key, with unsure and the note', async () => {
     const region = await renderCard()
     fireEvent.click(within(region).getByRole('checkbox', { name: /osäker/i }))
     fireEvent.change(within(region).getByLabelText(/anteckning/i), {
@@ -1035,7 +1035,7 @@ describe('FancyCatOps Ämnesannotering', () => {
     expect(within(section()).getByLabelText(/anteckning/i)).toHaveValue('')
   })
 
-  it('picks the tenth Ämne with 0', async () => {
+  it('picks the tenth label with 0', async () => {
     await renderCard()
 
     fireEvent.keyDown(document.body, { key: '0' })
@@ -1053,6 +1053,32 @@ describe('FancyCatOps Ämnesannotering', () => {
     for (const key of ['1', '2', '0']) fireEvent.keyDown(note, { key })
 
     expect(adminApi.apiAdminAmneAnnotationAnswer).not.toHaveBeenCalled()
+  })
+
+  it('files nothing when a digit is pressed while another ops control has focus', async () => {
+    await renderCard()
+    const kommunButton = screen.getByRole('button', { name: /falun/i })
+    const stageButton = screen.getByRole('button', { name: /spara och staga/i })
+
+    kommunButton.focus()
+    fireEvent.keyDown(kommunButton, { key: '1' })
+    fireEvent.keyDown(stageButton, { key: '2' })
+    fireEvent.keyDown(screen.getByRole('heading', { name: /^kommuner$/i }), { key: '3' })
+
+    expect(adminApi.apiAdminAmneAnnotationAnswer).not.toHaveBeenCalled()
+  })
+
+  it('still takes a digit when focus is on a control inside the section', async () => {
+    const region = await renderCard()
+    const skip = within(region).getByRole('button', { name: /hoppa över/i })
+
+    skip.focus()
+    fireEvent.keyDown(skip, { key: '3' })
+
+    await waitFor(() => {
+      expect(adminApi.apiAdminAmneAnnotationAnswer).toHaveBeenCalledTimes(1)
+    })
+    expect(lastAnswer().label).toBe('Kultur och fritid')
   })
 
   it('ignores number keys with a modifier held', async () => {
@@ -1111,7 +1137,7 @@ describe('FancyCatOps Ämnesannotering', () => {
     await waitFor(() => {
       expect(within(section()).getByText(/inget kvar/i)).toBeInTheDocument()
     })
-    expect(within(section()).queryByRole('group', { name: /ämne/i })).not.toBeInTheDocument()
+    expect(within(section()).queryByRole('group', { name: /etikett/i })).not.toBeInTheDocument()
     fireEvent.keyDown(document.body, { key: '1' })
     expect(adminApi.apiAdminAmneAnnotationAnswer).not.toHaveBeenCalled()
   })
