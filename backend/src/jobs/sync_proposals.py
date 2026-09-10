@@ -27,6 +27,7 @@ an idle compute, and step 1 above is minutes of pure HTTP with the connection
 sitting idle.
 """
 
+import argparse
 import os
 import logging
 from dataclasses import dataclass
@@ -78,6 +79,16 @@ class RawFetch:
     active_matter_ids: frozenset
     archived_matter_ids: frozenset
     orphan_stamp_allowed: bool
+
+    @property
+    def details_skipped(self) -> int:
+        """How many Förslag were carried through without a detail fetch.
+
+        Counted off the items rather than returned by the extractor, so it says
+        what the *landed payload* records rather than what the fetch believed —
+        the payload is the only copy anyone can audit afterwards.
+        """
+        return sum(1 for item in self.items if item.get("_detail_fetch_skipped"))
 
     def as_payload(self) -> dict:
         """The JSONB form landed in `sync_raw_payloads`."""
@@ -171,9 +182,48 @@ def prepare_proposal_for_sync(
     storage,
     in_active_feed,
     mirror_concerns=False,
+    detail_fetch_skipped=False,
 ):
-    """Prepare trusted list data without mistaking unavailable details for empty details."""
+    """Prepare trusted list data without mistaking unavailable details for empty details.
+
+    Three cases, and only two of them are the same case:
+
+    * **Fetched.** The detail page answered. What it said is the truth, and
+      reconciling it against Storage is this function's job.
+    * **Skipped** (`detail_fetch_skipped`, ADR 0013). We never asked, because
+      the list feed says this Förslag cannot have changed. The stored details
+      are therefore still the truth: they are written back verbatim, and the
+      row that comes out is the row a fetch finding nothing changed would have
+      produced — same columns, same `content_hash`, same summary queue.
+    * **Unavailable** (`detail_fetch_succeeded=False`). We asked and got
+      nothing, so we know *less* than we did. The three detail columns are
+      withheld rather than written, and the enrichment is not re-derived from
+      data we do not have.
+
+    Routing a skip through the third case — reusing `detail_fetch_succeeded=False`
+    for it — would blank `description` on every Avslutat förslag whose stored
+    details happened to be empty, which is the distinction this function was
+    written to keep in the first place.
+
+    **A skip returns early, before Storage is touched at all.** That is not a
+    shortcut, it is the point: everything below this is a *delete* path for a
+    Förslag that is not Aktivt. `apply_proposal_files` demirrors, and
+    `drop_mirrored_files` falls back to listing the matter's whole bucket
+    prefix once the JSON has no `storage_path` left — so a file list arrived at
+    by *assumption* rather than by reading a page must never reach it. Nothing
+    is missed by leaving: `drop_mirrored_files_outside_keep_set` still sweeps
+    the whole Kommun after the upsert, and its keep set is the **active list
+    feed**, which is fetched in full no matter what the skip decided.
+    """
     prepared = dict(row)
+    if detail_fetch_skipped:
+        prepared["description"] = (existing or {}).get("description")
+        prepared["summary"] = (existing or {}).get("summary")
+        prepared["files"] = (existing or {}).get("files") or []
+        return prepare_sync_row(
+            prepared, existing=existing, mirror_concerns=mirror_concerns
+        )
+
     if not detail_fetch_succeeded:
         existing_has_known_details = bool(
             existing
@@ -309,6 +359,8 @@ def fetch_raw(
     *,
     goteborg_api_key: Optional[str],
     strict: bool,
+    existing_state: Optional[Mapping] = None,
+    full_refetch: bool = False,
 ) -> RawFetch:
     """Step 1: both feeds for one Kommun, untransformed.
 
@@ -316,6 +368,12 @@ def fetch_raw(
     its own `Status`; every other Kommun has two URLs on its `municipalities`
     row. Either way what comes back is the provider's own shape — normalizing it
     is step 3's job, after it has been landed.
+
+    `existing_state` is what the database already holds for this Kommun, and it
+    is here for one reason: the detail-page skip (ADR 0013) is a decision about
+    whether to *extract*, so it has to be made here rather than downstream of a
+    fetch that already paid for itself. Göteborg takes none of it — one unified
+    feed, no per-Förslag detail page, nothing to skip.
     """
     safe_name = municipality["safe_name"]
     if is_goteborg_municipality(safe_name):
@@ -328,7 +386,13 @@ def fetch_raw(
         return RawFetch(raw_items, frozenset(active), frozenset(archived), True)
 
     # Ops connect must not treat a softened archived/detail failure as success.
-    sync_fetch = fetch_municipality_for_sync(safe_name, urls=municipality, strict=strict)
+    sync_fetch = fetch_municipality_for_sync(
+        safe_name,
+        urls=municipality,
+        strict=strict,
+        existing_state=existing_state,
+        full_refetch=full_refetch,
+    )
     return RawFetch(
         items=list(sync_fetch.proposals),
         active_matter_ids=frozenset(sync_fetch.active_matter_ids),
@@ -370,6 +434,7 @@ def transform_rows(
             row,
             existing=existing_state.get(matter_id),
             detail_fetch_succeeded=item.get("_detail_fetch_succeeded", True),
+            detail_fetch_skipped=bool(item.get("_detail_fetch_skipped")),
             storage=storage,
             in_active_feed=matter_id in raw.active_matter_ids,
             mirror_concerns=goteborg,
@@ -428,6 +493,7 @@ def sync_one_municipality(
     write_target: WriteTarget,
     goteborg_api_key: Optional[str],
     strict: bool,
+    full_refetch: bool = False,
     fetch=fetch_raw,
 ) -> int:
     """Fetch, land, transform, write and reconcile one Kommun. Returns rows written.
@@ -443,15 +509,37 @@ def sync_one_municipality(
 
     `fetch` is the extract step, injectable so the load and reconcile steps can
     be exercised without a live portal behind them.
+
+    **The four-step order is unchanged.** What moved is the read of what we
+    already hold, which now happens before step 1 instead of between steps 2
+    and 3, because ADR 0013's detail skip is a decision about whether to
+    *extract* and there is no point making it after the fetch has been paid
+    for. It is the same query returning the same rows to the same transform;
+    fetch, land, upsert, reconcile still run in that order, and the payload is
+    still landed before anything transforms it.
     """
     safe_name = municipality["safe_name"]
     run_id = sync_runs.start(safe_name)
     rows_seen = 0
+    skipped = 0
     try:
         context = fetch_municipality_context(conn, safe_name)
 
-        raw = fetch(municipality, goteborg_api_key=goteborg_api_key, strict=strict)
+        existing_state = {
+            str(row["matter_id"]): row
+            for row in proposals_store.list_amne_sync_state(safe_name)
+            if row.get("matter_id") is not None
+        }
+
+        raw = fetch(
+            municipality,
+            goteborg_api_key=goteborg_api_key,
+            strict=strict,
+            existing_state=existing_state,
+            full_refetch=full_refetch,
+        )
         rows_seen = len(raw.items)
+        skipped = raw.details_skipped
 
         # Raw first, transform second — and it is a guarantee because this
         # line can end the Kommun. `land_raw_payload` raises on a failed
@@ -464,11 +552,6 @@ def sync_one_municipality(
         sync_runs.land_raw_payload(run_id, safe_name, payload)
         raw = RawFetch.from_payload(payload)
 
-        existing_state = {
-            str(row["matter_id"]): row
-            for row in proposals_store.list_amne_sync_state(safe_name)
-            if row.get("matter_id") is not None
-        }
         rows_to_save = transform_rows(
             raw,
             municipality=municipality,
@@ -516,10 +599,12 @@ def sync_one_municipality(
             raw.active_matter_ids,
         )
 
-        sync_runs.succeed(run_id, rows_seen=rows_seen, rows_upserted=upserted)
+        sync_runs.succeed(
+            run_id, rows_seen=rows_seen, rows_upserted=upserted, skipped=skipped
+        )
         return upserted
     except Exception as error:
-        sync_runs.fail(run_id, error=error, rows_seen=rows_seen)
+        sync_runs.fail(run_id, error=error, rows_seen=rows_seen, skipped=skipped)
         raise
 
 
@@ -563,7 +648,33 @@ def sync_each_municipality(municipalities, sync_one, *, mode: str = "direct"):
     return total_rows, failures
 
 
-def main():
+def parse_args(argv=None) -> argparse.Namespace:
+    """The job's only command-line option, and why it is one.
+
+    Everything else the sync needs comes from the environment, because it is
+    configuration a workflow sets once. `--full` is not configuration: it is a
+    thing an operator *decides*, on a day when a Kommun is known to have
+    rewritten Förslag in place, and it has to be visible in the run that used
+    it rather than inferable from an env var nobody logged.
+    """
+    parser = argparse.ArgumentParser(
+        prog="sync-proposals",
+        description="Fetch each Ansluten kommuns feeds, land them, load them.",
+    )
+    parser.add_argument(
+        "--full",
+        action="store_true",
+        help=(
+            "Fetch every detail page, including for unchanged Avslutade "
+            "förslag. The default skips those (ADR 0013); pass this when a "
+            "Kommun is known to have edited its archive in place."
+        ),
+    )
+    return parser.parse_args(argv)
+
+
+def main(argv=None):
+    args = parse_args(argv)
     load_env()
 
     only_municipality = (os.environ.get("MUNICIPALITY_SAFE_NAME") or "").strip() or None
@@ -583,6 +694,9 @@ def main():
         )
     else:
         logger.info("Write mode: direct database upsert (API_SYNC_URL unset)")
+
+    if args.full:
+        logger.info("--full: re-fetching every detail page, skipping nothing")
 
     # One connection for all 53 Kommuner, but not one *session*: the walk
     # inside a Kommun goes minutes without database traffic and Neon
@@ -616,6 +730,7 @@ def main():
                 write_target=write_target,
                 goteborg_api_key=goteborg_api_key,
                 strict=force_in_system,
+                full_refetch=args.full,
             )
 
         total_rows, failures = sync_each_municipality(
