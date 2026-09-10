@@ -8,19 +8,24 @@ is the line the fix is not allowed to cross — a drop that lands *inside* a
 transaction fails that Kommun rather than being retried onto a fresh session.
 
 No database: what is under test is when a new session is opened and when it is
-refused, which a connection factory handing out doubles states exactly.
+refused, which a connection factory handing out doubles states exactly. The
+doubles have no libpq connection underneath, so the idle check is handed
+`fake_ping`, which asks the double the same question over its cursor; the real
+check, `session_answers`, is exercised against a real session — including one
+that has stopped answering — in `test_bounded_session_check.py`.
 """
 
 import unittest
 
-from fakes import (
-    FakeClock as Clock,
-    FakeConn,
-    FakeSessions as Sessions,
-    operational_error,
-)
+from fakes import FakeClock as Clock, FakeConn, FakeSessions as Sessions, fake_ping
 
-from etl.infra.db import ReconnectingConnection, lost_the_connection, reconnect
+from etl.infra.db import ReconnectingConnection
+
+
+def proxy(sessions, **kwargs):
+    """A `ReconnectingConnection` over doubles, with the double's own ping."""
+    kwargs.setdefault("clock", Clock())
+    return ReconnectingConnection(sessions, ping=fake_ping, **kwargs)
 
 
 def run_statement(conn, sql="SELECT 1 FROM proposals"):
@@ -33,7 +38,7 @@ class ReconnectOnUse(unittest.TestCase):
 
     def test_the_first_operation_opens_a_session(self):
         sessions = Sessions()
-        conn = ReconnectingConnection(sessions, clock=Clock())
+        conn = proxy(sessions)
 
         self.assertEqual(sessions.opened, [])
         run_statement(conn)
@@ -44,7 +49,7 @@ class ReconnectOnUse(unittest.TestCase):
         every Kommun after the one that died."""
         dead, healthy = FakeConn(), FakeConn()
         sessions = Sessions(dead, healthy)
-        conn = ReconnectingConnection(sessions, clock=Clock())
+        conn = proxy(sessions)
 
         run_statement(conn)
         dead.close()
@@ -59,7 +64,7 @@ class ReconnectOnUse(unittest.TestCase):
         session opens nothing and spends no extra round trip."""
         healthy = FakeConn()
         sessions = Sessions(healthy)
-        conn = ReconnectingConnection(sessions, clock=Clock())
+        conn = proxy(sessions)
 
         for _ in range(3):
             run_statement(conn)
@@ -81,7 +86,7 @@ class TheIdleWindowInsideAKommun(unittest.TestCase):
         suspended, healthy = FakeConn(dies_after=1), FakeConn()
         sessions = Sessions(suspended, healthy)
         clock = Clock()
-        conn = ReconnectingConnection(sessions, idle_check_seconds=30, clock=clock)
+        conn = proxy(sessions, idle_check_seconds=30, clock=clock)
 
         run_statement(conn, "SELECT state")  # the state read, before the walk
         clock.idle(348)  # Falun's walk, in seconds
@@ -98,9 +103,7 @@ class TheIdleWindowInsideAKommun(unittest.TestCase):
 
     def test_a_short_gap_between_statements_costs_no_round_trip(self):
         healthy = FakeConn()
-        conn = ReconnectingConnection(
-            Sessions(healthy), idle_check_seconds=30, clock=Clock()
-        )
+        conn = proxy(Sessions(healthy), idle_check_seconds=30)
 
         run_statement(conn, "SELECT a")
         run_statement(conn, "SELECT b")
@@ -111,7 +114,7 @@ class TheIdleWindowInsideAKommun(unittest.TestCase):
         healthy = FakeConn()
         sessions = Sessions(healthy)
         clock = Clock()
-        conn = ReconnectingConnection(sessions, idle_check_seconds=30, clock=clock)
+        conn = proxy(sessions, idle_check_seconds=30, clock=clock)
 
         run_statement(conn, "SELECT a")
         clock.idle(600)
@@ -137,7 +140,7 @@ class NothingReconnectsInsideATransaction(unittest.TestCase):
     def test_a_drop_mid_transaction_is_raised_rather_than_retried(self):
         dies_mid_write = FakeConn(dies_after=2)  # BEGIN, first row, then gone
         sessions = Sessions(dies_mid_write, FakeConn())
-        conn = ReconnectingConnection(sessions, clock=Clock())
+        conn = proxy(sessions)
 
         with self.assertRaises(Exception) as caught:
             with conn.transaction():
@@ -151,9 +154,7 @@ class NothingReconnectsInsideATransaction(unittest.TestCase):
     def test_the_idle_check_does_not_run_inside_a_transaction(self):
         healthy = FakeConn()
         clock = Clock()
-        conn = ReconnectingConnection(
-            Sessions(healthy), idle_check_seconds=30, clock=clock
-        )
+        conn = proxy(Sessions(healthy), idle_check_seconds=30, clock=clock)
 
         with conn.transaction():
             run_statement(conn, "INSERT INTO proposals")
@@ -164,11 +165,10 @@ class NothingReconnectsInsideATransaction(unittest.TestCase):
 
     def test_reconnect_refuses_while_a_transaction_is_open(self):
         sessions = Sessions()
-        conn = ReconnectingConnection(sessions, clock=Clock())
+        conn = proxy(sessions)
 
         with conn.transaction():
             self.assertFalse(conn.reconnect())
-            self.assertTrue(conn.in_transaction)
 
         self.assertEqual(len(sessions.opened), 1)
         self.assertTrue(conn.reconnect())
@@ -177,7 +177,7 @@ class NothingReconnectsInsideATransaction(unittest.TestCase):
         """The refusal is about a transaction already open, not about ever
         writing again: the next Kommun's transaction gets a live session."""
         dead, healthy = FakeConn(), FakeConn()
-        conn = ReconnectingConnection(Sessions(dead, healthy), clock=Clock())
+        conn = proxy(Sessions(dead, healthy))
 
         run_statement(conn)
         dead.close()
@@ -196,7 +196,7 @@ class StatementsAreNeverRetried(unittest.TestCase):
     def test_a_statement_the_database_refused_fails_once_and_stays_failed(self):
         refuses = FakeConn(execute_error=RuntimeError("violates check constraint"))
         sessions = Sessions(refuses)
-        conn = ReconnectingConnection(sessions, clock=Clock())
+        conn = proxy(sessions)
 
         with self.assertRaises(RuntimeError):
             run_statement(conn, "INSERT INTO sync_runs")
@@ -210,7 +210,7 @@ class StatementsAreNeverRetried(unittest.TestCase):
         would be exactly the silent retry the fix must not introduce."""
         dies = FakeConn(dies_after=0)
         sessions = Sessions(dies, FakeConn())
-        conn = ReconnectingConnection(sessions, clock=Clock())
+        conn = proxy(sessions)
 
         with self.assertRaises(Exception):
             run_statement(conn, "INSERT INTO proposals")
@@ -220,68 +220,60 @@ class StatementsAreNeverRetried(unittest.TestCase):
 
 
 class ASessionStartsFresh(unittest.TestCase):
-    """A reconnect is a new session, so session state has to be re-applied.
+    """A reconnect is a new session; the old one is closed, not kept alongside.
 
-    Production sets none — the ETL runs on the pooled endpoint, where
-    PgBouncer's transaction mode forbids session state anyway — but the hook is
-    what makes that a stated fact rather than an assumption, and it is what lets
-    a database-backed test keep its throwaway schema across a reconnect.
+    Production carries no session state across it — the ETL runs on the pooled
+    endpoint, where PgBouncer's transaction mode forbids any — and a caller that
+    needs some puts it in the factory, which runs for every session.
     """
 
-    def test_on_connect_runs_for_every_session(self):
-        applied = []
-        conn = ReconnectingConnection(
-            Sessions(),
-            on_connect=lambda c: applied.append(c),
-            clock=Clock(),
-        )
+    def test_a_reconnect_closes_the_old_session_rather_than_adding_one(self):
+        old, new = FakeConn(), FakeConn()
+        conn = proxy(Sessions(old, new))
 
         run_statement(conn)
-        conn.reconnect()
-        run_statement(conn)
+        self.assertTrue(conn.reconnect())
+        run_statement(conn, "SELECT 2")
 
-        self.assertEqual(len(applied), 2)
+        self.assertTrue(old.closed)
+        self.assertEqual(new.statements, [("SELECT 2", ())])
 
     def test_closing_the_proxy_closes_the_session(self):
         healthy = FakeConn()
-        with ReconnectingConnection(Sessions(healthy), clock=Clock()) as conn:
+        with proxy(Sessions(healthy)) as conn:
             run_statement(conn)
         self.assertTrue(healthy.closed)
         self.assertTrue(conn.closed)
 
 
-class TellingASessionFailureFromAStatementFailure(unittest.TestCase):
-    """`lost_the_connection` is what keeps the one allowed retry narrow.
+class OpeningASessionCanFail(unittest.TestCase):
+    """A compute that has just been suspended is often still cold-starting.
 
-    Only a bookkeeping counter is ever re-issued, and only when the session is
-    what failed (see `NeonSyncRunsStore._survivable`). Getting this predicate
-    wrong would widen that to statements the database refused on their merits.
+    The proxy does not swallow that — only the caller knows whether the work
+    it was about to do is survivable — but it must not leave itself holding the
+    dead session either, so the next operation tries again.
     """
 
-    def test_an_operational_error_is_the_session(self):
-        self.assertTrue(
-            lost_the_connection(
-                FakeConn(), operational_error("SSL connection has been closed")
-            )
-        )
+    def test_a_refused_connect_propagates_and_the_next_operation_tries_again(self):
+        dead, healthy = FakeConn(), FakeConn()
+        attempts = []
 
-    def test_a_connection_already_marked_closed_is_the_session(self):
-        closed = FakeConn()
-        closed.close()
-        self.assertTrue(lost_the_connection(closed, RuntimeError("boom")))
+        def cold_start():
+            attempts.append(len(attempts))
+            if len(attempts) == 2:  # the reconnect right after the suspend
+                raise ConnectionRefusedError("compute is starting")
+            return dead if len(attempts) == 1 else healthy
 
-    def test_a_refused_statement_on_a_live_session_is_not(self):
-        self.assertFalse(
-            lost_the_connection(FakeConn(), RuntimeError("violates check constraint"))
-        )
+        conn = proxy(cold_start)
+        run_statement(conn)
+        dead.close()
 
-    def test_a_raw_connection_cannot_offer_a_new_session(self):
-        """`reconnect` says so rather than pretending, so a store holding a raw
-        psycopg connection degrades to the old log-and-continue."""
-        self.assertFalse(reconnect(FakeConn()))
+        with self.assertRaises(ConnectionRefusedError):
+            run_statement(conn)
+        self.assertTrue(conn.closed)
 
-    def test_the_proxy_can(self):
-        self.assertTrue(reconnect(ReconnectingConnection(Sessions(), clock=Clock())))
+        run_statement(conn, "SELECT 2")
+        self.assertEqual(healthy.statements, [("SELECT 2", ())])
 
 
 if __name__ == "__main__":

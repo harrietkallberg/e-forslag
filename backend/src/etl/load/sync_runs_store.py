@@ -46,7 +46,7 @@ from __future__ import annotations
 import logging
 from typing import Mapping, Optional, Protocol
 
-from etl.infra.db import fetch, lost_the_connection, reconnect
+from etl.infra.db import fetch
 
 logger = logging.getLogger(__name__)
 
@@ -54,16 +54,15 @@ RUNNING = "running"
 SUCCEEDED = "succeeded"
 FAILED = "failed"
 
-# What a run row says about itself when the job that opened it never came back.
-# `sync_runs.status` is CHECK-constrained to the three values above, so an
-# abandoned run is a `failed` one whose error says how it was worked out — which
-# is also the honest description: nobody recorded a result for it. Reusing
-# `failed` keeps every "how did this Kommun's last few runs go?" query reading
-# the same three states rather than growing a fourth it has to learn.
-ABANDONED = (
-    "abandoned: no result was ever recorded for this run, and a later run for "
-    "the same Kommun has started. The run's job died before it could close the "
-    "row — see issue #109."
+# The `error` text — not a status — of a run row whose job never came back.
+# `sync_runs.status` is CHECK-constrained to the three values above, so such a
+# run is a `failed` one, and this text is how it says it was worked out rather
+# than reported: nobody recorded a result for it. Reusing `failed` keeps every
+# "how did this Kommun's last few runs go?" query reading the same three states.
+NEVER_FINISHED_ERROR = (
+    "never finished: no result was ever recorded for this run, and a later run "
+    "for the same Kommun has started. The job died before it could close the "
+    "row; finished_at is left empty because nobody knows when — see issue #109."
 )
 
 
@@ -127,6 +126,15 @@ class NeonSyncRunsStore:
         run for the same Kommun is the thing that can tell: it is here, so the
         previous one is not in progress. It records that rather than leaving the
         row to be read as a live one.
+
+        **The limit of this, recorded rather than fixed here.** A stale row is
+        settled only when *its own* Kommun runs again. Between runs, a reader of
+        `sync_runs` still cannot tell a live `running` row from a dead one, and a
+        Kommun that drops out of `municipalities_for_sync` (no longer Ansluten,
+        or the run was limited to one Kommun) keeps its dead row until it comes
+        back. Closing that gap means settling stale rows across all Kommuner at
+        the start of `main`, which is a decision about concurrent runs this
+        change does not make — see PR #110.
         """
         self._settle_unfinished_runs(municipality_safe_name)
         with self._conn.cursor() as cur:
@@ -153,7 +161,7 @@ class NeonSyncRunsStore:
         )
 
     def _settle_unfinished_runs(self, municipality_safe_name: str) -> None:
-        """Close every still-`running` row for this Kommun as abandoned.
+        """Close every still-`running` row for this Kommun as never finished.
 
         Bookkeeping about a *previous* run, so it is survivable twice over: a
         read that fails is logged and today's sync proceeds, and each UPDATE
@@ -165,6 +173,11 @@ class NeonSyncRunsStore:
         time, which `sync_raw_payloads` already cannot represent, since it holds
         one row per Kommun — settles to the real run's own `succeeded` or
         `failed` whenever that run closes.
+
+        `finished_at` is left NULL. Nobody knows when the run died, and stamping
+        `now()` would record when it was *noticed*, making the row's duration
+        read as a run that went on for a day. The moment it was settled is not
+        lost: it is the `started_at` of the next row for the same Kommun.
         """
         try:
             unfinished = self.unfinished_runs(municipality_safe_name)
@@ -178,17 +191,17 @@ class NeonSyncRunsStore:
         for run in unfinished:
             run_id = str(run["id"])
             logger.warning(
-                "Run %s for %s never finished (started %s); recording it as abandoned",
+                "Run %s for %s never finished (started %s); recording it as failed",
                 run_id,
                 municipality_safe_name,
                 run.get("started_at"),
             )
             self._survivable(
-                "record an abandoned run for",
+                "record a never-finished run for",
                 run_id,
-                "UPDATE sync_runs SET status = %s, error = %s, finished_at = now()"
+                "UPDATE sync_runs SET status = %s, error = %s"
                 " WHERE id = %s AND status = %s",
-                (FAILED, ABANDONED, run_id, RUNNING),
+                (FAILED, NEVER_FINISHED_ERROR, run_id, RUNNING),
             )
 
     def land_raw_payload(
@@ -271,9 +284,10 @@ class NeonSyncRunsStore:
           the caller already has. Running it twice leaves exactly what running
           it once leaves, so it does not matter whether the lost session
           committed the first one;
-        * it is re-issued **only when the connection is what failed**. A CHECK
-          violation or a malformed id is the statement being wrong, and retrying
-          it would just fail again on a session thrown away for nothing.
+        * it is re-issued **only when the session is what failed**, as psycopg
+          records it — see `_replace_a_dead_session`. A CHECK violation, a
+          malformed id, a lock or statement timeout is the statement failing on
+          a healthy session, and none of them is re-issued.
 
         None of that is true of `land_raw_payload` (not a counter, and its
         failure must stop the Kommun) or of the two-table Förslag write (one
@@ -283,27 +297,65 @@ class NeonSyncRunsStore:
             self._execute(sql, params)
             return
         except Exception as error:
-            if not (lost_the_connection(self._conn, error) and reconnect(self._conn)):
-                logger.warning("Could not %s %s: %s", what, subject, error)
-                return
-            lost = error
+            first = error
+
+        if not self._replace_a_dead_session():
+            logger.warning("Could not %s %s: %s", what, subject, first)
+            return
 
         logger.info(
-            "The connection died trying to %s %s (%s); re-issuing on a new session",
+            "The session died trying to %s %s (%s); re-issuing on a new session",
             what,
             subject,
-            lost,
+            first,
         )
         try:
             self._execute(sql, params)
         except Exception as error:
             logger.warning(
-                "Could not %s %s on a reconnected session either: %s (first: %s)",
+                "Could not %s %s on a new session either: %s (first: %s)",
                 what,
                 subject,
                 error,
-                lost,
+                first,
             )
+
+    def _replace_a_dead_session(self) -> bool:
+        """A new session if, and only if, the old one died. **Never raises.**
+
+        *Whether it died* is psycopg's verdict — the connection's `closed` —
+        and not the exception's class, because the class cannot tell. In
+        psycopg 3.3.5 `AdminShutdown` (57P01), which is what a Neon suspend and
+        `pg_terminate_backend` produce, is an `OperationalError`; so are
+        `QueryCanceled` (57014), `DeadlockDetected` (40P01), `LockNotAvailable`
+        (55P03) and `SerializationFailure` (40001), each of them a statement
+        failing on a perfectly healthy session. The right case and the wrong
+        ones share a class, and `AdminShutdown` carries a sqlstate like the
+        rest, so neither the class nor the sqlstate separates them. psycopg
+        does: it marks the connection closed after the first and leaves it open
+        after the others. Throwing away a healthy session to re-issue a write
+        the database refused on its merits is exactly what must not happen.
+
+        Opening the new session can fail as well — a compute Neon has just
+        suspended is often still cold-starting when the reconnect arrives — and
+        that is still bookkeeping failing, so it is logged and answered with
+        False rather than raised. Raising here would turn `succeed` into a
+        failed Kommun, stop `start` from opening today's run over yesterday's
+        row, and replace a Kommun's real error with a connect error in `fail`.
+
+        A raw connection has no way to open a new session, so a store handed
+        one keeps the old behaviour: the write is logged and dropped.
+        """
+        if not self._conn.closed:
+            return False
+        reconnect = getattr(self._conn, "reconnect", None)
+        if reconnect is None:
+            return False
+        try:
+            return bool(reconnect())
+        except Exception as error:
+            logger.warning("Could not open a new session for the bookkeeping: %s", error)
+            return False
 
     def _execute(self, sql: str, params) -> None:
         with self._conn.cursor() as cur:
@@ -332,7 +384,7 @@ class MemorySyncRunsStore:
 
     def start(self, municipality_safe_name: str) -> str:
         for run in self.unfinished_runs(municipality_safe_name):
-            run.update(status=FAILED, error=ABANDONED, finished=True)
+            run.update(status=FAILED, error=NEVER_FINISHED_ERROR)
         run_id = str(len(self.runs))
         self.runs.append(
             {
