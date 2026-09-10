@@ -88,6 +88,14 @@ Note that mapping alone does **not** update `proposals` under the old schema —
 **Repository settings before the merge to `main`.** Scheduled workflows run from the default branch, so both of these are silent until the migration lands and then fail on the first cron.
 
 - **Add the `DATABASE_URL` repository secret** — the pooled Neon connection string. Phase 1b replaced every `.table(...)` with SQL, so `SUPABASE_URL` / `SUPABASE_SERVICE_ROLE_KEY` get these jobs nothing. Four workflows read the secret: `sync-proposals`, `check_decision_mappings`, `backup-reference-data` and `embed-classify-proposals`. Only the **first three actually run on a schedule** — `embed-classify-proposals.yml` has its `schedule:` and `workflow_dispatch:` blocks commented out, so it runs on nothing today and is the one that will not tell you the secret is missing. `GOTEBORG_API_KEY`, `API_SYNC_URL`, `SYNC_TOKEN`, `AI_GATEWAY_API_KEY` and `ANTHROPIC_API_KEY` are unchanged; no new secret names were invented.
+
+- **Add the four Neon Object Storage secrets** — `AWS_ACCESS_KEY_ID`,
+  `AWS_SECRET_ACCESS_KEY`, `AWS_ENDPOINT_URL_S3`, `AWS_REGION`, from
+  `neon env pull --branch production`. They are Neon's S3-compatible storage, not
+  Amazon. `jobs.sync_proposals` calls `create_object_store()` unconditionally at
+  start-up, so without them the sync dies before fetching a single feed — this is
+  exactly how the first real run against Neon failed on 2026-09-09. Only
+  `sync-proposals.yml` needs them; the other jobs never touch the object store.
 - **Let `github-actions[bot]` push to the default branch.** `.github/workflows/backup-reference-data.yml` commits `backend/backups/` and pushes straight to the default branch — that push *is* the backup (ADR 0009). Branch protection or a ruleset on `main` that requires a pull request, a review or a status check will reject it, and the workflow will fail every night at 08:00 UTC. Either leave the default branch unprotected for this path or add a bypass for `github-actions[bot]`. Changing repository protection is a human decision, so no agent has touched it; the workflow already has `contents: write` and retries on a race, which is everything the *workflow* side can do.
 
 **The Neon snapshot schedule is not being configured — decided, not open** (blocked found by Phase 4 on 2026-09-09; settled by the user the same day). ADR 0007 and the Phase 4 spec both ask for one. It cannot be had on this plan:
