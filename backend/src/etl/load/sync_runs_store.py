@@ -11,6 +11,13 @@ writes here are deliberately *survivable*: a bookkeeping failure is logged and
 swallowed rather than raised, because the alternative is that failing to record
 a Kommun's failure also stops the next Kommun from syncing.
 
+`skipped` joins `rows_seen` and `rows_upserted` as the third counter, and it
+carries weight the other two do not: it is the only evidence that ADR 0013's
+detail skip did anything. A run that skipped 200 detail pages and one that
+fetched all 200 write identical rows and differ only in how long they took, so
+without a recorded count the saving can be timed but never audited — and nor
+can the day the skip quietly stops applying.
+
 Two methods are not bookkeeping and do not get that treatment:
 
 * `start` runs before any work, and its failure means the database is
@@ -79,7 +86,12 @@ class SyncRunsStore(Protocol):
         ...
 
     def succeed(
-        self, run_id: Optional[str], *, rows_seen: int, rows_upserted: int
+        self,
+        run_id: Optional[str],
+        *,
+        rows_seen: int,
+        rows_upserted: int,
+        skipped: int = 0,
     ) -> None: ...
 
     def fail(
@@ -89,6 +101,7 @@ class SyncRunsStore(Protocol):
         error: object,
         rows_seen: int = 0,
         rows_upserted: int = 0,
+        skipped: int = 0,
     ) -> None:
         """Close a run as failed. `error` is whatever the caller caught — an
         exception, a string, anything — and the store renders it into the
@@ -232,9 +245,14 @@ class NeonSyncRunsStore:
             )
 
     def succeed(
-        self, run_id: Optional[str], *, rows_seen: int, rows_upserted: int
+        self,
+        run_id: Optional[str],
+        *,
+        rows_seen: int,
+        rows_upserted: int,
+        skipped: int = 0,
     ) -> None:
-        self._close(run_id, SUCCEEDED, None, rows_seen, rows_upserted)
+        self._close(run_id, SUCCEEDED, None, rows_seen, rows_upserted, skipped)
 
     def fail(
         self,
@@ -243,18 +261,21 @@ class NeonSyncRunsStore:
         error: object,
         rows_seen: int = 0,
         rows_upserted: int = 0,
+        skipped: int = 0,
     ) -> None:
-        self._close(run_id, FAILED, truncate_error(error), rows_seen, rows_upserted)
+        self._close(
+            run_id, FAILED, truncate_error(error), rows_seen, rows_upserted, skipped
+        )
 
-    def _close(self, run_id, status, error, rows_seen, rows_upserted) -> None:
+    def _close(self, run_id, status, error, rows_seen, rows_upserted, skipped=0) -> None:
         if run_id is None:
             return
         self._survivable(
             f"record a {status} run for",
             run_id,
             "UPDATE sync_runs SET status = %s, error = %s, finished_at = now(),"
-            " rows_seen = %s, rows_upserted = %s WHERE id = %s",
-            (status, error, rows_seen, rows_upserted, run_id),
+            " rows_seen = %s, rows_upserted = %s, skipped = %s WHERE id = %s",
+            (status, error, rows_seen, rows_upserted, skipped, run_id),
         )
 
     def _survivable(self, what: str, subject: object, sql: str, params) -> None:
@@ -394,6 +415,7 @@ class MemorySyncRunsStore:
                 "error": None,
                 "rows_seen": 0,
                 "rows_upserted": 0,
+                "skipped": 0,
                 "finished": False,
             }
         )
@@ -408,9 +430,14 @@ class MemorySyncRunsStore:
         }
 
     def succeed(
-        self, run_id: Optional[str], *, rows_seen: int, rows_upserted: int
+        self,
+        run_id: Optional[str],
+        *,
+        rows_seen: int,
+        rows_upserted: int,
+        skipped: int = 0,
     ) -> None:
-        self._close(run_id, SUCCEEDED, None, rows_seen, rows_upserted)
+        self._close(run_id, SUCCEEDED, None, rows_seen, rows_upserted, skipped)
 
     def fail(
         self,
@@ -419,10 +446,13 @@ class MemorySyncRunsStore:
         error: object,
         rows_seen: int = 0,
         rows_upserted: int = 0,
+        skipped: int = 0,
     ) -> None:
-        self._close(run_id, FAILED, truncate_error(error), rows_seen, rows_upserted)
+        self._close(
+            run_id, FAILED, truncate_error(error), rows_seen, rows_upserted, skipped
+        )
 
-    def _close(self, run_id, status, error, rows_seen, rows_upserted) -> None:
+    def _close(self, run_id, status, error, rows_seen, rows_upserted, skipped=0) -> None:
         if run_id is None:
             return
         run = self.runs[int(run_id)]
@@ -431,6 +461,7 @@ class MemorySyncRunsStore:
             error=error,
             rows_seen=rows_seen,
             rows_upserted=rows_upserted,
+            skipped=skipped,
             finished=True,
         )
 
