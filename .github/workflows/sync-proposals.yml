@@ -12,7 +12,7 @@ on:
         required: false
         default: ''
       full:
-        description: 'Re-fetch every detail page, including unchanged Avslutade förslag (ADR 0013). For when a kommun has edited its archive in place.'
+        description: 'Re-fetch every detail page, including unchanged Avslutade förslag (ADR 0013). For when a Kommun has edited its archive in place.'
         type: boolean
         required: false
         default: false
