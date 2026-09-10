@@ -98,18 +98,53 @@ def database_url() -> str:
     return url
 
 
+# Every wait on the network is bounded. Without these, a socket left half-open by
+# a network blip or a pooler that reclaimed without a reset blocks the job until
+# the OS gives up on TCP — minutes to hours — and a hang is worse than a failure:
+# a failure is caught and written to `sync_runs`, a hang writes nothing until the
+# workflow's 360-minute limit kills it.
+#
+# * `connect_timeout` bounds opening a session, including one to a compute that
+#   is still cold-starting after a suspend.
+# * TCP keepalives notice a peer that disappeared while the session sat idle.
+# * `tcp_user_timeout` bounds how long sent data may go unacknowledged, which is
+#   what a statement sent into a dead connection waits on. Linux honours it —
+#   the sync runs on `ubuntu-latest` — and libpq ignores it elsewhere.
+#
+# These are libpq client settings, so they behave the same on the pooled and the
+# direct endpoint; none of them is sent to the server as session state.
+CONNECT_OPTIONS = {
+    "connect_timeout": 10,
+    "keepalives": 1,
+    "keepalives_idle": 30,
+    "keepalives_interval": 10,
+    "keepalives_count": 3,
+    "tcp_user_timeout": 60_000,
+}
+
+
+def _checked(url: str | None) -> str:
+    """The URL to use, having passed the production tripwire exactly once."""
+    if url is None:
+        return database_url()
+    guard_not_production(url)
+    return url
+
+
+def _open(url: str):
+    import psycopg
+    from psycopg.rows import dict_row
+
+    return psycopg.connect(url, autocommit=True, row_factory=dict_row, **CONNECT_OPTIONS)
+
+
 def connect(url: str | None = None):
     """Open an autocommit psycopg connection with dict rows.
 
     `dict_row` keeps every store returning the same `list[dict]` PostgREST did,
     so nothing downstream of the stores had to change shape.
     """
-    import psycopg
-    from psycopg.rows import dict_row
-
-    url = url or database_url()
-    guard_not_production(url)
-    return psycopg.connect(url, autocommit=True, row_factory=dict_row)
+    return _open(_checked(url))
 
 
 # How long a session may sit unused before the next operation checks it is still
@@ -119,36 +154,53 @@ def connect(url: str | None = None):
 # during the walk itself.
 IDLE_CHECK_SECONDS = 30.0
 
+# How long that check waits for its answer. The check exists to find out whether
+# a session is still there, so it must not be the thing that hangs on one that
+# is not: past this, the session is treated as gone and replaced.
+PING_TIMEOUT_SECONDS = 5.0
 
-def lost_the_connection(conn, error: BaseException) -> bool:
-    """True when `error` says the session died, not that the statement was wrong.
 
-    psycopg reports a compute that went away as an `OperationalError` on the
-    statement that noticed it (*"SSL connection has been closed unexpectedly"*)
-    and marks the connection BAD, so every statement after that one fails with
-    *"the connection is closed"*. Both of those are this. A CHECK violation, a
-    foreign key, a value that will not adapt — none of them are, and nothing
-    anywhere may retry those.
+def session_answers(conn, *, within: float) -> bool:
+    """Whether `conn` answers `SELECT 1` within `within` seconds.
+
+    Driven through libpq's asynchronous calls with a deadline on every wait,
+    rather than `cursor().execute()`, which has no client-side timeout and would
+    block for as long as the OS keeps a half-open socket. Any failure — a socket
+    libpq reports as gone, a result that is not rows, a deadline that passes —
+    is the same answer: this session is not one to write through.
     """
+    import select
+
+    from psycopg import pq
+
+    pgconn = conn.pgconn
+    deadline = time.monotonic() + within
+
+    def wait(*, writing: bool) -> bool:
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            return False
+        sock = [pgconn.socket]
+        ready = select.select([] if writing else sock, sock if writing else [], [], remaining)
+        return bool(ready[0] or ready[1])
+
     try:
-        import psycopg
-    except ImportError:  # pragma: no cover - psycopg is a hard dependency
-        psycopg = None
-    if psycopg is not None and isinstance(error, psycopg.OperationalError):
-        return True
-    return bool(getattr(conn, "closed", False))
-
-
-def reconnect(conn) -> bool:
-    """Ask a connection for a fresh session; False if it cannot give one.
-
-    A raw psycopg connection cannot, and says so rather than pretending. Only
-    `ReconnectingConnection` answers this, and only outside a transaction.
-    """
-    ask = getattr(conn, "reconnect", None)
-    if ask is None:
+        pgconn.send_query(b"SELECT 1")
+        while pgconn.flush():
+            if not wait(writing=True):
+                return False
+        while True:
+            pgconn.consume_input()
+            if not pgconn.is_busy():
+                break
+            if not wait(writing=False):
+                return False
+        answered = True
+        while (result := pgconn.get_result()) is not None:
+            answered = answered and result.status == pq.ExecStatus.TUPLES_OK
+        return answered
+    except Exception:
         return False
-    return bool(ask())
 
 
 class ReconnectingConnection:
@@ -162,8 +214,8 @@ class ReconnectingConnection:
     The whole of the fix happens **before a new operation**, never during one:
 
     * outside a transaction, an operation on a connection that is closed, or
-      that has been idle longer than `idle_check_seconds` and no longer answers
-      `SELECT 1`, gets a new session first;
+      that has been idle longer than `idle_check_seconds` and does not answer
+      `SELECT 1` within `PING_TIMEOUT_SECONDS`, gets a new session first;
     * **inside a transaction, nothing reconnects.** The session *is* the unit of
       work there, so a new one would resume a half-written Kommun on a
       connection that never saw its `BEGIN`. `proposals_store` writes one
@@ -175,14 +227,21 @@ class ReconnectingConnection:
     Nothing here retries a statement. A statement that failed stays failed; the
     reconnect only ever happens *ahead* of one. The single exception in this
     codebase is `NeonSyncRunsStore._survivable`, which asks for a fresh session
-    after a lost connection to re-issue one idempotent bookkeeping UPDATE, and
+    after the session died to re-issue one idempotent bookkeeping UPDATE, and
     says at length why it is allowed to.
 
-    Reconnecting starts a fresh session, so anything session-scoped has to be
-    re-applied through `on_connect`. The ETL sets none — it runs on the pooled
-    endpoint, where PgBouncer's transaction mode forbids session state anyway
-    (see the header of `api/lib/db.js`) — so in production the hook is unused;
-    tests that pin a `search_path` to a throwaway schema need it.
+    `closed` is how anything outside reads whether the session died, and it is
+    psycopg's own verdict rather than a guess from an exception's class — see
+    `NeonSyncRunsStore._replace_a_dead_session` for why the class cannot tell.
+
+    A new session is a new session: nothing session-scoped survives it. The ETL
+    sets none — it runs on the pooled endpoint, where PgBouncer's transaction
+    mode forbids session state anyway (see the header of `api/lib/db.js`). A
+    caller that needs some, such as a test pinned to a throwaway schema, puts it
+    in the factory it passes in.
+
+    `ping` and `clock` are there for tests, which drive this with doubles that
+    have no libpq connection underneath and no reason to wait in real time.
     """
 
     def __init__(
@@ -190,26 +249,23 @@ class ReconnectingConnection:
         open_connection: Callable[[], object],
         *,
         idle_check_seconds: float = IDLE_CHECK_SECONDS,
-        on_connect: Optional[Callable[[object], None]] = None,
+        ping: Callable[[object], bool] = lambda conn: session_answers(
+            conn, within=PING_TIMEOUT_SECONDS
+        ),
         clock: Callable[[], float] = time.monotonic,
     ):
         self._open_connection = open_connection
         self._idle_check_seconds = idle_check_seconds
-        self._on_connect = on_connect
+        self._ping = ping
         self._clock = clock
         self._conn = None
         self._last_used: Optional[float] = None
         self._depth = 0
-        self.reconnections = 0
 
     @property
     def closed(self) -> bool:
-        """Whether the session in hand is unusable — what `lost_the_connection` reads."""
+        """Whether the session in hand is unusable, by psycopg's own account."""
         return self._conn is None or bool(self._conn.closed)
-
-    @property
-    def in_transaction(self) -> bool:
-        return self._depth > 0
 
     def cursor(self, *args, **kwargs):
         return self._live().cursor(*args, **kwargs)
@@ -226,11 +282,15 @@ class ReconnectingConnection:
             self._depth -= 1
 
     def reconnect(self) -> bool:
-        """Replace the session with a new one. False while a transaction is open."""
+        """Replace the session with a new one. False while a transaction is open.
+
+        Raises whatever opening the new session raises: a compute still
+        cold-starting after a suspend can refuse, and only the caller knows
+        whether that is survivable.
+        """
         if self._depth:
             return False
-        self._discard()
-        self._connect()
+        self._replace()
         return True
 
     def close(self) -> None:
@@ -248,10 +308,11 @@ class ReconnectingConnection:
             # See the class docstring: mid-transaction a drop is this Kommun's
             # failure, not something to paper over.
             return self._conn
-        if self._conn is None or self._conn.closed:
-            self._connect()
-        elif self._idle_long_enough_to_check():
-            self._verify_or_replace()
+        if self.closed:
+            self._replace()
+        elif self._idle_long_enough_to_check() and not self._ping(self._conn):
+            logger.info("The database session did not survive an idle window; reconnecting")
+            self._replace()
         self._last_used = self._clock()
         return self._conn
 
@@ -260,30 +321,10 @@ class ReconnectingConnection:
             return False
         return (self._clock() - self._last_used) >= self._idle_check_seconds
 
-    def _verify_or_replace(self) -> None:
-        """One round trip that says whether the compute is still on the far end.
-
-        A suspended compute leaves a connection that still reports itself open;
-        only a statement finds out. Spending that statement on `SELECT 1` means
-        the one that finds out is never a write.
-        """
-        try:
-            with self._conn.cursor() as cur:
-                cur.execute("SELECT 1")
-        except Exception as error:
-            logger.info(
-                "The database session did not survive an idle window (%s); reconnecting",
-                error,
-            )
-            self._discard()
-            self._connect()
-
-    def _connect(self) -> None:
+    def _replace(self) -> None:
+        self._discard()
         self._conn = self._open_connection()
-        if self._on_connect is not None:
-            self._on_connect(self._conn)
         self._last_used = self._clock()
-        self.reconnections += 1
 
     def _discard(self) -> None:
         conn, self._conn = self._conn, None
@@ -295,11 +336,14 @@ class ReconnectingConnection:
             pass
 
 
-def reconnecting(url: str | None = None, **kwargs) -> ReconnectingConnection:
-    """A `ReconnectingConnection` over `connect`, for jobs that outlive a session."""
-    url = url or database_url()
-    guard_not_production(url)
-    return ReconnectingConnection(lambda: connect(url), **kwargs)
+def reconnecting(url: str | None = None) -> ReconnectingConnection:
+    """A `ReconnectingConnection` over `connect`, for jobs that outlive a session.
+
+    The production tripwire runs once, here: every session it opens afterwards
+    is to the same URL.
+    """
+    url = _checked(url)
+    return ReconnectingConnection(lambda: _open(url))
 
 
 # ADR 0008 keys every table that describes a Förslag on this pair.
