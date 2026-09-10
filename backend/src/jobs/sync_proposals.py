@@ -84,9 +84,11 @@ class RawFetch:
     def details_skipped(self) -> int:
         """How many Förslag were carried through without a detail fetch.
 
-        Counted off the items rather than returned by the extractor, so it says
-        what the *landed payload* records rather than what the fetch believed —
-        the payload is the only copy anyone can audit afterwards.
+        Counted off the items rather than returned by the extractor, so that
+        what is recorded is what the payload *says*. `sync_one_municipality`
+        reads it after `from_payload`, which makes that literal: the count then
+        comes from the same rebuilt items the transform consumes, and cannot
+        drift from the copy landed in `sync_raw_payloads`.
         """
         return sum(1 for item in self.items if item.get("_detail_fetch_skipped"))
 
@@ -126,6 +128,29 @@ class RawFetch:
             ),
             orphan_stamp_allowed=bool(payload.get("orphan_stamp_allowed")),
         )
+
+
+def detail_outcome(item: Mapping) -> tuple[bool, bool]:
+    """One payload item's detail-fetch outcome as `(skipped, succeeded)`.
+
+    Three states travel on two flags, so this is the single place that reads
+    them and the only place that has to know the pair is not free-form:
+
+    * **skipped** — `_detail_fetch_skipped`, and no `_detail_fetch_succeeded`
+      at all, because nothing was asked and neither True nor False describes
+      that (ADR 0013);
+    * **fetched** — `_detail_fetch_succeeded=True`;
+    * **unavailable** — `_detail_fetch_succeeded=False`.
+
+    `succeeded` is forced False whenever `skipped` is set, so the two can never
+    both be true and no consumer depends on testing them in a particular order.
+    Without that, a skipped item would read as a success through the
+    `.get(..., True)` default below — which is the value an *older* payload,
+    landed before this flag existed, correctly needs.
+    """
+    skipped = bool(item.get("_detail_fetch_skipped"))
+    succeeded = (not skipped) and bool(item.get("_detail_fetch_succeeded", True))
+    return skipped, succeeded
 
 
 def matter_id_of(item: Mapping) -> str:
@@ -430,11 +455,12 @@ def transform_rows(
             base_url=municipality.get("base_url"),
         )
         row = apply_standardized_decision(row, context)
+        skipped, succeeded = detail_outcome(item)
         row = prepare_proposal_for_sync(
             row,
             existing=existing_state.get(matter_id),
-            detail_fetch_succeeded=item.get("_detail_fetch_succeeded", True),
-            detail_fetch_skipped=bool(item.get("_detail_fetch_skipped")),
+            detail_fetch_succeeded=succeeded,
+            detail_fetch_skipped=skipped,
             storage=storage,
             in_active_feed=matter_id in raw.active_matter_ids,
             mirror_concerns=goteborg,
@@ -510,13 +536,18 @@ def sync_one_municipality(
     `fetch` is the extract step, injectable so the load and reconcile steps can
     be exercised without a live portal behind them.
 
-    **The four-step order is unchanged.** What moved is the read of what we
-    already hold, which now happens before step 1 instead of between steps 2
-    and 3, because ADR 0013's detail skip is a decision about whether to
-    *extract* and there is no point making it after the fetch has been paid
-    for. It is the same query returning the same rows to the same transform;
-    fetch, land, upsert, reconcile still run in that order, and the payload is
-    still landed before anything transforms it.
+    **The four-step order is unchanged**, and so is the state the transform
+    reads. ADR 0013's detail skip needs to know what we already hold *before*
+    the fetch, because whether to extract cannot be decided after extracting —
+    so `list_amne_sync_state` is read twice, and the two reads are not
+    interchangeable. The first is a decision input, and staleness only ever
+    costs it an unnecessary fetch. The second is what the transform writes
+    back from, and it must be current: `prepare_sync_row` carries
+    `summary_status`, `summary_attempts` and `needs_embed` forward out of it,
+    and those belong to the separable embed/classify job (ADR 0003). Handing
+    the transform a snapshot taken before a multi-minute detail walk would roll
+    back any summary that job completed while we were fetching. The second read
+    costs milliseconds against that walk.
     """
     safe_name = municipality["safe_name"]
     run_id = sync_runs.start(safe_name)
@@ -525,7 +556,10 @@ def sync_one_municipality(
     try:
         context = fetch_municipality_context(conn, safe_name)
 
-        existing_state = {
+        # Read one: the skip decision only. Nothing is written back from this,
+        # so a row that changes under it costs at worst a detail page we did
+        # not need to fetch.
+        state_for_skip = {
             str(row["matter_id"]): row
             for row in proposals_store.list_amne_sync_state(safe_name)
             if row.get("matter_id") is not None
@@ -535,11 +569,10 @@ def sync_one_municipality(
             municipality,
             goteborg_api_key=goteborg_api_key,
             strict=strict,
-            existing_state=existing_state,
+            existing_state=state_for_skip,
             full_refetch=full_refetch,
         )
         rows_seen = len(raw.items)
-        skipped = raw.details_skipped
 
         # Raw first, transform second — and it is a guarantee because this
         # line can end the Kommun. `land_raw_payload` raises on a failed
@@ -552,6 +585,19 @@ def sync_one_municipality(
         sync_runs.land_raw_payload(run_id, safe_name, payload)
         raw = RawFetch.from_payload(payload)
 
+        # Counted after the rebuild, so the number recorded is the one the
+        # landed payload carries rather than one only this process ever saw.
+        skipped = raw.details_skipped
+
+        # Read two: what the transform writes back from, taken now rather than
+        # before the fetch. See the docstring — this is the ADR 0003 enrichment
+        # the embed/classify job owns, and the fetch above may have taken
+        # minutes.
+        existing_state = {
+            str(row["matter_id"]): row
+            for row in proposals_store.list_amne_sync_state(safe_name)
+            if row.get("matter_id") is not None
+        }
         rows_to_save = transform_rows(
             raw,
             municipality=municipality,
