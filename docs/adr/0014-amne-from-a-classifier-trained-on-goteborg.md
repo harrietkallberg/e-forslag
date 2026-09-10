@@ -9,6 +9,13 @@ ADR 0003 gives every non-Göteborg Förslag the Ämne whose mean prototype, aver
 
 **This ADR stays proposed until the evidence phase reports** (`docs/specs/amne-redesign/`, Phase 0). The decisions below do not depend on that result, except the classifier's input, for which this ADR fixes the decision rule instead of the outcome. If no input beats the cosine on the hand-labelled test, this ADR is revisited, not shipped.
 
+**Paused on 2026-09-11.** A pre-study found Göteborg's labels noisier than this ADR assumed. Proposers pick Göteborg's own majority label for a recurring object only 60–89% of the time, and some objects have no majority at all. So the hand-labelled test is no longer a 100-row spreadsheet. It is the operator's **Ämnesannoteringar**, made blind in FancyCatOps (spec Phase 0):
+- where this ADR says "the 100 hand labels", read **the annotated non-Göteborg Förslag**;
+- annotated Göteborg Förslag measure how reliable Göteborg's labels are;
+- re-checks measure the annotator's own consistency.
+
+Nothing below is built until those annotations are in.
+
 ## Decision table
 
 | Situation | Choice |
