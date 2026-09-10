@@ -29,6 +29,9 @@ HTTP API over Neon Postgres. There is no PostgREST and no anon key any more: thi
 - `GET|POST /api/efterfragan?municipality_safe_name=` – Efterfrågan count / record (POST needs an `X-Client-Token` header)
 - `POST /api/admin/sync` – privileged proposal sync (Bearer `SYNC_TOKEN`). Upserts source- and ingest-owned columns only, and reconciles absences into `proposal_enrichment.delisted_at` (ADR 0002/0008).
 - `GET|PUT /api/admin/decision-mappings/:municipalitySafeName` – per-Kommun mapping workspace (Bearer `ADMIN_SECRET`)
+- `GET /api/admin/amne-annotations/next` – next blind Ämnesannotering card: `{ card: { proposal_id, title, text } | null, labels, progress }` (Bearer `ADMIN_SECRET`)
+- `POST /api/admin/amne-annotations` – record one answer (`labelled` with a label from `amnen`, or `skipped`) and return the next card (Bearer `ADMIN_SECRET`)
+- `POST /api/admin/amne-annotations/undo` – remove the most recent answer and serve that Förslag again; 409 when there is none (Bearer `ADMIN_SECRET`)
 - `GET /api/admin/municipalities` – ops kommuner list (Bearer `ADMIN_SECRET`; includes feed URLs and voting threshold)
 - `POST /api/admin/municipalities/:safeName/connect` – staged connect: persist standard-provider feeds, run one-Kommun sync, flip Ansluten on success (Bearer `ADMIN_SECRET`). Body: `{ base_url, service_id, voting_threshold?, voting_threshold_manually_verified? }`.
 
