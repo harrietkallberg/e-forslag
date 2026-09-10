@@ -1,5 +1,8 @@
 import { useEffect, useId, useMemo, useRef, useState, type FormEvent } from 'react'
 import {
+  apiAdminAmneAnnotationAnswer,
+  apiAdminAmneAnnotationNext,
+  apiAdminAmneAnnotationUndo,
   apiAdminConfirmKommun,
   apiAdminDecisionWorkspace,
   apiAdminMunicipalities,
@@ -12,6 +15,7 @@ import {
   getAdminSecret,
   isConnectFormKommun,
   setAdminSecret,
+  type AmneAnnotationState,
   type ConfirmRefusalReason,
   type ConnectKommunResult,
   type OpsDecisionWorkspace,
@@ -607,6 +611,187 @@ function KommunListItem({
   )
 }
 
+/** Tangenterna 1–9, 0 väljer etikett nummer 1–10, i den ordning servern ger dem. */
+const AMNE_KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0'] as const
+
+/**
+ * Om tangenttrycket skrivs in i ett fält. Då är en siffra text, inte ett val:
+ * anteckningen får innehålla siffror, och det får även sidans andra fält, som
+ * Tröskeln.
+ */
+function isTextEntry(target: EventTarget | null): boolean {
+  if (!(target instanceof HTMLElement)) return false
+  if (target.isContentEditable) return true
+  if (target instanceof HTMLTextAreaElement || target instanceof HTMLSelectElement) return true
+  if (target instanceof HTMLInputElement) {
+    return !['checkbox', 'radio', 'button', 'submit', 'reset'].includes(target.type)
+  }
+  return false
+}
+
+/**
+ * Ämnesannotering: operatören märker ett Förslag i taget, blint.
+ *
+ * Kortet visar titel och inledande text och inget annat — inte kommunen, inte
+ * Göteborgs Gäller-etikett, inte nuvarande Ämne — och en omkontroll ser ut
+ * precis som ett nytt kort. Framsteget är två räknare och inget mer: ingen
+ * jämförelse, ingen andel som stämmer, ingen gissning.
+ *
+ * Sidan används för hundratals kort i rad, så den är enkel och snabb: ett val
+ * skickas direkt, svaret är nästa kort, och siffertangenterna väljer etikett.
+ *
+ * Siffertangenterna gäller bara när fokus ligger på sidan självt eller inuti
+ * den här sektionen. Annars skulle en siffra tryckt med fokus på en knapp i
+ * kommunlistan eller mappningsvyn arkivera en etikett på kortet.
+ */
+function AmneAnnotationSection() {
+  const { themeMode } = useTheme()
+  const colors = getColors(themeMode)
+  const [state, setState] = useState<AmneAnnotationState | null>(null)
+  const [unsure, setUnsure] = useState(false)
+  const [note, setNote] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  // Två snabba tangenttryck får inte bli två svar på samma kort.
+  const inFlight = useRef(false)
+  const sectionRef = useRef<HTMLElement>(null)
+
+  useEffect(() => {
+    let cancelled = false
+    apiAdminAmneAnnotationNext()
+      .then((next) => {
+        if (!cancelled) setState(next)
+      })
+      .catch((err: unknown) => {
+        if (!cancelled) setError(err instanceof Error ? err.message : 'Kunde inte hämta kort')
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
+  async function run(request: () => Promise<AmneAnnotationState>) {
+    if (inFlight.current) return
+    inFlight.current = true
+    setBusy(true)
+    setError(null)
+    try {
+      setState(await request())
+      setUnsure(false)
+      setNote('')
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Kunde inte spara svaret')
+    } finally {
+      inFlight.current = false
+      setBusy(false)
+    }
+  }
+
+  function answer(outcome: 'labelled' | 'skipped', label: string | null) {
+    const card = state?.card
+    if (!card) return
+    void run(() =>
+      apiAdminAmneAnnotationAnswer({
+        proposal_id: card.proposal_id,
+        outcome,
+        label,
+        unsure,
+        note: note.trim() || null,
+        shown_title: card.title,
+        shown_text: card.text,
+      }),
+    )
+  }
+
+  // Bunden om vid varje rendering, så att den alltid ser aktuellt kort,
+  // osäker-rutan och anteckningen.
+  useEffect(() => {
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.ctrlKey || event.metaKey || event.altKey) return
+      const target = event.target
+      const inSection = target instanceof Node && sectionRef.current?.contains(target)
+      if (target !== document.body && !inSection) return
+      if (isTextEntry(target)) return
+      const index = (AMNE_KEYS as readonly string[]).indexOf(event.key)
+      const label = index === -1 ? undefined : state?.labels[index]
+      if (!label || !state?.card) return
+      event.preventDefault()
+      answer('labelled', label)
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  })
+
+  const answered = state ? state.progress.labelled + state.progress.skipped : 0
+
+  return (
+    <section
+      ref={sectionRef}
+      aria-labelledby="amne-annotation-heading"
+      style={{ marginBottom: spacing.xxxl, maxWidth: 720 }}
+    >
+      <h2 id="amne-annotation-heading" style={{ fontSize: 18, marginBottom: spacing.md }}>
+        Ämnesannotering
+      </h2>
+      {state ? (
+        <p style={{ color: colors.textMuted }}>
+          Märkta: {state.progress.labelled} · Överhoppade: {state.progress.skipped}
+        </p>
+      ) : null}
+      {!state && !error ? <p>Hämtar kort…</p> : null}
+      {state && !state.card ? <p>Inget kvar att annotera.</p> : null}
+      {state?.card ? (
+        <article aria-label="Förslag att annotera">
+          <h3 style={{ fontSize: 16, marginBottom: spacing.sm }}>{state.card.title}</h3>
+          <p style={{ marginBottom: spacing.md }}>{state.card.text}</p>
+          <div
+            role="group"
+            aria-label="Etikett"
+            style={{ display: 'flex', flexWrap: 'wrap', gap: spacing.sm, marginBottom: spacing.md }}
+          >
+            {state.labels.map((label, index) => (
+              <button
+                key={label}
+                type="button"
+                disabled={busy}
+                onClick={() => answer('labelled', label)}
+              >
+                {AMNE_KEYS[index] ? `${AMNE_KEYS[index]} ` : ''}
+                {label}
+              </button>
+            ))}
+          </div>
+          <label style={{ display: 'block', marginBottom: spacing.sm }}>
+            <input
+              type="checkbox"
+              checked={unsure}
+              onChange={(event) => setUnsure(event.target.checked)}
+            />{' '}
+            Osäker
+          </label>
+          <label htmlFor="amne-annotation-note">Anteckning (valfri)</label>
+          <textarea
+            id="amne-annotation-note"
+            rows={2}
+            value={note}
+            onChange={(event) => setNote(event.target.value)}
+            style={{ display: 'block', width: '100%', marginTop: spacing.sm, marginBottom: spacing.md }}
+          />
+          <button type="button" disabled={busy} onClick={() => answer('skipped', null)}>
+            Hoppa över
+          </button>{' '}
+        </article>
+      ) : null}
+      {state ? (
+        <button type="button" disabled={busy || answered === 0} onClick={() => void run(apiAdminAmneAnnotationUndo)}>
+          Ångra
+        </button>
+      ) : null}
+      {error ? <p style={{ color: colors.errorText }}>{error}</p> : null}
+    </section>
+  )
+}
+
 export default function FancyCatOps() {
   const { themeMode } = useTheme()
   const colors = getColors(themeMode)
@@ -798,6 +983,7 @@ export default function FancyCatOps() {
       <h1 style={{ fontSize: 22, marginBottom: spacing.lg }}>Ops</h1>
       {kommuner ? (
         <>
+          <AmneAnnotationSection />
           <ConnectKommunPanel
             kommuner={kommuner}
             stagings={stagings}

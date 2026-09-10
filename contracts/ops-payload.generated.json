@@ -195,5 +195,93 @@
         "reason": "troskel_invalid"
       }
     }
+  },
+  "amne_annotation_next": {
+    "card": {
+      "proposal_id": "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+      "title": "Utegym i parken",
+      "text": "Ett utegym i parken vore bra för alla"
+    },
+    "labels": [
+      "Bygga och bo",
+      "Gata, park och lekplatser",
+      "Kultur och fritid",
+      "Miljö och hälsa",
+      "Skola och utbildning",
+      "Trafik och kommunikationer",
+      "Trygghet och säkerhet",
+      "Turism och näringsliv",
+      "Vård och omsorg",
+      "Övrigt/Annat"
+    ],
+    "progress": {
+      "labelled": 0,
+      "skipped": 0
+    }
+  },
+  "amne_annotation_after_answer": {
+    "card": {
+      "proposal_id": "6f1c2a3e-0b4d-4c5e-9f60-7a8b9c0d1e2f",
+      "title": "Fler cykelbanor längs älven",
+      "text": "Cykelbanan tar slut vid bron. Förlängningen skulle knyta ihop stråket."
+    },
+    "labels": [
+      "Bygga och bo",
+      "Gata, park och lekplatser",
+      "Kultur och fritid",
+      "Miljö och hälsa",
+      "Skola och utbildning",
+      "Trafik och kommunikationer",
+      "Trygghet och säkerhet",
+      "Turism och näringsliv",
+      "Vård och omsorg",
+      "Övrigt/Annat"
+    ],
+    "progress": {
+      "labelled": 1,
+      "skipped": 0
+    }
+  },
+  "amne_annotation_after_undo": {
+    "card": {
+      "proposal_id": "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+      "title": "Utegym i parken",
+      "text": "Ett utegym i parken vore bra för alla"
+    },
+    "labels": [
+      "Bygga och bo",
+      "Gata, park och lekplatser",
+      "Kultur och fritid",
+      "Miljö och hälsa",
+      "Skola och utbildning",
+      "Trafik och kommunikationer",
+      "Trygghet och säkerhet",
+      "Turism och näringsliv",
+      "Vård och omsorg",
+      "Övrigt/Annat"
+    ],
+    "progress": {
+      "labelled": 0,
+      "skipped": 0
+    }
+  },
+  "amne_annotation_empty": {
+    "card": null,
+    "labels": [
+      "Bygga och bo",
+      "Gata, park och lekplatser",
+      "Kultur och fritid",
+      "Miljö och hälsa",
+      "Skola och utbildning",
+      "Trafik och kommunikationer",
+      "Trygghet och säkerhet",
+      "Turism och näringsliv",
+      "Vård och omsorg",
+      "Övrigt/Annat"
+    ],
+    "progress": {
+      "labelled": 1,
+      "skipped": 1
+    }
   }
 }

@@ -2,7 +2,8 @@
  * The ops payload contract, generated from the real builders (ADR 0012).
  *
  * `contracts/ops-payload.generated.json` is the one place the shape of every
- * `/api/admin/municipalities` response body is written down. This test builds
+ * `/api/admin/municipalities` and `/api/admin/amne-annotations` response body
+ * is written down. This test builds
  * that file by calling the same functions the routes call — never by hand —
  * and fails when what they produce and what is committed have drifted apart.
  * `frontend/src/lib/opsPayloadContract.test.ts` then asserts the frontend's
@@ -43,6 +44,12 @@ import {
 } from './connectKommun.js'
 import { toOpsMunicipality, withUnmappedDecisions } from './opsMunicipalities.js'
 import { jsonTimestampFromDate } from './pgTimestamp.js'
+import {
+  createMemoryAmneAnnotationStore,
+  getNextAmneAnnotation,
+  submitAmneAnnotation,
+  undoAmneAnnotation,
+} from './amneAnnotations.js'
 
 const CONTRACT_PATH = join(
   dirname(fileURLToPath(import.meta.url)),
@@ -173,6 +180,100 @@ async function confirmBody() {
   return result.body
 }
 
+/** The Ämne vocabulary as `amnen` holds it. */
+const AMNEN = [
+  'Bygga och bo',
+  'Gata, park och lekplatser',
+  'Kultur och fritid',
+  'Miljö och hälsa',
+  'Skola och utbildning',
+  'Trafik och kommunikationer',
+  'Trygghet och säkerhet',
+  'Turism och näringsliv',
+  'Vård och omsorg',
+  'Övrigt/Annat',
+]
+
+/**
+ * Two Göteborg Förslag as `proposals_public` hands them to the store — with
+ * the Kommun, the Gäller label and the Ämne on the row, so the fixture shows
+ * the builder dropping them rather than never having been given them.
+ */
+const ANNOTATION_FORSLAG = [
+  {
+    id: '6f1c2a3e-0b4d-4c5e-9f60-7a8b9c0d1e2f',
+    municipality_safe_name: 'goteborg-1480',
+    matter_id: '1001',
+    title: 'Fler cykelbanor längs älven',
+    description: '',
+    summary: 'Cykelbanan tar slut vid bron. Förlängningen skulle knyta ihop stråket. Den används mycket.',
+    concerns: 'Trafik och kommunikationer',
+    amne: 'Trafik och kommunikationer',
+  },
+  {
+    id: '0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d',
+    municipality_safe_name: 'goteborg-1480',
+    matter_id: '1002',
+    title: 'Utegym i parken',
+    description: 'Ett utegym i parken vore bra för alla',
+    summary: null,
+    concerns: 'Gata, park och lekplatser',
+    amne: 'Gata, park och lekplatser',
+  },
+]
+
+/** Never a re-check, so the fixture is the same on every run. */
+const NO_RECHECK = () => 0.99
+
+/**
+ * Every Ämnesannotering body, from the real functions: the first card, the
+ * card an answer hands back, the Förslag an undo serves again, and the empty
+ * queue. All three routes answer with the same builder, so one shape covers
+ * them — but each is pinned, so a route that starts answering differently
+ * cannot do it quietly.
+ */
+async function annotationBodies() {
+  const deps = {
+    adminSecret: ADMIN_SECRET,
+    store: createMemoryAmneAnnotationStore({ proposals: ANNOTATION_FORSLAG, labels: AMNEN }),
+    draw: NO_RECHECK,
+  }
+  const auth = { providedSecret: ADMIN_SECRET }
+
+  const next = await getNextAmneAnnotation(deps, auth)
+  const answered = await submitAmneAnnotation(deps, {
+    ...auth,
+    answer: {
+      proposal_id: next.body.card.proposal_id,
+      outcome: 'labelled',
+      label: 'Trafik och kommunikationer',
+      unsure: true,
+      note: 'nämner en bro',
+      shown_title: next.body.card.title,
+      shown_text: next.body.card.text,
+    },
+  })
+  const undone = await undoAmneAnnotation(deps, auth)
+
+  const done = createMemoryAmneAnnotationStore({
+    proposals: [],
+    labels: AMNEN,
+    answers: [
+      { municipality_safe_name: 'goteborg-1480', matter_id: '1001', outcome: 'labelled' },
+      { municipality_safe_name: 'goteborg-1480', matter_id: '1002', outcome: 'skipped' },
+    ],
+  })
+  const empty = await getNextAmneAnnotation({ ...deps, store: done }, auth)
+
+  for (const result of [next, answered, undone, empty]) assert.equal(result.status, 200)
+  return {
+    amne_annotation_next: next.body,
+    amne_annotation_after_answer: answered.body,
+    amne_annotation_after_undo: undone.body,
+    amne_annotation_empty: empty.body,
+  }
+}
+
 /**
  * Every ops response body an operator's browser can receive, built the way
  * the routes build it.
@@ -201,6 +302,7 @@ async function buildContract() {
     confirm_refusals: Object.fromEntries(
       CONFIRM_REFUSAL_REASONS.map((reason) => [reason, confirmRefusal(reason)]),
     ),
+    ...(await annotationBodies()),
   }
 }
 
@@ -287,5 +389,27 @@ describe('the ops payload contract', () => {
     )
     assert.equal(contract.confirm_refusals.troskel_missing.status, 400)
     assert.equal(contract.confirm_refusals.troskel_invalid.status, 400)
+  })
+
+  it('pins an Ämnesannotering card that carries nothing but the id, the title and the text', async () => {
+    const contract = await buildContract()
+    const bodies = [
+      contract.amne_annotation_next,
+      contract.amne_annotation_after_answer,
+      contract.amne_annotation_after_undo,
+    ]
+
+    for (const body of bodies) {
+      assert.deepEqual(Object.keys(body), ['card', 'labels', 'progress'])
+      assert.deepEqual(Object.keys(body.card), ['proposal_id', 'title', 'text'])
+      const wire = JSON.stringify(body)
+      for (const leak of ['municipality_safe_name', 'matter_id', 'concerns', 'amne', 'goteborg']) {
+        assert.equal(wire.includes(leak), false, `${leak} reached the wire`)
+      }
+    }
+    assert.equal(contract.amne_annotation_empty.card, null)
+    assert.equal(contract.amne_annotation_next.labels.length, 10)
+    // Undo serves the answered Förslag again.
+    assert.deepEqual(contract.amne_annotation_after_undo.card, contract.amne_annotation_next.card)
   })
 })

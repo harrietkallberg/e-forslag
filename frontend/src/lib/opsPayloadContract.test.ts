@@ -3,6 +3,7 @@ import contract from '../../../contracts/ops-payload.generated.json'
 import {
   CONFIRM_REFUSAL_REASONS,
   TROSKEL_ESTIMATE_REASONS,
+  type AmneAnnotationState,
   type ConnectKommunResult,
   type OpsMunicipality,
   type TroskelEstimateReason,
@@ -132,5 +133,33 @@ describe('the ops payload contract', () => {
     expect(confirmed.voting_threshold_manually_verified).toBe(true)
     // Confirming ends the staging, so its clock is gone from the row.
     expect(confirmed.staged_at).toBeNull()
+  })
+})
+
+describe('the Ämnesannotering payload contract', () => {
+  it('types every annotation response the backend sends', () => {
+    const next: AmneAnnotationState = contract.amne_annotation_next
+    const afterAnswer: AmneAnnotationState = contract.amne_annotation_after_answer
+    const afterUndo: AmneAnnotationState = contract.amne_annotation_after_undo
+    const empty: AmneAnnotationState = contract.amne_annotation_empty
+
+    expect(next.labels).toHaveLength(10)
+    expect(afterAnswer.progress.labelled).toBe(1)
+    // Undo serves the answered Förslag again.
+    expect(afterUndo.card).toEqual(next.card)
+    expect(empty.card).toBeNull()
+  })
+
+  it('carries a card with nothing but the id, the title and the text', () => {
+    // The operator labels blind. A field the backend adds to the card — the
+    // Kommun, Göteborg's label, the current Ämne — has to redden here, not
+    // quietly arrive in the operator's network tab.
+    for (const body of [
+      contract.amne_annotation_next,
+      contract.amne_annotation_after_answer,
+      contract.amne_annotation_after_undo,
+    ]) {
+      expect(Object.keys(body.card)).toEqual(['proposal_id', 'title', 'text'])
+    }
   })
 })
