@@ -302,3 +302,86 @@ export async function apiAdminUpsertDecisionMapping(
   }
   return res.json()
 }
+
+/**
+ * One Ämnesannotering card, and the whole of it: an opaque id, the title and
+ * the opening text. Nothing on it names the Kommun, Göteborg's Gäller label or
+ * the current Ämne — the operator labels blind — and a re-check looks exactly
+ * like a new card. `contracts/ops-payload.generated.json` pins this shape
+ * (ADR 0012).
+ */
+export type AmneAnnotationCard = {
+  proposal_id: string
+  title: string
+  text: string
+}
+
+/** Answers given, not Förslag: nothing that could tell a re-check apart. */
+export type AmneAnnotationProgress = {
+  labelled: number
+  skipped: number
+}
+
+/** What every annotation route answers with. `card` is null when nothing is left. */
+export type AmneAnnotationState = {
+  card: AmneAnnotationCard | null
+  labels: string[]
+  progress: AmneAnnotationProgress
+}
+
+/**
+ * One answer. `shown_title`/`shown_text` echo exactly what the card displayed,
+ * so the label stays tied to the text it was made on.
+ */
+export type AmneAnnotationAnswer = {
+  proposal_id: string
+  outcome: 'labelled' | 'skipped'
+  label: string | null
+  unsure: boolean
+  note: string | null
+  shown_title: string
+  shown_text: string
+}
+
+const AMNE_ANNOTATIONS_URL = `${BASE_URL}/api/admin/amne-annotations`
+
+function opsHeaders(secret: string | null, json = false): Record<string, string> {
+  const headers: Record<string, string> = {}
+  if (json) headers['Content-Type'] = 'application/json'
+  if (secret) headers.Authorization = `Bearer ${secret}`
+  return headers
+}
+
+export async function apiAdminAmneAnnotationNext(
+  secret: string | null = getAdminSecret(),
+): Promise<AmneAnnotationState> {
+  const res = await fetch(`${AMNE_ANNOTATIONS_URL}/next`, { headers: opsHeaders(secret) })
+  if (!res.ok) throw await readError(res)
+  return res.json()
+}
+
+/** Record an answer; the response is the next card. */
+export async function apiAdminAmneAnnotationAnswer(
+  answer: AmneAnnotationAnswer,
+  secret: string | null = getAdminSecret(),
+): Promise<AmneAnnotationState> {
+  const res = await fetch(AMNE_ANNOTATIONS_URL, {
+    method: 'POST',
+    headers: opsHeaders(secret, true),
+    body: JSON.stringify(answer),
+  })
+  if (!res.ok) throw await readError(res)
+  return res.json()
+}
+
+/** Remove the most recent answer; the response serves that Förslag again. */
+export async function apiAdminAmneAnnotationUndo(
+  secret: string | null = getAdminSecret(),
+): Promise<AmneAnnotationState> {
+  const res = await fetch(`${AMNE_ANNOTATIONS_URL}/undo`, {
+    method: 'POST',
+    headers: opsHeaders(secret),
+  })
+  if (!res.ok) throw await readError(res)
+  return res.json()
+}
