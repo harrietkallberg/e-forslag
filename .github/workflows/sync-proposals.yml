@@ -39,6 +39,13 @@ jobs:
       # upserts straight into Neon. DATABASE_URL is required either way, because
       # listing the in_system kommuner is a database read (ADR 0007 — there is
       # no PostgREST left to read them through).
+      #
+      # The AWS_* four are Neon Object Storage, not Amazon: `neon env pull`
+      # writes them, boto3 reads them off the environment on its own, and
+      # `jobs.sync_proposals` calls `create_object_store()` unconditionally at
+      # start-up. Without them the job dies before it fetches a single feed —
+      # they are as required as DATABASE_URL, not an optional extra for the
+      # Kommuner that happen to publish Bifogade filer.
       - name: Run sync (fetch + normalize) and upsert
         working-directory: backend
         env:
@@ -46,5 +53,9 @@ jobs:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           API_SYNC_URL: ${{ secrets.API_SYNC_URL }}
           SYNC_TOKEN: ${{ secrets.SYNC_TOKEN }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          AWS_ENDPOINT_URL_S3: ${{ secrets.AWS_ENDPOINT_URL_S3 }}
+          AWS_REGION: ${{ secrets.AWS_REGION }}
           MUNICIPALITY_SAFE_NAME: ${{ github.event.inputs.municipality }}
         run: sync-proposals
