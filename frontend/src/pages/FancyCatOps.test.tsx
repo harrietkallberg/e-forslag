@@ -31,6 +31,13 @@ vi.mock('../lib/adminApi', async (importOriginal) => ({
   })),
   apiAdminAmneAnnotationAnswer: vi.fn(),
   apiAdminAmneAnnotationUndo: vi.fn(),
+  apiAdminForslagstypAnnotationNext: vi.fn(async () => ({
+    card: null,
+    labels: [],
+    progress: { labelled: 0, skipped: 0 },
+  })),
+  apiAdminForslagstypAnnotationAnswer: vi.fn(),
+  apiAdminForslagstypAnnotationUndo: vi.fn(),
 }))
 
 import * as adminApi from '../lib/adminApi'
@@ -1164,6 +1171,253 @@ describe('FancyCatOps Ämnesannotering', () => {
     fireEvent.keyDown(document.body, { key: '1' })
     await waitFor(() => {
       expect(adminApi.apiAdminAmneAnnotationAnswer).toHaveBeenCalledTimes(1)
+    })
+    expect(Object.keys(lastAnswer()).sort()).toEqual([
+      'label',
+      'note',
+      'outcome',
+      'proposal_id',
+      'shown_text',
+      'shown_title',
+      'unsure',
+    ])
+  })
+})
+
+describe('FancyCatOps Förslagstyp', () => {
+  const FORSLAGSTYPER = ['E-förslag', 'Synpunkt', 'Felanmälan', 'Fråga']
+
+  const CARD = {
+    proposal_id: '6f1c2a3e-0b4d-4c5e-9f60-7a8b9c0d1e2f',
+    title: 'Gatlampan på Storgatan är trasig',
+    text: 'Lampan utanför nummer 12 har varit släckt i en månad. Det är mörkt på kvällarna.',
+  }
+
+  const NEXT_CARD = {
+    proposal_id: '0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d',
+    title: 'Utegym i parken',
+    text: 'Ett utegym i parken vore bra för alla',
+  }
+
+  function forslagstypState(card: typeof CARD | null, labelled = 0, skipped = 0) {
+    return { card, labels: FORSLAGSTYPER, progress: { labelled, skipped } }
+  }
+
+  beforeEach(() => {
+    vi.mocked(adminApi.getAdminSecret).mockReturnValue('ops-secret')
+    vi.mocked(adminApi.apiAdminMunicipalities).mockResolvedValue([FALUN])
+    vi.mocked(adminApi.apiAdminAmneAnnotationNext).mockReset()
+    vi.mocked(adminApi.apiAdminAmneAnnotationNext).mockResolvedValue({
+      card: null,
+      labels: [],
+      progress: { labelled: 0, skipped: 0 },
+    })
+    vi.mocked(adminApi.apiAdminAmneAnnotationAnswer).mockReset()
+    vi.mocked(adminApi.apiAdminForslagstypAnnotationNext).mockReset()
+    vi.mocked(adminApi.apiAdminForslagstypAnnotationNext).mockResolvedValue(forslagstypState(CARD))
+    vi.mocked(adminApi.apiAdminForslagstypAnnotationAnswer).mockReset()
+    vi.mocked(adminApi.apiAdminForslagstypAnnotationAnswer).mockResolvedValue(
+      forslagstypState(NEXT_CARD, 1, 0),
+    )
+    vi.mocked(adminApi.apiAdminForslagstypAnnotationUndo).mockReset()
+    vi.mocked(adminApi.apiAdminForslagstypAnnotationUndo).mockResolvedValue(forslagstypState(CARD))
+  })
+
+  function annotationArea() {
+    return screen.getByRole('region', { name: 'Annotering' })
+  }
+
+  function queue() {
+    return screen.getByRole('region', { name: 'Förslagstyp' })
+  }
+
+  function modeButton(name: string) {
+    return within(annotationArea()).getByRole('button', { name })
+  }
+
+  async function renderForslagstyp() {
+    renderOps()
+    const button = await waitFor(() => modeButton('Förslagstyp'))
+    fireEvent.click(button)
+    await waitFor(() => {
+      expect(within(queue()).getByText(CARD.title)).toBeInTheDocument()
+    })
+    return queue()
+  }
+
+  function lastAnswer() {
+    const calls = vi.mocked(adminApi.apiAdminForslagstypAnnotationAnswer).mock.calls
+    expect(calls.length).toBeGreaterThan(0)
+    return calls.at(-1)![0]
+  }
+
+  it('is a second mode of the annotation area, next to Ämne', async () => {
+    renderOps()
+
+    await waitFor(() => {
+      expect(modeButton('Ämne')).toHaveAttribute('aria-pressed', 'true')
+    })
+    expect(modeButton('Förslagstyp')).toHaveAttribute('aria-pressed', 'false')
+    expect(adminApi.apiAdminForslagstypAnnotationNext).not.toHaveBeenCalled()
+
+    fireEvent.click(modeButton('Förslagstyp'))
+
+    await waitFor(() => {
+      expect(within(queue()).getByText(CARD.title)).toBeInTheDocument()
+    })
+    expect(modeButton('Förslagstyp')).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.queryByRole('region', { name: /ämnesannotering/i })).not.toBeInTheDocument()
+  })
+
+  it('shows the title, the opening text, the four Förslagstyper on keys 1–4 and the counts', async () => {
+    const region = await renderForslagstyp()
+
+    expect(within(region).getByText(CARD.text)).toBeInTheDocument()
+    const buttons = within(within(region).getByRole('group', { name: /etikett/i })).getAllByRole(
+      'button',
+    )
+    expect(buttons.map((button) => button.textContent)).toEqual([
+      '1 E-förslag',
+      '2 Synpunkt',
+      '3 Felanmälan',
+      '4 Fråga',
+    ])
+    expect(region).toHaveTextContent('Märkta: 0 · Överhoppade: 0')
+  })
+
+  it('submits the matching Förslagstyp on a number key, with unsure and the note', async () => {
+    const region = await renderForslagstyp()
+    fireEvent.click(within(region).getByRole('checkbox', { name: /osäker/i }))
+    fireEvent.change(within(region).getByLabelText(/anteckning/i), {
+      target: { value: 'låter som en felanmälan' },
+    })
+
+    fireEvent.keyDown(document.body, { key: '3' })
+
+    await waitFor(() => {
+      expect(within(queue()).getByText(NEXT_CARD.title)).toBeInTheDocument()
+    })
+    expect(adminApi.apiAdminForslagstypAnnotationAnswer).toHaveBeenCalledTimes(1)
+    expect(lastAnswer()).toEqual({
+      proposal_id: CARD.proposal_id,
+      outcome: 'labelled',
+      label: 'Felanmälan',
+      unsure: true,
+      note: 'låter som en felanmälan',
+      shown_title: CARD.title,
+      shown_text: CARD.text,
+    })
+    expect(adminApi.apiAdminAmneAnnotationAnswer).not.toHaveBeenCalled()
+    expect(within(queue()).getByLabelText(/anteckning/i)).toHaveValue('')
+  })
+
+  it('submits at once when a Förslagstyp is clicked', async () => {
+    const region = await renderForslagstyp()
+
+    fireEvent.click(within(region).getByRole('button', { name: /e-förslag/i }))
+
+    await waitFor(() => {
+      expect(adminApi.apiAdminForslagstypAnnotationAnswer).toHaveBeenCalledTimes(1)
+    })
+    expect(lastAnswer()).toMatchObject({ outcome: 'labelled', label: 'E-förslag' })
+  })
+
+  it('ignores 5–9 and 0: there are only four Förslagstyper', async () => {
+    await renderForslagstyp()
+
+    for (const key of ['5', '9', '0']) fireEvent.keyDown(document.body, { key })
+
+    expect(adminApi.apiAdminForslagstypAnnotationAnswer).not.toHaveBeenCalled()
+  })
+
+  it('does not submit while the operator types digits in the note', async () => {
+    const region = await renderForslagstyp()
+    const note = within(region).getByLabelText(/anteckning/i)
+
+    for (const key of ['1', '2', '4']) fireEvent.keyDown(note, { key })
+
+    expect(adminApi.apiAdminForslagstypAnnotationAnswer).not.toHaveBeenCalled()
+  })
+
+  it('files nothing when a digit is pressed while another ops control has focus', async () => {
+    await renderForslagstyp()
+    const kommunButton = screen.getByRole('button', { name: /falun/i })
+
+    kommunButton.focus()
+    fireEvent.keyDown(kommunButton, { key: '1' })
+    fireEvent.keyDown(screen.getByRole('heading', { name: /^kommuner$/i }), { key: '2' })
+
+    expect(adminApi.apiAdminForslagstypAnnotationAnswer).not.toHaveBeenCalled()
+  })
+
+  it('takes a digit with focus on the mode switch, which is inside the annotation area', async () => {
+    await renderForslagstyp()
+    const switchButton = modeButton('Förslagstyp')
+
+    switchButton.focus()
+    fireEvent.keyDown(switchButton, { key: '2' })
+
+    await waitFor(() => {
+      expect(adminApi.apiAdminForslagstypAnnotationAnswer).toHaveBeenCalledTimes(1)
+    })
+    expect(lastAnswer().label).toBe('Synpunkt')
+  })
+
+  it('records a skip with no label', async () => {
+    vi.mocked(adminApi.apiAdminForslagstypAnnotationAnswer).mockResolvedValue(
+      forslagstypState(NEXT_CARD, 0, 1),
+    )
+    const region = await renderForslagstyp()
+
+    fireEvent.click(within(region).getByRole('button', { name: /hoppa över/i }))
+
+    await waitFor(() => {
+      expect(queue()).toHaveTextContent('Märkta: 0 · Överhoppade: 1')
+    })
+    expect(lastAnswer()).toMatchObject({
+      proposal_id: CARD.proposal_id,
+      outcome: 'skipped',
+      label: null,
+    })
+  })
+
+  it('undoes the last answer and shows that Förslag again', async () => {
+    const region = await renderForslagstyp()
+    fireEvent.click(within(region).getByRole('button', { name: /fråga/i }))
+    await waitFor(() => {
+      expect(within(queue()).getByText(NEXT_CARD.title)).toBeInTheDocument()
+    })
+
+    fireEvent.click(within(queue()).getByRole('button', { name: /ångra/i }))
+
+    await waitFor(() => {
+      expect(within(queue()).getByText(CARD.title)).toBeInTheDocument()
+    })
+    expect(adminApi.apiAdminForslagstypAnnotationUndo).toHaveBeenCalledTimes(1)
+    expect(adminApi.apiAdminAmneAnnotationUndo).not.toHaveBeenCalled()
+  })
+
+  it('renders nothing Kommun-identifying, and no Status or Utfall, even if the server sent it', async () => {
+    vi.mocked(adminApi.apiAdminForslagstypAnnotationNext).mockResolvedValue({
+      ...forslagstypState(CARD),
+      card: {
+        ...CARD,
+        municipality_safe_name: 'goteborg-1480',
+        matter_id: 'matter-1480',
+        proper_name: 'Göteborg',
+        raw_decision: 'Hanteras som en fråga, synpunkt eller felanmälan',
+        standardized_decision: 'Beslut fattat',
+        utfall: 'Genomförs delvis',
+      } as typeof CARD,
+    })
+    const region = await renderForslagstyp()
+
+    for (const leak of ['goteborg', 'Göteborg', 'matter-1480', 'Hanteras som', 'Beslut fattat', 'Genomförs delvis']) {
+      expect(region.textContent).not.toContain(leak)
+    }
+    fireEvent.keyDown(document.body, { key: '1' })
+    await waitFor(() => {
+      expect(adminApi.apiAdminForslagstypAnnotationAnswer).toHaveBeenCalledTimes(1)
     })
     expect(Object.keys(lastAnswer()).sort()).toEqual([
       'label',

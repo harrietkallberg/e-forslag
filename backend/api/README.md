@@ -32,6 +32,9 @@ HTTP API over Neon Postgres. There is no PostgREST and no anon key any more: thi
 - `GET /api/admin/amne-annotations/next` – next blind Ämnesannotering card: `{ card: { proposal_id, title, text } | null, labels, progress }` (Bearer `ADMIN_SECRET`)
 - `POST /api/admin/amne-annotations` – record one answer (`labelled` with a label from `amnen`, or `skipped`) and return the next card (Bearer `ADMIN_SECRET`)
 - `POST /api/admin/amne-annotations/undo` – remove the most recent answer and serve that Förslag again; 409 when there is none (Bearer `ADMIN_SECRET`)
+- `GET /api/admin/forslagstyp-annotations/next` – next blind Förslagstyp card, in its own fixed order: `{ card: { proposal_id, title, text } | null, labels, progress }`, `labels` always `E-förslag`, `Synpunkt`, `Felanmälan`, `Fråga` in that order (Bearer `ADMIN_SECRET`)
+- `POST /api/admin/forslagstyp-annotations` – record one answer (`labelled` with one of the four Förslagstyper, or `skipped`) and return the next card; stored in `forslagstyp_annotations`, never read by a visitor surface (Bearer `ADMIN_SECRET`)
+- `POST /api/admin/forslagstyp-annotations/undo` – remove the most recent Förslagstyp answer and serve that Förslag again; 409 when there is none (Bearer `ADMIN_SECRET`)
 - `GET /api/admin/municipalities` – ops kommuner list (Bearer `ADMIN_SECRET`; includes feed URLs and voting threshold)
 - `POST /api/admin/municipalities/:safeName/connect` – staged connect: persist standard-provider feeds, run one-Kommun sync, flip Ansluten on success (Bearer `ADMIN_SECRET`). Body: `{ base_url, service_id, voting_threshold?, voting_threshold_manually_verified? }`.
 
