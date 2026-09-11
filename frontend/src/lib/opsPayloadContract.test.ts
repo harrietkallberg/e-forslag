@@ -1,11 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import contract from '../../../contracts/ops-payload.generated.json'
 import {
+  AVSLUTADE_MAPPING_TARGETS,
   CONFIRM_REFUSAL_REASONS,
   TROSKEL_ESTIMATE_REASONS,
+  UTFALL_TARGETS,
   type AmneAnnotationState,
   type ConnectKommunResult,
   type ForslagstypAnnotationState,
+  type OpsDecisionWorkspace,
   type OpsMunicipality,
   type TroskelEstimateReason,
 } from './adminApi'
@@ -189,5 +192,32 @@ describe('the Förslagstyp payload contract', () => {
     ]) {
       expect(Object.keys(body.card)).toEqual(['proposal_id', 'title', 'text'])
     }
+  })
+})
+
+describe('the decision workspace payload contract (ADR 0015)', () => {
+  it('types every workspace body the backend sends', () => {
+    const workspace: OpsDecisionWorkspace = contract.decision_workspace
+    const afterSave: OpsDecisionWorkspace = contract.decision_workspace_after_save
+
+    for (const body of [workspace, afterSave]) {
+      for (const mapping of body.mappings) {
+        // Sent on every row, null when the label states no outcome.
+        expect(mapping).toHaveProperty('utfall')
+        expect<readonly string[]>(AVSLUTADE_MAPPING_TARGETS).toContain(
+          mapping.standardized_decision,
+        )
+        if (mapping.utfall !== null) {
+          expect<readonly string[]>(UTFALL_TARGETS).toContain(mapping.utfall)
+          expect(mapping.standardized_decision).toBe('Beslut fattat')
+        }
+      }
+    }
+    expect(afterSave.mappings.map((mapping) => mapping.utfall)).toContain('Genomförs delvis')
+  })
+
+  it('carries the refusal of an Utfall beside the wrong Status as an error string', () => {
+    expect(contract.decision_mapping_refused.status).toBe(400)
+    expect(typeof contract.decision_mapping_refused.body.error).toBe('string')
   })
 })

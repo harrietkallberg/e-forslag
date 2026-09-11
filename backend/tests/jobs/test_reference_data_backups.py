@@ -287,8 +287,8 @@ class BackupReadersAgainstNeonTests(unittest.TestCase):
                 "INSERT INTO decision_mappings (municipality_safe_name, raw_decision,"
                 " standardized_decision) VALUES (%s, %s, %s)",
                 [
-                    ("falun-2080", "Godkänd", "Genomförs"),
-                    ("falun-2080", "Avslag", "Genomförs ej"),
+                    ("falun-2080", "Godkänd", "Beslut fattat"),
+                    ("falun-2080", "Avslag", "Utredning pågår"),
                 ],
             )
 
