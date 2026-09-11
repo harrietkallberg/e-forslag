@@ -120,14 +120,25 @@ class MunicipalitySyncFetch:
     orphan_stamp_allowed: bool
 
 
-def fetch_municipality_lists(urls: dict, *, http_get=None, strict: bool = False) -> MunicipalityListFetch:
+def fetch_municipality_lists(
+    urls: dict, *, http_get=None, strict: bool = False, sleep=None
+) -> MunicipalityListFetch:
     """
     Fetch active + archived list feeds for a Kommun.
     Active HTTP/parse failure raises. Archived failure softens to [] and
     orphan_stamp_allowed=False unless strict=True (ops connect). Missing
     archived_url allows orphan stamp.
+
+    Each feed is asked up to three times when the failure is transient (see
+    `is_transient_list_feed_error`), and everything above describes what
+    happens once those attempts are spent. The archived softening in particular
+    is decided on the *last* attempt's failure, not the first: a host that
+    refused once and then answered still gets a complete archive, and so a
+    reconcile that is allowed to delist. `sleep` is the wait between attempts,
+    injectable so a test can assert on the waits without taking them.
     """
     get = http_get or requests.get
+    wait = sleep or time.sleep
     active_url = urls.get("active_url")
     archived_url = urls.get("archived_url")
 
@@ -136,13 +147,15 @@ def fetch_municipality_lists(urls: dict, *, http_get=None, strict: bool = False)
 
     active: List[Dict] = []
     if active_url:
-        active = _fetch_list_proposals_raising(active_url, "active", get)
+        active = _fetch_list_proposals_raising(active_url, "active", get, sleep=wait)
 
     archived: List[Dict] = []
     orphan_stamp_allowed = True
     if archived_url:
         try:
-            archived = _fetch_list_proposals_raising(archived_url, "archived", get)
+            archived = _fetch_list_proposals_raising(
+                archived_url, "archived", get, sleep=wait
+            )
         except Exception as e:
             if strict:
                 raise
@@ -190,11 +203,75 @@ def _parse_list_proposal_rows(rows, page_type: str) -> List[Dict]:
     return proposals
 
 
-def _fetch_list_proposals_raising(api_url: str, page_type: str, http_get) -> List[Dict]:
-    timestamp = int(time.time() * 1000)
-    api_url_with_timestamp = f"{api_url}?_={timestamp}"
-    response = http_get(api_url_with_timestamp, timeout=30)
-    response.raise_for_status()
+# The waits between the list-feed attempts (#113), so one entry fewer than there
+# are attempts: three attempts, spread over about twelve seconds. That is
+# long enough to ride out a host that refused one connection and was answering
+# again seconds later, which is what cost Sundsvall and Ånge a day each on
+# 2026-09-11. It is short enough that a Kommun that is really down fails fast
+# and leaves the longer wait to the end-of-run second attempt in
+# `jobs.sync_proposals`.
+LIST_FEED_RETRY_WAITS = (2, 10)
+
+# Gateway statuses: something in front of the portal (a proxy, a load balancer)
+# could not reach it just now. A 500 is the portal itself failing on this
+# request, and a 4xx is it refusing the request. Asking again changes neither.
+TRANSIENT_HTTP_STATUSES = frozenset({502, 503, 504})
+
+
+def is_transient_list_feed_error(error: BaseException) -> bool:
+    """Whether a failed list-feed request is worth asking again.
+
+    Transient means the host was not there for a moment: the connection was
+    refused or reset, the name did not resolve, the request timed out, or a
+    gateway answered for it. Everything else means the host was there and
+    answered wrongly. That covers a 4xx, a body that is not JSON (`ValueError`)
+    and a feed without a usable `rows` list (`ValueError`). Retrying those only
+    delays a failure the Kommun has to record anyway, so they stay failures.
+
+    `requests` wraps socket errors in its own `ConnectionError` and `Timeout`.
+    The built-in `ConnectionError` and `TimeoutError` are listed too, because
+    `http_get` is injectable and a caller that is not `requests` raises those.
+    """
+    if isinstance(error, requests.HTTPError):
+        status = getattr(error.response, "status_code", None)
+        return status in TRANSIENT_HTTP_STATUSES
+    return isinstance(
+        error,
+        (requests.ConnectionError, requests.Timeout, ConnectionError, TimeoutError),
+    )
+
+
+def _get_list_feed(api_url: str, page_type: str, http_get, sleep):
+    """One list-feed response that passed `raise_for_status`, after at most
+    `len(LIST_FEED_RETRY_WAITS) + 1` attempts.
+
+    Only the request is retried, not the parse. A body that arrived and was
+    wrong is a real error on every attempt, so it is raised from the caller on
+    the first one. The cache-busting timestamp is taken per attempt, so a retry
+    is never answered from a cache that stored the failure.
+    """
+    attempts = len(LIST_FEED_RETRY_WAITS) + 1
+    for attempt in range(1, attempts + 1):
+        timestamp = int(time.time() * 1000)
+        try:
+            response = http_get(f"{api_url}?_={timestamp}", timeout=30)
+            response.raise_for_status()
+            return response
+        except Exception as error:
+            if attempt == attempts or not is_transient_list_feed_error(error):
+                raise
+            wait = LIST_FEED_RETRY_WAITS[attempt - 1]
+            logger.warning(
+                "%s feed %s failed on attempt %d of %d (%s); retrying in %ss",
+                page_type, api_url, attempt, attempts, error, wait,
+            )
+            sleep(wait)
+
+
+def _fetch_list_proposals_raising(
+    api_url: str, page_type: str, http_get, *, sleep=None
+) -> List[Dict]:
+    response = _get_list_feed(api_url, page_type, http_get, sleep or time.sleep)
     json_data = response.json()
     rows = json_data.get("rows")
     if not isinstance(rows, list):
@@ -213,6 +290,7 @@ def fetch_municipality_for_sync(
     http_get=None,
     existing_state: Optional[Dict[str, Dict]] = None,
     full_refetch: bool = False,
+    sleep=None,
 ) -> MunicipalitySyncFetch:
     """Fetch list feeds + details, preserving active/archived sets for reconcile.
 
@@ -227,9 +305,16 @@ def fetch_municipality_for_sync(
     Without `existing_state` nothing is skipped and this behaves exactly as it
     did before — an ops one-off or a test that passes no stored rows still gets
     a complete fetch.
+
+    `sleep` reaches only the list feeds' retry (`fetch_municipality_lists`).
+    Detail pages are deliberately not retried: there is one per Förslag, behind
+    the rate limit below, and one that is unavailable already keeps its stored
+    text rather than blanking it (`_detail_fetch_succeeded=False`).
     """
     base_url = urls.get("base_url")
-    lists = fetch_municipality_lists(urls, http_get=http_get, strict=strict)
+    lists = fetch_municipality_lists(
+        urls, http_get=http_get, strict=strict, sleep=sleep
+    )
     all_proposals = list(lists.active) + list(lists.archived)
     known = existing_state or {}
 
