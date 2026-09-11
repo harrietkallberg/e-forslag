@@ -283,5 +283,69 @@
       "labelled": 1,
       "skipped": 1
     }
+  },
+  "forslagstyp_annotation_next": {
+    "card": {
+      "proposal_id": "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+      "title": "Utegym i parken",
+      "text": "Ett utegym i parken vore bra för alla"
+    },
+    "labels": [
+      "E-förslag",
+      "Synpunkt",
+      "Felanmälan",
+      "Fråga"
+    ],
+    "progress": {
+      "labelled": 0,
+      "skipped": 0
+    }
+  },
+  "forslagstyp_annotation_after_answer": {
+    "card": {
+      "proposal_id": "6f1c2a3e-0b4d-4c5e-9f60-7a8b9c0d1e2f",
+      "title": "Fler cykelbanor längs älven",
+      "text": "Cykelbanan tar slut vid bron. Förlängningen skulle knyta ihop stråket."
+    },
+    "labels": [
+      "E-förslag",
+      "Synpunkt",
+      "Felanmälan",
+      "Fråga"
+    ],
+    "progress": {
+      "labelled": 1,
+      "skipped": 0
+    }
+  },
+  "forslagstyp_annotation_after_undo": {
+    "card": {
+      "proposal_id": "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+      "title": "Utegym i parken",
+      "text": "Ett utegym i parken vore bra för alla"
+    },
+    "labels": [
+      "E-förslag",
+      "Synpunkt",
+      "Felanmälan",
+      "Fråga"
+    ],
+    "progress": {
+      "labelled": 0,
+      "skipped": 0
+    }
+  },
+  "forslagstyp_annotation_empty": {
+    "card": null,
+    "labels": [
+      "E-förslag",
+      "Synpunkt",
+      "Felanmälan",
+      "Fråga"
+    ],
+    "progress": {
+      "labelled": 1,
+      "skipped": 1
+    }
   }
 }

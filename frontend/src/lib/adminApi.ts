@@ -352,20 +352,19 @@ function opsHeaders(secret: string | null, json = false): Record<string, string>
   return headers
 }
 
-export async function apiAdminAmneAnnotationNext(
-  secret: string | null = getAdminSecret(),
-): Promise<AmneAnnotationState> {
-  const res = await fetch(`${AMNE_ANNOTATIONS_URL}/next`, { headers: opsHeaders(secret) })
+/** The three requests every blind annotation queue answers, at its own URL. */
+async function annotationNext(url: string, secret: string | null): Promise<AmneAnnotationState> {
+  const res = await fetch(`${url}/next`, { headers: opsHeaders(secret) })
   if (!res.ok) throw await readError(res)
   return res.json()
 }
 
-/** Record an answer; the response is the next card. */
-export async function apiAdminAmneAnnotationAnswer(
+async function annotationAnswer(
+  url: string,
   answer: AmneAnnotationAnswer,
-  secret: string | null = getAdminSecret(),
+  secret: string | null,
 ): Promise<AmneAnnotationState> {
-  const res = await fetch(AMNE_ANNOTATIONS_URL, {
+  const res = await fetch(url, {
     method: 'POST',
     headers: opsHeaders(secret, true),
     body: JSON.stringify(answer),
@@ -374,14 +373,62 @@ export async function apiAdminAmneAnnotationAnswer(
   return res.json()
 }
 
+async function annotationUndo(url: string, secret: string | null): Promise<AmneAnnotationState> {
+  const res = await fetch(`${url}/undo`, { method: 'POST', headers: opsHeaders(secret) })
+  if (!res.ok) throw await readError(res)
+  return res.json()
+}
+
+export async function apiAdminAmneAnnotationNext(
+  secret: string | null = getAdminSecret(),
+): Promise<AmneAnnotationState> {
+  return annotationNext(AMNE_ANNOTATIONS_URL, secret)
+}
+
+/** Record an answer; the response is the next card. */
+export async function apiAdminAmneAnnotationAnswer(
+  answer: AmneAnnotationAnswer,
+  secret: string | null = getAdminSecret(),
+): Promise<AmneAnnotationState> {
+  return annotationAnswer(AMNE_ANNOTATIONS_URL, answer, secret)
+}
+
 /** Remove the most recent answer; the response serves that Förslag again. */
 export async function apiAdminAmneAnnotationUndo(
   secret: string | null = getAdminSecret(),
 ): Promise<AmneAnnotationState> {
-  const res = await fetch(`${AMNE_ANNOTATIONS_URL}/undo`, {
-    method: 'POST',
-    headers: opsHeaders(secret),
-  })
-  if (!res.ok) throw await readError(res)
-  return res.json()
+  return annotationUndo(AMNE_ANNOTATIONS_URL, secret)
+}
+
+/**
+ * The Förslagstyp queue: the same blind card, answers and progress as
+ * Ämnesannotering, asking what kind of submission the Förslag is instead.
+ * `labels` is always E-förslag, Synpunkt, Felanmälan, Fråga, in the order of
+ * keys 1–4; the card carries no Status or Utfall. Pinned by
+ * `contracts/ops-payload.generated.json` like the Ämne payloads (ADR 0012).
+ */
+export type ForslagstypAnnotationState = AmneAnnotationState
+export type ForslagstypAnnotationAnswer = AmneAnnotationAnswer
+
+const FORSLAGSTYP_ANNOTATIONS_URL = `${BASE_URL}/api/admin/forslagstyp-annotations`
+
+export async function apiAdminForslagstypAnnotationNext(
+  secret: string | null = getAdminSecret(),
+): Promise<ForslagstypAnnotationState> {
+  return annotationNext(FORSLAGSTYP_ANNOTATIONS_URL, secret)
+}
+
+/** Record a Förslagstyp answer; the response is the next card. */
+export async function apiAdminForslagstypAnnotationAnswer(
+  answer: ForslagstypAnnotationAnswer,
+  secret: string | null = getAdminSecret(),
+): Promise<ForslagstypAnnotationState> {
+  return annotationAnswer(FORSLAGSTYP_ANNOTATIONS_URL, answer, secret)
+}
+
+/** Remove the most recent Förslagstyp answer; the response serves that Förslag again. */
+export async function apiAdminForslagstypAnnotationUndo(
+  secret: string | null = getAdminSecret(),
+): Promise<ForslagstypAnnotationState> {
+  return annotationUndo(FORSLAGSTYP_ANNOTATIONS_URL, secret)
 }

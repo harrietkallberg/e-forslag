@@ -22,6 +22,7 @@ import { adminSyncRouter } from './routes/admin-sync.js'
 import { adminMunicipalitiesRouter } from './routes/admin-municipalities.js'
 import { adminDecisionMappingsRouter } from './routes/admin-decision-mappings.js'
 import { adminAmneAnnotationsRouter } from './routes/admin-amne-annotations.js'
+import { adminForslagstypAnnotationsRouter } from './routes/admin-forslagstyp-annotations.js'
 
 const PORT = Number(process.env.PORT) || 3000
 // Allow common Vite dev origins (vite.config can use port 5173 or 5174 and host localhost or 127.0.0.1)
@@ -56,6 +57,7 @@ app.use('/api/admin/sync', adminSyncRouter)
 app.use('/api/admin/municipalities', adminMunicipalitiesRouter)
 app.use('/api/admin/decision-mappings', adminDecisionMappingsRouter)
 app.use('/api/admin/amne-annotations', adminAmneAnnotationsRouter)
+app.use('/api/admin/forslagstyp-annotations', adminForslagstypAnnotationsRouter)
 
 app.listen(PORT, () => {
   console.log(`API listening on http://localhost:${PORT}`)
