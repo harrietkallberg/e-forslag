@@ -8,8 +8,10 @@ the other tests restate the view's branches in Python too, so both sides could
 drift and stay green. ADR 0011 is precisely the kind of rule someone edits in
 the view alone.
 
-This test is the enforcement. It seeds one corpus, reads Status out of the real
-view *and* out of `NeonProposalsStore`, and compares them row by row. Every
+This test is the enforcement. It seeds one corpus, reads Status and Utfall out
+of the real view *and* out of `NeonProposalsStore`, and compares them row by
+row. Utfall rides on the same `decision_mappings` join as Status (ADR 0015),
+so the two axes drift together or not at all. Every
 disagreement it tolerates is named and asserted, so an unintended one fails.
 
 Skipped without DATABASE_URL_UNPOOLED, which is the case in CI.
@@ -30,16 +32,22 @@ from etl.transform.decision_mapping import (
 MUNICIPALITY = "falun-2080"
 DELISTED_AT = "2026-01-01T00:00:00+00:00"
 
-# ADR 0005's closed national set.
+# ADR 0005's closed national set, as ADR 0015 narrowed it to six.
 NATIONAL_STATUS = (
     "Avvisat utan publicering",
     "Utreds ej, för få röster",
     "Ej längre listad",
-    "Genomförs ej",
     "Utredning pågår",
     "Beslut fattat",
     "Röstning pågår",
+)
+
+# ADR 0015's Utfall, each only ever beside Status Beslut fattat.
+NATIONAL_UTFALL = (
     "Genomförs",
+    "Genomförs delvis",
+    "Tas med i framtida planering",
+    "Genomförs ej",
 )
 
 # The two the view keeps off every visitor surface. A Förslag resolving to one
@@ -71,12 +79,12 @@ class StatusResolutionMatchesTheView(unittest.TestCase):
 
     # -- seeding ----------------------------------------------------------
 
-    def add_mapping(self, raw, standardized):
+    def add_mapping(self, raw, standardized, utfall=None):
         with self.conn.cursor() as cur:
             cur.execute(
                 "INSERT INTO decision_mappings (municipality_safe_name, raw_decision,"
-                " standardized_decision) VALUES (%s, %s, %s)",
-                (MUNICIPALITY, raw, standardized),
+                " standardized_decision, utfall) VALUES (%s, %s, %s, %s)",
+                (MUNICIPALITY, raw, standardized, utfall),
             )
 
     def add_proposal(self, matter_id, *, raw_decision=None, voting_active=False):
@@ -112,6 +120,17 @@ class StatusResolutionMatchesTheView(unittest.TestCase):
             for row in self.store.list_by_municipality(MUNICIPALITY)
         }
 
+    def view_utfall(self) -> dict[str, str | None]:
+        with self.conn.cursor() as cur:
+            cur.execute("SELECT matter_id, utfall FROM proposals_public")
+            return {row["matter_id"]: row["utfall"] for row in cur.fetchall()}
+
+    def store_utfall(self) -> dict[str, str | None]:
+        return {
+            row["matter_id"]: row["utfall"]
+            for row in self.store.list_by_municipality(MUNICIPALITY)
+        }
+
     def assert_agree(self, *, omitted: dict[str, str | None]):
         """The two paths agree on every row the view publishes.
 
@@ -133,6 +152,18 @@ class StatusResolutionMatchesTheView(unittest.TestCase):
                 self.assertNotIn(matter_id, view)
                 self.assertEqual(store[matter_id], status)
 
+        # Utfall comes through the same join, so it must agree wherever
+        # Status does. A row the view drops has no Utfall on either path:
+        # delisting wins outright, and nothing hidden can carry an outcome.
+        view_utfall = self.view_utfall()
+        store_utfall = self.store_utfall()
+        for matter_id, utfall in view_utfall.items():
+            with self.subTest(matter_id=matter_id, published=True, axis="utfall"):
+                self.assertEqual(store_utfall[matter_id], utfall)
+        for matter_id in omitted:
+            with self.subTest(matter_id=matter_id, published=False, axis="utfall"):
+                self.assertIsNone(store_utfall[matter_id])
+
     # -- the corpus -------------------------------------------------------
 
     def test_every_national_status_resolves_the_same_on_both_paths(self):
@@ -145,6 +176,34 @@ class StatusResolutionMatchesTheView(unittest.TestCase):
                 omitted[str(index)] = status
 
         self.assert_agree(omitted=omitted)
+
+    def test_every_utfall_resolves_the_same_on_both_paths(self):
+        for index, utfall in enumerate(NATIONAL_UTFALL):
+            raw = f"Beslut {index}"
+            self.add_mapping(raw, "Beslut fattat", utfall)
+            self.add_proposal(str(index), raw_decision=raw)
+        # A label that only says the matter is closed: Beslut fattat, no Utfall.
+        self.add_mapping("Besvarad", "Beslut fattat")
+        self.add_proposal("closed", raw_decision="Besvarad")
+
+        self.assert_agree(omitted={})
+        self.assertEqual(
+            self.store_utfall(),
+            {
+                "0": "Genomförs",
+                "1": "Genomförs delvis",
+                "2": "Tas med i framtida planering",
+                "3": "Genomförs ej",
+                "closed": None,
+            },
+        )
+
+    def test_delisting_wins_over_an_utfall_on_both_paths(self):
+        self.add_mapping("Bifall", "Beslut fattat", "Genomförs")
+        self.add_proposal("delisted", raw_decision="Bifall")
+        self.delist("delisted")
+
+        self.assert_agree(omitted={"delisted": "Ej längre listad"})
 
     def test_the_three_visibility_cases_resolve_the_same(self):
         self.add_mapping("Beslutad", "Beslut fattat")
@@ -191,12 +250,21 @@ class StatusResolutionMatchesTheView(unittest.TestCase):
 
         with self.conn.cursor() as cur:
             cur.execute(
-                "UPDATE decision_mappings SET standardized_decision = 'Genomförs'"
+                "UPDATE decision_mappings SET utfall = 'Genomförs delvis'"
                 " WHERE raw_decision = 'Beslutad'"
             )
 
         self.assert_agree(omitted={})
-        self.assertEqual(self.store_status()["remapped"], "Genomförs")
+        self.assertEqual(self.store_utfall()["remapped"], "Genomförs delvis")
+
+        with self.conn.cursor() as cur:
+            cur.execute(
+                "UPDATE decision_mappings SET standardized_decision = 'Utredning pågår',"
+                " utfall = NULL WHERE raw_decision = 'Beslutad'"
+            )
+
+        self.assert_agree(omitted={})
+        self.assertEqual(self.store_status()["remapped"], "Utredning pågår")
 
     def test_the_whole_matrix_at_once(self):
         """Everything above in one corpus, so no case can pass only in isolation."""
@@ -207,6 +275,11 @@ class StatusResolutionMatchesTheView(unittest.TestCase):
             self.add_proposal(f"mapped-{index}", raw_decision=raw)
             if status in OMITTED_FROM_VISITOR:
                 omitted[f"mapped-{index}"] = status
+
+        for index, utfall in enumerate(NATIONAL_UTFALL):
+            raw = f"Beslut {index}"
+            self.add_mapping(raw, "Beslut fattat", utfall)
+            self.add_proposal(f"utfall-{index}", raw_decision=raw)
 
         self.add_proposal("silent")
         self.add_proposal("open", voting_active=True)
@@ -272,15 +345,16 @@ class EtlDelistingAgreesWithAdminSyncsRuleTranscribedIntoPython(unittest.TestCas
                 " in_system) VALUES (2080, %s, 'Falun', true)",
                 (MUNICIPALITY,),
             )
-            for raw, standardized in (
-                ("Bifallen", "Genomförs"),
-                ("Beslutad", "Beslut fattat"),
-                ("Avvisat", "Avvisat utan publicering"),
+            for raw, standardized, utfall in (
+                ("Bifallen", "Beslut fattat", "Genomförs"),
+                ("Beslutad", "Beslut fattat", None),
+                ("Avvisat", "Avvisat utan publicering", None),
             ):
                 cur.execute(
                     "INSERT INTO decision_mappings (municipality_safe_name,"
-                    " raw_decision, standardized_decision) VALUES (%s, %s, %s)",
-                    (MUNICIPALITY, raw, standardized),
+                    " raw_decision, standardized_decision, utfall)"
+                    " VALUES (%s, %s, %s, %s)",
+                    (MUNICIPALITY, raw, standardized, utfall),
                 )
             for matter_id, raw, voting_active in (
                 ("silent", None, False),

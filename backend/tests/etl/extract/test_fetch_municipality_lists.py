@@ -296,7 +296,12 @@ class FetchMunicipalityForSyncTests(unittest.TestCase):
                             orphan_stamp_allowed=fetched.orphan_stamp_allowed,
                         )
 
-                    self.assertEqual(store.get("ljusdal-2161", "existing-forslag"), existing)
+                    # The store resolves Utfall on read beside Status (ADR 0015);
+                    # an open Förslag has none.
+                    self.assertEqual(
+                        store.get("ljusdal-2161", "existing-forslag"),
+                        {**existing, "utfall": None},
+                    )
 
 
 if __name__ == "__main__":

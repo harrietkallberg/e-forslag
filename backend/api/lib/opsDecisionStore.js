@@ -22,7 +22,7 @@ export function createOpsDecisionStore() {
     /** @param {string} municipalitySafeName */
     async listMappings(municipalitySafeName) {
       return queryRows(
-        `SELECT municipality_safe_name, raw_decision, standardized_decision
+        `SELECT municipality_safe_name, raw_decision, standardized_decision, utfall
            FROM decision_mappings
           WHERE municipality_safe_name = $1
           ORDER BY raw_decision`,
@@ -51,17 +51,25 @@ export function createOpsDecisionStore() {
      * One row, upserted. `apply_ops_decision_mapping` used to write the
      * mapping and restamp every matching Förslag in one transaction; with
      * Status computed by join there is nothing left to reapply (ADR 0009),
-     * so this is a plain upsert.
-     * @param {{ municipality_safe_name: string, raw_decision: string, standardized_decision: string }} row
+     * so this is a plain upsert. Status and Utfall are written together, in
+     * one statement, so the row never passes through a pair migration 0005's
+     * constraints refuse.
+     * @param {{ municipality_safe_name: string, raw_decision: string, standardized_decision: string, utfall: string | null }} row
      */
     async applyMapping(row) {
       await execute(
         `INSERT INTO decision_mappings
-           (municipality_safe_name, raw_decision, standardized_decision)
-         VALUES ($1, $2, $3)
+           (municipality_safe_name, raw_decision, standardized_decision, utfall)
+         VALUES ($1, $2, $3, $4)
          ON CONFLICT (municipality_safe_name, raw_decision)
-         DO UPDATE SET standardized_decision = EXCLUDED.standardized_decision`,
-        [row.municipality_safe_name, row.raw_decision, row.standardized_decision],
+         DO UPDATE SET standardized_decision = EXCLUDED.standardized_decision,
+                       utfall = EXCLUDED.utfall`,
+        [
+          row.municipality_safe_name,
+          row.raw_decision,
+          row.standardized_decision,
+          row.utfall ?? null,
+        ],
       )
     },
   }

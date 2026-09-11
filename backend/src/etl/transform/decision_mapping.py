@@ -17,16 +17,28 @@ from etl.infra.db import fetch
 ACTIVE_STANDARDIZED_DECISION = "Röstning pågår"
 ORPHAN_RAW_DECISION = "Ej längre listad"
 
+# ADR 0005's closed set, as ADR 0015 narrowed it: where a Förslag is in the
+# process. Genomförs and Genomförs ej moved to NATIONAL_UTFALL. This copy, the
+# database CHECKs, `api/lib/opsDecisionMappings.js`, `frontend/src/lib/adminApi.ts`
+# and `frontend/src/lib/standardizedDecisions.ts` change together.
 NATIONAL_STATUS = frozenset(
     {
         "Avvisat utan publicering",
         "Utreds ej, för få röster",
         "Ej längre listad",
-        "Genomförs ej",
         "Utredning pågår",
         "Beslut fattat",
         "Röstning pågår",
+    }
+)
+
+# ADR 0015: what the Kommun decided. Optional, and only beside Beslut fattat.
+NATIONAL_UTFALL = frozenset(
+    {
         "Genomförs",
+        "Genomförs delvis",
+        "Tas med i framtida planering",
+        "Genomförs ej",
     }
 )
 
@@ -149,6 +161,26 @@ def resolve_standardized_decision(
     if row.get("raw_decision") is None and row.get("voting_active"):
         return ACTIVE_STANDARDIZED_DECISION
     return mapped_decision
+
+
+def resolve_utfall(
+    row: Mapping[str, Any],
+    mapped_utfall: Optional[str] = None,
+) -> Optional[str]:
+    """Utfall of a *stored* Förslag, resolved the way the view does (ADR 0015).
+
+    Utfall rides on the same `decision_mappings` row as Status, so the adapter
+    hands over what that row says. Delisting wins outright here as it does for
+    Status: a Förslag resolved to *Ej längre listad* carries no outcome, even
+    when its label names one. A Förslag with no raw label has no mapping row,
+    and so no Utfall, which is why ADR 0011's still-open rule needs no branch.
+
+    If the view's `utfall` CASE changes, this changes with it;
+    `tests/etl/load/test_status_matches_the_view.py` holds the two together.
+    """
+    if row.get("delisted_at"):
+        return None
+    return mapped_utfall
 
 
 def has_leftover_status(row: Mapping[str, Any]) -> bool:

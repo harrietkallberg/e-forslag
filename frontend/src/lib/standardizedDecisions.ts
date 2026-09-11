@@ -1,6 +1,7 @@
 /**
- * Closed national Status set (CONTEXT.md, ADR 0005).
- * Visitor chips exist only for the six visible values.
+ * Closed national Status and Utfall sets (CONTEXT.md, ADR 0005 as amended by
+ * ADR 0015). A Förslag shows one chip: its Utfall when the Kommun stated one,
+ * otherwise its Status. Status chips exist only for the four visible values.
  */
 export type StandardizedDecisionMeta = {
   /** Label shown on cards and Förslagsdetalj */
@@ -13,12 +14,26 @@ const VISITOR_STATUS_CHIP: Record<string, StandardizedDecisionMeta> = {
   'Röstning pågår': { label: 'Röstning pågår', tone: '#2563EB' },
   'Utredning pågår': { label: 'Utredning pågår', tone: '#D97706' },
   'Beslut fattat': { label: 'Beslut fattat', tone: '#7DD3FC' },
-  Genomförs: { label: 'Genomförs', tone: '#16A34A' },
-  'Genomförs ej': { label: 'Genomförs ej', tone: '#DC2626' },
   'Utreds ej, för få röster': {
     label: 'Utreds ej, för få röster',
     tone: '#9CA3AF',
   },
+}
+
+/**
+ * What the Kommun decided (ADR 0015). Genomförs and Genomförs ej keep the
+ * green and red they had as Statusar, so visitors see today's colours for
+ * today's outcomes; the two new values sit between them — light green, and a
+ * yellow kept clear of Utredning pågår's orange.
+ */
+const VISITOR_UTFALL_CHIP: Record<string, StandardizedDecisionMeta> = {
+  Genomförs: { label: 'Genomförs', tone: '#16A34A' },
+  'Genomförs delvis': { label: 'Genomförs delvis', tone: '#86EFAC' },
+  'Tas med i framtida planering': {
+    label: 'Tas med i framtida planering',
+    tone: '#FACC15',
+  },
+  'Genomförs ej': { label: 'Genomförs ej', tone: '#DC2626' },
 }
 
 const OMITTED_FROM_VISITOR = new Set([
@@ -29,14 +44,15 @@ const OMITTED_FROM_VISITOR = new Set([
 /**
  * Old persisted Status → canonical visitor Status (CONTEXT.md).
  * Chips always show the national label, not the former name.
+ *
+ * The old labels that named an outcome (Genomfört, Avslag, Avvisad) are not
+ * here: an outcome is an Utfall now, and reading one out of a label the
+ * database no longer holds would be inferring what the Kommun did not state.
  */
 const LEGACY_TO_CANONICAL: Record<string, string> = {
   inkommen: 'Röstning pågår',
   'under beredning': 'Utredning pågår',
   beslutad: 'Beslut fattat',
-  genomfört: 'Genomförs',
-  avslag: 'Genomförs ej',
-  avvisad: 'Genomförs ej',
   'utreds ej': 'Utreds ej, för få röster',
   'för få röster': 'Utreds ej, för få röster',
 }
@@ -59,6 +75,16 @@ export function lookupStandardizedDecision(
   if (OMITTED_FROM_VISITOR.has(key)) return null
   const canonical = LEGACY_TO_CANONICAL[key.toLowerCase()] ?? key
   return metaByLowercase[canonical.toLowerCase()] ?? null
+}
+
+/**
+ * Lookup display metadata for a decision_mappings.utfall value. Exact match:
+ * the set is closed and has no legacy spellings to forgive.
+ */
+export function lookupUtfall(
+  utfall: string | null | undefined,
+): StandardizedDecisionMeta | null {
+  return VISITOR_UTFALL_CHIP[(utfall || '').trim()] ?? null
 }
 
 export function isOmittedFromVisitor(

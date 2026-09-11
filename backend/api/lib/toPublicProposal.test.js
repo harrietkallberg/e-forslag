@@ -100,4 +100,20 @@ describe('toPublicProposal', () => {
     assert.equal(pub.summary, 'Bygg ut cykelvägar')
     assert.equal(pub.description, 'Lång originaltext')
   })
+
+  it('returns the Utfall beside the Status, both under their own names (ADR 0015)', () => {
+    const pub = toPublicProposal({
+      ...row,
+      voting_active: false,
+      standardized_decision: 'Beslut fattat',
+      utfall: 'Genomförs delvis',
+    })
+    assert.equal(pub.standardized_decision, 'Beslut fattat')
+    assert.equal(pub.utfall, 'Genomförs delvis')
+  })
+
+  it('returns utfall as null when the Kommun has stated no outcome', () => {
+    const pub = toPublicProposal(row)
+    assert.equal(pub.utfall, null)
+  })
 })

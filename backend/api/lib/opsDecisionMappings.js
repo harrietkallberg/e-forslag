@@ -5,20 +5,39 @@
  * next read, because `proposals_public` computes Status by joining this table
  * (ADR 0009). Nothing is stamped onto Förslag here, and no `progress_num` is
  * carried through — it is dropped, not normalised.
+ *
+ * The row holds a raw label's whole meaning: a Status and, when the label
+ * states what was decided, an Utfall (ADR 0015). Both are written together,
+ * so moving a label off Beslut fattat takes its Utfall with it.
  */
 
 import { authorizeOps } from './opsMunicipalities.js'
 import { ORPHAN_RAW_DECISION } from './orphanStatus.js'
 
+/**
+ * The Statusar an operator may map a raw label to: ADR 0015's six, less
+ * Röstning pågår, which comes from `voting_active` (ADR 0011). This list, the
+ * database CHECKs, `etl/transform/decision_mapping.py`,
+ * `frontend/src/lib/adminApi.ts` and `frontend/src/lib/standardizedDecisions.ts`
+ * change together.
+ */
 export const AVSLUTADE_MAPPING_TARGETS = Object.freeze([
   'Avvisat utan publicering',
   'Utreds ej, för få röster',
   'Ej längre listad',
-  'Genomförs ej',
   'Utredning pågår',
   'Beslut fattat',
-  'Genomförs',
 ])
+
+/** ADR 0015's Utfall. Each is allowed only beside `UTFALL_STATUS`. */
+export const UTFALL_TARGETS = Object.freeze([
+  'Genomförs',
+  'Genomförs delvis',
+  'Tas med i framtida planering',
+  'Genomförs ej',
+])
+
+export const UTFALL_STATUS = 'Beslut fattat'
 
 function mappingKey(municipalitySafeName, rawDecision) {
   return `${municipalitySafeName}\0${rawDecision}`
@@ -86,6 +105,7 @@ function toWorkspaceMapping(row) {
   return {
     raw_decision: row.raw_decision,
     standardized_decision: row.standardized_decision,
+    utfall: row.utfall ?? null,
   }
 }
 
@@ -101,6 +121,28 @@ export function unmappedRawDecisions(mappings, rawDecisions) {
     unmapped.push(raw)
   }
   return unmapped
+}
+
+/**
+ * Why a Status/Utfall pair cannot be written, or null when it can.
+ *
+ * The database refuses the same pairs (migration 0005); refusing here too is
+ * what turns an operator's mistake into a 400 naming it, rather than a 500
+ * naming a constraint.
+ *
+ * @param {string} standardizedDecision
+ * @param {string | null} utfall
+ */
+export function mappingRefusal(standardizedDecision, utfall) {
+  if (!AVSLUTADE_MAPPING_TARGETS.includes(standardizedDecision)) {
+    return 'Invalid Status'
+  }
+  if (utfall === null) return null
+  if (!UTFALL_TARGETS.includes(utfall)) return 'Invalid Utfall'
+  if (standardizedDecision !== UTFALL_STATUS) {
+    return `An Utfall is only allowed with Status ${UTFALL_STATUS}`
+  }
+  return null
 }
 
 /**
@@ -154,6 +196,7 @@ export async function getOpsDecisionWorkspace(
  *   municipalitySafeName: string,
  *   rawDecision: string,
  *   standardizedDecision: string,
+ *   utfall?: string | null,
  * }} input
  */
 export async function upsertOpsDecisionMapping(
@@ -164,6 +207,7 @@ export async function upsertOpsDecisionMapping(
     municipalitySafeName,
     rawDecision,
     standardizedDecision,
+    utfall = null,
   },
 ) {
   const denied = authorizeOps(deps, { providedSecret, clientKey })
@@ -172,14 +216,16 @@ export async function upsertOpsDecisionMapping(
   if (isBlankRaw(rawDecision) || isSentinelRaw(rawDecision)) {
     return { status: 400, body: { error: 'Invalid raw_decision' } }
   }
-  if (!AVSLUTADE_MAPPING_TARGETS.includes(standardizedDecision)) {
-    return { status: 400, body: { error: 'Invalid Status' } }
+  const refusal = mappingRefusal(standardizedDecision, utfall)
+  if (refusal) {
+    return { status: 400, body: { error: refusal } }
   }
 
   await deps.store.applyMapping({
     municipality_safe_name: municipalitySafeName,
     raw_decision: rawDecision,
     standardized_decision: standardizedDecision,
+    utfall,
   })
 
   const mappings = await deps.store.listMappings(municipalitySafeName)
