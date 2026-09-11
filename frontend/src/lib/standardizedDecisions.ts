@@ -78,8 +78,10 @@ export function lookupStandardizedDecision(
 }
 
 /**
- * Lookup display metadata for a decision_mappings.utfall value. Exact match:
- * the set is closed and has no legacy spellings to forgive.
+ * Lookup display metadata for a decision_mappings.utfall value. Case-sensitive,
+ * with no legacy spellings to forgive: the set is closed and only ever written
+ * through the database's CHECK. Surrounding whitespace is ignored, as it is for
+ * Status.
  */
 export function lookupUtfall(
   utfall: string | null | undefined,

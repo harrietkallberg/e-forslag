@@ -290,16 +290,10 @@ export async function apiAdminDecisionWorkspace(
   return res.json()
 }
 
-/**
- * Write one raw label's mapping: its Status and, with Beslut fattat only, an
- * Utfall (ADR 0015). The PUT carries the label's whole meaning, so leaving
- * `utfall` out clears any the row had.
- */
 export async function apiAdminUpsertDecisionMapping(
   municipalitySafeName: string,
   rawDecision: string,
   standardizedDecision: string,
-  utfall: string | null = null,
   secret: string | null = getAdminSecret(),
 ): Promise<OpsDecisionWorkspace> {
   const headers: Record<string, string> = {
@@ -314,7 +308,6 @@ export async function apiAdminUpsertDecisionMapping(
       body: JSON.stringify({
         raw_decision: rawDecision,
         standardized_decision: standardizedDecision,
-        utfall,
       }),
     },
   )
