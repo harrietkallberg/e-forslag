@@ -654,6 +654,21 @@ def sync_one_municipality(
         raise
 
 
+def _display_name(municipality: Mapping) -> str:
+    """How a Kommun is named in the run's progress lines.
+
+    `proper_name` is nullable on `municipalities`, so it falls back to `name`
+    and then to `safe_name`, which is always there. The names are for a person
+    reading the log. What a machine reads (`SyncOutcome`, the exit message)
+    stays in safe_names.
+    """
+    return (
+        municipality.get("proper_name")
+        or municipality.get("name")
+        or municipality["safe_name"]
+    )
+
+
 def sync_each_municipality(municipalities, sync_one, *, mode: str = "direct"):
     """Run `sync_one` over every Kommun, isolating each failure. -> (rows, failures).
 
@@ -661,9 +676,17 @@ def sync_each_municipality(municipalities, sync_one, *, mode: str = "direct"):
     is all of it: `sync_one_municipality` records the failed run and then
     re-raises, which is only useful because something catches the re-raise and
     keeps walking. One broken feed must not fail the other 52 — Kommun 3 of 53
-    throwing has to leave Kommun 4 syncing. The failure count comes back rather
-    than being swallowed here, so `main` can still exit non-zero: isolation
-    means the run continues, not that nobody is told.
+    throwing has to leave Kommun 4 syncing. Isolation means the run continues,
+    not that nobody is told: each failure is printed here, and the Kommun
+    records it in `sync_runs` itself.
+
+    The failure count that comes back is this pass's own tally, and it no
+    longer decides the exit status. That decision needs to know *which*
+    Kommuner failed, so that they can be run again, and a count cannot say.
+    `sync_with_a_second_attempt` collects them as they fail and leaves the
+    exit to `report_outcome`. The count is still returned so that this loop
+    stays usable and testable on its own: a single pass says how it went
+    without its caller having to track identities.
 
     Taking the per-Kommun work as one callable rather than as its nine
     dependencies is what makes that testable: the loop's own behaviour has
@@ -678,11 +701,7 @@ def sync_each_municipality(municipalities, sync_one, *, mode: str = "direct"):
     failures = 0
 
     for municipality in tqdm(municipalities, desc="Syncing municipalities", unit="mun"):
-        proper_name = (
-            municipality.get("proper_name")
-            or municipality.get("name")
-            or municipality["safe_name"]
-        )
+        proper_name = _display_name(municipality)
         # The connection is autocommit, so a statement that failed inside this
         # Kommun cannot poison the next one's.
         try:
@@ -764,7 +783,7 @@ def sync_with_a_second_attempt(municipalities, sync_one, *, mode: str = "direct"
 
     tqdm.write(
         f"Second attempt for {len(failed_once)} that failed: "
-        + ", ".join(m["safe_name"] for m in failed_once)
+        + ", ".join(_display_name(m) for m in failed_once)
     )
     failed_twice: list = []
     retried_rows, _failures = sync_each_municipality(
