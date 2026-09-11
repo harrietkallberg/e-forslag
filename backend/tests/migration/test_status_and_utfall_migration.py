@@ -264,6 +264,20 @@ class TheRewriteOfTheMappingRows(unittest.TestCase):
             self.apply_0005()
         self.assertIn("Godkänd", str(raised.exception))
 
+    def test_a_database_with_forslag_but_no_mappings_fails_the_migration(self):
+        # Only a truly fresh database may skip the rewrite. One whose mappings
+        # are gone has Förslag already hidden; applying 0005 there must stop,
+        # not report success.
+        with self.conn.cursor() as cur:
+            cur.execute(
+                "INSERT INTO proposals (municipality_safe_name, matter_id, raw_decision)"
+                " VALUES ('falun-2080', '1', 'Godkänd')"
+            )
+
+        with self.assertRaises(psycopg.errors.RaiseException) as raised:
+            self.apply_0005()
+        self.assertIn("Godkänd", str(raised.exception))
+
     def test_a_row_the_table_does_not_name_still_on_an_old_status_fails_the_migration(self):
         self.seed_today()
         self.seed([("falun-2080", "Beviljat", "Genomförs")])

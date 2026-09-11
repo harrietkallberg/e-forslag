@@ -49,10 +49,10 @@ adminDecisionMappingsRouter.put('/:municipalitySafeName', async (req, res) => {
       res.status(400).json({ error: 'raw_decision and standardized_decision are required' })
       return
     }
-    // Optional (ADR 0015): absent or null means the label states no outcome.
-    // A PUT carries the label's whole meaning, so absent clears a previous one.
-    const utfall = body.utfall ?? null
-    if (utfall !== null && typeof utfall !== 'string') {
+    // Optional (ADR 0015). Absent leaves the row's Utfall alone while its
+    // Status stays Beslut fattat; null says the label states no outcome.
+    const utfall = 'utfall' in body ? body.utfall : undefined
+    if (utfall != null && typeof utfall !== 'string') {
       res.status(400).json({ error: 'utfall must be a string or null' })
       return
     }

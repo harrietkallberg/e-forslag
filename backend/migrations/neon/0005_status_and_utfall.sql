@@ -96,11 +96,13 @@ DO $$
 DECLARE
   problem TEXT;
 BEGIN
-  -- A database with no mappings at all — a fresh branch, or the throwaway
+  -- A truly fresh database — no mappings and no Förslag, like the throwaway
   -- schema every SQL test builds from this series — has nothing to rewrite
-  -- and no Förslag that could drop out of sight. Anything with even one
-  -- mapping is held to the whole table.
-  IF NOT EXISTS (SELECT 1 FROM decision_mappings) THEN
+  -- and nothing that could drop out of sight. Anything holding either is held
+  -- to the whole table: a database whose mappings are gone but whose Förslag
+  -- remain is exactly the one that must not be told all is well.
+  IF NOT EXISTS (SELECT 1 FROM decision_mappings)
+     AND NOT EXISTS (SELECT 1 FROM proposals) THEN
     RETURN;
   END IF;
 

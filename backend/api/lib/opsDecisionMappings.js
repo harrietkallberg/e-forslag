@@ -29,7 +29,7 @@ export const AVSLUTADE_MAPPING_TARGETS = Object.freeze([
   'Beslut fattat',
 ])
 
-/** ADR 0015's Utfall. Each is allowed only beside `UTFALL_STATUS`. */
+/** ADR 0015's Utfall. Each is allowed only beside `STATUS_ALLOWING_UTFALL`. */
 export const UTFALL_TARGETS = Object.freeze([
   'Genomförs',
   'Genomförs delvis',
@@ -37,7 +37,7 @@ export const UTFALL_TARGETS = Object.freeze([
   'Genomförs ej',
 ])
 
-export const UTFALL_STATUS = 'Beslut fattat'
+export const STATUS_ALLOWING_UTFALL = 'Beslut fattat'
 
 function mappingKey(municipalitySafeName, rawDecision) {
   return `${municipalitySafeName}\0${rawDecision}`
@@ -139,8 +139,8 @@ export function mappingRefusal(standardizedDecision, utfall) {
   }
   if (utfall === null) return null
   if (!UTFALL_TARGETS.includes(utfall)) return 'Invalid Utfall'
-  if (standardizedDecision !== UTFALL_STATUS) {
-    return `An Utfall is only allowed with Status ${UTFALL_STATUS}`
+  if (standardizedDecision !== STATUS_ALLOWING_UTFALL) {
+    return `An Utfall is only allowed with Status ${STATUS_ALLOWING_UTFALL}`
   }
   return null
 }
@@ -207,7 +207,7 @@ export async function upsertOpsDecisionMapping(
     municipalitySafeName,
     rawDecision,
     standardizedDecision,
-    utfall = null,
+    utfall,
   },
 ) {
   const denied = authorizeOps(deps, { providedSecret, clientKey })
@@ -216,7 +216,21 @@ export async function upsertOpsDecisionMapping(
   if (isBlankRaw(rawDecision) || isSentinelRaw(rawDecision)) {
     return { status: 400, body: { error: 'Invalid raw_decision' } }
   }
-  const refusal = mappingRefusal(standardizedDecision, utfall)
+
+  // `utfall` left out means "not changing it", not "none". The ops page that
+  // predates Utfall sends only a Status, and re-saving one of migration 0005's
+  // rewritten rows must not quietly erase what the Kommun decided. An
+  // explicit null clears it, and so does leaving Beslut fattat, since no other
+  // Status may carry one.
+  let resolvedUtfall = utfall ?? null
+  if (utfall === undefined && standardizedDecision === STATUS_ALLOWING_UTFALL) {
+    const existing = (await deps.store.listMappings(municipalitySafeName)).find(
+      (row) => row.raw_decision === rawDecision,
+    )
+    resolvedUtfall = existing?.utfall ?? null
+  }
+
+  const refusal = mappingRefusal(standardizedDecision, resolvedUtfall)
   if (refusal) {
     return { status: 400, body: { error: refusal } }
   }
@@ -225,7 +239,7 @@ export async function upsertOpsDecisionMapping(
     municipality_safe_name: municipalitySafeName,
     raw_decision: rawDecision,
     standardized_decision: standardizedDecision,
-    utfall,
+    utfall: resolvedUtfall,
   })
 
   const mappings = await deps.store.listMappings(municipalitySafeName)

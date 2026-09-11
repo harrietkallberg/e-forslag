@@ -357,4 +357,55 @@ describe('Utfall on a decision mapping (ADR 0015)', () => {
     }
     assert.deepEqual(writes, [])
   })
+
+  function decidedStore() {
+    return createMemoryOpsDecisionStore({
+      mappings: [
+        {
+          municipality_safe_name: 'falun-2080',
+          raw_decision: 'Genomförs delvis',
+          standardized_decision: 'Beslut fattat',
+          utfall: 'Genomförs delvis',
+        },
+      ],
+    })
+  }
+
+  it('keeps the Utfall a row has when a save says nothing about it', async () => {
+    // The ops page that predates Utfall sends only a Status. Re-saving one of
+    // the rows migration 0005 rewrote must not quietly turn its visitor chip
+    // back into Beslut fattat.
+    const store = decidedStore()
+
+    const result = await upsertOpsDecisionMapping(authDeps(store), {
+      providedSecret: ADMIN_SECRET,
+      municipalitySafeName: 'falun-2080',
+      rawDecision: 'Genomförs delvis',
+      standardizedDecision: 'Beslut fattat',
+    })
+
+    assert.equal(result.status, 200)
+    assert.deepEqual(result.body.mappings, [
+      {
+        raw_decision: 'Genomförs delvis',
+        standardized_decision: 'Beslut fattat',
+        utfall: 'Genomförs delvis',
+      },
+    ])
+  })
+
+  it('clears the Utfall when a save says null', async () => {
+    const store = decidedStore()
+
+    const result = await upsertOpsDecisionMapping(authDeps(store), {
+      providedSecret: ADMIN_SECRET,
+      municipalitySafeName: 'falun-2080',
+      rawDecision: 'Genomförs delvis',
+      standardizedDecision: 'Beslut fattat',
+      utfall: null,
+    })
+
+    assert.equal(result.status, 200)
+    assert.equal(result.body.mappings[0].utfall, null)
+  })
 })
