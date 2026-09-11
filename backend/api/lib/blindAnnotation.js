@@ -162,16 +162,16 @@ function refuse(error) {
  *
  * @param {{
  *   seed: string,
- *   labels: (store: any) => Promise<string[]>,
+ *   readLabels: (store: any) => Promise<string[]>,
  *   labelRefusal: string,
  * }} queue
  *   `seed` fixes the order and the re-check draw, and is fixed forever:
  *   changing it reshuffles the queue under an operator who is halfway through
- *   it. `labels` is the vocabulary in the order the card offers it, which is
- *   also the order of the number keys. `labelRefusal` is the error for a label
+ *   it. `readLabels` reads the vocabulary in the order the card offers it,
+ *   which is also the order of the number keys. `labelRefusal` is the error for a label
  *   outside it.
  */
-export function createBlindAnnotationQueue({ seed, labels, labelRefusal }) {
+export function createBlindAnnotationQueue({ seed, readLabels, labelRefusal }) {
   const defaultDraw = stateDrawFor(seed)
 
   function drawOf(deps) {
@@ -179,7 +179,7 @@ export function createBlindAnnotationQueue({ seed, labels, labelRefusal }) {
   }
 
   async function stateWith(store, row, counted = null) {
-    const offered = await labels(store)
+    const offered = await readLabels(store)
     const progress = counted ?? (await store.countAnswers())
     return {
       card: row ? toAnnotationCard(row) : null,
@@ -258,7 +258,7 @@ export function createBlindAnnotationQueue({ seed, labels, labelRefusal }) {
       return refuse('A skipped answer carries no label')
     }
     if (outcome === 'labelled') {
-      const offered = await labels(deps.store)
+      const offered = await readLabels(deps.store)
       if (typeof label !== 'string' || !offered.includes(label)) {
         return refuse(labelRefusal)
       }

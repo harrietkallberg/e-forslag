@@ -18,8 +18,8 @@ import {
   getAdminSecret,
   isConnectFormKommun,
   setAdminSecret,
-  type AmneAnnotationAnswer,
-  type AmneAnnotationState,
+  type BlindAnnotationAnswer,
+  type BlindAnnotationState,
   type ConfirmRefusalReason,
   type ConnectKommunResult,
   type OpsDecisionWorkspace,
@@ -630,9 +630,9 @@ type AnnotationQueue = {
   modeLabel: string
   heading: string
   keys: readonly string[]
-  next: () => Promise<AmneAnnotationState>
-  answer: (answer: AmneAnnotationAnswer) => Promise<AmneAnnotationState>
-  undo: () => Promise<AmneAnnotationState>
+  next: () => Promise<BlindAnnotationState>
+  answer: (answer: BlindAnnotationAnswer) => Promise<BlindAnnotationState>
+  undo: () => Promise<BlindAnnotationState>
 }
 
 type AnnotationMode = 'amne' | 'forslagstyp'
@@ -703,7 +703,7 @@ function BlindAnnotationQueue({
   const colors = getColors(themeMode)
   const headingId = useId()
   const noteId = useId()
-  const [state, setState] = useState<AmneAnnotationState | null>(null)
+  const [state, setState] = useState<BlindAnnotationState | null>(null)
   const [unsure, setUnsure] = useState(false)
   const [note, setNote] = useState('')
   const [busy, setBusy] = useState(false)
@@ -726,7 +726,7 @@ function BlindAnnotationQueue({
     }
   }, [queue])
 
-  async function run(request: () => Promise<AmneAnnotationState>) {
+  async function run(request: () => Promise<BlindAnnotationState>) {
     if (inFlight.current) return
     inFlight.current = true
     setBusy(true)

@@ -53,7 +53,7 @@ export function orderLabels(labels) {
 
 const queue = createBlindAnnotationQueue({
   seed: QUEUE_SEED,
-  labels: async (store) => orderLabels(await store.listLabels()),
+  readLabels: async (store) => orderLabels(await store.listLabels()),
   labelRefusal: 'label must be one of amnen',
 })
 

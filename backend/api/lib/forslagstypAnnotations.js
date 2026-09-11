@@ -44,8 +44,8 @@ export const FORSLAGSTYP_LABELS = Object.freeze(['E-förslag', 'Synpunkt', 'Fela
 
 const queue = createBlindAnnotationQueue({
   seed: FORSLAGSTYP_QUEUE_SEED,
-  labels: async () => [...FORSLAGSTYP_LABELS],
-  labelRefusal: 'label must be one of E-förslag, Synpunkt, Felanmälan or Fråga',
+  readLabels: async () => [...FORSLAGSTYP_LABELS],
+  labelRefusal: `label must be one of ${FORSLAGSTYP_LABELS.join(', ')}`,
 })
 
 export const getNextForslagstypAnnotation = queue.next
