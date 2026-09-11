@@ -37,6 +37,24 @@ class FakeSession:
         return self.response
 
 
+class FeedResponse:
+    """What a Kommun's list feed answers with: a 200 whose JSON carries `rows`.
+
+    For the tests that drive the real extractor (`fetch_municipality_lists`,
+    `fetch_municipality_for_sync`) over a portal double. Each row is handed
+    over in the provider's own list shape.
+    """
+
+    def __init__(self, rows):
+        self._rows = rows
+
+    def raise_for_status(self):
+        return None
+
+    def json(self):
+        return {"rows": self._rows}
+
+
 class FakeObjectStore:
     """The surface `NeonObjectStore` exposes: upload, remove, exists, list, URL.
 

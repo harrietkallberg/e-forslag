@@ -29,10 +29,10 @@ from repo_paths import BACKEND_DIR, WORKFLOWS_DIR
 # runs. backend-tests.yml is not one of them — it runs the test suites.
 #
 # All four read DATABASE_URL; only three of them currently run on a schedule.
-# `embed-classify-proposals.yml` has its `schedule:` and `workflow_dispatch:`
-# commented out, so it fires on nothing and would not report a missing secret.
-# Not asserted — uncommenting that cron is a decision, not a regression — but
-# the handoff's human-tasks list says so, because the secret note implies four.
+# `embed-classify-proposals.yml` is `workflow_dispatch:` only while the Ämne work
+# is paused (ADR 0014, #112), so it fires only when someone runs it by hand. That
+# is asserted below, because a workflow with no trigger at all is a broken file
+# to GitHub (#113). Uncommenting its cron is a decision, not a regression.
 JOB_WORKFLOWS = {
     "sync-proposals.yml": "sync-proposals",
     "embed-classify-proposals.yml": "embed-classify-proposals",
@@ -184,6 +184,35 @@ class BackendTestsWorkflowStaysAsItIsTests(unittest.TestCase):
             package["scripts"]["test:aggregation"],
             "python -m pytest tests/etl tests/jobs tests/migration -q",
         )
+
+
+def active_lines(name: str) -> str:
+    """The workflow with its comment lines removed, which is what GitHub reads."""
+    return "\n".join(
+        line for line in workflow_text(name).splitlines()
+        if not line.lstrip().startswith("#")
+    )
+
+
+class WorkflowTriggersTests(unittest.TestCase):
+    """When each job fires (#113)."""
+
+    def test_the_daily_sync_is_scheduled_off_the_hour(self):
+        """GitHub delays scheduled runs that start on the hour the most; the
+        04:00 run of 2026-09-11 started 4½ hours late."""
+        crons = re.findall(r'cron:\s*"([^"]+)"', active_lines("sync-proposals.yml"))
+
+        self.assertEqual(crons, ["17 3 * * *"])
+        self.assertNotEqual(crons[0].split()[0], "0")
+
+    def test_embed_classify_is_manual_only_while_the_amne_work_is_paused(self):
+        """No trigger at all is a broken workflow to GitHub; a schedule would
+        restart the paused Ämne work (ADR 0014, #112). So: dispatch, only."""
+        workflow = active_lines("embed-classify-proposals.yml")
+
+        self.assertRegex(workflow, r"(?m)^\s*workflow_dispatch:\s*$")
+        self.assertNotRegex(workflow, r"(?m)^\s*schedule:")
+        self.assertNotIn("cron:", workflow)
 
 
 if __name__ == "__main__":

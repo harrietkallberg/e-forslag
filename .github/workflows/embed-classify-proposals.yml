@@ -1,10 +1,13 @@
 name: Embed and classify Ämne
 
 on:
+  # Manual only while the Ämne work is paused (ADR 0014, #112). A workflow with
+  # no trigger at all is reported by GitHub as a broken file on every push,
+  # which is why this one line stays even with nothing scheduled (#113).
+  workflow_dispatch:
   #schedule:
-    # After daily sync (04:00 UTC). Keep separable so sync success ≠ embedding uptime.
+    # After daily sync (03:17 UTC). Keep separable so sync success ≠ embedding uptime.
     # - cron: "30 5 * * *"
-  #workflow_dispatch:
 
 jobs:
   embed-classify:
