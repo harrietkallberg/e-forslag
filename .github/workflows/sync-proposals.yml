@@ -2,9 +2,11 @@ name: Sync municipal proposals to Neon
 
 on:
   schedule:
-    # Runs every day at 06:00 Stockholm time.
-    # GitHub Actions uses UTC → 04:00 UTC ≈ 06:00 CET.
-    - cron: "0 4 * * *"
+    # Every day at 03:17 UTC. Cron is UTC and ignores daylight saving, so that
+    # is 05:17 Stockholm time in summer (CEST) and 04:17 in winter (CET).
+    # Deliberately off the hour: GitHub delays scheduled runs that start on the
+    # hour the most, and the 04:00 run of 2026-09-11 started 4½ hours late (#113).
+    - cron: "17 3 * * *"
   workflow_dispatch: # Trigger manually or via API
     inputs:
       municipality:
