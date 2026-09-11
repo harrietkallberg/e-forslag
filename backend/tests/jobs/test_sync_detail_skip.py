@@ -16,7 +16,7 @@ from __future__ import annotations
 
 import unittest
 
-from fakes import FakeConn, FakeObjectStore
+from fakes import FakeConn, FakeObjectStore, FeedResponse
 
 from etl.extract.url_fetch import fetch_municipality_for_sync
 from etl.load.proposals_store import MemoryProposalsStore
@@ -33,17 +33,6 @@ EDITED = "edited-avslutat"
 AKTIVT = "aktivt-forslag"
 
 STORAGE_PATH = f"{MUNICIPALITY}/{UNCHANGED}/0-underlag.pdf"
-
-
-class FeedResponse:
-    def __init__(self, rows):
-        self._rows = rows
-
-    def raise_for_status(self):
-        return None
-
-    def json(self):
-        return {"rows": self._rows}
 
 
 class DetailResponse:

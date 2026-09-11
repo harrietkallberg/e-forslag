@@ -22,6 +22,7 @@ from __future__ import annotations
 import unittest
 
 import requests
+from fakes import FeedResponse
 
 from etl.extract.url_fetch import (
     LIST_FEED_RETRY_WAITS,
@@ -44,17 +45,6 @@ def refused():
         "HTTPSConnectionPool(host='e-tjanster.example.se', port=443): "
         "Max retries exceeded ([Errno 111] Connection refused)"
     )
-
-
-class FeedResponse:
-    def __init__(self, rows):
-        self._rows = rows
-
-    def raise_for_status(self):
-        return None
-
-    def json(self):
-        return {"rows": self._rows}
 
 
 class StatusResponse:
@@ -136,10 +126,30 @@ class ATransientFailureRecoversInsideTheFetch(unittest.TestCase):
         self.assertEqual(sleeps, [LIST_FEED_RETRY_WAITS[0]])
         self.assertTrue(result.orphan_stamp_allowed)
 
+    def test_a_reset_mid_body_then_success_returns_the_feed(self):
+        """A reset after the headers arrived, while the body was streaming.
+
+        `requests` raises `ChunkedEncodingError` for it, which is neither a
+        `ConnectionError` nor a `Timeout`, so it needs naming on its own. It is
+        still the "reset" the issue asks to retry.
+        """
+        mid_body = requests.exceptions.ChunkedEncodingError(
+            "Connection broken: ConnectionResetError(104, 'Connection reset by peer')"
+        )
+        self.assertNotIsInstance(mid_body, (requests.ConnectionError, requests.Timeout))
+        portal = ScriptedPortal(active=[mid_body, FeedResponse(ACTIVE_ROWS)])
+
+        result, sleeps = fetch_lists(portal)
+
+        self.assertEqual([p["proposal_id"] for p in result.active], ["101"])
+        self.assertEqual(portal.requests["activedata"], 2)
+        self.assertEqual(sleeps, [LIST_FEED_RETRY_WAITS[0]])
+
     def test_every_transient_kind_is_retried(self):
         transient = {
             "connection refused": refused(),
             "connection reset": requests.ConnectionError("Connection reset by peer"),
+            "reset mid-body": requests.exceptions.ChunkedEncodingError("Connection broken"),
             "dns": requests.ConnectionError("Failed to resolve 'e-tjanster.example.se'"),
             "connect timeout": requests.ConnectTimeout("connect timed out"),
             "read timeout": requests.ReadTimeout("read timed out"),

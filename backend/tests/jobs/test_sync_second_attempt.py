@@ -22,7 +22,9 @@ What has to hold:
 from __future__ import annotations
 
 import unittest
+from contextlib import redirect_stdout
 from functools import partial
+from io import StringIO
 
 import requests
 from fakes import FakeConn, FakeObjectStore
@@ -253,6 +255,42 @@ class TheExitCodeReadsTheSecondAttempt(unittest.TestCase):
     def test_a_clean_run_exits_cleanly(self):
         with self.assertLogs("jobs.sync_proposals", level="INFO"):
             report_outcome(sync_with_a_second_attempt(KOMMUNER, Flaky()))
+
+
+class TheSecondAttemptIsAnnouncedByName(unittest.TestCase):
+    """The progress lines are for a person, so they use the names around them.
+
+    `SyncOutcome` and the exit message keep safe_names, because those are for
+    machines and grep. The line that opens the second pass sits among
+    per-Kommun lines that say "Sundsvall", so it says "Sundsvall" too.
+    """
+
+    @staticmethod
+    def second_attempt_line(municipalities, sync_one) -> str:
+        printed = StringIO()
+        with redirect_stdout(printed):
+            sync_with_a_second_attempt(municipalities, sync_one)
+        (line,) = [
+            line for line in printed.getvalue().splitlines()
+            if line.startswith("Second attempt")
+        ]
+        return line
+
+    def test_the_failed_kommuner_are_listed_by_proper_name(self):
+        line = self.second_attempt_line(
+            KOMMUNER, Flaky({"sundsvall-2281": 1, "ange-2260": 1})
+        )
+
+        self.assertEqual(line, "Second attempt for 2 that failed: Sundsvall, Ånge")
+
+    def test_a_kommun_with_no_proper_name_falls_back_the_same_way(self):
+        """`proper_name` is nullable; the fallback is the one the loop uses."""
+        line = self.second_attempt_line(
+            [{"safe_name": "ovanaker-2121", "name": "Ovanåker"}, {"safe_name": "ljusdal-2161"}],
+            Flaky({"ovanaker-2121": 1, "ljusdal-2161": 1}),
+        )
+
+        self.assertEqual(line, "Second attempt for 2 that failed: Ovanåker, ljusdal-2161")
 
 
 if __name__ == "__main__":

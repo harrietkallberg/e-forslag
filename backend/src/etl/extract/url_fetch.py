@@ -228,16 +228,26 @@ def is_transient_list_feed_error(error: BaseException) -> bool:
     and a feed without a usable `rows` list (`ValueError`). Retrying those only
     delays a failure the Kommun has to record anyway, so they stay failures.
 
-    `requests` wraps socket errors in its own `ConnectionError` and `Timeout`.
-    The built-in `ConnectionError` and `TimeoutError` are listed too, because
-    `http_get` is injectable and a caller that is not `requests` raises those.
+    `requests` wraps socket errors in its own `ConnectionError` and `Timeout`,
+    except for a reset that lands after the headers, while the body is still
+    arriving. That one surfaces as `ChunkedEncodingError`, a sibling of the two
+    rather than a subclass. It is the same broken connection, so it is listed
+    here too. The built-in `ConnectionError` and `TimeoutError` are listed
+    because `http_get` is injectable and a caller that is not `requests` raises
+    those.
     """
     if isinstance(error, requests.HTTPError):
         status = getattr(error.response, "status_code", None)
         return status in TRANSIENT_HTTP_STATUSES
     return isinstance(
         error,
-        (requests.ConnectionError, requests.Timeout, ConnectionError, TimeoutError),
+        (
+            requests.ConnectionError,
+            requests.Timeout,
+            requests.exceptions.ChunkedEncodingError,
+            ConnectionError,
+            TimeoutError,
+        ),
     )
 
 
