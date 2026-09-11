@@ -668,6 +668,11 @@ def sync_each_municipality(municipalities, sync_one, *, mode: str = "direct"):
     Taking the per-Kommun work as one callable rather than as its nine
     dependencies is what makes that testable: the loop's own behaviour has
     nothing to do with feeds, stores or credentials.
+
+    It is also what lets the end-of-run second attempt be built on top of this
+    loop rather than inside it (`sync_with_a_second_attempt`): both passes are
+    calls to this function, so the contract above holds on each without being
+    restated.
     """
     total_rows = 0
     failures = 0
@@ -692,6 +697,108 @@ def sync_each_municipality(municipalities, sync_one, *, mode: str = "direct"):
             tqdm.write(f"{proper_name}: Sync failed. Error: {error}")
 
     return total_rows, failures
+
+
+@dataclass(frozen=True)
+class SyncOutcome:
+    """What a whole run came to, once every failed Kommun has had its second try.
+
+    `recovered` and `still_failing` are safe_names, in the order the Kommuner
+    first failed, so the exit message can name them. Only `still_failing`
+    decides the exit code. A Kommun that recovered already has its failed first
+    attempt in `sync_runs`, which is where a blip belongs: visible to anyone who
+    looks, without marking a run failed when every Kommun in it did sync.
+    """
+
+    total_rows: int
+    recovered: tuple = ()
+    still_failing: tuple = ()
+
+
+def _noting_failures(sync_one, failed: list):
+    """`sync_one`, appending each Kommun it throws for to `failed` and re-raising.
+
+    The re-raise is what keeps `sync_each_municipality` the only place a
+    failure is caught, reported and counted. This wrapper only watches.
+    """
+
+    def attempt(municipality):
+        try:
+            return sync_one(municipality)
+        except Exception:
+            failed.append(municipality)
+            raise
+
+    return attempt
+
+
+def sync_with_a_second_attempt(municipalities, sync_one, *, mode: str = "direct") -> SyncOutcome:
+    """Run every Kommun once, then each one that failed once more (#113).
+
+    The fetch already retries a transient failure, over about twelve seconds.
+    This is the coarser net under it, for a host that stays away longer than
+    that. On 2026-09-11 Sundsvall's host refused a connection at 09:24 and was
+    back well before the run ended twenty minutes later, but nothing asked it
+    again, so it lost the day. Waiting until the end of the run, rather than
+    retrying straight away, is the point: a whole pass over the other Kommuner
+    is the backoff, and it costs nothing, because that work had to be done anyway.
+
+    Both passes go through `sync_each_municipality`, so its isolation contract
+    covers the second pass exactly as it covers the first: a Kommun that throws
+    again is recorded, and the next one still gets its second attempt. Nothing
+    here catches anything. `_noting_failures` only watches the re-raise go by.
+
+    Every attempt calls `sync_one` afresh, so every attempt opens its own
+    `sync_runs` row. A failed first attempt stays in the history as a failure,
+    and is not overwritten by the success that followed it.
+
+    There is exactly one second attempt. A Kommun that fails twice is broken
+    for today, and a third pass would only delay the run's exit status.
+    """
+    failed_once: list = []
+    total_rows, _failures = sync_each_municipality(
+        municipalities, _noting_failures(sync_one, failed_once), mode=mode
+    )
+    if not failed_once:
+        return SyncOutcome(total_rows)
+
+    tqdm.write(
+        f"Second attempt for {len(failed_once)} that failed: "
+        + ", ".join(m["safe_name"] for m in failed_once)
+    )
+    failed_twice: list = []
+    retried_rows, _failures = sync_each_municipality(
+        failed_once, _noting_failures(sync_one, failed_twice), mode=mode
+    )
+    still = {m["safe_name"] for m in failed_twice}
+    return SyncOutcome(
+        total_rows + retried_rows,
+        recovered=tuple(m["safe_name"] for m in failed_once if m["safe_name"] not in still),
+        still_failing=tuple(m["safe_name"] for m in failed_twice),
+    )
+
+
+def report_outcome(outcome: SyncOutcome) -> None:
+    """The run's last log line, and its exit status.
+
+    The exit status is non-zero only for a Kommun still failing after its
+    second attempt. That is the case a human has to look at. One that recovered
+    has already been handled, and is counted on the same line so that a blip
+    is still visible.
+    """
+    logger.info(
+        "Done. Total proposals synced: %s (recovered on a second attempt: %s, "
+        "still failing: %s)",
+        outcome.total_rows,
+        len(outcome.recovered),
+        len(outcome.still_failing),
+    )
+    if outcome.still_failing:
+        raise SystemExit(
+            f"{len(outcome.still_failing)} municipalities failed to sync after a "
+            f"second attempt ({len(outcome.recovered)} recovered): "
+            + ", ".join(outcome.still_failing)
+        )
 
 
 def parse_args(argv=None) -> argparse.Namespace:
@@ -779,13 +886,9 @@ def main(argv=None):
                 full_refetch=args.full,
             )
 
-        total_rows, failures = sync_each_municipality(
-            municipalities, sync_one, mode=write_target.mode
+        report_outcome(
+            sync_with_a_second_attempt(municipalities, sync_one, mode=write_target.mode)
         )
-
-        logger.info("Done. Total proposals synced: %s (failures=%s)", total_rows, failures)
-        if failures:
-            raise SystemExit(f"{failures} municipalities failed to sync")
 
 
 if __name__ == "__main__":
