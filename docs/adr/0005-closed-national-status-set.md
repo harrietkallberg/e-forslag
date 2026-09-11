@@ -1,5 +1,7 @@
 # Closed national Status set
 
+> **Amended by ADR 0015 (2026-09-11):** *Genomförs* and *Genomförs ej* leave the Status set and become values of **Utfall**, a separate axis for what the Kommun decided. Status is now six values; the visitor chip shows the Utfall when it's known.
+
 Mitt Förslag normalizes each Kommun's raw labels onto a closed national Status set of eight: Avvisat utan publicering; Utreds ej, för få röster; Ej längre listad; Genomförs ej; Utredning pågår; Beslut fattat; Röstning pågår; Genomförs. Mappings can be corrected onto this set; the set itself does not vary by Kommun. **Aktivt förslag** is exactly Status Röstning pågår; every other Status is Avslutat. Förslag with Status Avvisat utan publicering or Ej längre listad are omitted from all visitor surfaces — the public proposals API does not return them, and a deep link behaves as not found. Visitors see Status as the canonical label plus a fixed color — not a progress bar.
 
 ## Visitor colors

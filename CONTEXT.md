@@ -17,8 +17,8 @@ A Förslag that is no longer open for voting on the Kommun's system. Visitor lis
 _Avoid_: Inactive, old (as the sole product term); listing abandoned or unpublished-rejected Förslag as Avslutade the visitor can see
 
 **Status**:
-Where a Förslag sits in the municipal process. A closed national set of eight values (below). Each Kommun's raw labels map onto this set and can be remapped; the set itself does not vary by Kommun.
-_Avoid_: Kategori, category (for process position); treating a Kommun's raw label as Status; per-kommun Status vocabularies; Inkommen, Under beredning, Avvisad, Avslag, Beslutad, Genomfört, Utreds ej, För få röster (as product Status)
+Where a Förslag sits in the municipal process. A closed national set of six values (below). What the Kommun decided is a separate axis, Utfall. Each Kommun's raw labels map onto this set, and can be remapped; the set itself does not vary by Kommun and is extended only by a product decision, never from ops.
+_Avoid_: Kategori, category (for process position); treating a Kommun's raw label as Status; per-kommun Status vocabularies; Genomförs, Genomförs ej as Status (they are Utfall); Inkommen, Under beredning, Avvisad, Avslag, Beslutad, Genomfört, Utreds ej, För få röster (as product Status)
 
 **Röstning pågår**:
 Open for voting on the Kommun's system. Exactly Aktivt förslag.
@@ -29,16 +29,8 @@ The Kommun is investigating after voting closed. Avslutat on Mitt Förslag.
 _Avoid_: Under beredning (old label)
 
 **Beslut fattat**:
-A municipal decision exists; Mitt Förslag does not know whether it will be implemented.
-_Avoid_: Beslutad (old label)
-
-**Genomförs**:
-The Kommun is implementing the Förslag.
-_Avoid_: Genomfört as a separate Status
-
-**Genomförs ej**:
-The Kommun has decided not to implement.
-_Avoid_: Avslag, Avvisad (old labels)
+A municipal decision exists. What was decided, when the Kommun says so, is the Förslag's Utfall; a raw label that only says the matter is closed (Arkiverat, Besvarad) gives Beslut fattat with no Utfall.
+_Avoid_: Beslutad (old label); inferring an Utfall the Kommun did not state
 
 **Utreds ej, för få röster**:
 The Kommun will not investigate, typically because too few people voted. Shown to visitors.
@@ -52,6 +44,26 @@ _Avoid_: showing it as Avslutat the visitor can see
 The Kommun stopped listing the Förslag without a formal archive outcome. Omitted from all visitor surfaces, including the public proposals API.
 _Avoid_: visitor badge; listing it as Avslutat for Omföreslå
 
+**Utfall**:
+What the Kommun decided about a Förslag. A closed national set of four values (below). Optional, and only alongside Status Beslut fattat. A Kommun's raw label maps onto a Status and, when the label states the decision, an Utfall. Visitors see one label per Förslag: its Utfall when known, otherwise its Status. The set does not vary by Kommun and is extended only by a product decision, never from ops.
+_Avoid_: Beslut (as the name of this axis; it collides with Beslut fattat); Resultat; an Utfall without Status Beslut fattat; per-kommun Utfall vocabularies
+
+**Genomförs**:
+The Kommun has decided to implement the Förslag in full.
+_Avoid_: Genomfört, Bifall, Godkänd (as product Utfall)
+
+**Genomförs delvis**:
+The Kommun has decided to implement part of the Förslag.
+_Avoid_: collapsing it into Genomförs
+
+**Tas med i framtida planering**:
+The Kommun will not implement the Förslag now but carries it into future planning or budget work.
+_Avoid_: collapsing it into Genomförs or Genomförs ej
+
+**Genomförs ej**:
+The Kommun has decided not to implement the Förslag.
+_Avoid_: Avslag, Avvisad (as product Utfall)
+
 **Ämne**:
 What a Förslag is about (trafik, skola, park, …). Mitt Förslag owns the field and vocabulary. A Kommun-supplied topic label (e.g. Göteborg's Gäller / `concerns`) may be copied into Ämne when present; otherwise Mitt Förslag may assign one. The national vocabulary is seeded from Göteborg's small fixed label set and may grow when Göteborg introduces a new label. Optional — a Förslag can have none. Övrigt/Annat is never an Ämne: a Förslag labelled or classified as Övrigt/Annat has no Ämne. Separate axis from Status. Shown on proposal cards (Kommunsida, Hela Sverige, and Startsida trending) and Förslagsdetalj when present (design mocks may label this “kategori”; the product term is Ämne). Filter-by-Ämne is not a product surface yet.
 _Avoid_: Kategori, category, topic (as the product term); treating Ämne as required; reading `concerns` in the product as if it were Ämne; letting arbitrary non-Göteborg source strings expand the national vocabulary; conflating Ämne with Status; showing Övrigt/Annat as an Ämne
@@ -59,6 +71,10 @@ _Avoid_: Kategori, category, topic (as the product term); treating Ämne as requ
 **Ämnesannotering**:
 An operator's own judgement of which Ämne a Förslag belongs to, made blind: from its title and opening text alone, without seeing the Kommun, any Kommun-supplied topic label, or the Förslag's current Ämne. Uses the Ämne vocabulary, where Övrigt/Annat means it fits nowhere, and may be marked unsure or carry a note. It is the reference for judging Ämne quality, both Mitt Förslag's assigned Ämne and Göteborg's own labels. It never sets a Förslag's Ämne and is never shown to visitors.
 _Avoid_: facit, ground truth (as the product term); treating a Kommun-supplied label as an Ämnesannotering; showing annotations on visitor surfaces
+
+**Förslagstyp**:
+What kind of submission a Förslag really is, whatever the Kommun's system called it: an E-förslag, a Synpunkt, a Felanmälan or a Fråga. Collected by an operator through blind annotation, like Ämnesannotering. It has no visitor effect yet: whether a Synpunkt or Felanmälan should be hidden, badged or filtered is a later product decision, made once annotation shows how common they are. Some Kommuner already state it in a raw label (e.g. "hanteras som en fråga, synpunkt eller felanmälan"). Such a label maps to a Status like any other, and that doesn't make it a Förslagstyp.
+_Avoid_: Kategori; Ämne (a separate axis); hiding or badging Förslag by Förslagstyp before that decision
 
 **Röstlänk**:
 The best public URL Mitt Förslag can give for engaging with a specific Förslag on the Kommun's system. Usually the readable matter page; for odd providers such as Göteborg, the shared portal where their proposals live. Attached when data is aggregated; may remain on Avslutade förslag; the UI only opens it.
