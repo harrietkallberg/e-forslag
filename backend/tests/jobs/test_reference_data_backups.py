@@ -288,7 +288,7 @@ class BackupReadersAgainstNeonTests(unittest.TestCase):
                 " standardized_decision) VALUES (%s, %s, %s)",
                 [
                     ("falun-2080", "Godkänd", "Beslut fattat"),
-                    ("falun-2080", "Avslag", "Utredning pågår"),
+                    ("falun-2080", "Avslag", "Beslut fattat"),
                 ],
             )
 
