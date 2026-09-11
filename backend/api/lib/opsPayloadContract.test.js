@@ -2,8 +2,9 @@
  * The ops payload contract, generated from the real builders (ADR 0012).
  *
  * `contracts/ops-payload.generated.json` is the one place the shape of every
- * `/api/admin/municipalities` and `/api/admin/amne-annotations` response body
- * is written down. This test builds
+ * `/api/admin/municipalities`, `/api/admin/amne-annotations` and
+ * `/api/admin/forslagstyp-annotations` response body is written down. This
+ * test builds
  * that file by calling the same functions the routes call — never by hand —
  * and fails when what they produce and what is committed have drifted apart.
  * `frontend/src/lib/opsPayloadContract.test.ts` then asserts the frontend's

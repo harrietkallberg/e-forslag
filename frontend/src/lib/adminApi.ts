@@ -304,36 +304,40 @@ export async function apiAdminUpsertDecisionMapping(
 }
 
 /**
- * One Ämnesannotering card, and the whole of it: an opaque id, the title and
- * the opening text. Nothing on it names the Kommun, Göteborg's Gäller label or
- * the current Ämne — the operator labels blind — and a re-check looks exactly
- * like a new card. `contracts/ops-payload.generated.json` pins this shape
+ * One blind annotation card, and the whole of it: an opaque id, the title and
+ * the opening text. Nothing on it names the Kommun, Göteborg's Gäller label,
+ * the current Ämne, the Status or the Utfall — the operator judges blind — and
+ * a re-check looks exactly like a new card. The Ämne and Förslagstyp queues
+ * serve the same card. `contracts/ops-payload.generated.json` pins this shape
  * (ADR 0012).
  */
-export type AmneAnnotationCard = {
+export type BlindAnnotationCard = {
   proposal_id: string
   title: string
   text: string
 }
 
 /** Answers given, not Förslag: nothing that could tell a re-check apart. */
-export type AmneAnnotationProgress = {
+export type BlindAnnotationProgress = {
   labelled: number
   skipped: number
 }
 
-/** What every annotation route answers with. `card` is null when nothing is left. */
-export type AmneAnnotationState = {
-  card: AmneAnnotationCard | null
+/**
+ * What every route of a blind annotation queue answers with. `card` is null
+ * when nothing is left; `labels` is the queue's vocabulary in key order.
+ */
+export type BlindAnnotationState = {
+  card: BlindAnnotationCard | null
   labels: string[]
-  progress: AmneAnnotationProgress
+  progress: BlindAnnotationProgress
 }
 
 /**
  * One answer. `shown_title`/`shown_text` echo exactly what the card displayed,
  * so the label stays tied to the text it was made on.
  */
-export type AmneAnnotationAnswer = {
+export type BlindAnnotationAnswer = {
   proposal_id: string
   outcome: 'labelled' | 'skipped'
   label: string | null
@@ -342,6 +346,12 @@ export type AmneAnnotationAnswer = {
   shown_title: string
   shown_text: string
 }
+
+/** The Ämnesannotering queue's payloads: the blind shapes, labelled with Ämnen. */
+export type AmneAnnotationCard = BlindAnnotationCard
+export type AmneAnnotationProgress = BlindAnnotationProgress
+export type AmneAnnotationState = BlindAnnotationState
+export type AmneAnnotationAnswer = BlindAnnotationAnswer
 
 const AMNE_ANNOTATIONS_URL = `${BASE_URL}/api/admin/amne-annotations`
 
@@ -353,7 +363,7 @@ function opsHeaders(secret: string | null, json = false): Record<string, string>
 }
 
 /** The three requests every blind annotation queue answers, at its own URL. */
-async function annotationNext(url: string, secret: string | null): Promise<AmneAnnotationState> {
+async function annotationNext(url: string, secret: string | null): Promise<BlindAnnotationState> {
   const res = await fetch(`${url}/next`, { headers: opsHeaders(secret) })
   if (!res.ok) throw await readError(res)
   return res.json()
@@ -361,9 +371,9 @@ async function annotationNext(url: string, secret: string | null): Promise<AmneA
 
 async function annotationAnswer(
   url: string,
-  answer: AmneAnnotationAnswer,
+  answer: BlindAnnotationAnswer,
   secret: string | null,
-): Promise<AmneAnnotationState> {
+): Promise<BlindAnnotationState> {
   const res = await fetch(url, {
     method: 'POST',
     headers: opsHeaders(secret, true),
@@ -373,7 +383,7 @@ async function annotationAnswer(
   return res.json()
 }
 
-async function annotationUndo(url: string, secret: string | null): Promise<AmneAnnotationState> {
+async function annotationUndo(url: string, secret: string | null): Promise<BlindAnnotationState> {
   const res = await fetch(`${url}/undo`, { method: 'POST', headers: opsHeaders(secret) })
   if (!res.ok) throw await readError(res)
   return res.json()
@@ -407,8 +417,8 @@ export async function apiAdminAmneAnnotationUndo(
  * keys 1–4; the card carries no Status or Utfall. Pinned by
  * `contracts/ops-payload.generated.json` like the Ämne payloads (ADR 0012).
  */
-export type ForslagstypAnnotationState = AmneAnnotationState
-export type ForslagstypAnnotationAnswer = AmneAnnotationAnswer
+export type ForslagstypAnnotationState = BlindAnnotationState
+export type ForslagstypAnnotationAnswer = BlindAnnotationAnswer
 
 const FORSLAGSTYP_ANNOTATIONS_URL = `${BASE_URL}/api/admin/forslagstyp-annotations`
 
