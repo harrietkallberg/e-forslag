@@ -6,10 +6,10 @@ import {
 import {
   getOpsDecisionWorkspace,
   listFlaggedDecisionMappings,
-  previewOpsDecisionDrafts,
   saveOpsDecisionDrafts,
   upsertOpsDecisionMapping,
 } from '../lib/opsDecisionMappings.js'
+import { previewOpsDecisionDrafts } from '../lib/opsDecisionPreview.js'
 import { createOpsDecisionStore } from '../lib/opsDecisionStore.js'
 
 export const adminDecisionMappingsRouter = Router()

@@ -125,8 +125,7 @@ function LabelRow({
   // En äldre rad kan stå på en Status ops inte längre kan välja (Röstning
   // pågår, ADR 0011). Den visas som nuvarande värde, men erbjuds inte som mål.
   const legacy =
-    label.standardized_decision !== null &&
-    !(AVSLUTADE_MAPPING_TARGETS as readonly string[]).includes(label.standardized_decision)
+    label.standardized_decision !== null && !isMappingTarget(label.standardized_decision)
       ? label.standardized_decision
       : null
   const utfallAllowed = edit.status === STATUS_ALLOWING_UTFALL
