@@ -17,7 +17,7 @@ function VisitorShell() {
 export function AppRoutes() {
   return (
     <Routes>
-      <Route path="/fancy-cat-ops" element={<FancyCatOps />} />
+      <Route path="/fancy-cat-ops/*" element={<FancyCatOps />} />
       <Route element={<VisitorShell />}>
         <Route path="/" element={<Landing />} />
         <Route path="/startsida" element={<Landing />} />

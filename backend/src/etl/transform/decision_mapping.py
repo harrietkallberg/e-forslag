@@ -82,9 +82,11 @@ def fetch_decision_mappings(conn) -> list:
     """
     return fetch(
         conn,
-        # `utfall` rides along (ADR 0015): the backup is the only off-platform
-        # copy of these judgements, and a row's Status alone is half of one.
-        "SELECT municipality_safe_name, raw_decision, standardized_decision, utfall"
+        # `utfall` rides along (ADR 0015), and so does the "behöver nytt värde"
+        # note (migration 0007): the backup is the only off-platform copy of
+        # these judgements, and a row's Status alone is half of one.
+        "SELECT municipality_safe_name, raw_decision, standardized_decision, utfall,"
+        " needs_new_value_note"
         " FROM decision_mappings"
         " ORDER BY municipality_safe_name, raw_decision",
     )
