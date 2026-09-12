@@ -1,6 +1,8 @@
 /**
  * The Förslagstyp annotation store: SQL only, no decisions (those are in
- * forslagstypAnnotations.js, whose memory store has this exact surface).
+ * forslagstypAnnotations.js). It has every method the queue calls. The memory
+ * store there has the same ones, plus a `rows()` test hook and a `listLabels`
+ * this queue never calls.
  *
  * It is the shared annotation-table store (blindAnnotationStore.js) over
  * `forslagstyp_annotations`. There is no vocabulary to read: the four

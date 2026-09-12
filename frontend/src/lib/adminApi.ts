@@ -347,11 +347,8 @@ export type BlindAnnotationAnswer = {
   shown_text: string
 }
 
-/** The Ämnesannotering queue's payloads: the blind shapes, labelled with Ämnen. */
-export type AmneAnnotationCard = BlindAnnotationCard
-export type AmneAnnotationProgress = BlindAnnotationProgress
+/** The Ämnesannotering queue's state: the blind shape, labelled with Ämnen. */
 export type AmneAnnotationState = BlindAnnotationState
-export type AmneAnnotationAnswer = BlindAnnotationAnswer
 
 const AMNE_ANNOTATIONS_URL = `${BASE_URL}/api/admin/amne-annotations`
 
@@ -397,7 +394,7 @@ export async function apiAdminAmneAnnotationNext(
 
 /** Record an answer; the response is the next card. */
 export async function apiAdminAmneAnnotationAnswer(
-  answer: AmneAnnotationAnswer,
+  answer: BlindAnnotationAnswer,
   secret: string | null = getAdminSecret(),
 ): Promise<AmneAnnotationState> {
   return annotationAnswer(AMNE_ANNOTATIONS_URL, answer, secret)
@@ -418,7 +415,6 @@ export async function apiAdminAmneAnnotationUndo(
  * `contracts/ops-payload.generated.json` like the Ämne payloads (ADR 0012).
  */
 export type ForslagstypAnnotationState = BlindAnnotationState
-export type ForslagstypAnnotationAnswer = BlindAnnotationAnswer
 
 const FORSLAGSTYP_ANNOTATIONS_URL = `${BASE_URL}/api/admin/forslagstyp-annotations`
 
@@ -430,7 +426,7 @@ export async function apiAdminForslagstypAnnotationNext(
 
 /** Record a Förslagstyp answer; the response is the next card. */
 export async function apiAdminForslagstypAnnotationAnswer(
-  answer: ForslagstypAnnotationAnswer,
+  answer: BlindAnnotationAnswer,
   secret: string | null = getAdminSecret(),
 ): Promise<ForslagstypAnnotationState> {
   return annotationAnswer(FORSLAGSTYP_ANNOTATIONS_URL, answer, secret)
