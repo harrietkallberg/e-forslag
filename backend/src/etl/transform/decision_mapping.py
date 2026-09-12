@@ -53,6 +53,20 @@ def unknown_national_status(decision_mappings: list) -> set:
     return unknown
 
 
+def unknown_national_utfall(decision_mappings: list) -> set:
+    """Return utfall values that are not in ADR 0015's closed Utfall set.
+
+    The same tripwire `unknown_national_status` is for Status: unreachable while
+    migration 0005's CHECK holds, and there to go red if that is ever relaxed.
+    """
+    unknown = set()
+    for row in decision_mappings:
+        name = row.get("utfall")
+        if name and name not in NATIONAL_UTFALL:
+            unknown.add(name)
+    return unknown
+
+
 def fetch_decision_mappings(conn) -> list:
     """The whole mapping table, ordered — for whoever needs all of it at once.
 
@@ -68,7 +82,9 @@ def fetch_decision_mappings(conn) -> list:
     """
     return fetch(
         conn,
-        "SELECT municipality_safe_name, raw_decision, standardized_decision"
+        # `utfall` rides along (ADR 0015): the backup is the only off-platform
+        # copy of these judgements, and a row's Status alone is half of one.
+        "SELECT municipality_safe_name, raw_decision, standardized_decision, utfall"
         " FROM decision_mappings"
         " ORDER BY municipality_safe_name, raw_decision",
     )

@@ -131,21 +131,27 @@ class DecisionMappingBackupTests(unittest.TestCase):
         {
             "municipality_safe_name": "falun-2080",
             "raw_decision": "Avslag",
-            "standardized_decision": "Genomförs ej",
+            "standardized_decision": "Beslut fattat",
+            "utfall": "Genomförs ej",
         },
         {
             "municipality_safe_name": "falun-2080",
-            "raw_decision": "Godkänd",
-            "standardized_decision": "Genomförs",
+            "raw_decision": "Utreds",
+            "standardized_decision": "Utredning pågår",
+            "utfall": None,
         },
         {
             "municipality_safe_name": "gavle-2180",
             "raw_decision": "Besvarad",
             "standardized_decision": "Beslut fattat",
+            "utfall": None,
         },
     ]
 
-    def test_a_mapping_is_just_raw_label_to_status(self):
+    def test_a_mapping_records_its_status_and_its_utfall(self):
+        # One row carries a raw label's whole meaning (ADR 0015), so the only
+        # off-platform copy (ADR 0009) must too: a restore from this file has
+        # to put back "Beslut fattat + Genomförs ej", not just "Beslut fattat".
         backup = mappings_backup.build_backup(self.ROWS)
 
         self.assertEqual(
@@ -153,10 +159,18 @@ class DecisionMappingBackupTests(unittest.TestCase):
             {
                 "municipality_decision_mappings": {
                     "falun-2080": {
-                        "Avslag": "Genomförs ej",
-                        "Godkänd": "Genomförs",
+                        "Avslag": {
+                            "standardized_decision": "Beslut fattat",
+                            "utfall": "Genomförs ej",
+                        },
+                        "Utreds": {
+                            "standardized_decision": "Utredning pågår",
+                            "utfall": None,
+                        },
                     },
-                    "gavle-2180": {"Besvarad": "Beslut fattat"},
+                    "gavle-2180": {
+                        "Besvarad": {"standardized_decision": "Beslut fattat", "utfall": None},
+                    },
                 }
             },
         )
@@ -280,21 +294,29 @@ class BackupReadersAgainstNeonTests(unittest.TestCase):
                 (code, safe_name, safe_name.title(), in_system, active_url),
             )
 
-    def test_the_mapping_read_returns_the_pair_and_its_status_in_a_stable_order(self):
+    def test_the_mapping_read_returns_the_pair_its_status_and_utfall_in_a_stable_order(self):
         self.add_municipality("falun-2080", 2080)
         with self.conn.cursor() as cur:
             cur.executemany(
                 "INSERT INTO decision_mappings (municipality_safe_name, raw_decision,"
-                " standardized_decision) VALUES (%s, %s, %s)",
+                " standardized_decision, utfall) VALUES (%s, %s, %s, %s)",
                 [
-                    ("falun-2080", "Godkänd", "Beslut fattat"),
-                    ("falun-2080", "Avslag", "Beslut fattat"),
+                    ("falun-2080", "Godkänd", "Beslut fattat", "Genomförs"),
+                    ("falun-2080", "Avslag", "Beslut fattat", "Genomförs ej"),
+                    ("falun-2080", "Besvarad", "Beslut fattat", None),
                 ],
             )
 
         rows = mappings_backup.fetch_decision_mappings(self.conn)
 
-        self.assertEqual([row["raw_decision"] for row in rows], ["Avslag", "Godkänd"])
+        self.assertEqual(
+            [(row["raw_decision"], row["standardized_decision"], row["utfall"]) for row in rows],
+            [
+                ("Avslag", "Beslut fattat", "Genomförs ej"),
+                ("Besvarad", "Beslut fattat", None),
+                ("Godkänd", "Beslut fattat", "Genomförs"),
+            ],
+        )
         self.assertNotIn("progress_num", rows[0])
 
     def test_the_municipality_read_covers_ansluten_kommuner_only(self):

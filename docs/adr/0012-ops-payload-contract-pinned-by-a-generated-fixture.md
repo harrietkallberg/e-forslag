@@ -32,7 +32,8 @@ longer existed. The drift surfaced only because a human read both sides.
   values still passes. Contract drift is the failure this addresses; correctness stays
   with each side's own tests.
 - The visitor API is not covered by this. Its contract is pinned differently — it does
-  not change at all (spec README rule 5), and `api/lib/pgTimestamp.js` pins even the
+  not change at all (`docs/specs/neon-migration/README.md` rule 5, since amended by
+  ADR 0015 for one additive field, `utfall`), and `api/lib/pgTimestamp.js` pins even the
   string form of its timestamps. If the visitor contract ever does start moving, this is
   the pattern to extend.
 

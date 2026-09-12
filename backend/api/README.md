@@ -24,11 +24,11 @@ HTTP API over Neon Postgres. There is no PostgREST and no anon key any more: thi
 ## Endpoints
 
 - `GET /api/health` – health check
-- `GET /api/proposals?municipality_safe_name=&limit=&include_avslutade=` – list Förslag from `proposals_public`. Aktiva only unless `include_avslutade` is set.
+- `GET /api/proposals?municipality_safe_name=&limit=&include_avslutade=` – list Förslag from `proposals_public`. Aktiva only unless `include_avslutade` is set. Each Förslag carries its Status as `standardized_decision` and, since ADR 0015, `utfall`: what the Kommun decided (Genomförs, Genomförs delvis, Tas med i framtida planering or Genomförs ej), or `null` when there is none. An Utfall only ever appears beside Status Beslut fattat. `utfall` is additive; no other field changed.
 - `GET /api/municipalities` – list municipalities for the map
 - `GET|POST /api/efterfragan?municipality_safe_name=` – Efterfrågan count / record (POST needs an `X-Client-Token` header)
 - `POST /api/admin/sync` – privileged proposal sync (Bearer `SYNC_TOKEN`). Upserts source- and ingest-owned columns only, and reconciles absences into `proposal_enrichment.delisted_at` (ADR 0002/0008).
-- `GET|PUT /api/admin/decision-mappings/:municipalitySafeName` – per-Kommun mapping workspace (Bearer `ADMIN_SECRET`)
+- `GET|PUT /api/admin/decision-mappings/:municipalitySafeName` – per-Kommun mapping workspace (Bearer `ADMIN_SECRET`). GET returns `{ mappings: [{ raw_decision, standardized_decision, utfall }], unmapped }`. PUT body: `{ raw_decision, standardized_decision, utfall? }`, where `standardized_decision` is one of the Avslutade Statusar and `utfall` one of the four Utfall, allowed only with Status Beslut fattat (400 otherwise; ADR 0015). Omitting `utfall` keeps the row's existing Utfall while its Status stays Beslut fattat; `null` clears it; any other Status clears it.
 - `GET /api/admin/amne-annotations/next` – next blind Ämnesannotering card: `{ card: { proposal_id, title, text } | null, labels, progress }` (Bearer `ADMIN_SECRET`)
 - `POST /api/admin/amne-annotations` – record one answer (`labelled` with a label from `amnen`, or `skipped`) and return the next card (Bearer `ADMIN_SECRET`)
 - `POST /api/admin/amne-annotations/undo` – remove the most recent answer and serve that Förslag again; 409 when there is none (Bearer `ADMIN_SECRET`)

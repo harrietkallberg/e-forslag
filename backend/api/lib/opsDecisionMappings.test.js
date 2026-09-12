@@ -161,12 +161,13 @@ describe('upsertOpsDecisionMapping', () => {
     // Status is a join now: one mapping row is written and nothing else, and
     // every Förslag picks it up on the next read of proposals_public. The
     // store has no way to write a Förslag at all — see its doc comment.
+    // No Utfall was sent, so none is written: whether the row keeps one is
+    // the store's to decide, in the same statement as the Status.
     assert.deepEqual(writes, [
       {
         municipality_safe_name: 'falun-2080',
         raw_decision: 'Beslutad',
         standardized_decision: 'Beslut fattat',
-        utfall: null,
       },
     ])
   })

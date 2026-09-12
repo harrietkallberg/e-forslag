@@ -4,7 +4,7 @@ import unittest
 
 from neon_test_schema import connect_to_temporary_schema, drop_schema, needs_database
 
-from etl.transform.decision_mapping import unknown_national_status
+from etl.transform.decision_mapping import unknown_national_status, unknown_national_utfall
 from jobs.check_decision_mappings import (
     _check,
     fetch_decision_mappings,
@@ -131,7 +131,7 @@ class DecisionMappingReaderTests(unittest.TestCase):
         )
         self.assertFalse(fetched[0]["in_system"])
 
-    def test_mapping_reader_returns_the_pair_and_its_national_status(self):
+    def test_mapping_reader_returns_the_pair_its_national_status_and_utfall(self):
         self.add_municipality("kommun-1", 1)
         self.add_mapping("kommun-1", "Beslutad", "Beslut fattat")
 
@@ -142,6 +142,8 @@ class DecisionMappingReaderTests(unittest.TestCase):
                     "municipality_safe_name": "kommun-1",
                     "raw_decision": "Beslutad",
                     "standardized_decision": "Beslut fattat",
+                    # ADR 0015: the read feeds the backup and the Utfall check.
+                    "utfall": None,
                 }
             ],
         )
@@ -375,6 +377,32 @@ class UnknownNationalStatusTests(unittest.TestCase):
                 {"standardized_decision": "Utredning pågår"},
                 {"standardized_decision": "Beslut fattat"},
                 {"standardized_decision": "Röstning pågår"},
+            ]
+        )
+        self.assertEqual(unknown, set())
+
+
+class UnknownNationalUtfallTests(unittest.TestCase):
+    """The same tripwire as for Status, on ADR 0015's other closed set."""
+
+    def test_flags_an_utfall_outside_the_four(self):
+        unknown = unknown_national_utfall(
+            [
+                {"standardized_decision": "Beslut fattat", "utfall": "Bifall"},
+                {"standardized_decision": "Beslut fattat", "utfall": "Genomförs"},
+            ]
+        )
+        self.assertEqual(unknown, {"Bifall"})
+
+    def test_accepts_the_four_CONTEXT_Utfall_names_and_none(self):
+        unknown = unknown_national_utfall(
+            [
+                {"standardized_decision": "Beslut fattat", "utfall": "Genomförs"},
+                {"standardized_decision": "Beslut fattat", "utfall": "Genomförs delvis"},
+                {"standardized_decision": "Beslut fattat", "utfall": "Tas med i framtida planering"},
+                {"standardized_decision": "Beslut fattat", "utfall": "Genomförs ej"},
+                {"standardized_decision": "Beslut fattat", "utfall": None},
+                {"standardized_decision": "Utredning pågår"},
             ]
         )
         self.assertEqual(unknown, set())
