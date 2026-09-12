@@ -61,10 +61,10 @@ import {
   createMemoryOpsDecisionStore,
   getOpsDecisionWorkspace,
   listFlaggedDecisionMappings,
-  previewOpsDecisionDrafts,
   saveOpsDecisionDrafts,
   upsertOpsDecisionMapping,
 } from './opsDecisionMappings.js'
+import { previewOpsDecisionDrafts } from './opsDecisionPreview.js'
 
 const CONTRACT_PATH = join(
   dirname(fileURLToPath(import.meta.url)),
@@ -377,6 +377,25 @@ async function decisionWorkspaceBodies() {
     adminSecret: ADMIN_SECRET,
     store: createMemoryOpsDecisionStore({
       kommuner: [FALUN_ANSLUTEN],
+      // What the database answers for the drafts below: the view before and
+      // after them, read in a rolled-back transaction (store.previewDrafts).
+      // "Avslag" hides two Förslag, "Delvis bifall" shows one.
+      preview: {
+        before: [
+          { id: 'a1', standardized_decision: 'Beslut fattat', utfall: 'Genomförs ej', visible: true },
+          { id: 'a2', standardized_decision: 'Beslut fattat', utfall: 'Genomförs ej', visible: true },
+          { id: 'b1', standardized_decision: 'Beslut fattat', utfall: null, visible: true },
+          { id: 'd1', standardized_decision: null, utfall: null, visible: false },
+          { id: 'u1', standardized_decision: null, utfall: null, visible: false },
+        ],
+        after: [
+          { id: 'a1', standardized_decision: null, utfall: null, visible: false },
+          { id: 'a2', standardized_decision: null, utfall: null, visible: false },
+          { id: 'b1', standardized_decision: 'Beslut fattat', utfall: null, visible: true },
+          { id: 'd1', standardized_decision: 'Beslut fattat', utfall: 'Genomförs delvis', visible: true },
+          { id: 'u1', standardized_decision: null, utfall: null, visible: false },
+        ],
+      },
       mappings: [
         {
           municipality_safe_name: 'falun-2080',
