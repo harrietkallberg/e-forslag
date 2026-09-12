@@ -14,7 +14,7 @@
     "staged_prior_in_system": null,
     "voting_threshold": 40,
     "voting_threshold_manually_verified": true,
-    "has_unmapped_decisions": true
+    "unmapped_label_count": 2
   },
   "list_staged": {
     "municipality_code": 1280,
@@ -31,7 +31,7 @@
     "staged_prior_in_system": false,
     "voting_threshold": null,
     "voting_threshold_manually_verified": false,
-    "has_unmapped_decisions": false
+    "unmapped_label_count": 0
   },
   "stage_with_estimate": {
     "municipality_code": 1280,
@@ -349,43 +349,212 @@
     }
   },
   "decision_workspace": {
-    "mappings": [
+    "kommun": {
+      "safe_name": "falun-2080",
+      "proper_name": "Falun",
+      "troskel": 40,
+      "troskel_manually_verified": true
+    },
+    "labels": [
+      {
+        "raw_decision": "Delvis bifall",
+        "forslag": 1,
+        "reached_troskel": 1,
+        "median_votes": 61,
+        "example_titles": [
+          "Hundrastgård"
+        ],
+        "standardized_decision": null,
+        "utfall": null,
+        "needs_new_value_note": null
+      },
+      {
+        "raw_decision": "Utreds",
+        "forslag": 1,
+        "reached_troskel": 0,
+        "median_votes": null,
+        "example_titles": [
+          "Utegym"
+        ],
+        "standardized_decision": null,
+        "utfall": null,
+        "needs_new_value_note": null
+      },
       {
         "raw_decision": "Avslag",
+        "forslag": 2,
+        "reached_troskel": 1,
+        "median_votes": 33.5,
+        "example_titles": [
+          "Ny lekplats",
+          "Fler bänkar"
+        ],
         "standardized_decision": "Beslut fattat",
-        "utfall": "Genomförs ej"
+        "utfall": "Genomförs ej",
+        "needs_new_value_note": null
       },
       {
         "raw_decision": "Besvarad",
+        "forslag": 1,
+        "reached_troskel": 1,
+        "median_votes": 40,
+        "example_titles": [
+          "Belysning i parken"
+        ],
         "standardized_decision": "Beslut fattat",
-        "utfall": null
+        "utfall": null,
+        "needs_new_value_note": "Besvarad säger varken bifall eller avslag"
       }
-    ],
-    "unmapped": [
-      "Delvis bifall",
-      "Utreds"
     ]
   },
+  "decision_preview": {
+    "changing_label": 3,
+    "becoming_hidden": 2,
+    "becoming_visible": 1,
+    "aktiva_affected": 0
+  },
+  "decision_drafts_refused": {
+    "status": 400,
+    "body": {
+      "error": "Utreds: An Utfall is only allowed with Status Beslut fattat"
+    }
+  },
   "decision_workspace_after_save": {
-    "mappings": [
+    "kommun": {
+      "safe_name": "falun-2080",
+      "proper_name": "Falun",
+      "troskel": 40,
+      "troskel_manually_verified": true
+    },
+    "labels": [
+      {
+        "raw_decision": "Utreds",
+        "forslag": 1,
+        "reached_troskel": 0,
+        "median_votes": null,
+        "example_titles": [
+          "Utegym"
+        ],
+        "standardized_decision": null,
+        "utfall": null,
+        "needs_new_value_note": null
+      },
       {
         "raw_decision": "Avslag",
-        "standardized_decision": "Beslut fattat",
-        "utfall": "Genomförs ej"
+        "forslag": 2,
+        "reached_troskel": 1,
+        "median_votes": 33.5,
+        "example_titles": [
+          "Ny lekplats",
+          "Fler bänkar"
+        ],
+        "standardized_decision": "Avvisat utan publicering",
+        "utfall": null,
+        "needs_new_value_note": "Avvisas utan prövning; inget värde säger det"
       },
       {
         "raw_decision": "Besvarad",
+        "forslag": 1,
+        "reached_troskel": 1,
+        "median_votes": 40,
+        "example_titles": [
+          "Belysning i parken"
+        ],
         "standardized_decision": "Beslut fattat",
-        "utfall": null
+        "utfall": null,
+        "needs_new_value_note": "Besvarad säger varken bifall eller avslag"
       },
       {
         "raw_decision": "Delvis bifall",
+        "forslag": 1,
+        "reached_troskel": 1,
+        "median_votes": 61,
+        "example_titles": [
+          "Hundrastgård"
+        ],
         "standardized_decision": "Beslut fattat",
-        "utfall": "Genomförs delvis"
+        "utfall": "Genomförs delvis",
+        "needs_new_value_note": null
       }
-    ],
-    "unmapped": [
-      "Utreds"
+    ]
+  },
+  "decision_mappings_flagged": {
+    "flagged": [
+      {
+        "municipality_safe_name": "falun-2080",
+        "proper_name": "Falun",
+        "raw_decision": "Avslag",
+        "standardized_decision": "Avvisat utan publicering",
+        "utfall": null,
+        "needs_new_value_note": "Avvisas utan prövning; inget värde säger det"
+      },
+      {
+        "municipality_safe_name": "falun-2080",
+        "proper_name": "Falun",
+        "raw_decision": "Besvarad",
+        "standardized_decision": "Beslut fattat",
+        "utfall": null,
+        "needs_new_value_note": "Besvarad säger varken bifall eller avslag"
+      }
+    ]
+  },
+  "decision_workspace_after_upsert": {
+    "kommun": {
+      "safe_name": "falun-2080",
+      "proper_name": "Falun",
+      "troskel": 40,
+      "troskel_manually_verified": true
+    },
+    "labels": [
+      {
+        "raw_decision": "Avslag",
+        "forslag": 2,
+        "reached_troskel": 1,
+        "median_votes": 33.5,
+        "example_titles": [
+          "Ny lekplats",
+          "Fler bänkar"
+        ],
+        "standardized_decision": "Avvisat utan publicering",
+        "utfall": null,
+        "needs_new_value_note": "Avvisas utan prövning; inget värde säger det"
+      },
+      {
+        "raw_decision": "Besvarad",
+        "forslag": 1,
+        "reached_troskel": 1,
+        "median_votes": 40,
+        "example_titles": [
+          "Belysning i parken"
+        ],
+        "standardized_decision": "Beslut fattat",
+        "utfall": null,
+        "needs_new_value_note": "Besvarad säger varken bifall eller avslag"
+      },
+      {
+        "raw_decision": "Delvis bifall",
+        "forslag": 1,
+        "reached_troskel": 1,
+        "median_votes": 61,
+        "example_titles": [
+          "Hundrastgård"
+        ],
+        "standardized_decision": "Beslut fattat",
+        "utfall": "Genomförs delvis",
+        "needs_new_value_note": null
+      },
+      {
+        "raw_decision": "Utreds",
+        "forslag": 1,
+        "reached_troskel": 0,
+        "median_votes": null,
+        "example_titles": [
+          "Utegym"
+        ],
+        "standardized_decision": "Utredning pågår",
+        "utfall": null,
+        "needs_new_value_note": null
+      }
     ]
   },
   "decision_mapping_refused": {

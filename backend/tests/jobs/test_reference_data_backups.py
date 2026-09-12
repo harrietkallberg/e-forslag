@@ -133,25 +133,31 @@ class DecisionMappingBackupTests(unittest.TestCase):
             "raw_decision": "Avslag",
             "standardized_decision": "Beslut fattat",
             "utfall": "Genomförs ej",
+            "needs_new_value_note": None,
         },
         {
             "municipality_safe_name": "falun-2080",
             "raw_decision": "Utreds",
             "standardized_decision": "Utredning pågår",
             "utfall": None,
+            "needs_new_value_note": "Kommunen skiljer på utreds och bereds",
         },
         {
             "municipality_safe_name": "gavle-2180",
             "raw_decision": "Besvarad",
             "standardized_decision": "Beslut fattat",
             "utfall": None,
+            "needs_new_value_note": None,
         },
     ]
 
-    def test_a_mapping_records_its_status_and_its_utfall(self):
+    def test_a_mapping_records_its_status_its_utfall_and_its_flag(self):
         # One row carries a raw label's whole meaning (ADR 0015), so the only
         # off-platform copy (ADR 0009) must too: a restore from this file has
-        # to put back "Beslut fattat + Genomförs ej", not just "Beslut fattat".
+        # to put back "Beslut fattat + Genomförs ej", not just "Beslut fattat",
+        # and a "behöver nytt värde" note (migration 0007) with the row it is
+        # about. The note is written even when null, like the Utfall, so every
+        # value has one shape and a diff shows only real changes.
         backup = mappings_backup.build_backup(self.ROWS)
 
         self.assertEqual(
@@ -162,14 +168,20 @@ class DecisionMappingBackupTests(unittest.TestCase):
                         "Avslag": {
                             "standardized_decision": "Beslut fattat",
                             "utfall": "Genomförs ej",
+                            "needs_new_value_note": None,
                         },
                         "Utreds": {
                             "standardized_decision": "Utredning pågår",
                             "utfall": None,
+                            "needs_new_value_note": "Kommunen skiljer på utreds och bereds",
                         },
                     },
                     "gavle-2180": {
-                        "Besvarad": {"standardized_decision": "Beslut fattat", "utfall": None},
+                        "Besvarad": {
+                            "standardized_decision": "Beslut fattat",
+                            "utfall": None,
+                            "needs_new_value_note": None,
+                        },
                     },
                 }
             },
@@ -294,27 +306,36 @@ class BackupReadersAgainstNeonTests(unittest.TestCase):
                 (code, safe_name, safe_name.title(), in_system, active_url),
             )
 
-    def test_the_mapping_read_returns_the_pair_its_status_and_utfall_in_a_stable_order(self):
+    def test_the_mapping_read_returns_each_rows_status_utfall_and_note_in_a_stable_order(self):
         self.add_municipality("falun-2080", 2080)
         with self.conn.cursor() as cur:
             cur.executemany(
                 "INSERT INTO decision_mappings (municipality_safe_name, raw_decision,"
-                " standardized_decision, utfall) VALUES (%s, %s, %s, %s)",
+                " standardized_decision, utfall, needs_new_value_note)"
+                " VALUES (%s, %s, %s, %s, %s)",
                 [
-                    ("falun-2080", "Godkänd", "Beslut fattat", "Genomförs"),
-                    ("falun-2080", "Avslag", "Beslut fattat", "Genomförs ej"),
-                    ("falun-2080", "Besvarad", "Beslut fattat", None),
+                    ("falun-2080", "Godkänd", "Beslut fattat", "Genomförs", None),
+                    ("falun-2080", "Avslag", "Beslut fattat", "Genomförs ej", None),
+                    ("falun-2080", "Besvarad", "Beslut fattat", None, "Ingen Utfall passar"),
                 ],
             )
 
         rows = mappings_backup.fetch_decision_mappings(self.conn)
 
         self.assertEqual(
-            [(row["raw_decision"], row["standardized_decision"], row["utfall"]) for row in rows],
             [
-                ("Avslag", "Beslut fattat", "Genomförs ej"),
-                ("Besvarad", "Beslut fattat", None),
-                ("Godkänd", "Beslut fattat", "Genomförs"),
+                (
+                    row["raw_decision"],
+                    row["standardized_decision"],
+                    row["utfall"],
+                    row["needs_new_value_note"],
+                )
+                for row in rows
+            ],
+            [
+                ("Avslag", "Beslut fattat", "Genomförs ej", None),
+                ("Besvarad", "Beslut fattat", None, "Ingen Utfall passar"),
+                ("Godkänd", "Beslut fattat", "Genomförs", None),
             ],
         )
         self.assertNotIn("progress_num", rows[0])

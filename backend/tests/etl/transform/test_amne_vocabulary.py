@@ -25,7 +25,8 @@ It is the one test that reads a populated database rather than the throwaway
 schema `neon_test_schema` builds, because an empty schema has no vocabulary to
 check against; that is the whole point of it. It still goes through
 `etl.infra.db`, so the production tripwire that refuses the production branch
-applies here too.
+applies here too. Like every database test here it is opt-in (RUN_NEON_TESTS=1)
+and refuses unless NEON_BRANCH names a dev branch (`tests/neon_test_schema.py`).
 """
 
 from __future__ import annotations
@@ -35,6 +36,7 @@ import unittest
 
 from goteborg_galler_vocabulary import VOCABULARY_PATH
 from goteborg_galler_vocabulary import goteborg_galler_labels as tracked_labels
+from neon_test_schema import needs_neon
 
 from etl.infra.db import DIRECT_ENV, POOLED_ENV, connect, fetch, load_env
 from etl.municipalities import GBG_MUNICIPALITY_SAFE_NAME
@@ -59,8 +61,8 @@ def published_galler_labels() -> set[str]:
 # The same pair `etl.infra.db.database_url` accepts, so the test runs wherever
 # the ETL itself would connect rather than skipping on a branch that only names
 # the unpooled string.
-@unittest.skipIf(
-    not (os.environ.get(POOLED_ENV) or os.environ.get(DIRECT_ENV)),
+@needs_neon(
+    bool(os.environ.get(POOLED_ENV) or os.environ.get(DIRECT_ENV)),
     f"needs {POOLED_ENV} or {DIRECT_ENV} naming a Neon dev branch"
     " carrying the corpus",
 )
