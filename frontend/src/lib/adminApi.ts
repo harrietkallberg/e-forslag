@@ -28,8 +28,12 @@ export type OpsMunicipality = {
   staged_prior_in_system: boolean | null
   voting_threshold: number | null
   voting_threshold_manually_verified: boolean
-  /** Added by the list route only; connect and confirm do not send it. */
-  has_unmapped_decisions?: boolean
+  /**
+   * How many of the Kommun's raw labels nobody has mapped — each one hides its
+   * Förslag (ADR 0009). Added by the list route only; connect and confirm do
+   * not send it. Zero for a Kommun that is not Ansluten.
+   */
+  unmapped_label_count?: number
 }
 
 /**
@@ -159,20 +163,76 @@ export function extractFeedPath(
   }
 }
 
-export type OpsDecisionMapping = {
+/**
+ * One raw label in a Kommun's decision workspace, mapped or not.
+ *
+ * `standardized_decision` is null while nobody has mapped the label, which
+ * hides every Förslag carrying it (ADR 0009). It can also be a Status an
+ * operator can no longer choose — a legacy row on Röstning pågår — so it is a
+ * string, not one of `AVSLUTADE_MAPPING_TARGETS`.
+ *
+ * `reached_troskel` is null when the Kommun has no Tröskel; `median_votes`
+ * when none of its Förslag has a vote count. `needs_new_value_note` is the
+ * "behöver nytt värde" flag: present means flagged.
+ */
+export type OpsDecisionLabel = {
   raw_decision: string
-  standardized_decision: string
-  /**
-   * What the Kommun decided (ADR 0015); null when the label states no outcome.
-   * The backend always sends it (pinned by the ops contract test); optional
-   * here only so the ops page and its mocks, frozen until Phase B, still build.
-   */
-  utfall?: string | null
+  forslag: number
+  reached_troskel: number | null
+  median_votes: number | null
+  example_titles: string[]
+  standardized_decision: string | null
+  utfall: string | null
+  needs_new_value_note: string | null
 }
 
+/**
+ * One Kommun's decision workspace. The Tröskel comes with whether an operator
+ * confirmed it, so an estimate is never shown as the Kommun's own number
+ * (ADR 0010). GET, Spara and the single-row PUT all answer with this.
+ */
 export type OpsDecisionWorkspace = {
-  mappings: OpsDecisionMapping[]
-  unmapped: string[]
+  kommun: {
+    safe_name: string
+    proper_name: string
+    troskel: number | null
+    troskel_manually_verified: boolean
+  }
+  labels: OpsDecisionLabel[]
+}
+
+/**
+ * A draft states a label's whole meaning. `utfall` and
+ * `needs_new_value_note` are always sent, null meaning none, so a save never
+ * leans on the backend's "left out keeps it" path.
+ */
+export type OpsDecisionDraft = {
+  raw_decision: string
+  standardized_decision: MappingTarget
+  utfall: UtfallValue | null
+  needs_new_value_note: string | null
+}
+
+/** What Granska reports: counts of Förslag, before anything is saved. */
+export type OpsDecisionPreview = {
+  changing_label: number
+  becoming_hidden: number
+  becoming_visible: number
+  aktiva_affected: number
+}
+
+/** A label an operator flagged "behöver nytt värde", with its Kommun. */
+export type OpsFlaggedMapping = {
+  municipality_safe_name: string
+  proper_name: string
+  raw_decision: string
+  standardized_decision: string
+  utfall: string | null
+  needs_new_value_note: string
+}
+
+export type OpsFlaggedMappings = {
+  flagged: OpsFlaggedMapping[]
 }
 
 /**
@@ -194,6 +254,20 @@ export const UTFALL_TARGETS = [
   'Tas med i framtida planering',
   'Genomförs ej',
 ] as const
+
+/** A Status an operator may map a raw label to. */
+export type MappingTarget = (typeof AVSLUTADE_MAPPING_TARGETS)[number]
+
+/** One of the four Utfall. */
+export type UtfallValue = (typeof UTFALL_TARGETS)[number]
+
+/** The one Status an Utfall may stand beside (ADR 0015). */
+export const STATUS_ALLOWING_UTFALL: MappingTarget = 'Beslut fattat'
+
+/** Whether a Status is one an operator may map to — not a legacy value such as Röstning pågår. */
+export function isMappingTarget(status: string): status is MappingTarget {
+  return (AVSLUTADE_MAPPING_TARGETS as readonly string[]).includes(status)
+}
 
 export function getAdminSecret(): string | null {
   const value = sessionStorage.getItem(ADMIN_SECRET_KEY)
@@ -270,51 +344,59 @@ export async function apiAdminConfirmKommun(
   return res.json()
 }
 
+const DECISION_MAPPINGS_URL = `${BASE_URL}/api/admin/decision-mappings`
+
+function decisionWorkspaceUrl(municipalitySafeName: string): string {
+  return `${DECISION_MAPPINGS_URL}/${encodeURIComponent(municipalitySafeName)}`
+}
+
 export async function apiAdminDecisionWorkspace(
   municipalitySafeName: string,
   secret: string | null = getAdminSecret(),
 ): Promise<OpsDecisionWorkspace> {
-  const headers: Record<string, string> = {}
-  if (secret) headers.Authorization = `Bearer ${secret}`
-  const res = await fetch(
-    `${BASE_URL}/api/admin/decision-mappings/${encodeURIComponent(municipalitySafeName)}`,
-    { headers },
-  )
-  // Not `readError`: the decision-mapping panel is outside this phase's
-  // surface (spec: "It works against an unchanged API. Leave it."), and it
-  // has no branch that reads a status or a reason.
-  if (!res.ok) {
-    const err = await res.json().catch(() => ({ error: res.statusText }))
-    throw new Error((err as { error?: string }).error || res.statusText)
-  }
+  const res = await fetch(decisionWorkspaceUrl(municipalitySafeName), {
+    headers: opsHeaders(secret),
+  })
+  if (!res.ok) throw await readError(res)
   return res.json()
 }
 
-export async function apiAdminUpsertDecisionMapping(
+/** Granska: what the drafts would do. The backend writes nothing. */
+export async function apiAdminPreviewDecisionDrafts(
   municipalitySafeName: string,
-  rawDecision: string,
-  standardizedDecision: string,
+  drafts: OpsDecisionDraft[],
+  secret: string | null = getAdminSecret(),
+): Promise<OpsDecisionPreview> {
+  const res = await fetch(`${decisionWorkspaceUrl(municipalitySafeName)}/preview`, {
+    method: 'POST',
+    headers: opsHeaders(secret, true),
+    body: JSON.stringify({ drafts }),
+  })
+  if (!res.ok) throw await readError(res)
+  return res.json()
+}
+
+/** Spara: every draft in one transaction, or none. Answers with the workspace. */
+export async function apiAdminSaveDecisionDrafts(
+  municipalitySafeName: string,
+  drafts: OpsDecisionDraft[],
   secret: string | null = getAdminSecret(),
 ): Promise<OpsDecisionWorkspace> {
-  const headers: Record<string, string> = {
-    'Content-Type': 'application/json',
-  }
-  if (secret) headers.Authorization = `Bearer ${secret}`
-  const res = await fetch(
-    `${BASE_URL}/api/admin/decision-mappings/${encodeURIComponent(municipalitySafeName)}`,
-    {
-      method: 'PUT',
-      headers,
-      body: JSON.stringify({
-        raw_decision: rawDecision,
-        standardized_decision: standardizedDecision,
-      }),
-    },
-  )
-  if (!res.ok) {
-    const err = await res.json().catch(() => ({ error: res.statusText }))
-    throw new Error((err as { error?: string }).error || res.statusText)
-  }
+  const res = await fetch(`${decisionWorkspaceUrl(municipalitySafeName)}/save`, {
+    method: 'POST',
+    headers: opsHeaders(secret, true),
+    body: JSON.stringify({ drafts }),
+  })
+  if (!res.ok) throw await readError(res)
+  return res.json()
+}
+
+/** Every label flagged "behöver nytt värde", across all Kommuner. */
+export async function apiAdminFlaggedDecisionMappings(
+  secret: string | null = getAdminSecret(),
+): Promise<OpsFlaggedMappings> {
+  const res = await fetch(`${DECISION_MAPPINGS_URL}/flagged`, { headers: opsHeaders(secret) })
+  if (!res.ok) throw await readError(res)
   return res.json()
 }
 

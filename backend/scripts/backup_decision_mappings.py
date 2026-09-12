@@ -27,8 +27,12 @@ more than the field: git records when each mapping actually changed.
 `progress_num` is gone from the schema (ADR 0009) and so from this file. Each
 raw label maps to `{standardized_decision, utfall}`: since ADR 0015 one row
 holds a Status *and* an optional Utfall, and a copy holding only the Status
-could not restore what the Kommun decided. `utfall` is written even when null,
-so every value has the same shape and a diff shows only real changes. The old
+could not restore what the Kommun decided. Since migration 0007 the row can
+also carry a "behöver nytt värde" note — an operator saying the label fits no
+national value — and the value carries it as `needs_new_value_note`, so a
+restore puts the flag back with the row it is about. `utfall` and the note are
+written even when null, so every value has the same shape and a diff shows only
+real changes. The old
 `uncategorized_raw_decisions` section is gone too: `standardized_decision` is
 NOT NULL with a CHECK against the closed national set (ADR 0005), so an
 uncategorized row can no longer be stored, let alone reported.
@@ -54,10 +58,11 @@ OUTPUT_PATH = BACKEND_DIR / "backups" / "decision_mappings.json"
 def build_backup(rows: list[dict]) -> dict:
     """Kommun -> raw label -> the row's whole meaning, named as its columns.
 
-    Each value carries both `standardized_decision` and `utfall` (ADR 0015),
-    `utfall` included even when null, so a restore is lossless and a row's
-    shape never depends on its data. The keys are the column names, so a
-    restore writes them back without translating.
+    Each value carries `standardized_decision`, `utfall` (ADR 0015) and
+    `needs_new_value_note` (migration 0007), the last two included even when
+    null, so a restore is lossless and a row's shape never depends on its data.
+    The keys are the column names, so a restore writes them back without
+    translating.
     """
     mappings: dict[str, dict[str, dict[str, str | None]]] = {}
     for row in rows:
@@ -65,6 +70,7 @@ def build_backup(rows: list[dict]) -> dict:
         mappings.setdefault(safe_name, {})[row["raw_decision"]] = {
             "standardized_decision": row["standardized_decision"],
             "utfall": row.get("utfall"),
+            "needs_new_value_note": row.get("needs_new_value_note"),
         }
     return {"municipality_decision_mappings": mappings}
 

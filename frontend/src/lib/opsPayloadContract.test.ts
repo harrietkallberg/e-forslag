@@ -1,14 +1,15 @@
 import { describe, expect, it } from 'vitest'
 import contract from '../../../contracts/ops-payload.generated.json'
 import {
-  AVSLUTADE_MAPPING_TARGETS,
   CONFIRM_REFUSAL_REASONS,
   TROSKEL_ESTIMATE_REASONS,
   UTFALL_TARGETS,
   type AmneAnnotationState,
   type ConnectKommunResult,
   type ForslagstypAnnotationState,
+  type OpsDecisionPreview,
   type OpsDecisionWorkspace,
+  type OpsFlaggedMappings,
   type OpsMunicipality,
   type TroskelEstimateReason,
 } from './adminApi'
@@ -26,7 +27,7 @@ import {
  *
  * The runtime expectations cover what a structural check cannot: an optional
  * field is accepted whether or not it is there, so `sync_error` and
- * `has_unmapped_decisions` are checked for by name.
+ * `unmapped_label_count` are checked for by name.
  */
 
 /**
@@ -59,9 +60,10 @@ describe('the ops payload contract', () => {
     expect(staged.staged_at).not.toBeNull()
     expect(typeof staged.staging_age_hours).toBe('number')
     expect(typeof staged.staging_expires_at).toBe('string')
-    // Optional in the type, always sent by the list route.
-    expect(contract.list_ansluten).toHaveProperty('has_unmapped_decisions')
-    expect(contract.list_staged).toHaveProperty('has_unmapped_decisions')
+    // Optional in the type, always sent by the list route: the number the
+    // Beslutsmappning picker shows beside each Kommun.
+    expect(typeof contract.list_ansluten.unmapped_label_count).toBe('number')
+    expect(typeof contract.list_staged.unmapped_label_count).toBe('number')
   })
 
   it('types a staging that produced a Tröskel-estimat', () => {
@@ -195,29 +197,58 @@ describe('the Förslagstyp payload contract', () => {
   })
 })
 
-describe('the decision workspace payload contract (ADR 0015)', () => {
+describe('the decision workspace payload contract (Phase B)', () => {
   it('types every workspace body the backend sends', () => {
+    // GET, Spara and the single-row PUT all answer with the same shape.
     const workspace: OpsDecisionWorkspace = contract.decision_workspace
     const afterSave: OpsDecisionWorkspace = contract.decision_workspace_after_save
+    const afterUpsert: OpsDecisionWorkspace = contract.decision_workspace_after_upsert
 
-    for (const body of [workspace, afterSave]) {
-      for (const mapping of body.mappings) {
-        // Sent on every row, null when the label states no outcome.
-        expect(mapping).toHaveProperty('utfall')
-        expect<readonly string[]>(AVSLUTADE_MAPPING_TARGETS).toContain(
-          mapping.standardized_decision,
-        )
-        if (mapping.utfall !== null) {
-          expect<readonly string[]>(UTFALL_TARGETS).toContain(mapping.utfall)
-          expect(mapping.standardized_decision).toBe('Beslut fattat')
+    for (const body of [workspace, afterSave, afterUpsert]) {
+      for (const label of body.labels) {
+        if (label.standardized_decision === null) {
+          // Unmapped: there is no row for an Utfall or a note to hang off.
+          expect(label.utfall).toBeNull()
+          expect(label.needs_new_value_note).toBeNull()
+        }
+        if (label.utfall !== null) {
+          expect<readonly string[]>(UTFALL_TARGETS).toContain(label.utfall)
+          expect(label.standardized_decision).toBe('Beslut fattat')
         }
       }
     }
-    expect(afterSave.mappings.map((mapping) => mapping.utfall)).toContain('Genomförs delvis')
+    // The page reads the Tröskel with whether an operator confirmed it, so an
+    // estimate is never shown as the Kommun's own number (ADR 0010).
+    expect(typeof workspace.kommun.troskel_manually_verified).toBe('boolean')
+    expect(workspace.labels.some((label) => label.standardized_decision === null)).toBe(true)
+    expect(afterSave.labels.map((label) => label.utfall)).toContain('Genomförs delvis')
   })
 
-  it('carries the refusal of an Utfall beside the wrong Status as an error string', () => {
-    expect(contract.decision_mapping_refused.status).toBe(400)
-    expect(typeof contract.decision_mapping_refused.body.error).toBe('string')
+  it('types a Granska preview, including one that hides Förslag', () => {
+    const preview: OpsDecisionPreview = contract.decision_preview
+
+    expect(preview.becoming_hidden).toBeGreaterThan(0)
+    // Hidden and visible are among the Förslag that change, never beside them.
+    expect(preview.changing_label).toBeGreaterThanOrEqual(
+      preview.becoming_hidden + preview.becoming_visible,
+    )
+    expect(typeof preview.aktiva_affected).toBe('number')
+  })
+
+  it('types the list of labels flagged "behöver nytt värde"', () => {
+    const listed: OpsFlaggedMappings = contract.decision_mappings_flagged
+
+    expect(listed.flagged.length).toBeGreaterThan(0)
+    for (const row of listed.flagged) {
+      // A flag is its note: one that said nothing would not be a flag.
+      expect(row.needs_new_value_note.trim()).not.toBe('')
+    }
+  })
+
+  it('carries every refusal as an error string', () => {
+    for (const refusal of [contract.decision_mapping_refused, contract.decision_drafts_refused]) {
+      expect(refusal.status).toBe(400)
+      expect(typeof refusal.body.error).toBe('string')
+    }
   })
 })

@@ -39,10 +39,26 @@ export const UTFALL_TARGETS = Object.freeze([
 
 export const STATUS_ALLOWING_UTFALL = 'Beslut fattat'
 
+/**
+ * What every workspace read needs from the store: the Kommun's row, its
+ * mappings, and one row per Förslag that carries a raw label.
+ * @typedef {{
+ *   getKommun(municipalitySafeName: string): Promise<object | null>,
+ *   listMappings(municipalitySafeName: string): Promise<object[]>,
+ *   listProposalLabels(municipalitySafeName: string): Promise<object[]>,
+ * }} OpsDecisionReadStore
+ */
+
 function mappingKey(municipalitySafeName, rawDecision) {
   return `${municipalitySafeName}\0${rawDecision}`
 }
 
+/**
+ * A blank raw label is not one ops can map: it is left out of the workspace
+ * and of the picker's count. Göteborg carries a legacy mapping for its blank
+ * label on Röstning pågår, a shape ADR 0011 considered and rejected; what to
+ * do with it is tracked in #119, not settled here.
+ */
 function isBlankRaw(raw) {
   return raw == null || String(raw).trim() === ''
 }
@@ -58,22 +74,97 @@ function isSentinelRaw(raw) {
  * the whole of ADR 0009 expressed as an interface.
  *
  * @param {{
+ *   kommuner?: Array<Record<string, unknown>>,
  *   mappings?: Array<Record<string, unknown>>,
  *   proposals?: Array<Record<string, unknown>>,
+ *   preview?: { before: object[], after: object[] } | null,
  * }} [seed]
  */
-export function createMemoryOpsDecisionStore({ mappings = [], proposals = [] } = {}) {
+export function createMemoryOpsDecisionStore({
+  kommuner = [],
+  mappings = [],
+  proposals = [],
+  preview = null,
+} = {}) {
   const mappingRows = new Map()
   for (const row of mappings) {
     mappingRows.set(
       mappingKey(row.municipality_safe_name, row.raw_decision),
-      { ...row },
+      { needs_new_value_note: null, ...row },
     )
   }
+  const kommunRows = kommuner.map((row) => ({ ...row }))
   const proposalRows = proposals.map((row) => ({ ...row }))
   let listedMappings = false
 
   const store = {
+    /** The Kommun's name and Tröskel, or null when there is no such Kommun. */
+    async getKommun(municipalitySafeName) {
+      const found = kommunRows.find((row) => row.safe_name === municipalitySafeName)
+      return found ? { ...found } : null
+    },
+    /**
+     * One row per Förslag that carries a raw label: what the workspace counts
+     * and what a preview resolves. `delisted` stands for
+     * `proposal_enrichment.delisted_at`, which beats any mapping (ADR 0002).
+     */
+    async listProposalLabels(municipalitySafeName) {
+      return proposalRows
+        .filter(
+          (row) =>
+            row.municipality_safe_name === municipalitySafeName && row.raw_decision != null,
+        )
+        .map((row) => ({
+          raw_decision: row.raw_decision,
+          title: row.title ?? null,
+          votes: row.votes ?? null,
+          voting_active: Boolean(row.voting_active),
+          delisted: row.delisted_at != null,
+        }))
+    },
+    /**
+     * Every draft or none, like the real store's single statement: a row the
+     * database would refuse fails the whole set before any of it is written.
+     */
+    async applyDrafts(municipalitySafeName, drafts) {
+      for (const draft of drafts) {
+        const refusal = mappingRefusal(draft.standardized_decision, draft.utfall)
+        if (refusal) throw new Error(`decision_mappings refused ${draft.raw_decision}: ${refusal}`)
+        const note = draft.needs_new_value_note
+        if (note !== null && note.trim() === '') {
+          throw new Error(`decision_mappings refused ${draft.raw_decision}: blank note`)
+        }
+      }
+      for (const draft of drafts) {
+        mappingRows.set(mappingKey(municipalitySafeName, draft.raw_decision), {
+          municipality_safe_name: municipalitySafeName,
+          raw_decision: draft.raw_decision,
+          standardized_decision: draft.standardized_decision,
+          utfall: draft.utfall,
+          needs_new_value_note: draft.needs_new_value_note,
+        })
+      }
+    },
+    async listFlaggedMappings() {
+      return [...mappingRows.values()]
+        .filter((row) => row.needs_new_value_note != null)
+        .map((row) => ({
+          ...row,
+          proper_name:
+            kommunRows.find((kommun) => kommun.safe_name === row.municipality_safe_name)
+              ?.proper_name ?? null,
+        }))
+    },
+    /**
+     * The view before and after the drafts, as the real store reads it inside
+     * a rolled-back transaction. A test double cannot resolve Status the way
+     * `proposals_public` does — nothing outside the database should — so it
+     * hands back the readings a test seeded.
+     */
+    async previewDrafts() {
+      if (!preview) throw new Error('No preview readings were seeded')
+      return structuredClone(preview)
+    },
     listedMappings() {
       return listedMappings
     },
@@ -108,14 +199,6 @@ export function createMemoryOpsDecisionStore({ mappings = [], proposals = [] } =
     },
   }
   return store
-}
-
-function toWorkspaceMapping(row) {
-  return {
-    raw_decision: row.raw_decision,
-    standardized_decision: row.standardized_decision,
-    utfall: row.utfall ?? null,
-  }
 }
 
 export function unmappedRawDecisions(mappings, rawDecisions) {
@@ -157,10 +240,7 @@ export function mappingRefusal(standardizedDecision, utfall) {
 /**
  * @param {{
  *   adminSecret: string | null | undefined,
- *   store: {
- *     listMappings(municipalitySafeName: string): Promise<object[]>,
- *     listProposalRawDecisions(municipalitySafeName: string): Promise<unknown[]>,
- *   },
+ *   store: OpsDecisionReadStore,
  *   limiter?: { isLimited(clientKey: string): boolean, recordFailure(clientKey: string): void },
  * }} deps
  * @param {{
@@ -176,27 +256,126 @@ export async function getOpsDecisionWorkspace(
   const denied = authorizeOps(deps, { providedSecret, clientKey })
   if (denied) return denied
 
-  const mappings = await deps.store.listMappings(municipalitySafeName)
-  const rawDecisions = await deps.store.listProposalRawDecisions(
-    municipalitySafeName,
+  return workspaceResponse(deps.store, municipalitySafeName)
+}
+
+const UNKNOWN_KOMMUN = Object.freeze({ status: 404, body: { error: 'Unknown Kommun' } })
+
+/** How many example titles the workspace shows per raw label. */
+const EXAMPLE_TITLE_COUNT = 3
+
+/**
+ * A label the workspace shows, and so one a draft may name: not blank (see
+ * `isBlankRaw` and #119) and not ADR 0002's sentinel.
+ */
+function isWorkspaceLabel(raw) {
+  return !isBlankRaw(raw) && !isSentinelRaw(raw)
+}
+
+function median(values) {
+  if (values.length === 0) return null
+  const sorted = [...values].sort((a, b) => a - b)
+  const mid = Math.floor(sorted.length / 2)
+  return sorted.length % 2 === 1 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2
+}
+
+/**
+ * What every workspace request reads about one Kommun: its row (name and
+ * Tröskel), its mappings, and one row per labelled Förslag. Null when there is
+ * no such Kommun.
+ * @param {OpsDecisionReadStore} store
+ * @param {string} municipalitySafeName
+ */
+async function readKommunDecisions(store, municipalitySafeName) {
+  const kommun = await store.getKommun(municipalitySafeName)
+  if (!kommun) return null
+  const [mappings, labelRows] = await Promise.all([
+    store.listMappings(municipalitySafeName),
+    store.listProposalLabels(municipalitySafeName),
+  ])
+  return { kommun, mappings, labelRows }
+}
+
+/**
+ * The workspace as GET, Spara and the PUT all answer with it: one shape,
+ * whichever request produced it. 404 when there is no such Kommun.
+ * @param {OpsDecisionReadStore} store
+ * @param {string} municipalitySafeName
+ */
+async function workspaceResponse(store, municipalitySafeName) {
+  const read = await readKommunDecisions(store, municipalitySafeName)
+  if (!read) return UNKNOWN_KOMMUN
+  return { status: 200, body: buildDecisionWorkspace(read.kommun, read.mappings, read.labelRows) }
+}
+
+/**
+ * The workspace for one Kommun: its Tröskel, and every raw label — mapped or
+ * not — with how many Förslag carry it, their votes against the Tröskel, a few
+ * example titles, the label's Status and Utfall, and its "behöver nytt värde"
+ * note.
+ *
+ * The Tröskel is sent with whether an operator confirmed it (ADR 0010), so
+ * the page never shows an estimate as though the Kommun had stated it. With no
+ * Tröskel at all, `reached_troskel` is null rather than zero: nobody can have
+ * reached a number that does not exist.
+ *
+ * Unmapped labels come first, because each one hides its Förslag (ADR 0009);
+ * then the labels most Förslag carry. The blank label and ADR 0002's sentinel
+ * are left out — neither can be mapped from here.
+ */
+function buildDecisionWorkspace(kommun, mappings, labelRows) {
+  const troskel = kommun.voting_threshold ?? null
+  const byLabel = new Map()
+  const entry = (raw) => {
+    if (!byLabel.has(raw)) byLabel.set(raw, { carriers: [], mapping: null })
+    return byLabel.get(raw)
+  }
+  for (const row of labelRows) {
+    if (isWorkspaceLabel(row.raw_decision)) entry(row.raw_decision).carriers.push(row)
+  }
+  for (const mapping of mappings) {
+    if (isWorkspaceLabel(mapping.raw_decision)) entry(mapping.raw_decision).mapping = mapping
+  }
+
+  const labels = [...byLabel].map(([rawDecision, { carriers, mapping }]) => {
+    const votes = carriers.map((row) => row.votes).filter((v) => typeof v === 'number')
+    return {
+      raw_decision: rawDecision,
+      forslag: carriers.length,
+      reached_troskel: troskel === null ? null : votes.filter((v) => v >= troskel).length,
+      median_votes: median(votes),
+      example_titles: carriers
+        .filter((row) => row.title)
+        .sort((a, b) => (b.votes ?? -1) - (a.votes ?? -1))
+        .slice(0, EXAMPLE_TITLE_COUNT)
+        .map((row) => row.title),
+      standardized_decision: mapping?.standardized_decision ?? null,
+      utfall: mapping?.utfall ?? null,
+      needs_new_value_note: mapping?.needs_new_value_note ?? null,
+    }
+  })
+  labels.sort(
+    (a, b) =>
+      Number(a.standardized_decision !== null) - Number(b.standardized_decision !== null) ||
+      b.forslag - a.forslag ||
+      a.raw_decision.localeCompare(b.raw_decision, 'sv'),
   )
+
   return {
-    status: 200,
-    body: {
-      mappings: mappings.map(toWorkspaceMapping),
-      unmapped: unmappedRawDecisions(mappings, rawDecisions),
+    kommun: {
+      safe_name: kommun.safe_name,
+      proper_name: kommun.proper_name,
+      troskel,
+      troskel_manually_verified: Boolean(kommun.voting_threshold_manually_verified),
     },
+    labels,
   }
 }
 
 /**
  * @param {{
  *   adminSecret: string | null | undefined,
- *   store: {
- *     applyMapping(row: object): Promise<void>,
- *     listMappings(municipalitySafeName: string): Promise<object[]>,
- *     listProposalRawDecisions(municipalitySafeName: string): Promise<unknown[]>,
- *   },
+ *   store: OpsDecisionReadStore & { applyMapping(row: object): Promise<void> },
  *   limiter?: { isLimited(clientKey: string): boolean, recordFailure(clientKey: string): void },
  * }} deps
  * @param {{
@@ -244,15 +423,159 @@ export async function upsertOpsDecisionMapping(
     ...(utfall === undefined ? {} : { utfall }),
   })
 
-  const mappings = await deps.store.listMappings(municipalitySafeName)
-  const rawDecisions = await deps.store.listProposalRawDecisions(
-    municipalitySafeName,
-  )
-  return {
-    status: 200,
-    body: {
-      mappings: mappings.map(toWorkspaceMapping),
-      unmapped: unmappedRawDecisions(mappings, rawDecisions),
-    },
+  return workspaceResponse(deps.store, municipalitySafeName)
+}
+
+/** Longest "behöver nytt värde" note accepted: a paragraph, not an essay. */
+export const NEEDS_NEW_VALUE_NOTE_MAX_LENGTH = 1000
+
+/**
+ * Checks a set of drafts against one Kommun's labels and the national sets,
+ * all of them before anything is used, so a refused set changes nothing.
+ *
+ * A draft states the label's whole meaning: its Status, its Utfall and its
+ * "behöver nytt värde" note. `utfall` and `needs_new_value_note` must be
+ * present, null meaning none — unlike the single-row PUT, there is no
+ * "omitted keeps it" here, so a set of drafts means exactly what it says.
+ *
+ * @param {unknown} drafts
+ * @param {Set<string>} knownLabels the raw labels the workspace shows
+ * @returns {{ error: string } | { drafts: Array<{ raw_decision: string, standardized_decision: string, utfall: string | null, needs_new_value_note: string | null }> }}
+ */
+function checkDrafts(drafts, knownLabels) {
+  if (!Array.isArray(drafts) || drafts.length === 0) {
+    return { error: 'drafts must be a non-empty list' }
   }
+  const seen = new Set()
+  const checked = []
+  for (const draft of drafts) {
+    if (draft === null || typeof draft !== 'object') {
+      return { error: 'Each draft must be an object' }
+    }
+    const raw = draft.raw_decision
+    if (typeof raw !== 'string' || !isWorkspaceLabel(raw)) {
+      return { error: 'Invalid raw_decision' }
+    }
+    const at = (message) => ({ error: `${raw}: ${message}` })
+    if (!knownLabels.has(raw)) return at('not a raw label of this Kommun')
+    if (seen.has(raw)) return at('drafted twice')
+    seen.add(raw)
+    if (typeof draft.standardized_decision !== 'string') return at('Invalid Status')
+    if (!('utfall' in draft)) return at('utfall is required (null for none)')
+    if (draft.utfall !== null && typeof draft.utfall !== 'string') return at('Invalid Utfall')
+    const refusal = mappingRefusal(draft.standardized_decision, draft.utfall)
+    if (refusal) return at(refusal)
+    if (!('needs_new_value_note' in draft)) {
+      return at('needs_new_value_note is required (null for not flagged)')
+    }
+    const note = draft.needs_new_value_note
+    if (note !== null && typeof note !== 'string') return at('Invalid needs_new_value_note')
+    const trimmed = note === null ? null : note.trim()
+    if (trimmed === '') return at('A "behöver nytt värde" note must say what is missing')
+    if (trimmed !== null && trimmed.length > NEEDS_NEW_VALUE_NOTE_MAX_LENGTH) {
+      return at(`needs_new_value_note is longer than ${NEEDS_NEW_VALUE_NOTE_MAX_LENGTH} characters`)
+    }
+    checked.push({
+      raw_decision: raw,
+      standardized_decision: draft.standardized_decision,
+      utfall: draft.utfall,
+      needs_new_value_note: trimmed,
+    })
+  }
+  return { drafts: checked }
+}
+
+/** The raw labels one Kommun's workspace shows, so the ones a draft may name. */
+function workspaceLabels(mappings, labelRows) {
+  const labels = new Set()
+  for (const row of [...labelRows, ...mappings]) {
+    if (isWorkspaceLabel(row.raw_decision)) labels.add(row.raw_decision)
+  }
+  return labels
+}
+
+/**
+ * Spara: every draft applied in one write, or none of them (spec, Phase B).
+ *
+ * The whole set is checked first, against this Kommun's labels and the
+ * national sets, so a refused set never reaches the store; the store then
+ * applies it as one statement, so a row the database refuses takes the rest
+ * with it. Answers with the workspace as it now is.
+ *
+ * @param {{
+ *   adminSecret: string | null | undefined,
+ *   store: OpsDecisionReadStore & {
+ *     applyDrafts(municipalitySafeName: string, drafts: object[]): Promise<void>,
+ *   },
+ *   limiter?: { isLimited(clientKey: string): boolean, recordFailure(clientKey: string): void },
+ * }} deps
+ * @param {{
+ *   providedSecret: string | null | undefined,
+ *   clientKey?: string,
+ *   municipalitySafeName: string,
+ *   drafts: unknown,
+ * }} input
+ */
+export async function saveOpsDecisionDrafts(
+  deps,
+  { providedSecret, clientKey, municipalitySafeName, drafts },
+) {
+  const denied = authorizeOps(deps, { providedSecret, clientKey })
+  if (denied) return denied
+
+  const read = await readCheckedDrafts(deps.store, municipalitySafeName, drafts)
+  if (read.refused) return read.refused
+  await deps.store.applyDrafts(municipalitySafeName, read.checked)
+
+  return workspaceResponse(deps.store, municipalitySafeName)
+}
+
+/**
+ * The Kommun's mappings and labelled Förslag, with the drafts checked against
+ * them — or the refusal to answer with instead. Spara and the preview
+ * (`opsDecisionPreview.js`) check a set of drafts the same way, here.
+ */
+export async function readCheckedDrafts(store, municipalitySafeName, drafts) {
+  const read = await readKommunDecisions(store, municipalitySafeName)
+  if (!read) return { refused: UNKNOWN_KOMMUN }
+  const { mappings, labelRows } = read
+  const checked = checkDrafts(drafts, workspaceLabels(mappings, labelRows))
+  if ('error' in checked) {
+    return { refused: { status: 400, body: { error: checked.error } } }
+  }
+  return { refused: null, mappings, labelRows, checked: checked.drafts }
+}
+
+/**
+ * Every mapping flagged "behöver nytt värde", across all Kommuner, so each gap
+ * can become an issue. Ops can flag; only a product decision adds a value
+ * (ADR 0015).
+ *
+ * @param {{
+ *   adminSecret: string | null | undefined,
+ *   store: { listFlaggedMappings(): Promise<object[]> },
+ *   limiter?: { isLimited(clientKey: string): boolean, recordFailure(clientKey: string): void },
+ * }} deps
+ * @param {{ providedSecret: string | null | undefined, clientKey?: string }} input
+ */
+export async function listFlaggedDecisionMappings(deps, { providedSecret, clientKey }) {
+  const denied = authorizeOps(deps, { providedSecret, clientKey })
+  if (denied) return denied
+
+  const rows = await deps.store.listFlaggedMappings()
+  const flagged = rows
+    .map((row) => ({
+      municipality_safe_name: row.municipality_safe_name,
+      proper_name: row.proper_name,
+      raw_decision: row.raw_decision,
+      standardized_decision: row.standardized_decision,
+      utfall: row.utfall ?? null,
+      needs_new_value_note: row.needs_new_value_note,
+    }))
+    .sort(
+      (a, b) =>
+        a.municipality_safe_name.localeCompare(b.municipality_safe_name) ||
+        a.raw_decision.localeCompare(b.raw_decision, 'sv'),
+    )
+  return { status: 200, body: { flagged } }
 }

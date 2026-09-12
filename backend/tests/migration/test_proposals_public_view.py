@@ -4,8 +4,9 @@ The whole of ADR 0009 lives in this view, so it is tested where it runs rather
 than re-implemented in Python. Each test applies the committed migration into a
 disposable schema, seeds a handful of rows and reads the view back.
 
-Skipped when DATABASE_URL_UNPOOLED is absent, which is the case in CI — the
-Neon branch credentials are gitignored and this suite must not need them to pass.
+Opt-in like every database test here (`tests/neon_test_schema.py`): skipped
+unless the command sets RUN_NEON_TESTS=1, and refused unless NEON_BRANCH names a
+dev branch. CI has no credentials and skips it.
 """
 
 from __future__ import annotations
@@ -14,7 +15,8 @@ import os
 import unittest
 import uuid
 
-from migration.neon_connection import direct_url, guard_not_production, load_env
+from migration.neon_connection import direct_url, load_env
+from neon_test_schema import needs_database, require_dev_branch
 
 load_env()
 
@@ -28,10 +30,7 @@ DATABASE_URL = os.environ.get("DATABASE_URL_UNPOOLED")
 OMITTED_FROM_VISITOR = ("Avvisat utan publicering", "Ej längre listad")
 
 
-@unittest.skipIf(
-    psycopg is None or not DATABASE_URL,
-    "needs psycopg and DATABASE_URL_UNPOOLED (a Neon dev branch)",
-)
+@needs_database
 class ProposalsPublicView(unittest.TestCase):
     """Three Status cases, kept apart: mapped, unmapped, and NULL raw_decision."""
 
@@ -40,7 +39,7 @@ class ProposalsPublicView(unittest.TestCase):
         from migration.apply_schema import migrations_dir
 
         url = direct_url()
-        guard_not_production(url)
+        require_dev_branch(url)
         cls.schema = f"phase0_test_{uuid.uuid4().hex[:12]}"
         cls.conn = psycopg.connect(url)
         sql = (migrations_dir() / "0001_initial_schema.sql").read_text(encoding="utf-8")
@@ -303,10 +302,7 @@ class ProposalsPublicView(unittest.TestCase):
             self.assertEqual(cur.fetchone(), ("park", "Kort sammanfattning."))
 
 
-@unittest.skipIf(
-    psycopg is None or not DATABASE_URL,
-    "needs psycopg and DATABASE_URL_UNPOOLED (a Neon dev branch)",
-)
+@needs_database
 class SchemaConstraints(unittest.TestCase):
     """The closed national Status set, and updated_at, enforced by the database."""
 
@@ -315,7 +311,7 @@ class SchemaConstraints(unittest.TestCase):
         from migration.apply_schema import migrations_dir
 
         url = direct_url()
-        guard_not_production(url)
+        require_dev_branch(url)
         cls.schema = f"phase0_test_{uuid.uuid4().hex[:12]}"
         cls.conn = psycopg.connect(url)
         sql = (migrations_dir() / "0001_initial_schema.sql").read_text(encoding="utf-8")

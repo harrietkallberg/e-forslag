@@ -111,18 +111,22 @@ export function toOpsMunicipality(row, now = new Date()) {
  * The one extra field the kommun *list* carries and the connect responses do
  * not.
  *
- * Whether a Kommun still has raw decision labels nobody has mapped is a
- * question about its mirrored Förslag, answered per row by the route out of a
- * second store — so it is not part of `toOpsMunicipality`, which projects one
+ * How many raw decision labels of a Kommun nobody has mapped is a question
+ * about its mirrored Förslag, answered per row by the route out of a second
+ * store — so it is not part of `toOpsMunicipality`, which projects one
  * municipalities row and nothing else. It is part of the list's contract all
  * the same, and the contract fixture must be able to build a list row without
  * hand-writing its last field (ADR 0012).
  *
+ * A count rather than a yes/no, because the Beslutsmappning picker shows how
+ * many labels each Kommun still has to map: each one hides its Förslag from
+ * visitors (ADR 0009), so the number is the size of the outage.
+ *
  * @param {ReturnType<typeof toOpsMunicipality>} opsRow
- * @param {boolean} hasUnmappedDecisions
+ * @param {number} unmappedLabelCount
  */
-export function withUnmappedDecisions(opsRow, hasUnmappedDecisions) {
-  return { ...opsRow, has_unmapped_decisions: hasUnmappedDecisions }
+export function withUnmappedLabelCount(opsRow, unmappedLabelCount) {
+  return { ...opsRow, unmapped_label_count: unmappedLabelCount }
 }
 
 /**

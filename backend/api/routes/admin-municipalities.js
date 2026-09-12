@@ -4,7 +4,7 @@ import {
   createFailedSecretLimiter,
   listOpsMunicipalities,
   opsLimiterClientKey,
-  withUnmappedDecisions,
+  withUnmappedLabelCount,
 } from '../lib/opsMunicipalities.js'
 import {
   confirmKommun,
@@ -26,19 +26,21 @@ function getBearerToken(req) {
   return m ? m[1].trim() : null
 }
 
-async function enrichWithUnmappedFlags(municipalities) {
+/**
+ * How many raw labels each Ansluten Kommun still has unmapped, for the
+ * Beslutsmappning picker. A Kommun that is not Ansluten reaches no visitor, so
+ * none of its labels hides anything yet, and it counts zero.
+ */
+async function enrichWithUnmappedCounts(municipalities) {
   const store = createOpsDecisionStore()
   return Promise.all(
     municipalities.map(async (row) => {
       if (!row.in_system) {
-        return withUnmappedDecisions(row, false)
+        return withUnmappedLabelCount(row, 0)
       }
       const mappings = await store.listMappings(row.safe_name)
       const rawDecisions = await store.listProposalRawDecisions(row.safe_name)
-      return withUnmappedDecisions(
-        row,
-        unmappedRawDecisions(mappings, rawDecisions).length > 0,
-      )
+      return withUnmappedLabelCount(row, unmappedRawDecisions(mappings, rawDecisions).length)
     }),
   )
 }
@@ -105,7 +107,7 @@ adminMunicipalitiesRouter.get('/', async (req, res) => {
       res.status(result.status).json(result.body)
       return
     }
-    const body = await enrichWithUnmappedFlags(result.body)
+    const body = await enrichWithUnmappedCounts(result.body)
     res.status(200).json(body)
   } catch (err) {
     res.status(500).json({ error: err.message })
