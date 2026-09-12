@@ -5,6 +5,7 @@ import {
   TROSKEL_ESTIMATE_REASONS,
   type AmneAnnotationState,
   type ConnectKommunResult,
+  type ForslagstypAnnotationState,
   type OpsMunicipality,
   type TroskelEstimateReason,
 } from './adminApi'
@@ -158,6 +159,33 @@ describe('the Ämnesannotering payload contract', () => {
       contract.amne_annotation_next,
       contract.amne_annotation_after_answer,
       contract.amne_annotation_after_undo,
+    ]) {
+      expect(Object.keys(body.card)).toEqual(['proposal_id', 'title', 'text'])
+    }
+  })
+})
+
+describe('the Förslagstyp payload contract', () => {
+  it('types every Förslagstyp response the backend sends', () => {
+    const next: ForslagstypAnnotationState = contract.forslagstyp_annotation_next
+    const afterAnswer: ForslagstypAnnotationState = contract.forslagstyp_annotation_after_answer
+    const afterUndo: ForslagstypAnnotationState = contract.forslagstyp_annotation_after_undo
+    const empty: ForslagstypAnnotationState = contract.forslagstyp_annotation_empty
+
+    // The page's keys 1–4 follow the server's order, so the order is the contract.
+    expect(next.labels).toEqual(['E-förslag', 'Synpunkt', 'Felanmälan', 'Fråga'])
+    expect(afterAnswer.progress.labelled).toBe(1)
+    expect(afterUndo.card).toEqual(next.card)
+    expect(empty.card).toBeNull()
+  })
+
+  it('carries a card with nothing but the id, the title and the text', () => {
+    // No Kommun, and no Status or Utfall: a raw label can say "hanteras som en
+    // fråga", and a card that showed it would be collecting the Kommun's answer.
+    for (const body of [
+      contract.forslagstyp_annotation_next,
+      contract.forslagstyp_annotation_after_answer,
+      contract.forslagstyp_annotation_after_undo,
     ]) {
       expect(Object.keys(body.card)).toEqual(['proposal_id', 'title', 'text'])
     }
