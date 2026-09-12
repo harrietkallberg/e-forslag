@@ -43,7 +43,7 @@ import {
   createMemoryConnectKommunStore,
   stageKommun,
 } from './connectKommun.js'
-import { toOpsMunicipality, withUnmappedDecisions } from './opsMunicipalities.js'
+import { toOpsMunicipality, withUnmappedLabelCount } from './opsMunicipalities.js'
 import { jsonTimestampFromDate } from './pgTimestamp.js'
 import {
   createMemoryAmneAnnotationStore,
@@ -468,7 +468,7 @@ async function decisionWorkspaceBodies() {
  * Every ops response body an operator's browser can receive, built the way
  * the routes build it.
  *
- * The list rows go through `withUnmappedDecisions` because that is what
+ * The list rows go through `withUnmappedLabelCount` because that is what
  * `GET /api/admin/municipalities` answers with — the unmapped-label count is
  * part of the contract, and a fixture that stopped at `toOpsMunicipality`
  * would leave the one number the Beslutsmappning picker renders unpinned.
@@ -481,8 +481,8 @@ async function decisionWorkspaceBodies() {
  */
 async function buildContract() {
   return {
-    list_ansluten: withUnmappedDecisions(toOpsMunicipality(FALUN_ANSLUTEN, NOW), 2),
-    list_staged: withUnmappedDecisions(toOpsMunicipality(MALMO_STAGED, NOW), 0),
+    list_ansluten: withUnmappedLabelCount(toOpsMunicipality(FALUN_ANSLUTEN, NOW), 2),
+    list_staged: withUnmappedLabelCount(toOpsMunicipality(MALMO_STAGED, NOW), 0),
     stage_with_estimate: await stageBody(CLEAR_HISTORY),
     stage_with_moved_troskel: await stageBody(MOVED_HISTORY),
     stage_without_estimate: await stageBody([]),
