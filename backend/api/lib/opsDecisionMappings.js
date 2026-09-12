@@ -93,9 +93,18 @@ export function createMemoryOpsDecisionStore({ mappings = [], proposals = [] } =
     /**
      * Writes the mapping and nothing else. Status is computed by join now
      * (ADR 0009), so there is no Förslag to reapply it to.
+     *
+     * Decides the Utfall the way the real store's single upsert does: as
+     * given when `utfall` is in `row`, kept when it is left out, and cleared
+     * for any Status but Beslut fattat.
      */
     async applyMapping(row) {
-      mappingRows.set(mappingKey(row.municipality_safe_name, row.raw_decision), { ...row })
+      const key = mappingKey(row.municipality_safe_name, row.raw_decision)
+      let utfall = null
+      if (row.standardized_decision === STATUS_ALLOWING_UTFALL) {
+        utfall = 'utfall' in row ? row.utfall : (mappingRows.get(key)?.utfall ?? null)
+      }
+      mappingRows.set(key, { ...row, utfall })
     },
   }
   return store
@@ -219,18 +228,11 @@ export async function upsertOpsDecisionMapping(
 
   // `utfall` left out means "not changing it", not "none". The ops page that
   // predates Utfall sends only a Status, and re-saving one of migration 0005's
-  // rewritten rows must not quietly erase what the Kommun decided. An
-  // explicit null clears it, and so does leaving Beslut fattat, since no other
-  // Status may carry one.
-  let resolvedUtfall = utfall ?? null
-  if (utfall === undefined && standardizedDecision === STATUS_ALLOWING_UTFALL) {
-    const existing = (await deps.store.listMappings(municipalitySafeName)).find(
-      (row) => row.raw_decision === rawDecision,
-    )
-    resolvedUtfall = existing?.utfall ?? null
-  }
-
-  const refusal = mappingRefusal(standardizedDecision, resolvedUtfall)
+  // rewritten rows must not quietly erase what the Kommun decided. The store
+  // keeps it while the Status stays Beslut fattat, in the same statement that
+  // writes the Status (see `applyMapping`), so nothing is read first. Only a
+  // sent Utfall needs checking here; a kept one already passed the CHECKs.
+  const refusal = mappingRefusal(standardizedDecision, utfall ?? null)
   if (refusal) {
     return { status: 400, body: { error: refusal } }
   }
@@ -239,7 +241,7 @@ export async function upsertOpsDecisionMapping(
     municipality_safe_name: municipalitySafeName,
     raw_decision: rawDecision,
     standardized_decision: standardizedDecision,
-    utfall: resolvedUtfall,
+    ...(utfall === undefined ? {} : { utfall }),
   })
 
   const mappings = await deps.store.listMappings(municipalitySafeName)

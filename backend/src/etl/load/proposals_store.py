@@ -135,7 +135,7 @@ _FROM_PROPOSALS_WITH_MAPPING = (
 )
 
 
-def _with_status(row: dict) -> dict:
+def _with_status_and_utfall(row: dict) -> dict:
     """Replace the raw mapping join with the resolved Status and Utfall."""
     mapped = row.pop("mapped_decision", None)
     mapped_utfall = row.pop("mapped_utfall", None)
@@ -208,7 +208,7 @@ class NeonProposalsStore:
             + " WHERE p.municipality_safe_name = %s",
             (municipality_safe_name,),
         )
-        return [_with_status(row) for row in rows]
+        return [_with_status_and_utfall(row) for row in rows]
 
     def list_amne_sync_state(self, municipality_safe_name: str) -> list[dict]:
         """What the sync needs about a Kommun's stored rows, minus the vectors.
