@@ -2,8 +2,9 @@
  * The ops payload contract, generated from the real builders (ADR 0012).
  *
  * `contracts/ops-payload.generated.json` is the one place the shape of every
- * `/api/admin/municipalities` and `/api/admin/amne-annotations` response body
- * is written down. This test builds
+ * `/api/admin/municipalities`, `/api/admin/amne-annotations` and
+ * `/api/admin/forslagstyp-annotations` response body is written down. This
+ * test builds
  * that file by calling the same functions the routes call — never by hand —
  * and fails when what they produce and what is committed have drifted apart.
  * `frontend/src/lib/opsPayloadContract.test.ts` then asserts the frontend's
@@ -50,6 +51,12 @@ import {
   submitAmneAnnotation,
   undoAmneAnnotation,
 } from './amneAnnotations.js'
+import {
+  createMemoryForslagstypAnnotationStore,
+  getNextForslagstypAnnotation,
+  submitForslagstypAnnotation,
+  undoForslagstypAnnotation,
+} from './forslagstypAnnotations.js'
 
 const CONTRACT_PATH = join(
   dirname(fileURLToPath(import.meta.url)),
@@ -275,6 +282,70 @@ async function annotationBodies() {
 }
 
 /**
+ * The same two Förslag with a raw label, a Status and an Utfall on the rows —
+ * the first says, in its Kommun's own words, which Förslagstyp it is — so the
+ * fixture shows the card builder dropping them too.
+ */
+const FORSLAGSTYP_FORSLAG = [
+  {
+    ...ANNOTATION_FORSLAG[0],
+    raw_decision: 'Hanteras som en fråga, synpunkt eller felanmälan',
+    standardized_decision: 'Beslut fattat',
+  },
+  {
+    ...ANNOTATION_FORSLAG[1],
+    raw_decision: 'Genomförs delvis',
+    standardized_decision: 'Beslut fattat',
+    utfall: 'Genomförs delvis',
+  },
+]
+
+/**
+ * Every Förslagstyp body, from the real functions, the same four states as
+ * the Ämne queue's. `labels` is the four Förslagstyper in key order.
+ */
+async function forslagstypAnnotationBodies() {
+  const deps = {
+    adminSecret: ADMIN_SECRET,
+    store: createMemoryForslagstypAnnotationStore({ proposals: FORSLAGSTYP_FORSLAG }),
+    draw: NO_RECHECK,
+  }
+  const auth = { providedSecret: ADMIN_SECRET }
+
+  const next = await getNextForslagstypAnnotation(deps, auth)
+  const answered = await submitForslagstypAnnotation(deps, {
+    ...auth,
+    answer: {
+      proposal_id: next.body.card.proposal_id,
+      outcome: 'labelled',
+      label: 'Synpunkt',
+      unsure: true,
+      note: 'kan också vara en fråga',
+      shown_title: next.body.card.title,
+      shown_text: next.body.card.text,
+    },
+  })
+  const undone = await undoForslagstypAnnotation(deps, auth)
+
+  const done = createMemoryForslagstypAnnotationStore({
+    proposals: [],
+    answers: [
+      { municipality_safe_name: 'goteborg-1480', matter_id: '1001', outcome: 'labelled' },
+      { municipality_safe_name: 'goteborg-1480', matter_id: '1002', outcome: 'skipped' },
+    ],
+  })
+  const empty = await getNextForslagstypAnnotation({ ...deps, store: done }, auth)
+
+  for (const result of [next, answered, undone, empty]) assert.equal(result.status, 200)
+  return {
+    forslagstyp_annotation_next: next.body,
+    forslagstyp_annotation_after_answer: answered.body,
+    forslagstyp_annotation_after_undo: undone.body,
+    forslagstyp_annotation_empty: empty.body,
+  }
+}
+
+/**
  * Every ops response body an operator's browser can receive, built the way
  * the routes build it.
  *
@@ -303,6 +374,7 @@ async function buildContract() {
       CONFIRM_REFUSAL_REASONS.map((reason) => [reason, confirmRefusal(reason)]),
     ),
     ...(await annotationBodies()),
+    ...(await forslagstypAnnotationBodies()),
   }
 }
 
@@ -411,5 +483,42 @@ describe('the ops payload contract', () => {
     assert.equal(contract.amne_annotation_next.labels.length, 10)
     // Undo serves the answered Förslag again.
     assert.deepEqual(contract.amne_annotation_after_undo.card, contract.amne_annotation_next.card)
+  })
+})
+
+describe('the Förslagstyp payload contract', () => {
+  it('pins a card with nothing but the id, the title and the text, and the four Förslagstyper in key order', async () => {
+    const contract = await buildContract()
+    const bodies = [
+      contract.forslagstyp_annotation_next,
+      contract.forslagstyp_annotation_after_answer,
+      contract.forslagstyp_annotation_after_undo,
+    ]
+
+    for (const body of bodies) {
+      assert.deepEqual(Object.keys(body), ['card', 'labels', 'progress'])
+      assert.deepEqual(Object.keys(body.card), ['proposal_id', 'title', 'text'])
+      assert.deepEqual(body.labels, ['E-förslag', 'Synpunkt', 'Felanmälan', 'Fråga'])
+      const wire = JSON.stringify(body)
+      for (const leak of [
+        'municipality_safe_name',
+        'matter_id',
+        'concerns',
+        'raw_decision',
+        'standardized_decision',
+        'utfall',
+        'goteborg',
+        'Hanteras som',
+        'Beslut fattat',
+        'Genomförs delvis',
+      ]) {
+        assert.equal(wire.includes(leak), false, `${leak} reached the wire`)
+      }
+    }
+    assert.equal(contract.forslagstyp_annotation_empty.card, null)
+    assert.deepEqual(
+      contract.forslagstyp_annotation_after_undo.card,
+      contract.forslagstyp_annotation_next.card,
+    )
   })
 })
