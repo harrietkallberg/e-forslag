@@ -72,6 +72,7 @@ The rewrite and the narrower constraints land in one migration. No row is ever l
   - A row constraint enforces Utfall only with Beslut fattat.
 - **Where the value sets live.** Besides the database, both sets are written out in `backend/api/lib/opsDecisionMappings.js`, `backend/src/etl/transform/decision_mapping.py`, `frontend/src/lib/adminApi.ts` and `frontend/src/lib/standardizedDecisions.ts`. They all change together.
   - `test_status_matches_the_view` keeps the Python copy of the rule and the SQL view in agreement, and has to cover Utfall too.
-- **The frontend freeze** is lifted for `frontend/src/lib/status.ts` and `frontend/src/lib/standardizedDecisions.ts` only. `statusChip()` prefers the Utfall; no component changes.
+- **The frontend freeze** is lifted for `frontend/src/lib/status.ts` and `frontend/src/lib/standardizedDecisions.ts`, plus the Status/Utfall lists in `frontend/src/lib/adminApi.ts` and one additive line in `frontend/src/types.ts`, which mirror the value sets (spec rule 4). `statusChip()` prefers the Utfall; no component changes.
+- **The visitor API gains one additive field, `utfall`,** on every Förslag `GET /api/proposals` returns (`null` when there is none). This amends the rule that the visitor API contract does not change (`docs/specs/neon-migration/README.md` rule 5) and the matching sentence in ADR 0012. No existing field is renamed or reshaped.
 - **"Beslut fattat" narrows.** It now means "a decision exists, and what it was is unknown to Mitt Förslag", which is exactly the case where a raw label names no outcome.
 - **The ops decision workspace** (the ops-page spec, Phase B) offers Status and Utfall side by side, and flags a label that needs a new value instead of creating one.

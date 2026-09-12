@@ -10,7 +10,7 @@ Phases A and C are independent and can run in parallel. Phase B builds on A.
 2. **Database access:** your own Neon branch, made from `production` for your phase only. **It is deleted as soon as your PR merges.** On the free plan every branch counts at roughly full size against the 0.5 GB project limit. Never connect to `production` (`br-muddy-band-b1apd9ov`). Migrations are applied to production by the human, before the merge.
 3. **Never inline credentials** in code, commits, PR bodies, logs or reports.
 4. **The frontend stays frozen** except where a phase explicitly unfreezes it:
-   - Phase A: `frontend/src/lib/status.ts` and `frontend/src/lib/standardizedDecisions.ts` only;
+   - Phase A: `frontend/src/lib/status.ts`, `frontend/src/lib/standardizedDecisions.ts`, the Status/Utfall lists in `frontend/src/lib/adminApi.ts`, and one additive line in `frontend/src/types.ts`;
    - Phase B and Phase C: the ops surface only (`FancyCatOps` and its subpages, `frontend/src/lib/adminApi.ts`, and the ops contract test).
 5. **ADR 0012 applies to every `/api/admin` payload you add or change:** they are pinned by the generated fixture.
 

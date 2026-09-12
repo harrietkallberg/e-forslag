@@ -2,9 +2,9 @@
  * The ops payload contract, generated from the real builders (ADR 0012).
  *
  * `contracts/ops-payload.generated.json` is the one place the shape of every
- * `/api/admin/municipalities`, `/api/admin/amne-annotations` and
- * `/api/admin/forslagstyp-annotations` response body is written down. This
- * test builds
+ * `/api/admin/municipalities`, `/api/admin/amne-annotations`,
+ * `/api/admin/forslagstyp-annotations` and `/api/admin/decision-mappings`
+ * response body is written down. This test builds
  * that file by calling the same functions the routes call — never by hand —
  * and fails when what they produce and what is committed have drifted apart.
  * `frontend/src/lib/opsPayloadContract.test.ts` then asserts the frontend's
@@ -57,6 +57,11 @@ import {
   submitForslagstypAnnotation,
   undoForslagstypAnnotation,
 } from './forslagstypAnnotations.js'
+import {
+  createMemoryOpsDecisionStore,
+  getOpsDecisionWorkspace,
+  upsertOpsDecisionMapping,
+} from './opsDecisionMappings.js'
 
 const CONTRACT_PATH = join(
   dirname(fileURLToPath(import.meta.url)),
@@ -346,6 +351,65 @@ async function forslagstypAnnotationBodies() {
 }
 
 /**
+ * The decision workspace for one Kommun, from the real functions: the GET
+ * body, the body a successful PUT answers with, and the PUT's refusal of an
+ * Utfall beside a Status other than Beslut fattat (ADR 0015). It holds a
+ * mapping with an Utfall and one without, so `utfall` is pinned as a
+ * nullable string rather than as whichever one the fixture happened to hold.
+ */
+async function decisionWorkspaceBodies() {
+  const deps = {
+    adminSecret: ADMIN_SECRET,
+    store: createMemoryOpsDecisionStore({
+      mappings: [
+        {
+          municipality_safe_name: 'falun-2080',
+          raw_decision: 'Avslag',
+          standardized_decision: 'Beslut fattat',
+          utfall: 'Genomförs ej',
+        },
+        {
+          municipality_safe_name: 'falun-2080',
+          raw_decision: 'Besvarad',
+          standardized_decision: 'Beslut fattat',
+          utfall: null,
+        },
+      ],
+      proposals: [
+        { municipality_safe_name: 'falun-2080', raw_decision: 'Avslag' },
+        { municipality_safe_name: 'falun-2080', raw_decision: 'Besvarad' },
+        { municipality_safe_name: 'falun-2080', raw_decision: 'Delvis bifall' },
+        { municipality_safe_name: 'falun-2080', raw_decision: 'Utreds' },
+      ],
+    }),
+  }
+  const request = { providedSecret: ADMIN_SECRET, municipalitySafeName: 'falun-2080' }
+
+  const workspace = await getOpsDecisionWorkspace(deps, request)
+  const saved = await upsertOpsDecisionMapping(deps, {
+    ...request,
+    rawDecision: 'Delvis bifall',
+    standardizedDecision: 'Beslut fattat',
+    utfall: 'Genomförs delvis',
+  })
+  const refused = await upsertOpsDecisionMapping(deps, {
+    ...request,
+    rawDecision: 'Utreds',
+    standardizedDecision: 'Utredning pågår',
+    utfall: 'Genomförs',
+  })
+
+  assert.equal(workspace.status, 200)
+  assert.equal(saved.status, 200)
+  assert.equal(refused.status, 400)
+  return {
+    decision_workspace: workspace.body,
+    decision_workspace_after_save: saved.body,
+    decision_mapping_refused: refused,
+  }
+}
+
+/**
  * Every ops response body an operator's browser can receive, built the way
  * the routes build it.
  *
@@ -375,6 +439,7 @@ async function buildContract() {
     ),
     ...(await annotationBodies()),
     ...(await forslagstypAnnotationBodies()),
+    ...(await decisionWorkspaceBodies()),
   }
 }
 
@@ -483,6 +548,22 @@ describe('the ops payload contract', () => {
     assert.equal(contract.amne_annotation_next.labels.length, 10)
     // Undo serves the answered Förslag again.
     assert.deepEqual(contract.amne_annotation_after_undo.card, contract.amne_annotation_next.card)
+  })
+
+  it('pins decision workspace mappings that carry a nullable Utfall (ADR 0015)', async () => {
+    const contract = await buildContract()
+
+    for (const body of [contract.decision_workspace, contract.decision_workspace_after_save]) {
+      assert.deepEqual(Object.keys(body), ['mappings', 'unmapped'])
+      for (const mapping of body.mappings) {
+        assert.deepEqual(Object.keys(mapping), ['raw_decision', 'standardized_decision', 'utfall'])
+      }
+    }
+    const utfall = contract.decision_workspace.mappings.map((mapping) => mapping.utfall)
+    assert.ok(utfall.includes(null), 'a mapping with no Utfall')
+    assert.ok(utfall.some((value) => typeof value === 'string'), 'a mapping with one')
+    assert.equal(contract.decision_mapping_refused.status, 400)
+    assert.equal(typeof contract.decision_mapping_refused.body.error, 'string')
   })
 })
 

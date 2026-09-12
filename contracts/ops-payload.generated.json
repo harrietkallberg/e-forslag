@@ -347,5 +347,51 @@
       "labelled": 1,
       "skipped": 1
     }
+  },
+  "decision_workspace": {
+    "mappings": [
+      {
+        "raw_decision": "Avslag",
+        "standardized_decision": "Beslut fattat",
+        "utfall": "Genomförs ej"
+      },
+      {
+        "raw_decision": "Besvarad",
+        "standardized_decision": "Beslut fattat",
+        "utfall": null
+      }
+    ],
+    "unmapped": [
+      "Delvis bifall",
+      "Utreds"
+    ]
+  },
+  "decision_workspace_after_save": {
+    "mappings": [
+      {
+        "raw_decision": "Avslag",
+        "standardized_decision": "Beslut fattat",
+        "utfall": "Genomförs ej"
+      },
+      {
+        "raw_decision": "Besvarad",
+        "standardized_decision": "Beslut fattat",
+        "utfall": null
+      },
+      {
+        "raw_decision": "Delvis bifall",
+        "standardized_decision": "Beslut fattat",
+        "utfall": "Genomförs delvis"
+      }
+    ],
+    "unmapped": [
+      "Utreds"
+    ]
+  },
+  "decision_mapping_refused": {
+    "status": 400,
+    "body": {
+      "error": "An Utfall is only allowed with Status Beslut fattat"
+    }
   }
 }
