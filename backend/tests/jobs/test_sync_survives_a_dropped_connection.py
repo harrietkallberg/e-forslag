@@ -43,13 +43,19 @@ import psycopg
 from psycopg.rows import dict_row
 
 from fakes import FakeObjectStore
-from neon_test_schema import DATABASE_URL, connect_to_temporary_schema, drop_schema, needs_database
+from neon_test_schema import (
+    DATABASE_URL,
+    connect_to_temporary_schema,
+    drop_schema,
+    needs_database,
+    needs_neon,
+    require_dev_branch,
+)
 
 from etl.infra.db import (
     IDLE_CHECK_SECONDS,
     ReconnectingConnection,
     connect,
-    guard_not_production,
     load_env,
     reconnecting,
     session_answers,
@@ -377,12 +383,12 @@ class OnTheDirectEndpoint(unittest.TestCase):
         self.assertEqual(kept, "Text för avslutat-1")
 
 
-@unittest.skipUnless(HAS_POOLED, "needs DATABASE_URL (pooled) and DATABASE_URL_UNPOOLED")
+@needs_neon(HAS_POOLED, "needs DATABASE_URL (pooled) and DATABASE_URL_UNPOOLED")
 class OnThePooledEndpoint(unittest.TestCase):
     """The endpoint the workflow runs on. Nothing here writes a table."""
 
     def setUp(self):
-        guard_not_production(POOLED_URL)
+        require_dev_branch(POOLED_URL, DATABASE_URL)
 
     def test_the_proxy_and_its_bounded_check_work_through_pgbouncer(self):
         conn = reconnecting(POOLED_URL)
@@ -414,9 +420,9 @@ class OnThePooledEndpoint(unittest.TestCase):
         self.assertFalse(client.closed)
 
 
-@unittest.skipUnless(
+@needs_neon(
     HAS_POOLED and SUSPEND_PROOF,
-    "opt-in (about six minutes): set SYNC_SUSPEND_PROOF=1 with the dev-branch credentials",
+    "opt-in (about six minutes): set SYNC_SUSPEND_PROOF=1 as well as RUN_NEON_TESTS=1",
 )
 class ThroughARealSuspend(unittest.TestCase):
     """The pooled endpoint, the real run loop, and a real scale-to-zero.
@@ -434,7 +440,7 @@ class ThroughARealSuspend(unittest.TestCase):
     DIES_DURING = "sync-drop-proof-2"
 
     def setUp(self):
-        guard_not_production(POOLED_URL)
+        require_dev_branch(POOLED_URL, DATABASE_URL)
         self.admin = psycopg.connect(DATABASE_URL, autocommit=True, row_factory=dict_row)
         self.addCleanup(self.admin.close)
         self.addCleanup(self.remove_synthetic_kommuner)
