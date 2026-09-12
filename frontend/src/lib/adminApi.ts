@@ -304,36 +304,40 @@ export async function apiAdminUpsertDecisionMapping(
 }
 
 /**
- * One Ämnesannotering card, and the whole of it: an opaque id, the title and
- * the opening text. Nothing on it names the Kommun, Göteborg's Gäller label or
- * the current Ämne — the operator labels blind — and a re-check looks exactly
- * like a new card. `contracts/ops-payload.generated.json` pins this shape
+ * One blind annotation card, and the whole of it: an opaque id, the title and
+ * the opening text. Nothing on it names the Kommun, Göteborg's Gäller label,
+ * the current Ämne, the Status or the Utfall — the operator judges blind — and
+ * a re-check looks exactly like a new card. The Ämne and Förslagstyp queues
+ * serve the same card. `contracts/ops-payload.generated.json` pins this shape
  * (ADR 0012).
  */
-export type AmneAnnotationCard = {
+export type BlindAnnotationCard = {
   proposal_id: string
   title: string
   text: string
 }
 
 /** Answers given, not Förslag: nothing that could tell a re-check apart. */
-export type AmneAnnotationProgress = {
+export type BlindAnnotationProgress = {
   labelled: number
   skipped: number
 }
 
-/** What every annotation route answers with. `card` is null when nothing is left. */
-export type AmneAnnotationState = {
-  card: AmneAnnotationCard | null
+/**
+ * What every route of a blind annotation queue answers with. `card` is null
+ * when nothing is left; `labels` is the queue's vocabulary in key order.
+ */
+export type BlindAnnotationState = {
+  card: BlindAnnotationCard | null
   labels: string[]
-  progress: AmneAnnotationProgress
+  progress: BlindAnnotationProgress
 }
 
 /**
  * One answer. `shown_title`/`shown_text` echo exactly what the card displayed,
  * so the label stays tied to the text it was made on.
  */
-export type AmneAnnotationAnswer = {
+export type BlindAnnotationAnswer = {
   proposal_id: string
   outcome: 'labelled' | 'skipped'
   label: string | null
@@ -342,6 +346,9 @@ export type AmneAnnotationAnswer = {
   shown_title: string
   shown_text: string
 }
+
+/** The Ämnesannotering queue's state: the blind shape, labelled with Ämnen. */
+export type AmneAnnotationState = BlindAnnotationState
 
 const AMNE_ANNOTATIONS_URL = `${BASE_URL}/api/admin/amne-annotations`
 
@@ -352,20 +359,19 @@ function opsHeaders(secret: string | null, json = false): Record<string, string>
   return headers
 }
 
-export async function apiAdminAmneAnnotationNext(
-  secret: string | null = getAdminSecret(),
-): Promise<AmneAnnotationState> {
-  const res = await fetch(`${AMNE_ANNOTATIONS_URL}/next`, { headers: opsHeaders(secret) })
+/** The three requests every blind annotation queue answers, at its own URL. */
+async function annotationNext(url: string, secret: string | null): Promise<BlindAnnotationState> {
+  const res = await fetch(`${url}/next`, { headers: opsHeaders(secret) })
   if (!res.ok) throw await readError(res)
   return res.json()
 }
 
-/** Record an answer; the response is the next card. */
-export async function apiAdminAmneAnnotationAnswer(
-  answer: AmneAnnotationAnswer,
-  secret: string | null = getAdminSecret(),
-): Promise<AmneAnnotationState> {
-  const res = await fetch(AMNE_ANNOTATIONS_URL, {
+async function annotationAnswer(
+  url: string,
+  answer: BlindAnnotationAnswer,
+  secret: string | null,
+): Promise<BlindAnnotationState> {
+  const res = await fetch(url, {
     method: 'POST',
     headers: opsHeaders(secret, true),
     body: JSON.stringify(answer),
@@ -374,14 +380,61 @@ export async function apiAdminAmneAnnotationAnswer(
   return res.json()
 }
 
+async function annotationUndo(url: string, secret: string | null): Promise<BlindAnnotationState> {
+  const res = await fetch(`${url}/undo`, { method: 'POST', headers: opsHeaders(secret) })
+  if (!res.ok) throw await readError(res)
+  return res.json()
+}
+
+export async function apiAdminAmneAnnotationNext(
+  secret: string | null = getAdminSecret(),
+): Promise<AmneAnnotationState> {
+  return annotationNext(AMNE_ANNOTATIONS_URL, secret)
+}
+
+/** Record an answer; the response is the next card. */
+export async function apiAdminAmneAnnotationAnswer(
+  answer: BlindAnnotationAnswer,
+  secret: string | null = getAdminSecret(),
+): Promise<AmneAnnotationState> {
+  return annotationAnswer(AMNE_ANNOTATIONS_URL, answer, secret)
+}
+
 /** Remove the most recent answer; the response serves that Förslag again. */
 export async function apiAdminAmneAnnotationUndo(
   secret: string | null = getAdminSecret(),
 ): Promise<AmneAnnotationState> {
-  const res = await fetch(`${AMNE_ANNOTATIONS_URL}/undo`, {
-    method: 'POST',
-    headers: opsHeaders(secret),
-  })
-  if (!res.ok) throw await readError(res)
-  return res.json()
+  return annotationUndo(AMNE_ANNOTATIONS_URL, secret)
+}
+
+/**
+ * The Förslagstyp queue: the same blind card, answers and progress as
+ * Ämnesannotering, asking what kind of submission the Förslag is instead.
+ * `labels` is always E-förslag, Synpunkt, Felanmälan, Fråga, in the order of
+ * keys 1–4; the card carries no Status or Utfall. Pinned by
+ * `contracts/ops-payload.generated.json` like the Ämne payloads (ADR 0012).
+ */
+export type ForslagstypAnnotationState = BlindAnnotationState
+
+const FORSLAGSTYP_ANNOTATIONS_URL = `${BASE_URL}/api/admin/forslagstyp-annotations`
+
+export async function apiAdminForslagstypAnnotationNext(
+  secret: string | null = getAdminSecret(),
+): Promise<ForslagstypAnnotationState> {
+  return annotationNext(FORSLAGSTYP_ANNOTATIONS_URL, secret)
+}
+
+/** Record a Förslagstyp answer; the response is the next card. */
+export async function apiAdminForslagstypAnnotationAnswer(
+  answer: BlindAnnotationAnswer,
+  secret: string | null = getAdminSecret(),
+): Promise<ForslagstypAnnotationState> {
+  return annotationAnswer(FORSLAGSTYP_ANNOTATIONS_URL, answer, secret)
+}
+
+/** Remove the most recent Förslagstyp answer; the response serves that Förslag again. */
+export async function apiAdminForslagstypAnnotationUndo(
+  secret: string | null = getAdminSecret(),
+): Promise<ForslagstypAnnotationState> {
+  return annotationUndo(FORSLAGSTYP_ANNOTATIONS_URL, secret)
 }
