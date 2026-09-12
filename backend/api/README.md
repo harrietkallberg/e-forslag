@@ -42,6 +42,23 @@ HTTP API over Neon Postgres. There is no PostgREST and no anon key any more: thi
 - `GET /api/admin/municipalities` – ops kommuner list (Bearer `ADMIN_SECRET`; includes feed URLs and voting threshold). Each row carries `unmapped_label_count`: how many of an Ansluten Kommun's raw labels nobody has mapped (0 for a Kommun that is not Ansluten). The Beslutsmappning picker shows it.
 - `POST /api/admin/municipalities/:safeName/connect` – staged connect: persist standard-provider feeds, run one-Kommun sync, flip Ansluten on success (Bearer `ADMIN_SECRET`). Body: `{ base_url, service_id, voting_threshold?, voting_threshold_manually_verified? }`.
 
+## Database tests (opt-in)
+
+A few tests run against a real Postgres: the Node guard for the decision preview (`api/lib/opsDecisionStore.neon.test.js`) and the Python SQL tests behind `tests/neon_test_schema.py`. They build throwaway schemas, so they must only ever run on a Neon **dev** branch.
+
+- A plain `npm test` or `npm run test:aggregation` skips them everywhere, whatever `.env.local` points at. CI has no credentials and skips them too.
+- They run only when the command itself sets `RUN_NEON_TESTS=1`. The value is never taken from an `.env.local`.
+- Once opted in, they refuse to start (they throw, they don't skip) unless `NEON_BRANCH` names a branch other than `production`.
+
+With `.env.local` pointing at your dev branch and `NEON_BRANCH` naming it:
+
+```bash
+cd backend
+RUN_NEON_TESTS=1 npm test                  # Node, including the preview guard
+RUN_NEON_TESTS=1 npm run test:aggregation  # the Python SQL tests
+# PowerShell: $env:RUN_NEON_TESTS = '1'; npm test
+```
+
 ## Frontend
 
 Set `VITE_API_BASE_URL=http://localhost:3000` in the frontend `.env` or `.env.local` (see `frontend/.env.example`). Run the API and the frontend at the same time when developing.

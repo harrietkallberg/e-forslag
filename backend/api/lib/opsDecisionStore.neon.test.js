@@ -9,12 +9,26 @@
  * that no path ever commits, and that Spara is all or nothing. Those need a
  * database, so this test runs only where one is configured.
  *
- * Like the Python SQL tests (`tests/neon_test_schema.py`), it runs when
- * `DATABASE_URL_UNPOOLED` points at a Neon dev branch and skips otherwise —
- * CI has no credentials, so CI skips it. It builds a throwaway schema from
- * `backend/migrations/neon/*.sql`, seeds a Kommun worked by hand, points the
- * API's own store at that schema, and drops the schema afterwards. Nothing
- * outside it is read or written.
+ * **It is opt-in, and it refuses production.** A plain `npm test` skips it
+ * everywhere, whatever `.env.local` points at — including a checkout whose
+ * root `.env.local` names production. It runs only when the command itself
+ * sets `RUN_NEON_TESTS=1`; that variable is read before any `.env.local` is
+ * loaded, so no env file can switch it on. Once opted in, it throws before
+ * connecting unless `NEON_BRANCH` names a branch other than `production`,
+ * and the connection string's production tripwire stays as a second check.
+ * The Python SQL tests (`tests/neon_test_schema.py`) follow the same rules.
+ *
+ * To run it against a dev branch, with `.env.local` pointing at that branch
+ * and `NEON_BRANCH` naming it:
+ *
+ *     cd backend
+ *     RUN_NEON_TESTS=1 node --test api/lib/opsDecisionStore.neon.test.js
+ *     # or the whole suite:  RUN_NEON_TESTS=1 npm test
+ *     # PowerShell:          $env:RUN_NEON_TESTS = '1'; npm test
+ *
+ * It builds a throwaway schema from `backend/migrations/neon/*.sql`, seeds a
+ * Kommun worked by hand, points the API's own store at that schema, and drops
+ * the schema afterwards. Nothing outside it is read or written.
  *
  * Why Node and not Python: the code under test is the Node store's SQL and
  * the lib that calls it. A Node test calls them directly; a Python test would
@@ -42,17 +56,47 @@ import { previewOpsDecisionDrafts } from './opsDecisionPreview.js'
 import { createOpsDecisionStore } from './opsDecisionStore.js'
 
 const BACKEND_DIR = join(dirname(fileURLToPath(import.meta.url)), '..', '..')
-// The same files, in the same order, as api/index.js and the Python helper.
+
+// Read from the command's own environment, before any .env.local is loaded:
+// the env files point at whatever branch the checkout uses, production
+// included, and must never be able to switch this on.
+const OPTED_IN = process.env.RUN_NEON_TESTS === '1'
+
+// The same files, in the same order, as api/index.js.
 dotenv.config({ path: join(BACKEND_DIR, '.env.local') })
 dotenv.config({ path: join(BACKEND_DIR, '..', '.env.local') })
 
 const DIRECT_URL = process.env.DATABASE_URL_UNPOOLED
 // A tripwire, as in `migration.neon_connection`: a Neon host does not name its
-// branch, so this catches only the explicit form.
+// branch, so this catches only the explicit form. `NEON_BRANCH` is the check
+// that actually fires.
 const PRODUCTION_BRANCH_ID = 'br-muddy-band-b1apd9ov'
-const SKIP = DIRECT_URL
+
+/**
+ * Refuse, loudly, to run anywhere but a named dev branch. Throws rather than
+ * skips: someone who opted in and is pointed at production must hear so.
+ */
+function requireDevBranch(url) {
+  const branch = (process.env.NEON_BRANCH ?? '').trim()
+  if (!branch || branch.toLowerCase() === 'production') {
+    throw new Error(
+      `Refusing to run the database tests: NEON_BRANCH is ${branch || 'unset'}. ` +
+        'Point .env.local at a Neon dev branch and name it in NEON_BRANCH.',
+    )
+  }
+  if (!url) {
+    throw new Error('RUN_NEON_TESTS=1 is set, but DATABASE_URL_UNPOOLED is not.')
+  }
+  if (url.includes(PRODUCTION_BRANCH_ID)) {
+    throw new Error('Refusing to run: DATABASE_URL_UNPOOLED names the production branch.')
+  }
+}
+
+// Checked as the file loads, before anything could connect.
+if (OPTED_IN) requireDevBranch(DIRECT_URL)
+const SKIP = OPTED_IN
   ? false
-  : 'needs DATABASE_URL_UNPOOLED (a Neon dev branch); CI has none'
+  : 'opt-in: set RUN_NEON_TESTS=1 on the command, with .env.local on a Neon dev branch named in NEON_BRANCH'
 
 const MIGRATIONS_DIR = join(BACKEND_DIR, 'migrations', 'neon')
 const KOMMUN = 'provkommun-9999'
@@ -132,9 +176,7 @@ describe('decision preview and Spara against Postgres (opt-in)', { skip: SKIP },
   }
 
   before(async () => {
-    if (DIRECT_URL.includes(PRODUCTION_BRANCH_ID)) {
-      throw new Error('Refusing to run: DATABASE_URL_UNPOOLED names the production branch')
-    }
+    requireDevBranch(DIRECT_URL)
     admin = new pg.Client({ connectionString: DIRECT_URL })
     await admin.connect()
     await admin.query(`CREATE SCHEMA "${schema}"`)

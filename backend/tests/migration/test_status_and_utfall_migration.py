@@ -10,7 +10,8 @@ Two things are under test, and they are kept apart:
     only then taken through 0005 — because the rewrite is data, and data only
     exists before the migration if someone puts it there.
 
-Skipped without DATABASE_URL_UNPOOLED, which is the case in CI.
+Opt-in (RUN_NEON_TESTS=1, on a dev branch named in NEON_BRANCH), like every
+database test here (`tests/neon_test_schema.py`); CI skips it.
 """
 
 from __future__ import annotations
@@ -18,9 +19,13 @@ from __future__ import annotations
 import unittest
 import uuid
 
-from neon_test_schema import DATABASE_URL, connect_to_temporary_schema, drop_schema, needs_database
-
-from etl.infra.db import guard_not_production
+from neon_test_schema import (
+    DATABASE_URL,
+    connect_to_temporary_schema,
+    drop_schema,
+    needs_database,
+    require_dev_branch,
+)
 
 try:
     import psycopg
@@ -163,7 +168,7 @@ class TheRewriteOfTheMappingRows(unittest.TestCase):
     def setUp(self):
         from migration.apply_schema import discover
 
-        guard_not_production(DATABASE_URL)
+        require_dev_branch(DATABASE_URL)
         self.schema = f"utfall_rewrite_{uuid.uuid4().hex[:12]}"
         self.conn = psycopg.connect(DATABASE_URL, autocommit=True, row_factory=dict_row)
         migrations = discover()
