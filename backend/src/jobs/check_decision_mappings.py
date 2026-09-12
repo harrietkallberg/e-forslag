@@ -61,6 +61,7 @@ from etl.infra.db import connect, database_url, fetch, load_env
 from etl.transform.decision_mapping import (
     fetch_decision_mappings,
     unknown_national_status,
+    unknown_national_utfall,
 )
 
 
@@ -231,8 +232,17 @@ def _check(conn, *, report_only: bool = False) -> None:
             "FAILURE: decision_mappings uses Status names outside the national set: "
             + ", ".join(unknown_status)
         )
+    unknown_utfall = sorted(unknown_national_utfall(decision_mappings))
+    if unknown_utfall:
+        # The same tripwire on ADR 0015's other closed set: an Utfall outside
+        # the four has no chip colour, and only migration 0005's CHECK keeps
+        # one from landing.
+        print(
+            "FAILURE: decision_mappings uses Utfall names outside the national set: "
+            + ", ".join(unknown_utfall)
+        )
 
-    if not (unmapped or unknown_status):
+    if not (unmapped or unknown_status or unknown_utfall):
         return
     if report_only:
         print("--report-only: exiting 0 despite the failures above.")

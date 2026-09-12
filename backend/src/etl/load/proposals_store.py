@@ -7,14 +7,15 @@ served one table — the adapter is what routes each field to its owner.
 
 `standardized_decision` is not a column on either (ADR 0009). Reads resolve it
 with `etl.transform.decision_mapping.resolve_standardized_decision`, in the
-same order `proposals_public` uses; writes drop it.
+same order `proposals_public` uses; writes drop it. `utfall` is resolved the
+same way, from the same mapping row (ADR 0015), and is not a column either.
 """
 
 from typing import Mapping, Optional, Sequence
 
 from etl.infra.db import NATURAL_KEY, check_columns, fetch, jsonb, upsert_sql
 from etl.municipalities import GBG_MUNICIPALITY_SAFE_NAME, is_goteborg_municipality
-from etl.transform.decision_mapping import resolve_standardized_decision
+from etl.transform.decision_mapping import resolve_standardized_decision, resolve_utfall
 
 # Source-owned and ingest-owned columns the sync may write (ADR 0008). `id` and
 # `updated_at` are the database's: a default and a trigger.
@@ -63,7 +64,9 @@ ENRICHMENT_COLUMNS: frozenset[str] = frozenset(
 
 # Computed in flight by apply_standardized_decision so the sync can decide
 # whether to keep Bifogade filer, then dropped here: Status is a join now.
-DERIVED_ON_READ: frozenset[str] = frozenset({"standardized_decision"})
+# Utfall comes out of the same join (ADR 0015) and is refused as a write the
+# same way, so a read row handed back to upsert cannot fail on it.
+DERIVED_ON_READ: frozenset[str] = frozenset({"standardized_decision", "utfall"})
 
 # The delisting determination — reconcile's to make, never an upsert's
 # (ADR 0002 as amended by 0008). The sync writes what the Kommun published;
@@ -132,10 +135,12 @@ _FROM_PROPOSALS_WITH_MAPPING = (
 )
 
 
-def _with_status(row: dict) -> dict:
-    """Replace the raw mapping join with the resolved Status."""
+def _with_status_and_utfall(row: dict) -> dict:
+    """Replace the raw mapping join with the resolved Status and Utfall."""
     mapped = row.pop("mapped_decision", None)
+    mapped_utfall = row.pop("mapped_utfall", None)
     row["standardized_decision"] = resolve_standardized_decision(row, mapped)
+    row["utfall"] = resolve_utfall(row, mapped_utfall)
     return row
 
 
@@ -197,12 +202,13 @@ class NeonProposalsStore:
     def list_by_municipality(self, municipality_safe_name: str) -> list[dict]:
         rows = fetch(self._conn, 
             "SELECT p.matter_id, p.voting_active, p.rostlank, p.raw_decision, p.files,"
-            " e.delisted_at, m.standardized_decision AS mapped_decision"
+            " e.delisted_at, m.standardized_decision AS mapped_decision,"
+            " m.utfall AS mapped_utfall"
             + _FROM_PROPOSALS_WITH_MAPPING
             + " WHERE p.municipality_safe_name = %s",
             (municipality_safe_name,),
         )
-        return [_with_status(row) for row in rows]
+        return [_with_status_and_utfall(row) for row in rows]
 
     def list_amne_sync_state(self, municipality_safe_name: str) -> list[dict]:
         """What the sync needs about a Kommun's stored rows, minus the vectors.
@@ -340,19 +346,22 @@ class MemoryProposalsStore:
             stored = dict(row)
             stored.pop("standardized_decision", None)
             self._rows[key] = stored
-        self._mappings: dict[tuple[str, str], str] = {
-            (str(m["municipality_safe_name"]), str(m["raw_decision"])): m[
-                "standardized_decision"
-            ]
+        self._mappings: dict[tuple[str, str], tuple[str, Optional[str]]] = {
+            (str(m["municipality_safe_name"]), str(m["raw_decision"])): (
+                m["standardized_decision"],
+                m.get("utfall"),
+            )
             for m in decision_mappings or []
         }
 
     def _resolved(self, row: Mapping) -> dict:
         out = dict(row)
-        mapped = self._mappings.get(
-            (str(out.get("municipality_safe_name")), str(out.get("raw_decision")))
+        mapped, mapped_utfall = self._mappings.get(
+            (str(out.get("municipality_safe_name")), str(out.get("raw_decision"))),
+            (None, None),
         )
         out["standardized_decision"] = resolve_standardized_decision(out, mapped)
+        out["utfall"] = resolve_utfall(out, mapped_utfall)
         return out
 
     def upsert(self, municipality_safe_name: str, rows: Sequence[Mapping]) -> int:

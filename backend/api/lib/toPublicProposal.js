@@ -41,6 +41,9 @@ export function toPublicProposal(row) {
     ...row,
     summary: generated || row.summary || null,
     rostlank: row.rostlank ?? null,
+    // What the Kommun decided (ADR 0015), beside the Status rather than in
+    // place of it: `standardized_decision` keeps its meaning and its name.
+    utfall: row.utfall ?? null,
     files,
   }
   for (const key of INTERNAL_FIELDS) {

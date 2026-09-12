@@ -162,6 +162,12 @@ export function extractFeedPath(
 export type OpsDecisionMapping = {
   raw_decision: string
   standardized_decision: string
+  /**
+   * What the Kommun decided (ADR 0015); null when the label states no outcome.
+   * The backend always sends it (pinned by the ops contract test); optional
+   * here only so the ops page and its mocks, frozen until Phase B, still build.
+   */
+  utfall?: string | null
 }
 
 export type OpsDecisionWorkspace = {
@@ -169,15 +175,24 @@ export type OpsDecisionWorkspace = {
   unmapped: string[]
 }
 
-/** Avslutade Status values operators may map to (ADR 0005). Röstning pågår is excluded. */
+/**
+ * Avslutade Status values operators may map to (ADR 0005 as amended by ADR
+ * 0015). Röstning pågår is excluded.
+ */
 export const AVSLUTADE_MAPPING_TARGETS = [
   'Avvisat utan publicering',
   'Utreds ej, för få röster',
   'Ej längre listad',
-  'Genomförs ej',
   'Utredning pågår',
   'Beslut fattat',
+] as const
+
+/** Utfall values (ADR 0015), each allowed only with Status Beslut fattat. */
+export const UTFALL_TARGETS = [
   'Genomförs',
+  'Genomförs delvis',
+  'Tas med i framtida planering',
+  'Genomförs ej',
 ] as const
 
 export function getAdminSecret(): string | null {
