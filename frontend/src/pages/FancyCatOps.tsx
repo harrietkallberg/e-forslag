@@ -1,4 +1,13 @@
-import { useEffect, useId, useMemo, useRef, useState, type FormEvent, type RefObject } from 'react'
+import {
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type FormEvent,
+  type RefObject,
+} from 'react'
 import {
   apiAdminAmneAnnotationAnswer,
   apiAdminAmneAnnotationNext,
@@ -615,15 +624,19 @@ function KommunListItem({
   )
 }
 
-/** Tangenterna 1–9, 0 väljer etikett nummer 1–10, i den ordning servern ger dem. */
-const AMNE_KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0'] as const
+/**
+ * Siffertangenterna i tangentbordets ordning: tangent nummer n väljer etikett
+ * nummer n, i den ordning servern ger etiketterna. Ämne har tio etiketter och
+ * tar alla tio, 0 för den tionde.
+ */
+const DIGIT_KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0'] as const
 
 /**
  * Tangenterna 1–4 väljer E-förslag, Synpunkt, Felanmälan och Fråga, i den
  * ordning servern ger dem. Det finns fyra Förslagstyper, så 5–9 och 0 gör
  * ingenting.
  */
-const FORSLAGSTYP_KEYS = ['1', '2', '3', '4'] as const
+const FORSLAGSTYP_KEYS = DIGIT_KEYS.slice(0, 4)
 
 /** En blind annoteringskö: vad den heter, vilka tangenter den tar, och dess tre anrop. */
 type AnnotationQueue = {
@@ -645,7 +658,7 @@ const ANNOTATION_QUEUES: Record<AnnotationMode, AnnotationQueue> = {
   amne: {
     modeLabel: 'Ämne',
     heading: 'Ämnesannotering',
-    keys: AMNE_KEYS,
+    keys: DIGIT_KEYS,
     next: () => apiAdminAmneAnnotationNext(),
     answer: (answer) => apiAdminAmneAnnotationAnswer(answer),
     undo: () => apiAdminAmneAnnotationUndo(),
@@ -760,8 +773,11 @@ function BlindAnnotationQueue({
   }
 
   // Bunden om vid varje rendering, så att den alltid ser aktuellt kort,
-  // osäker-rutan och anteckningen.
-  useEffect(() => {
+  // osäker-rutan och anteckningen. En layout-effekt och inte en vanlig: den
+  // körs i samma commit som visar kortet. En vanlig effekt körs först efteråt,
+  // och en siffra tryckt i glappet gick till förra renderingens hanterare —
+  // ett andra svar på Förslaget som just besvarats, eller inget alls.
+  useLayoutEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
       if (event.ctrlKey || event.metaKey || event.altKey) return
       const target = event.target
@@ -850,13 +866,17 @@ function BlindAnnotationQueue({
  * frågan skiljer. Ytan hålls samlad så att Fas B kan flytta den som en helhet
  * till en egen undersida.
  *
+ * Ytan öppnar på Förslagstyp. Ämnesannoteringen är pausad (#112), och en yta
+ * som öppnade på Ämne hämtade ett Ämne-kort direkt, så en vilsen siffra på
+ * sidan skrev ett svar i den pausade kön.
+ *
  * Kön monteras om när läget byts (`key`), så ett halvifyllt osäker-kryss
  * eller en anteckning följer aldrig med till ett kort i den andra kön.
  * Siffertangenterna gäller i hela ytan, lägesvalet inräknat: efter ett klick
  * på "Förslagstyp" ligger fokus där, och nästa siffra ska välja etikett.
  */
 function AnnotationArea() {
-  const [mode, setMode] = useState<AnnotationMode>('amne')
+  const [mode, setMode] = useState<AnnotationMode>('forslagstyp')
   const areaRef = useRef<HTMLElement>(null)
   const headingId = useId()
 

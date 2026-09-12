@@ -971,8 +971,15 @@ describe('FancyCatOps Ämnesannotering', () => {
     return screen.getByRole('region', { name: /ämnesannotering/i })
   }
 
-  async function renderCard() {
+  /** The area opens on Förslagstyp (Ämne annotating is paused, #112), so switch first. */
+  async function openAmne() {
     renderOps()
+    const area = await screen.findByRole('region', { name: 'Annotering' })
+    fireEvent.click(within(area).getByRole('button', { name: 'Ämne' }))
+  }
+
+  async function renderCard() {
+    await openAmne()
     await waitFor(() => {
       expect(within(section()).getByText(CARD.title)).toBeInTheDocument()
     })
@@ -1139,7 +1146,7 @@ describe('FancyCatOps Ämnesannotering', () => {
   it('says plainly when nothing is left', async () => {
     vi.mocked(adminApi.apiAdminAmneAnnotationNext).mockResolvedValue(annotationState(null, 7181, 12))
 
-    renderOps()
+    await openAmne()
 
     await waitFor(() => {
       expect(within(section()).getByText(/inget kvar/i)).toBeInTheDocument()
@@ -1237,8 +1244,6 @@ describe('FancyCatOps Förslagstyp', () => {
 
   async function renderForslagstyp() {
     renderOps()
-    const button = await waitFor(() => modeButton('Förslagstyp'))
-    fireEvent.click(button)
     await waitFor(() => {
       expect(within(queue()).getByText(CARD.title)).toBeInTheDocument()
     })
@@ -1251,22 +1256,31 @@ describe('FancyCatOps Förslagstyp', () => {
     return calls.at(-1)![0]
   }
 
-  it('is a second mode of the annotation area, next to Ämne', async () => {
+  it('opens on Förslagstyp, and leaves the paused Ämne queue alone until asked', async () => {
     renderOps()
-
-    await waitFor(() => {
-      expect(modeButton('Ämne')).toHaveAttribute('aria-pressed', 'true')
-    })
-    expect(modeButton('Förslagstyp')).toHaveAttribute('aria-pressed', 'false')
-    expect(adminApi.apiAdminForslagstypAnnotationNext).not.toHaveBeenCalled()
-
-    fireEvent.click(modeButton('Förslagstyp'))
 
     await waitFor(() => {
       expect(within(queue()).getByText(CARD.title)).toBeInTheDocument()
     })
     expect(modeButton('Förslagstyp')).toHaveAttribute('aria-pressed', 'true')
+    expect(modeButton('Ämne')).toHaveAttribute('aria-pressed', 'false')
     expect(screen.queryByRole('region', { name: /ämnesannotering/i })).not.toBeInTheDocument()
+    expect(adminApi.apiAdminAmneAnnotationNext).not.toHaveBeenCalled()
+
+    // A digit on the page body answers the Förslagstyp card, never the Ämne queue.
+    fireEvent.keyDown(document.body, { key: '1' })
+    await waitFor(() => {
+      expect(adminApi.apiAdminForslagstypAnnotationAnswer).toHaveBeenCalledTimes(1)
+    })
+    expect(adminApi.apiAdminAmneAnnotationAnswer).not.toHaveBeenCalled()
+
+    fireEvent.click(modeButton('Ämne'))
+
+    await waitFor(() => {
+      expect(screen.getByRole('region', { name: /ämnesannotering/i })).toBeInTheDocument()
+    })
+    expect(modeButton('Ämne')).toHaveAttribute('aria-pressed', 'true')
+    expect(adminApi.apiAdminAmneAnnotationNext).toHaveBeenCalledTimes(1)
   })
 
   it('shows the title, the opening text, the four Förslagstyper on keys 1–4 and the counts', async () => {
@@ -1320,6 +1334,23 @@ describe('FancyCatOps Förslagstyp', () => {
       expect(adminApi.apiAdminForslagstypAnnotationAnswer).toHaveBeenCalledTimes(1)
     })
     expect(lastAnswer()).toMatchObject({ outcome: 'labelled', label: 'E-förslag' })
+  })
+
+  it('answers the card on screen when a digit follows the next card at once', async () => {
+    // Bound after the card was shown, a digit pressed in between reached the
+    // previous card's handler: a second answer on the Förslag just answered.
+    const region = await renderForslagstyp()
+    fireEvent.click(within(region).getByRole('button', { name: /synpunkt/i }))
+    await waitFor(() => {
+      expect(within(queue()).getByText(NEXT_CARD.title)).toBeInTheDocument()
+    })
+
+    fireEvent.keyDown(document.body, { key: '4' })
+
+    await waitFor(() => {
+      expect(adminApi.apiAdminForslagstypAnnotationAnswer).toHaveBeenCalledTimes(2)
+    })
+    expect(lastAnswer()).toMatchObject({ proposal_id: NEXT_CARD.proposal_id, label: 'Fråga' })
   })
 
   it('ignores 5–9 and 0: there are only four Förslagstyper', async () => {

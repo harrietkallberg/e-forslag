@@ -72,8 +72,12 @@ _Avoid_: Kategori, category, topic (as the product term); treating Ämne as requ
 An operator's own judgement of which Ämne a Förslag belongs to, made blind: from its title and opening text alone, without seeing the Kommun, any Kommun-supplied topic label, or the Förslag's current Ämne. Uses the Ämne vocabulary, where Övrigt/Annat means it fits nowhere, and may be marked unsure or carry a note. It is the reference for judging Ämne quality, both Mitt Förslag's assigned Ämne and Göteborg's own labels. It never sets a Förslag's Ämne and is never shown to visitors.
 _Avoid_: facit, ground truth (as the product term); treating a Kommun-supplied label as an Ämnesannotering; showing annotations on visitor surfaces
 
+**Förslagstypsannotering**:
+An operator's own judgement of which Förslagstyp a Förslag is, made blind: from its title and opening text alone, without seeing the Kommun, any raw label, its Status or Utfall, or any other annotation of it. Uses the four Förslagstyp values, and may be marked unsure or carry a note. It is the reference for later analysis of how common each Förslagstyp is. It never sets anything on the Förslag and is never shown to visitors.
+_Avoid_: facit, ground truth (as the product term); treating a raw label that names a Förslagstyp as a Förslagstypsannotering; showing annotations on visitor surfaces
+
 **Förslagstyp**:
-What kind of submission a Förslag really is, whatever the Kommun's system called it: an E-förslag, a Synpunkt, a Felanmälan or a Fråga. Collected by an operator through blind annotation, like Ämnesannotering. It has no visitor effect yet: whether a Synpunkt or Felanmälan should be hidden, badged or filtered is a later product decision, made once annotation shows how common they are. Some Kommuner already state it in a raw label (e.g. "hanteras som en fråga, synpunkt eller felanmälan"). Such a label maps to a Status like any other, and that doesn't make it a Förslagstyp.
+What kind of submission a Förslag really is, whatever the Kommun's system called it: an E-förslag, a Synpunkt, a Felanmälan or a Fråga. Collected by an operator through Förslagstypsannotering, which is blind like Ämnesannotering. It has no visitor effect yet: whether a Synpunkt or Felanmälan should be hidden, badged or filtered is a later product decision, made once annotation shows how common they are. Some Kommuner already state it in a raw label (e.g. "hanteras som en fråga, synpunkt eller felanmälan"). Such a label maps to a Status like any other, and that doesn't make it a Förslagstyp.
 _Avoid_: Kategori; Ämne (a separate axis); hiding or badging Förslag by Förslagstyp before that decision
 
 **Röstlänk**:

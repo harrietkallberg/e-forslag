@@ -1,7 +1,9 @@
 /**
- * The SQL behind a blind annotation queue (blindAnnotation.js): no decisions,
- * and the exact surface of `createMemoryAnnotationStore` apart from the
- * vocabulary, which each queue supplies in its own way.
+ * The SQL behind a blind annotation queue (blindAnnotation.js): no decisions.
+ * It has every method of `createMemoryAnnotationStore` except `listLabels` and
+ * that store's `rows()` test hook. The vocabulary is each queue's own: the Ämne
+ * store adds a `listLabels` that reads `amnen`, and the Förslagstyp queue has
+ * a fixed list and no store method for it.
  *
  * Förslag are read from `proposals_public` and nowhere else. The queue is
  * "every visible Förslag", and a Förslag the visitor surfaces hide — an
