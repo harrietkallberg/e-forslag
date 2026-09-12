@@ -60,6 +60,9 @@ import {
 import {
   createMemoryOpsDecisionStore,
   getOpsDecisionWorkspace,
+  listFlaggedDecisionMappings,
+  previewOpsDecisionDrafts,
+  saveOpsDecisionDrafts,
   upsertOpsDecisionMapping,
 } from './opsDecisionMappings.js'
 
@@ -351,46 +354,90 @@ async function forslagstypAnnotationBodies() {
 }
 
 /**
- * The decision workspace for one Kommun, from the real functions: the GET
- * body, the body a successful PUT answers with, and the PUT's refusal of an
- * Utfall beside a Status other than Beslut fattat (ADR 0015). It holds a
- * mapping with an Utfall and one without, so `utfall` is pinned as a
- * nullable string rather than as whichever one the fixture happened to hold.
+ * The decision workspace for one Kommun, from the real functions (Phase B):
+ * the GET body, a Granska preview, the drafts' refusal, the body Spara answers
+ * with, the flagged list, and the single-row PUT's body and refusal.
+ *
+ * The seed holds an unmapped label, a mapping with an Utfall and one without,
+ * a flagged row and an unflagged one, and a label whose Förslag have no vote
+ * count, so every nullable field is pinned as nullable rather than as
+ * whichever value the fixture happened to hold. The preview unmaps nothing but
+ * hides Förslag, the shape the spec's exit asks the page to show.
  */
 async function decisionWorkspaceBodies() {
+  const forslag = (raw_decision, title, votes) => ({
+    municipality_safe_name: 'falun-2080',
+    raw_decision,
+    title,
+    votes,
+    voting_active: false,
+    delisted_at: null,
+  })
   const deps = {
     adminSecret: ADMIN_SECRET,
     store: createMemoryOpsDecisionStore({
+      kommuner: [FALUN_ANSLUTEN],
       mappings: [
         {
           municipality_safe_name: 'falun-2080',
           raw_decision: 'Avslag',
           standardized_decision: 'Beslut fattat',
           utfall: 'Genomförs ej',
+          needs_new_value_note: null,
         },
         {
           municipality_safe_name: 'falun-2080',
           raw_decision: 'Besvarad',
           standardized_decision: 'Beslut fattat',
           utfall: null,
+          needs_new_value_note: 'Besvarad säger varken bifall eller avslag',
         },
       ],
       proposals: [
-        { municipality_safe_name: 'falun-2080', raw_decision: 'Avslag' },
-        { municipality_safe_name: 'falun-2080', raw_decision: 'Besvarad' },
-        { municipality_safe_name: 'falun-2080', raw_decision: 'Delvis bifall' },
-        { municipality_safe_name: 'falun-2080', raw_decision: 'Utreds' },
+        forslag('Avslag', 'Fler bänkar', 12),
+        forslag('Avslag', 'Ny lekplats', 55),
+        forslag('Besvarad', 'Belysning i parken', 40),
+        forslag('Delvis bifall', 'Hundrastgård', 61),
+        forslag('Utreds', 'Utegym', null),
       ],
     }),
   }
   const request = { providedSecret: ADMIN_SECRET, municipalitySafeName: 'falun-2080' }
+  const drafts = [
+    {
+      raw_decision: 'Delvis bifall',
+      standardized_decision: 'Beslut fattat',
+      utfall: 'Genomförs delvis',
+      needs_new_value_note: null,
+    },
+    {
+      raw_decision: 'Avslag',
+      standardized_decision: 'Avvisat utan publicering',
+      utfall: null,
+      needs_new_value_note: 'Avvisas utan prövning; inget värde säger det',
+    },
+  ]
 
   const workspace = await getOpsDecisionWorkspace(deps, request)
-  const saved = await upsertOpsDecisionMapping(deps, {
+  const preview = await previewOpsDecisionDrafts(deps, { ...request, drafts })
+  const draftsRefused = await previewOpsDecisionDrafts(deps, {
     ...request,
-    rawDecision: 'Delvis bifall',
-    standardizedDecision: 'Beslut fattat',
-    utfall: 'Genomförs delvis',
+    drafts: [
+      {
+        raw_decision: 'Utreds',
+        standardized_decision: 'Utredning pågår',
+        utfall: 'Genomförs',
+        needs_new_value_note: null,
+      },
+    ],
+  })
+  const saved = await saveOpsDecisionDrafts(deps, { ...request, drafts })
+  const flagged = await listFlaggedDecisionMappings(deps, { providedSecret: ADMIN_SECRET })
+  const upserted = await upsertOpsDecisionMapping(deps, {
+    ...request,
+    rawDecision: 'Utreds',
+    standardizedDecision: 'Utredning pågår',
+    utfall: null,
   })
   const refused = await upsertOpsDecisionMapping(deps, {
     ...request,
@@ -400,11 +447,19 @@ async function decisionWorkspaceBodies() {
   })
 
   assert.equal(workspace.status, 200)
+  assert.equal(preview.status, 200)
+  assert.equal(draftsRefused.status, 400)
   assert.equal(saved.status, 200)
+  assert.equal(flagged.status, 200)
+  assert.equal(upserted.status, 200)
   assert.equal(refused.status, 400)
   return {
     decision_workspace: workspace.body,
+    decision_preview: preview.body,
+    decision_drafts_refused: draftsRefused,
     decision_workspace_after_save: saved.body,
+    decision_mappings_flagged: flagged.body,
+    decision_workspace_after_upsert: upserted.body,
     decision_mapping_refused: refused,
   }
 }
@@ -414,9 +469,9 @@ async function decisionWorkspaceBodies() {
  * the routes build it.
  *
  * The list rows go through `withUnmappedDecisions` because that is what
- * `GET /api/admin/municipalities` answers with — the flag is part of the
- * contract, and a fixture that stopped at `toOpsMunicipality` would leave the
- * one field the kommun list renders unpinned.
+ * `GET /api/admin/municipalities` answers with — the unmapped-label count is
+ * part of the contract, and a fixture that stopped at `toOpsMunicipality`
+ * would leave the one number the Beslutsmappning picker renders unpinned.
  *
  * The refusals are here for the same reason the success bodies are. Each is a
  * different state the operator can act on — re-stage, stage again, fix the
@@ -426,8 +481,8 @@ async function decisionWorkspaceBodies() {
  */
 async function buildContract() {
   return {
-    list_ansluten: withUnmappedDecisions(toOpsMunicipality(FALUN_ANSLUTEN, NOW), true),
-    list_staged: withUnmappedDecisions(toOpsMunicipality(MALMO_STAGED, NOW), false),
+    list_ansluten: withUnmappedDecisions(toOpsMunicipality(FALUN_ANSLUTEN, NOW), 2),
+    list_staged: withUnmappedDecisions(toOpsMunicipality(MALMO_STAGED, NOW), 0),
     stage_with_estimate: await stageBody(CLEAR_HISTORY),
     stage_with_moved_troskel: await stageBody(MOVED_HISTORY),
     stage_without_estimate: await stageBody([]),
@@ -550,20 +605,67 @@ describe('the ops payload contract', () => {
     assert.deepEqual(contract.amne_annotation_after_undo.card, contract.amne_annotation_next.card)
   })
 
-  it('pins decision workspace mappings that carry a nullable Utfall (ADR 0015)', async () => {
+  it('pins the decision workspace, its preview, its save and the flagged list (Phase B)', async () => {
     const contract = await buildContract()
+    const LABEL_KEYS = [
+      'raw_decision',
+      'forslag',
+      'reached_troskel',
+      'median_votes',
+      'example_titles',
+      'standardized_decision',
+      'utfall',
+      'needs_new_value_note',
+    ]
 
-    for (const body of [contract.decision_workspace, contract.decision_workspace_after_save]) {
-      assert.deepEqual(Object.keys(body), ['mappings', 'unmapped'])
-      for (const mapping of body.mappings) {
-        assert.deepEqual(Object.keys(mapping), ['raw_decision', 'standardized_decision', 'utfall'])
-      }
+    // One shape for the workspace, whichever request produced it.
+    for (const body of [
+      contract.decision_workspace,
+      contract.decision_workspace_after_save,
+      contract.decision_workspace_after_upsert,
+    ]) {
+      assert.deepEqual(Object.keys(body), ['kommun', 'labels'])
+      assert.deepEqual(Object.keys(body.kommun), [
+        'safe_name',
+        'proper_name',
+        'troskel',
+        'troskel_manually_verified',
+      ])
+      for (const label of body.labels) assert.deepEqual(Object.keys(label), LABEL_KEYS)
     }
-    const utfall = contract.decision_workspace.mappings.map((mapping) => mapping.utfall)
-    assert.ok(utfall.includes(null), 'a mapping with no Utfall')
-    assert.ok(utfall.some((value) => typeof value === 'string'), 'a mapping with one')
-    assert.equal(contract.decision_mapping_refused.status, 400)
-    assert.equal(typeof contract.decision_mapping_refused.body.error, 'string')
+    const labels = contract.decision_workspace.labels
+    assert.ok(labels.some((l) => l.standardized_decision === null), 'an unmapped label')
+    assert.ok(labels.some((l) => l.standardized_decision !== null && l.utfall === null), 'a mapping with no Utfall')
+    assert.ok(labels.some((l) => typeof l.utfall === 'string'), 'a mapping with one')
+    assert.ok(labels.some((l) => typeof l.needs_new_value_note === 'string'), 'a flagged label')
+    assert.ok(labels.some((l) => l.needs_new_value_note === null), 'an unflagged one')
+    assert.ok(labels.some((l) => l.median_votes === null), 'a label with no votes to take a median of')
+
+    assert.deepEqual(Object.keys(contract.decision_preview), [
+      'changing_label',
+      'becoming_hidden',
+      'becoming_visible',
+      'aktiva_affected',
+    ])
+    assert.ok(contract.decision_preview.becoming_hidden > 0, 'a preview that hides Förslag')
+
+    assert.deepEqual(Object.keys(contract.decision_mappings_flagged), ['flagged'])
+    assert.ok(contract.decision_mappings_flagged.flagged.length > 0)
+    for (const row of contract.decision_mappings_flagged.flagged) {
+      assert.deepEqual(Object.keys(row), [
+        'municipality_safe_name',
+        'proper_name',
+        'raw_decision',
+        'standardized_decision',
+        'utfall',
+        'needs_new_value_note',
+      ])
+    }
+
+    for (const refusal of [contract.decision_mapping_refused, contract.decision_drafts_refused]) {
+      assert.equal(refusal.status, 400)
+      assert.deepEqual(Object.keys(refusal.body), ['error'])
+    }
   })
 })
 
