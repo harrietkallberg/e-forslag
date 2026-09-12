@@ -125,7 +125,7 @@ export function toOpsMunicipality(row, now = new Date()) {
  * @param {ReturnType<typeof toOpsMunicipality>} opsRow
  * @param {number} unmappedLabelCount
  */
-export function withUnmappedDecisions(opsRow, unmappedLabelCount) {
+export function withUnmappedLabelCount(opsRow, unmappedLabelCount) {
   return { ...opsRow, unmapped_label_count: unmappedLabelCount }
 }
 

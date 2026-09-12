@@ -208,8 +208,8 @@ export type OpsDecisionWorkspace = {
  */
 export type OpsDecisionDraft = {
   raw_decision: string
-  standardized_decision: string
-  utfall: string | null
+  standardized_decision: MappingTarget
+  utfall: UtfallValue | null
   needs_new_value_note: string | null
 }
 
@@ -254,6 +254,20 @@ export const UTFALL_TARGETS = [
   'Tas med i framtida planering',
   'Genomförs ej',
 ] as const
+
+/** A Status an operator may map a raw label to. */
+export type MappingTarget = (typeof AVSLUTADE_MAPPING_TARGETS)[number]
+
+/** One of the four Utfall. */
+export type UtfallValue = (typeof UTFALL_TARGETS)[number]
+
+/** The one Status an Utfall may stand beside (ADR 0015). */
+export const STATUS_ALLOWING_UTFALL: MappingTarget = 'Beslut fattat'
+
+/** Whether a Status is one an operator may map to — not a legacy value such as Röstning pågår. */
+export function isMappingTarget(status: string): status is MappingTarget {
+  return (AVSLUTADE_MAPPING_TARGETS as readonly string[]).includes(status)
+}
 
 export function getAdminSecret(): string | null {
   const value = sessionStorage.getItem(ADMIN_SECRET_KEY)

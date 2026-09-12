@@ -39,6 +39,16 @@ export const UTFALL_TARGETS = Object.freeze([
 
 export const STATUS_ALLOWING_UTFALL = 'Beslut fattat'
 
+/**
+ * What every workspace read needs from the store: the Kommun's row, its
+ * mappings, and one row per Förslag that carries a raw label.
+ * @typedef {{
+ *   getKommun(municipalitySafeName: string): Promise<object | null>,
+ *   listMappings(municipalitySafeName: string): Promise<object[]>,
+ *   listProposalLabels(municipalitySafeName: string): Promise<object[]>,
+ * }} OpsDecisionReadStore
+ */
+
 function mappingKey(municipalitySafeName, rawDecision) {
   return `${municipalitySafeName}\0${rawDecision}`
 }
@@ -212,11 +222,7 @@ export function mappingRefusal(standardizedDecision, utfall) {
 /**
  * @param {{
  *   adminSecret: string | null | undefined,
- *   store: {
- *     getKommun(municipalitySafeName: string): Promise<object | null>,
- *     listMappings(municipalitySafeName: string): Promise<object[]>,
- *     listProposalLabels(municipalitySafeName: string): Promise<object[]>,
- *   },
+ *   store: OpsDecisionReadStore,
  *   limiter?: { isLimited(clientKey: string): boolean, recordFailure(clientKey: string): void },
  * }} deps
  * @param {{
@@ -232,9 +238,7 @@ export async function getOpsDecisionWorkspace(
   const denied = authorizeOps(deps, { providedSecret, clientKey })
   if (denied) return denied
 
-  const workspace = await readDecisionWorkspace(deps.store, municipalitySafeName)
-  if (!workspace) return UNKNOWN_KOMMUN
-  return { status: 200, body: workspace }
+  return workspaceResponse(deps.store, municipalitySafeName)
 }
 
 const UNKNOWN_KOMMUN = Object.freeze({ status: 404, body: { error: 'Unknown Kommun' } })
@@ -255,23 +259,32 @@ function median(values) {
 }
 
 /**
- * Everything one Kommun's workspace shows, or null when there is no such
- * Kommun.
- * @param {{
- *   getKommun(municipalitySafeName: string): Promise<object | null>,
- *   listMappings(municipalitySafeName: string): Promise<object[]>,
- *   listProposalLabels(municipalitySafeName: string): Promise<object[]>,
- * }} store
+ * What every workspace request reads about one Kommun: its row (name and
+ * Tröskel), its mappings, and one row per labelled Förslag. Null when there is
+ * no such Kommun.
+ * @param {OpsDecisionReadStore} store
  * @param {string} municipalitySafeName
  */
-async function readDecisionWorkspace(store, municipalitySafeName) {
+async function readKommunDecisions(store, municipalitySafeName) {
   const kommun = await store.getKommun(municipalitySafeName)
   if (!kommun) return null
   const [mappings, labelRows] = await Promise.all([
     store.listMappings(municipalitySafeName),
     store.listProposalLabels(municipalitySafeName),
   ])
-  return buildDecisionWorkspace(kommun, mappings, labelRows)
+  return { kommun, mappings, labelRows }
+}
+
+/**
+ * The workspace as GET, Spara and the PUT all answer with it: one shape,
+ * whichever request produced it. 404 when there is no such Kommun.
+ * @param {OpsDecisionReadStore} store
+ * @param {string} municipalitySafeName
+ */
+async function workspaceResponse(store, municipalitySafeName) {
+  const read = await readKommunDecisions(store, municipalitySafeName)
+  if (!read) return UNKNOWN_KOMMUN
+  return { status: 200, body: buildDecisionWorkspace(read.kommun, read.mappings, read.labelRows) }
 }
 
 /**
@@ -293,24 +306,24 @@ function buildDecisionWorkspace(kommun, mappings, labelRows) {
   const troskel = kommun.voting_threshold ?? null
   const byLabel = new Map()
   const entry = (raw) => {
-    if (!byLabel.has(raw)) byLabel.set(raw, { forslag: [], mapping: null })
+    if (!byLabel.has(raw)) byLabel.set(raw, { carriers: [], mapping: null })
     return byLabel.get(raw)
   }
   for (const row of labelRows) {
-    if (isWorkspaceLabel(row.raw_decision)) entry(row.raw_decision).forslag.push(row)
+    if (isWorkspaceLabel(row.raw_decision)) entry(row.raw_decision).carriers.push(row)
   }
   for (const mapping of mappings) {
     if (isWorkspaceLabel(mapping.raw_decision)) entry(mapping.raw_decision).mapping = mapping
   }
 
-  const labels = [...byLabel].map(([rawDecision, { forslag, mapping }]) => {
-    const votes = forslag.map((row) => row.votes).filter((v) => typeof v === 'number')
+  const labels = [...byLabel].map(([rawDecision, { carriers, mapping }]) => {
+    const votes = carriers.map((row) => row.votes).filter((v) => typeof v === 'number')
     return {
       raw_decision: rawDecision,
-      forslag: forslag.length,
+      forslag: carriers.length,
       reached_troskel: troskel === null ? null : votes.filter((v) => v >= troskel).length,
       median_votes: median(votes),
-      example_titles: forslag
+      example_titles: carriers
         .filter((row) => row.title)
         .sort((a, b) => (b.votes ?? -1) - (a.votes ?? -1))
         .slice(0, EXAMPLE_TITLE_COUNT)
@@ -341,12 +354,7 @@ function buildDecisionWorkspace(kommun, mappings, labelRows) {
 /**
  * @param {{
  *   adminSecret: string | null | undefined,
- *   store: {
- *     applyMapping(row: object): Promise<void>,
- *     getKommun(municipalitySafeName: string): Promise<object | null>,
- *     listMappings(municipalitySafeName: string): Promise<object[]>,
- *     listProposalLabels(municipalitySafeName: string): Promise<object[]>,
- *   },
+ *   store: OpsDecisionReadStore & { applyMapping(row: object): Promise<void> },
  *   limiter?: { isLimited(clientKey: string): boolean, recordFailure(clientKey: string): void },
  * }} deps
  * @param {{
@@ -394,11 +402,7 @@ export async function upsertOpsDecisionMapping(
     ...(utfall === undefined ? {} : { utfall }),
   })
 
-  // The same body the GET answers with: one shape for the workspace, whichever
-  // request produced it.
-  const workspace = await readDecisionWorkspace(deps.store, municipalitySafeName)
-  if (!workspace) return UNKNOWN_KOMMUN
-  return { status: 200, body: workspace }
+  return workspaceResponse(deps.store, municipalitySafeName)
 }
 
 const ROSTNING_PAGAR = 'Röstning pågår'
@@ -523,8 +527,9 @@ function workspaceLabels(mappings, labelRows) {
  * What a set of drafts would do to one Kommun's Förslag, resolved the way the
  * view resolves them, before and after:
  *
- *   - `changing_label`: Förslag whose Status or Utfall changes — what a
- *     visitor's chip reads, or whether it has one;
+ *   - `changing_label`: Förslag a visitor would see change — visible before
+ *     or after, with a different Status or Utfall. A remap between the two
+ *     hidden Statusar shows nothing either way, so it is not counted;
  *   - `becoming_hidden` / `becoming_visible`: those that leave or reach
  *     visitor surfaces;
  *   - `aktiva_affected`: those among them that are Aktiva (Status Röstning
@@ -549,9 +554,12 @@ function previewCounts(mappings, labelRows, drafts) {
     const before = resolveForslag(forslag, current.get(forslag.raw_decision))
     const after = resolveForslag(forslag, draft)
     if (before.status === after.status && before.utfall === after.utfall) continue
-    counts.changing_label += 1
     const wasVisible = isVisible(forslag, before)
     const isNowVisible = isVisible(forslag, after)
+    // Hidden before and after: a visitor sees no chip either way (ADR 0015),
+    // so nothing they see changes, and the count would only inflate.
+    if (!wasVisible && !isNowVisible) continue
+    counts.changing_label += 1
     if (wasVisible && !isNowVisible) counts.becoming_hidden += 1
     if (!wasVisible && isNowVisible) counts.becoming_visible += 1
     if (before.status === ROSTNING_PAGAR || after.status === ROSTNING_PAGAR) {
@@ -567,11 +575,7 @@ function previewCounts(mappings, labelRows, drafts) {
  *
  * @param {{
  *   adminSecret: string | null | undefined,
- *   store: {
- *     getKommun(municipalitySafeName: string): Promise<object | null>,
- *     listMappings(municipalitySafeName: string): Promise<object[]>,
- *     listProposalLabels(municipalitySafeName: string): Promise<object[]>,
- *   },
+ *   store: OpsDecisionReadStore,
  *   limiter?: { isLimited(clientKey: string): boolean, recordFailure(clientKey: string): void },
  * }} deps
  * @param {{
@@ -604,10 +608,7 @@ export async function previewOpsDecisionDrafts(
  *
  * @param {{
  *   adminSecret: string | null | undefined,
- *   store: {
- *     getKommun(municipalitySafeName: string): Promise<object | null>,
- *     listMappings(municipalitySafeName: string): Promise<object[]>,
- *     listProposalLabels(municipalitySafeName: string): Promise<object[]>,
+ *   store: OpsDecisionReadStore & {
  *     applyDrafts(municipalitySafeName: string, drafts: object[]): Promise<void>,
  *   },
  *   limiter?: { isLimited(clientKey: string): boolean, recordFailure(clientKey: string): void },
@@ -630,9 +631,7 @@ export async function saveOpsDecisionDrafts(
   if (read.refused) return read.refused
   await deps.store.applyDrafts(municipalitySafeName, read.checked)
 
-  const workspace = await readDecisionWorkspace(deps.store, municipalitySafeName)
-  if (!workspace) return UNKNOWN_KOMMUN
-  return { status: 200, body: workspace }
+  return workspaceResponse(deps.store, municipalitySafeName)
 }
 
 /**
@@ -640,12 +639,9 @@ export async function saveOpsDecisionDrafts(
  * them — or the refusal to answer with instead.
  */
 async function readCheckedDrafts(store, municipalitySafeName, drafts) {
-  const kommun = await store.getKommun(municipalitySafeName)
-  if (!kommun) return { refused: UNKNOWN_KOMMUN }
-  const [mappings, labelRows] = await Promise.all([
-    store.listMappings(municipalitySafeName),
-    store.listProposalLabels(municipalitySafeName),
-  ])
+  const read = await readKommunDecisions(store, municipalitySafeName)
+  if (!read) return { refused: UNKNOWN_KOMMUN }
+  const { mappings, labelRows } = read
   const checked = checkDrafts(drafts, workspaceLabels(mappings, labelRows))
   if ('error' in checked) {
     return { refused: { status: 400, body: { error: checked.error } } }

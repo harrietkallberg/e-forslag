@@ -131,7 +131,7 @@ class DecisionMappingReaderTests(unittest.TestCase):
         )
         self.assertFalse(fetched[0]["in_system"])
 
-    def test_mapping_reader_returns_the_pair_its_national_status_and_utfall(self):
+    def test_mapping_reader_returns_the_pair_its_status_its_utfall_and_its_note(self):
         self.add_municipality("kommun-1", 1)
         self.add_mapping("kommun-1", "Beslutad", "Beslut fattat")
 
@@ -144,6 +144,10 @@ class DecisionMappingReaderTests(unittest.TestCase):
                     "standardized_decision": "Beslut fattat",
                     # ADR 0015: the read feeds the backup and the Utfall check.
                     "utfall": None,
+                    # Migration 0007: the "behöver nytt värde" note rides the same
+                    # read, because the backup is its only off-platform copy.
+                    # This job ignores it.
+                    "needs_new_value_note": None,
                 }
             ],
         )
