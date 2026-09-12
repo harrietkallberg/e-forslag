@@ -23,6 +23,7 @@ export type Proposal = {
   votes: number
   raw_decision?: string
   standardized_decision?: string | null
+  utfall?: string | null // What the Kommun decided (ADR 0015); only beside Beslut fattat
   voting_active: boolean
   /** What the Förslag is about (trafik, skola, …). Optional — omit in UI when null/absent. */
   amne?: string | null

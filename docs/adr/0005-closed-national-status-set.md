@@ -11,9 +11,18 @@ Mitt Förslag normalizes each Kommun's raw labels onto a closed national Status 
 | Röstning pågår | blue |
 | Utredning pågår | orange |
 | Beslut fattat | light blue |
-| Genomförs | green |
-| Genomförs ej | red |
+| ~~Genomförs~~ | moved to Utfall (ADR 0015); green, below |
+| ~~Genomförs ej~~ | moved to Utfall (ADR 0015); red, below |
 | Utreds ej, för få röster | grey |
+
+Utfall colours (ADR 0015), shown in place of the Status chip when an Utfall is known:
+
+| Utfall | Color |
+|---|---|
+| Genomförs | green (`#16A34A`) |
+| Genomförs delvis | light green (`#86EFAC`) |
+| Tas med i framtida planering | yellow (`#FACC15`) |
+| Genomförs ej | red (`#DC2626`) |
 
 Avvisat utan publicering and Ej längre listad have no visitor color (no chip). A nationwide ordinal per Status exists for later timeline use; it is not a visitor encoding.
 
