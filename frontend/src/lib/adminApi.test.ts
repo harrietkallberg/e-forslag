@@ -206,14 +206,20 @@ describe('apiAdminDecisionWorkspace', () => {
 
   it('loads the decision mapping workspace for a Kommun', async () => {
     setAdminSecret('ops-secret')
-    fetchMock.mockResolvedValue({
-      ok: true,
-      json: async () => ({ mappings: [], unmapped: ['Beslutad'] }),
-    })
+    const body = {
+      kommun: {
+        safe_name: 'falun-2080',
+        proper_name: 'Falun',
+        troskel: 40,
+        troskel_manually_verified: true,
+      },
+      labels: [],
+    }
+    fetchMock.mockResolvedValue({ ok: true, json: async () => body })
 
     const workspace = await apiAdminDecisionWorkspace('falun-2080')
 
-    expect(workspace.unmapped).toEqual(['Beslutad'])
+    expect(workspace).toEqual(body)
     const [url, init] = fetchMock.mock.calls[0]
     expect(String(url)).toContain('/api/admin/decision-mappings/falun-2080')
     expect(init.headers.Authorization).toBe('Bearer ops-secret')
