@@ -14,6 +14,7 @@ import {
 } from '../../lib/adminApi'
 import { useTheme } from '../../hooks/useTheme.tsx'
 import { getColors, spacing } from '../../theme'
+import { formatUnmapped } from './opsText'
 
 const CONNECT_EXAMPLE = {
   properName: 'Gävle',
@@ -492,11 +493,6 @@ function ConnectKommunPanel({
       ) : null}
     </section>
   )
-}
-
-/** "3 omappade" — hur många av kommunens råetiketter som döljer sina Förslag. */
-function formatUnmapped(count: number): string {
-  return count === 1 ? '1 omappad' : `${count} omappade`
 }
 
 /**

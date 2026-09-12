@@ -921,3 +921,39 @@ describe('"behöver nytt värde"', () => {
     assert.equal(JSON.stringify(result.body).includes('Hänskjuten'), false)
   })
 })
+
+describe('previewOpsDecisionDrafts, as a visitor sees it (ADR 0015)', () => {
+  it('counts no change of label for a remap between the two hidden Statusar', async () => {
+    // A visitor sees nothing before and nothing after: the two hidden
+    // Statusar show no chip. Counting these Förslag would inflate the number
+    // an operator reads as what visitors will see change.
+    const store = falunStore({
+      mappings: [
+        {
+          municipality_safe_name: 'falun-2080',
+          raw_decision: 'Avvisad',
+          standardized_decision: 'Avvisat utan publicering',
+          utfall: null,
+          needs_new_value_note: null,
+        },
+      ],
+      proposals: [
+        { municipality_safe_name: 'falun-2080', raw_decision: 'Avvisad', title: 'A', votes: 1 },
+        { municipality_safe_name: 'falun-2080', raw_decision: 'Avvisad', title: 'B', votes: 2 },
+      ],
+    })
+
+    const result = await previewOpsDecisionDrafts(
+      authDeps(store),
+      falunRequest([draft('Avvisad', 'Ej längre listad')]),
+    )
+
+    assert.equal(result.status, 200)
+    assert.deepEqual(result.body, {
+      changing_label: 0,
+      becoming_hidden: 0,
+      becoming_visible: 0,
+      aktiva_affected: 0,
+    })
+  })
+})

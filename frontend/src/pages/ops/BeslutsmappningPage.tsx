@@ -5,6 +5,8 @@ import {
   apiAdminPreviewDecisionDrafts,
   apiAdminSaveDecisionDrafts,
   AVSLUTADE_MAPPING_TARGETS,
+  isMappingTarget,
+  STATUS_ALLOWING_UTFALL,
   UTFALL_TARGETS,
   type OpsDecisionDraft,
   type OpsDecisionLabel,
@@ -15,9 +17,7 @@ import {
 } from '../../lib/adminApi'
 import { useTheme } from '../../hooks/useTheme.tsx'
 import { getColors, spacing } from '../../theme'
-
-/** Den Status en Utfall får stå bredvid, och ingen annan (ADR 0015). */
-const STATUS_ALLOWING_UTFALL = 'Beslut fattat'
+import { formatUnmapped } from './opsText'
 
 /**
  * Vad operatören har ändrat på en råetikett, innan något sparas. Tom Status
@@ -49,11 +49,16 @@ function editOf(label: OpsDecisionLabel): LabelEdit {
  * sparning aldrig lutar sig mot backendens "utelämnat behåller" (Fas A).
  */
 function draftOf(label: OpsDecisionLabel, edit: LabelEdit): OpsDecisionDraft | null {
-  if (edit.status === '') return null
+  // Bara en Status ops får mappa till kan skickas: inte det tomma valet på en
+  // omappad etikett, och inte ett äldre värde som Röstning pågår.
+  if (!isMappingTarget(edit.status)) return null
   const draft: OpsDecisionDraft = {
     raw_decision: label.raw_decision,
     standardized_decision: edit.status,
-    utfall: edit.status === STATUS_ALLOWING_UTFALL && edit.utfall !== '' ? edit.utfall : null,
+    utfall:
+      edit.status === STATUS_ALLOWING_UTFALL
+        ? (UTFALL_TARGETS.find((utfall) => utfall === edit.utfall) ?? null)
+        : null,
     needs_new_value_note: edit.flagged ? edit.note.trim() : null,
   }
   const unchanged =
@@ -66,7 +71,7 @@ function draftOf(label: OpsDecisionLabel, edit: LabelEdit): OpsDecisionDraft | n
 /** Varför en ändring inte kan granskas än, eller null när den kan. */
 function problemOf(label: OpsDecisionLabel, edit: LabelEdit): string | null {
   if (!edit.flagged) return null
-  if (edit.status === '') {
+  if (!isMappingTarget(edit.status)) {
     return `Välj närmaste Status för ”${label.raw_decision}” innan du flaggar den.`
   }
   if (edit.note.trim() === '') {
@@ -536,7 +541,7 @@ export default function BeslutsmappningPage({
           const count = kommun.unmapped_label_count ?? 0
           return (
             <option key={kommun.safe_name} value={kommun.safe_name}>
-              {kommun.proper_name} — {count === 1 ? '1 omappad' : `${count} omappade`}
+              {kommun.proper_name} — {formatUnmapped(count)}
             </option>
           )
         })}
