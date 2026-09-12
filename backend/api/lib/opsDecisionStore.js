@@ -15,8 +15,53 @@
  * fully mapped.
  */
 
-import { execute, maybeOne, queryRows } from './db.js'
+import { execute, maybeOne, queryRows, withRollback } from './db.js'
 import { STATUS_ALLOWING_UTFALL } from './opsDecisionMappings.js'
+
+/**
+ * Every Förslag of one Kommun as a visitor surface would show it: the Status
+ * and Utfall `proposals_public` resolves, or `visible: false` when the view
+ * leaves the Förslag out. Read from `proposals` so the Förslag the view hides
+ * are there to be counted; the Status is only ever the view's.
+ */
+const RESOLVED_FORSLAG_SQL = `
+  SELECT p.id::text AS id, v.standardized_decision, v.utfall, (v.id IS NOT NULL) AS visible
+    FROM proposals p
+    LEFT JOIN proposals_public v ON v.id = p.id
+   WHERE p.municipality_safe_name = $1`
+
+/**
+ * The one statement that writes a set of drafts: Spara runs it and commits,
+ * the preview runs it and rolls back, so what Granska shows is what Spara
+ * would do. Each draft sets the row's Status, Utfall and note exactly as
+ * given.
+ *
+ * @param {string} municipalitySafeName
+ * @param {Array<{ raw_decision: string, standardized_decision: string, utfall: string | null, needs_new_value_note: string | null }>} drafts
+ */
+function draftsUpsert(municipalitySafeName, drafts) {
+  const rows = drafts.map((draft) => ({
+    raw_decision: draft.raw_decision,
+    standardized_decision: draft.standardized_decision,
+    utfall: draft.utfall,
+    needs_new_value_note: draft.needs_new_value_note,
+  }))
+  return {
+    text: `INSERT INTO decision_mappings
+             (municipality_safe_name, raw_decision, standardized_decision, utfall,
+              needs_new_value_note)
+           SELECT $1, d.raw_decision, d.standardized_decision, d.utfall, d.needs_new_value_note
+             FROM jsonb_to_recordset($2::jsonb)
+                  AS d(raw_decision TEXT, standardized_decision TEXT, utfall TEXT,
+                       needs_new_value_note TEXT)
+           ON CONFLICT (municipality_safe_name, raw_decision)
+           DO UPDATE SET
+             standardized_decision = EXCLUDED.standardized_decision,
+             utfall = EXCLUDED.utfall,
+             needs_new_value_note = EXCLUDED.needs_new_value_note`,
+    values: [municipalitySafeName, JSON.stringify(rows)],
+  }
+}
 
 export function createOpsDecisionStore() {
   return {
@@ -90,27 +135,29 @@ export function createOpsDecisionStore() {
      * @param {Array<{ raw_decision: string, standardized_decision: string, utfall: string | null, needs_new_value_note: string | null }>} drafts
      */
     async applyDrafts(municipalitySafeName, drafts) {
-      const rows = drafts.map((draft) => ({
-        raw_decision: draft.raw_decision,
-        standardized_decision: draft.standardized_decision,
-        utfall: draft.utfall,
-        needs_new_value_note: draft.needs_new_value_note,
-      }))
-      await execute(
-        `INSERT INTO decision_mappings
-           (municipality_safe_name, raw_decision, standardized_decision, utfall,
-            needs_new_value_note)
-         SELECT $1, d.raw_decision, d.standardized_decision, d.utfall, d.needs_new_value_note
-           FROM jsonb_to_recordset($2::jsonb)
-                AS d(raw_decision TEXT, standardized_decision TEXT, utfall TEXT,
-                     needs_new_value_note TEXT)
-         ON CONFLICT (municipality_safe_name, raw_decision)
-         DO UPDATE SET
-           standardized_decision = EXCLUDED.standardized_decision,
-           utfall = EXCLUDED.utfall,
-           needs_new_value_note = EXCLUDED.needs_new_value_note`,
-        [municipalitySafeName, JSON.stringify(rows)],
-      )
+      const upsert = draftsUpsert(municipalitySafeName, drafts)
+      await execute(upsert.text, upsert.values)
+    },
+
+    /**
+     * Granska, answered by the database: the Kommun's Förslag as
+     * `proposals_public` shows them, the drafts applied with Spara's own
+     * statement, and the view read again — all in one transaction that is
+     * always rolled back (`withRollback`), so nothing is ever committed, not
+     * even when a statement fails. There is no copy of the view's rule
+     * anywhere else to drift from it (ADR 0009).
+     *
+     * @param {string} municipalitySafeName
+     * @param {Parameters<typeof draftsUpsert>[1]} drafts
+     */
+    async previewDrafts(municipalitySafeName, drafts) {
+      const upsert = draftsUpsert(municipalitySafeName, drafts)
+      return withRollback(async (run) => {
+        const before = await run(RESOLVED_FORSLAG_SQL, [municipalitySafeName])
+        await run(upsert.text, upsert.values)
+        const after = await run(RESOLVED_FORSLAG_SQL, [municipalitySafeName])
+        return { before: before.rows, after: after.rows }
+      })
     },
 
     /** Every mapping flagged "behöver nytt värde", with its Kommun's name. */

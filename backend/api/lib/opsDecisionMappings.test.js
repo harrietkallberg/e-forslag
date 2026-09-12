@@ -4,7 +4,6 @@ import {
   createMemoryOpsDecisionStore,
   getOpsDecisionWorkspace,
   listFlaggedDecisionMappings,
-  previewOpsDecisionDrafts,
   saveOpsDecisionDrafts,
   upsertOpsDecisionMapping,
 } from './opsDecisionMappings.js'
@@ -538,9 +537,8 @@ describe('Utfall on a decision mapping (ADR 0015)', () => {
 })
 
 /**
- * One Falun, worked by hand. Every count below comes from this table, not
- * from the code: which Förslag carry which label, and what the view makes of
- * each (ADR 0009, 0011, 0015).
+ * One Falun, worked by hand: which Förslag carry which label, and how each
+ * label is mapped today. The Spara and flag tests draft against it.
  *
  *   label      Förslag                    mapped to today
  *   Avslag     3, one delisted            Beslut fattat + Genomförs ej
@@ -549,7 +547,7 @@ describe('Utfall on a decision mapping (ADR 0015)', () => {
  *   Utreds     1                          Utredning pågår
  *   (none)     1, voting_active           — (Röstning pågår, no label to map)
  */
-function previewStore() {
+function labelledStore() {
   const forslag = (raw_decision, extra = {}) => ({
     municipality_safe_name: 'falun-2080',
     raw_decision,
@@ -590,89 +588,6 @@ function draft(raw_decision, standardized_decision, utfall = null, needs_new_val
   return { raw_decision, standardized_decision, utfall, needs_new_value_note }
 }
 
-describe('previewOpsDecisionDrafts', () => {
-  it('counts the Förslag that change, become hidden, become visible, and the Aktiva among them', async () => {
-    const store = previewStore()
-
-    const result = await previewOpsDecisionDrafts(authDeps(store), {
-      providedSecret: ADMIN_SECRET,
-      municipalitySafeName: 'falun-2080',
-      drafts: [
-        // Two Förslag leave visitor surfaces; the delisted third was already
-        // Ej längre listad, which beats any mapping, so it does not change.
-        draft('Avslag', 'Avvisat utan publicering'),
-        // An unmapped label hides its Förslag; mapping it shows both.
-        draft('Beslutad', 'Beslut fattat', 'Genomförs'),
-        // Both still visible, but no longer Röstning pågår: Aktiva affected.
-        draft('Pågår', 'Utredning pågår'),
-        // The same Status as today, only flagged: nothing a visitor sees moves.
-        draft('Utreds', 'Utredning pågår', null, 'Kommunen skiljer på utreds och bereds'),
-      ],
-    })
-
-    assert.equal(result.status, 200)
-    assert.deepEqual(result.body, {
-      changing_label: 6,
-      becoming_hidden: 2,
-      becoming_visible: 2,
-      aktiva_affected: 2,
-    })
-  })
-
-  it('shows Förslag becoming hidden, and writes nothing', async () => {
-    const store = previewStore()
-    const before = await getOpsDecisionWorkspace(authDeps(store), {
-      providedSecret: ADMIN_SECRET,
-      municipalitySafeName: 'falun-2080',
-    })
-
-    const result = await previewOpsDecisionDrafts(authDeps(store), {
-      providedSecret: ADMIN_SECRET,
-      municipalitySafeName: 'falun-2080',
-      drafts: [draft('Utreds', 'Ej längre listad')],
-    })
-
-    assert.deepEqual(result.body, {
-      changing_label: 1,
-      becoming_hidden: 1,
-      becoming_visible: 0,
-      aktiva_affected: 0,
-    })
-    const after = await getOpsDecisionWorkspace(authDeps(store), {
-      providedSecret: ADMIN_SECRET,
-      municipalitySafeName: 'falun-2080',
-    })
-    assert.deepEqual(after.body, before.body)
-  })
-
-  it('counts a change of Utfall alone as a change of label', async () => {
-    const store = previewStore()
-
-    const result = await previewOpsDecisionDrafts(authDeps(store), {
-      providedSecret: ADMIN_SECRET,
-      municipalitySafeName: 'falun-2080',
-      drafts: [draft('Avslag', 'Beslut fattat', 'Genomförs delvis')],
-    })
-
-    assert.deepEqual(result.body, {
-      changing_label: 2,
-      becoming_hidden: 0,
-      becoming_visible: 0,
-      aktiva_affected: 0,
-    })
-  })
-
-  it('rejects a missing secret', async () => {
-    const result = await previewOpsDecisionDrafts(authDeps(previewStore()), {
-      providedSecret: null,
-      municipalitySafeName: 'falun-2080',
-      drafts: [draft('Avslag', 'Utredning pågår')],
-    })
-
-    assert.equal(result.status, 401)
-  })
-})
-
 /** Record every set of drafts the store is asked to apply. */
 function recordBatches(store) {
   const batches = []
@@ -698,7 +613,7 @@ async function falunWorkspace(store) {
 
 describe('saveOpsDecisionDrafts', () => {
   it('applies every draft in one write and answers with the workspace', async () => {
-    const store = previewStore()
+    const store = labelledStore()
     const batches = recordBatches(store)
 
     const result = await saveOpsDecisionDrafts(
@@ -738,7 +653,7 @@ describe('saveOpsDecisionDrafts', () => {
       // The same label twice: which one would win?
       draft('Beslutad', 'Utredning pågår'),
     ]) {
-      const store = previewStore()
+      const store = labelledStore()
       const batches = recordBatches(store)
       const before = await falunWorkspace(store)
 
@@ -759,7 +674,7 @@ describe('saveOpsDecisionDrafts', () => {
       { raw_decision: 'Avslag', standardized_decision: 'Beslut fattat', needs_new_value_note: null },
       { raw_decision: 'Avslag', standardized_decision: 'Beslut fattat', utfall: null },
     ]) {
-      const store = previewStore()
+      const store = labelledStore()
       const batches = recordBatches(store)
 
       const result = await saveOpsDecisionDrafts(authDeps(store), falunRequest([incomplete]))
@@ -770,13 +685,13 @@ describe('saveOpsDecisionDrafts', () => {
   })
 
   it('refuses an empty set', async () => {
-    const result = await saveOpsDecisionDrafts(authDeps(previewStore()), falunRequest([]))
+    const result = await saveOpsDecisionDrafts(authDeps(labelledStore()), falunRequest([]))
 
     assert.equal(result.status, 400)
   })
 
   it('surfaces a failed write instead of reporting success', async () => {
-    const store = previewStore()
+    const store = labelledStore()
     store.applyDrafts = async () => {
       throw new Error('decision_mappings batch failed')
     }
@@ -788,7 +703,7 @@ describe('saveOpsDecisionDrafts', () => {
   })
 
   it('answers 404 for an unknown Kommun and 401 without the secret', async () => {
-    const store = previewStore()
+    const store = labelledStore()
     const batches = recordBatches(store)
 
     const unknown = await saveOpsDecisionDrafts(authDeps(store), {
@@ -919,41 +834,5 @@ describe('"behöver nytt värde"', () => {
 
     assert.equal(result.status, 401)
     assert.equal(JSON.stringify(result.body).includes('Hänskjuten'), false)
-  })
-})
-
-describe('previewOpsDecisionDrafts, as a visitor sees it (ADR 0015)', () => {
-  it('counts no change of label for a remap between the two hidden Statusar', async () => {
-    // A visitor sees nothing before and nothing after: the two hidden
-    // Statusar show no chip. Counting these Förslag would inflate the number
-    // an operator reads as what visitors will see change.
-    const store = falunStore({
-      mappings: [
-        {
-          municipality_safe_name: 'falun-2080',
-          raw_decision: 'Avvisad',
-          standardized_decision: 'Avvisat utan publicering',
-          utfall: null,
-          needs_new_value_note: null,
-        },
-      ],
-      proposals: [
-        { municipality_safe_name: 'falun-2080', raw_decision: 'Avvisad', title: 'A', votes: 1 },
-        { municipality_safe_name: 'falun-2080', raw_decision: 'Avvisad', title: 'B', votes: 2 },
-      ],
-    })
-
-    const result = await previewOpsDecisionDrafts(
-      authDeps(store),
-      falunRequest([draft('Avvisad', 'Ej längre listad')]),
-    )
-
-    assert.equal(result.status, 200)
-    assert.deepEqual(result.body, {
-      changing_label: 0,
-      becoming_hidden: 0,
-      becoming_visible: 0,
-      aktiva_affected: 0,
-    })
   })
 })

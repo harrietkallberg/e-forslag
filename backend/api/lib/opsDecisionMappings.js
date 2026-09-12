@@ -53,6 +53,12 @@ function mappingKey(municipalitySafeName, rawDecision) {
   return `${municipalitySafeName}\0${rawDecision}`
 }
 
+/**
+ * A blank raw label is not one ops can map: it is left out of the workspace
+ * and of the picker's count. Göteborg carries a legacy mapping for its blank
+ * label on Röstning pågår, a shape ADR 0011 considered and rejected; what to
+ * do with it is tracked in #119, not settled here.
+ */
 function isBlankRaw(raw) {
   return raw == null || String(raw).trim() === ''
 }
@@ -71,12 +77,14 @@ function isSentinelRaw(raw) {
  *   kommuner?: Array<Record<string, unknown>>,
  *   mappings?: Array<Record<string, unknown>>,
  *   proposals?: Array<Record<string, unknown>>,
+ *   preview?: { before: object[], after: object[] } | null,
  * }} [seed]
  */
 export function createMemoryOpsDecisionStore({
   kommuner = [],
   mappings = [],
   proposals = [],
+  preview = null,
 } = {}) {
   const mappingRows = new Map()
   for (const row of mappings) {
@@ -146,6 +154,16 @@ export function createMemoryOpsDecisionStore({
             kommunRows.find((kommun) => kommun.safe_name === row.municipality_safe_name)
               ?.proper_name ?? null,
         }))
+    },
+    /**
+     * The view before and after the drafts, as the real store reads it inside
+     * a rolled-back transaction. A test double cannot resolve Status the way
+     * `proposals_public` does — nothing outside the database should — so it
+     * hands back the readings a test seeded.
+     */
+    async previewDrafts() {
+      if (!preview) throw new Error('No preview readings were seeded')
+      return structuredClone(preview)
     },
     listedMappings() {
       return listedMappings
@@ -246,7 +264,10 @@ const UNKNOWN_KOMMUN = Object.freeze({ status: 404, body: { error: 'Unknown Komm
 /** How many example titles the workspace shows per raw label. */
 const EXAMPLE_TITLE_COUNT = 3
 
-/** A label the workspace shows, and so one a draft may name. */
+/**
+ * A label the workspace shows, and so one a draft may name: not blank (see
+ * `isBlankRaw` and #119) and not ADR 0002's sentinel.
+ */
 function isWorkspaceLabel(raw) {
   return !isBlankRaw(raw) && !isSentinelRaw(raw)
 }
@@ -405,56 +426,6 @@ export async function upsertOpsDecisionMapping(
   return workspaceResponse(deps.store, municipalitySafeName)
 }
 
-const ROSTNING_PAGAR = 'Röstning pågår'
-
-/**
- * The Statusar a visitor may see. The other two, Avvisat utan publicering and
- * Ej längre listad, keep a Förslag off every visitor surface (ADR 0005).
- */
-const VISIBLE_STATUSES = Object.freeze([
-  ROSTNING_PAGAR,
-  'Utredning pågår',
-  STATUS_ALLOWING_UTFALL,
-  'Utreds ej, för få röster',
-])
-
-/**
- * A Förslag's Status and Utfall as `proposals_public` resolves them
- * (migration 0005; ADR 0009, 0011, 0015), in the same order:
- *
- *   1. delisted by reconcile: Ej längre listad, no Utfall, whatever the
- *      label is mapped to (ADR 0002);
- *   2. still open with no label: Röstning pågår (ADR 0011);
- *   3. otherwise whatever the label's mapping row says — nothing at all when
- *      nobody has mapped it.
- *
- * The preview is only honest if this agrees with the view, which is what the
- * end-to-end check on a branch compares.
- *
- * @param {{ raw_decision: string | null, voting_active: boolean, delisted: boolean }} forslag
- * @param {{ standardized_decision: string, utfall?: string | null } | undefined} mapping
- */
-export function resolveForslag(forslag, mapping) {
-  if (forslag.delisted) return { status: 'Ej längre listad', utfall: null }
-  if (forslag.raw_decision == null && forslag.voting_active) {
-    return { status: ROSTNING_PAGAR, utfall: null }
-  }
-  return {
-    status: mapping?.standardized_decision ?? null,
-    utfall: mapping?.utfall ?? null,
-  }
-}
-
-/**
- * The view's WHERE: a Förslag the Kommun has said nothing about, or one whose
- * Status is visible. An unmapped label resolves to no Status, and a Förslag
- * that carries one is hidden (ADR 0009's fail-closed).
- */
-function isVisible(forslag, resolved) {
-  if (resolved.status === null) return forslag.raw_decision == null
-  return VISIBLE_STATUSES.includes(resolved.status)
-}
-
 /** Longest "behöver nytt värde" note accepted: a paragraph, not an essay. */
 export const NEEDS_NEW_VALUE_NOTE_MAX_LENGTH = 1000
 
@@ -524,81 +495,6 @@ function workspaceLabels(mappings, labelRows) {
 }
 
 /**
- * What a set of drafts would do to one Kommun's Förslag, resolved the way the
- * view resolves them, before and after:
- *
- *   - `changing_label`: Förslag a visitor would see change — visible before
- *     or after, with a different Status or Utfall. A remap between the two
- *     hidden Statusar shows nothing either way, so it is not counted;
- *   - `becoming_hidden` / `becoming_visible`: those that leave or reach
- *     visitor surfaces;
- *   - `aktiva_affected`: those among them that are Aktiva (Status Röstning
- *     pågår) now or would be after. A draft can never target Röstning pågår,
- *     so in practice these are Aktiva that stop being Aktiva — the legacy
- *     rows that map an open Kommun's label to Röstning pågår (ADR 0011).
- *
- * A draft that only flags a label changes nothing here.
- */
-function previewCounts(mappings, labelRows, drafts) {
-  const current = new Map(mappings.map((row) => [row.raw_decision, row]))
-  const drafted = new Map(drafts.map((row) => [row.raw_decision, row]))
-  const counts = {
-    changing_label: 0,
-    becoming_hidden: 0,
-    becoming_visible: 0,
-    aktiva_affected: 0,
-  }
-  for (const forslag of labelRows) {
-    const draft = drafted.get(forslag.raw_decision)
-    if (!draft) continue
-    const before = resolveForslag(forslag, current.get(forslag.raw_decision))
-    const after = resolveForslag(forslag, draft)
-    if (before.status === after.status && before.utfall === after.utfall) continue
-    const wasVisible = isVisible(forslag, before)
-    const isNowVisible = isVisible(forslag, after)
-    // Hidden before and after: a visitor sees no chip either way (ADR 0015),
-    // so nothing they see changes, and the count would only inflate.
-    if (!wasVisible && !isNowVisible) continue
-    counts.changing_label += 1
-    if (wasVisible && !isNowVisible) counts.becoming_hidden += 1
-    if (!wasVisible && isNowVisible) counts.becoming_visible += 1
-    if (before.status === ROSTNING_PAGAR || after.status === ROSTNING_PAGAR) {
-      counts.aktiva_affected += 1
-    }
-  }
-  return counts
-}
-
-/**
- * Granska: what the drafts would do, computed from the current mappings
- * without writing anything.
- *
- * @param {{
- *   adminSecret: string | null | undefined,
- *   store: OpsDecisionReadStore,
- *   limiter?: { isLimited(clientKey: string): boolean, recordFailure(clientKey: string): void },
- * }} deps
- * @param {{
- *   providedSecret: string | null | undefined,
- *   clientKey?: string,
- *   municipalitySafeName: string,
- *   drafts: unknown,
- * }} input
- */
-export async function previewOpsDecisionDrafts(
-  deps,
-  { providedSecret, clientKey, municipalitySafeName, drafts },
-) {
-  const denied = authorizeOps(deps, { providedSecret, clientKey })
-  if (denied) return denied
-
-  const read = await readCheckedDrafts(deps.store, municipalitySafeName, drafts)
-  if (read.refused) return read.refused
-  const { mappings, labelRows, checked } = read
-  return { status: 200, body: previewCounts(mappings, labelRows, checked) }
-}
-
-/**
  * Spara: every draft applied in one write, or none of them (spec, Phase B).
  *
  * The whole set is checked first, against this Kommun's labels and the
@@ -636,9 +532,10 @@ export async function saveOpsDecisionDrafts(
 
 /**
  * The Kommun's mappings and labelled Förslag, with the drafts checked against
- * them — or the refusal to answer with instead.
+ * them — or the refusal to answer with instead. Spara and the preview
+ * (`opsDecisionPreview.js`) check a set of drafts the same way, here.
  */
-async function readCheckedDrafts(store, municipalitySafeName, drafts) {
+export async function readCheckedDrafts(store, municipalitySafeName, drafts) {
   const read = await readKommunDecisions(store, municipalitySafeName)
   if (!read) return { refused: UNKNOWN_KOMMUN }
   const { mappings, labelRows } = read

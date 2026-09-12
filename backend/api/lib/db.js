@@ -169,3 +169,48 @@ export function buildAssignments(columns, start) {
 export function buildPlaceholders(count, start) {
   return Array.from({ length: count }, (_, i) => `$${start + i}`)
 }
+
+/**
+ * Run statements in a transaction that is **always rolled back**, on one
+ * client, and return what `work` returns.
+ *
+ * For reads that have to see what a write would do without ever keeping it:
+ * the decision preview applies drafts and reads `proposals_public` before and
+ * after. The ROLLBACK sits in `finally`, so a statement that fails, or a
+ * `work` that throws, is rolled back exactly like one that succeeds — there is
+ * no path that commits. As with `withTransaction`, the callback gets a `run`
+ * bound to the one client; one transaction on one checked-out client is what
+ * PgBouncer's transaction mode serves, so this works on the pooled URL.
+ *
+ * @template T
+ * @param {(run: (text: string, values?: unknown[]) => Promise<pg.QueryResult>) => Promise<T>} work
+ * @returns {Promise<T>}
+ */
+export async function withRollback(work) {
+  const client = await getPool().connect()
+  let clientIsBroken = false
+  try {
+    await client.query('BEGIN')
+    return await work((text, values = []) => client.query(text, values))
+  } finally {
+    try {
+      await client.query('ROLLBACK')
+    } catch {
+      // The connection itself is gone, so nothing it held survives. Do not
+      // hand a client in an unknown state back to the pool.
+      clientIsBroken = true
+    }
+    client.release(clientIsBroken)
+  }
+}
+
+/**
+ * Close the pool, so a script or test that used it can exit. The API never
+ * calls this; its pool lives as long as the process.
+ */
+export async function endPool() {
+  if (!pool) return
+  const ending = pool
+  pool = null
+  await ending.end()
+}
