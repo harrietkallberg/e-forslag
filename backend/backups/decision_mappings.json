@@ -1,286 +1,1014 @@
 {
   "municipality_decision_mappings": {
     "ange-2260": {
-      "Beslutat": "Beslut fattat",
-      "Utreds": "Utredning pågår",
-      "Utreds inte, för få röster": "Utreds ej, för få röster"
+      "Beslutat": {
+        "needs_new_value_note": null,
+        "standardized_decision": "Beslut fattat",
+        "utfall": null
+      },
+      "Utreds": {
+        "needs_new_value_note": null,
+        "standardized_decision": "Utredning pågår",
+        "utfall": null
+      },
+      "Utreds inte, för få röster": {
+        "needs_new_value_note": null,
+        "standardized_decision": "Utreds ej, för få röster",
+        "utfall": null
+      }
     },
     "are-2321": {
-      "Avslag": "Genomförs ej",
-      "Avvisat": "Avvisat utan publicering",
-      "Avvisat utan publicering": "Avvisat utan publicering",
-      "Färdigbehandlat": "Beslut fattat",
-      "Utreds": "Utredning pågår",
-      "Utreds ej, för få röster": "Utreds ej, för få röster"
+      "Avslag": {
+        "needs_new_value_note": null,
+        "standardized_decision": "Beslut fattat",
+        "utfall": "Genomförs ej"
+      },
+      "Avvisat": {
+        "needs_new_value_note": null,
+        "standardized_decision": "Avvisat utan publicering",
+        "utfall": null
+      },
+      "Avvisat utan publicering": {
+        "needs_new_value_note": null,
+        "standardized_decision": "Avvisat utan publicering",
+        "utfall": null
+      },
+      "Färdigbehandlat": {
+        "needs_new_value_note": null,
+        "standardized_decision": "Beslut fattat",
+        "utfall": null
+      },
+      "Utreds": {
+        "needs_new_value_note": null,
+        "standardized_decision": "Utredning pågår",
+        "utfall": null
+      },
+      "Utreds ej, för få röster": {
+        "needs_new_value_note": null,
+        "standardized_decision": "Utreds ej, för få röster",
+        "utfall": null
+      }
     },
     "arvidsjaur-2505": {
-      "Avvisat": "Avvisat utan publicering",
-      "Utreds": "Utredning pågår",
-      "Utreds ej, för få röster": "Utreds ej, för få röster"
+      "Avvisat": {
+        "needs_new_value_note": null,
+        "standardized_decision": "Avvisat utan publicering",
+        "utfall": null
+      },
+      "Utreds": {
+        "needs_new_value_note": null,
+        "standardized_decision": "Utredning pågår",
+        "utfall": null
+      },
+      "Utreds ej, för få röster": {
+        "needs_new_value_note": null,
+        "standardized_decision": "Utreds ej, för få röster",
+        "utfall": null
+      }
     },
     "atvidaberg-561": {
-      "Tidigare inlämnade förslag": "Avvisat utan publicering",
-      "Utreds": "Utredning pågår",
-      "Utreds ej, för få röster": "Utreds ej, för få röster"
+      "Tidigare inlämnade förslag": {
+        "needs_new_value_note": null,
+        "standardized_decision": "Avvisat utan publicering",
+        "utfall": null
+      },
+      "Utreds": {
+        "needs_new_value_note": null,
+        "standardized_decision": "Utredning pågår",
+        "utfall": null
+      },
+      "Utreds ej, för få röster": {
+        "needs_new_value_note": null,
+        "standardized_decision": "Utreds ej, för få röster",
+        "utfall": null
+      }
     },
     "boden-2582": {
-      "Avvisat": "Avvisat utan publicering",
-      "Utreds": "Utredning pågår",
-      "Utreds ej, för få röster": "Utreds ej, för få röster"
+      "Avvisat": {
+        "needs_new_value_note": null,
+        "standardized_decision": "Avvisat utan publicering",
+        "utfall": null
+      },
+      "Utreds": {
+        "needs_new_value_note": null,
+        "standardized_decision": "Utredning pågår",
+        "utfall": null
+      },
+      "Utreds ej, för få röster": {
+        "needs_new_value_note": null,
+        "standardized_decision": "Utreds ej, för få röster",
+        "utfall": null
+      }
     },
     "bollnas-2183": {
-      "Arkiverat": "Beslut fattat",
-      "Utreds": "Utredning pågår",
-      "Utreds ej, för få röster": "Utreds ej, för få röster"
+      "Arkiverat": {
+        "needs_new_value_note": null,
+        "standardized_decision": "Beslut fattat",
+        "utfall": null
+      },
+      "Utreds": {
+        "needs_new_value_note": null,
+        "standardized_decision": "Utredning pågår",
+        "utfall": null
+      },
+      "Utreds ej, för få röster": {
+        "needs_new_value_note": null,
+        "standardized_decision": "Utreds ej, för få röster",
+        "utfall": null
+      }
     },
     "bromolla-1272": {
-      "Beslut taget": "Beslut fattat",
-      "Utreds": "Utredning pågår",
-      "Utreds ej, för få röster": "Utreds ej, för få röster"
+      "Beslut taget": {
+        "needs_new_value_note": null,
+        "standardized_decision": "Beslut fattat",
+        "utfall": null
+      },
+      "Utreds": {
+        "needs_new_value_note": null,
+        "standardized_decision": "Utredning pågår",
+        "utfall": null
+      },
+      "Utreds ej, för få röster": {
+        "needs_new_value_note": null,
+        "standardized_decision": "Utreds ej, för få röster",
+        "utfall": null
+      }
     },
     "falun-2080": {
-      "Avslag": "Genomförs ej",
-      "Besvarad": "Beslut fattat",
-      "Godkänd": "Genomförs",
-      "Utreds": "Utredning pågår",
-      "Utreds ej, för få röster": "Utreds ej, för få röster"
+      "Avslag": {
+        "needs_new_value_note": null,
+        "standardized_decision": "Beslut fattat",
+        "utfall": "Genomförs ej"
+      },
+      "Besvarad": {
+        "needs_new_value_note": null,
+        "standardized_decision": "Beslut fattat",
+        "utfall": null
+      },
+      "Godkänd": {
+        "needs_new_value_note": null,
+        "standardized_decision": "Beslut fattat",
+        "utfall": "Genomförs"
+      },
+      "Utreds": {
+        "needs_new_value_note": null,
+        "standardized_decision": "Utredning pågår",
+        "utfall": null
+      },
+      "Utreds ej, för få röster": {
+        "needs_new_value_note": null,
+        "standardized_decision": "Utreds ej, för få röster",
+        "utfall": null
+      }
     },
     "finspang-562": {
-      "Röstning avslutad": "Utreds ej, för få röster",
-      "Väntar på beslut": "Utredning pågår"
+      "Röstning avslutad": {
+        "needs_new_value_note": null,
+        "standardized_decision": "Utreds ej, för få röster",
+        "utfall": null
+      },
+      "Väntar på beslut": {
+        "needs_new_value_note": null,
+        "standardized_decision": "Utredning pågår",
+        "utfall": null
+      }
     },
     "flen-482": {
-      "Beslutat": "Beslut fattat",
-      "Förslaget gick inte vidare": "Utreds ej, för få röster",
-      "Förslaget ska utredas": "Utredning pågår"
+      "Beslutat": {
+        "needs_new_value_note": null,
+        "standardized_decision": "Beslut fattat",
+        "utfall": null
+      },
+      "Förslaget gick inte vidare": {
+        "needs_new_value_note": null,
+        "standardized_decision": "Utreds ej, för få röster",
+        "utfall": null
+      },
+      "Förslaget ska utredas": {
+        "needs_new_value_note": null,
+        "standardized_decision": "Utredning pågår",
+        "utfall": null
+      }
     },
     "gavle-2180": {
-      "Utreds ej, för få röster": "Utreds ej, för få röster",
-      "Utreds/beslutade": "Beslut fattat"
+      "Utreds ej, för få röster": {
+        "needs_new_value_note": null,
+        "standardized_decision": "Utreds ej, för få röster",
+        "utfall": null
+      },
+      "Utreds/beslutade": {
+        "needs_new_value_note": null,
+        "standardized_decision": "Beslut fattat",
+        "utfall": null
+      }
     },
     "goteborg-1480": {
-      "": "Röstning pågår",
-      "För få underskrifter": "Utreds ej, för få röster",
-      "Genomförs delvis": "Genomförs",
-      "Genomförs ej": "Genomförs ej",
-      "Genomförs fullt ut": "Genomförs",
-      "Genomförs inte": "Genomförs ej",
-      "Genomförs inte just nu men tas vidare som underlag till nämndens kommande budgetplanering": "Genomförs ej",
-      "Godkänd arkiverad": "Beslut fattat",
-      "Inväntar beslut från nämnd": "Utredning pågår",
-      "Redan omhändertaget": "Genomförs",
-      "Tas med i framtida planering": "Genomförs",
-      "Uppfyller ej regelverket": "Avvisat utan publicering",
-      "Överfört till Synpunktshantering": "Avvisat utan publicering"
+      "": {
+        "needs_new_value_note": null,
+        "standardized_decision": "Röstning pågår",
+        "utfall": null
+      },
+      "För få underskrifter": {
+        "needs_new_value_note": null,
+        "standardized_decision": "Utreds ej, för få röster",
+        "utfall": null
+      },
+      "Genomförs delvis": {
+        "needs_new_value_note": null,
+        "standardized_decision": "Beslut fattat",
+        "utfall": "Genomförs delvis"
+      },
+      "Genomförs ej": {
+        "needs_new_value_note": null,
+        "standardized_decision": "Beslut fattat",
+        "utfall": "Genomförs ej"
+      },
+      "Genomförs fullt ut": {
+        "needs_new_value_note": null,
+        "standardized_decision": "Beslut fattat",
+        "utfall": "Genomförs"
+      },
+      "Genomförs inte": {
+        "needs_new_value_note": null,
+        "standardized_decision": "Beslut fattat",
+        "utfall": "Genomförs ej"
+      },
+      "Genomförs inte just nu men tas vidare som underlag till nämndens kommande budgetplanering": {
+        "needs_new_value_note": null,
+        "standardized_decision": "Beslut fattat",
+        "utfall": "Tas med i framtida planering"
+      },
+      "Godkänd arkiverad": {
+        "needs_new_value_note": null,
+        "standardized_decision": "Beslut fattat",
+        "utfall": null
+      },
+      "Inväntar beslut från nämnd": {
+        "needs_new_value_note": null,
+        "standardized_decision": "Utredning pågår",
+        "utfall": null
+      },
+      "Redan omhändertaget": {
+        "needs_new_value_note": null,
+        "standardized_decision": "Beslut fattat",
+        "utfall": "Genomförs"
+      },
+      "Tas med i framtida planering": {
+        "needs_new_value_note": null,
+        "standardized_decision": "Beslut fattat",
+        "utfall": "Tas med i framtida planering"
+      },
+      "Uppfyller ej regelverket": {
+        "needs_new_value_note": null,
+        "standardized_decision": "Avvisat utan publicering",
+        "utfall": null
+      },
+      "Överfört till Synpunktshantering": {
+        "needs_new_value_note": null,
+        "standardized_decision": "Avvisat utan publicering",
+        "utfall": null
+      }
     },
     "gotland-980": {
-      "Inte vidare efter röstning": "Utreds ej, för få röster",
-      "Vidare för beslut": "Utredning pågår"
+      "Inte vidare efter röstning": {
+        "needs_new_value_note": null,
+        "standardized_decision": "Utreds ej, för få röster",
+        "utfall": null
+      },
+      "Vidare för beslut": {
+        "needs_new_value_note": null,
+        "standardized_decision": "Utredning pågår",
+        "utfall": null
+      }
     },
     "gullspang-1447": {
-      "Aktivt, utreds vidare": "Utredning pågår",
-      "Avslutat, för få röster": "Utreds ej, för få röster"
+      "Aktivt, utreds vidare": {
+        "needs_new_value_note": null,
+        "standardized_decision": "Utredning pågår",
+        "utfall": null
+      },
+      "Avslutat, för få röster": {
+        "needs_new_value_note": null,
+        "standardized_decision": "Utreds ej, för få röster",
+        "utfall": null
+      }
     },
     "habo-305": {
-      "Förslag går inte till beredning, fått för få röster": "Utreds ej, för få röster",
-      "Förslag går till beredning": "Utredning pågår"
+      "Förslag går inte till beredning, fått för få röster": {
+        "needs_new_value_note": null,
+        "standardized_decision": "Utreds ej, för få röster",
+        "utfall": null
+      },
+      "Förslag går till beredning": {
+        "needs_new_value_note": null,
+        "standardized_decision": "Utredning pågår",
+        "utfall": null
+      }
     },
     "harjedalen-2361": {
-      "Utreds ej, för få röster": "Utreds ej, för få röster",
-      "Utreds/beslutade": "Beslut fattat"
+      "Utreds ej, för få röster": {
+        "needs_new_value_note": null,
+        "standardized_decision": "Utreds ej, för få röster",
+        "utfall": null
+      },
+      "Utreds/beslutade": {
+        "needs_new_value_note": null,
+        "standardized_decision": "Beslut fattat",
+        "utfall": null
+      }
     },
     "horby-1266": {
-      "Beslut taget": "Beslut fattat",
-      "Utreds": "Utredning pågår",
-      "Utreds ej, för få röster": "Utreds ej, för få röster"
+      "Beslut taget": {
+        "needs_new_value_note": null,
+        "standardized_decision": "Beslut fattat",
+        "utfall": null
+      },
+      "Utreds": {
+        "needs_new_value_note": null,
+        "standardized_decision": "Utredning pågår",
+        "utfall": null
+      },
+      "Utreds ej, för få röster": {
+        "needs_new_value_note": null,
+        "standardized_decision": "Utreds ej, för få röster",
+        "utfall": null
+      }
     },
     "hudiksvall-2184": {
-      "Utreds": "Utredning pågår",
-      "Utreds ej, för få röster": "Utreds ej, för få röster"
+      "Utreds": {
+        "needs_new_value_note": null,
+        "standardized_decision": "Utredning pågår",
+        "utfall": null
+      },
+      "Utreds ej, för få röster": {
+        "needs_new_value_note": null,
+        "standardized_decision": "Utreds ej, för få röster",
+        "utfall": null
+      }
     },
     "karlshamn-1082": {
-      "Antaget av nämnd": "Genomförs ej",
-      "Avslaget av nämnd": "Genomförs ej",
-      "Utreds": "Utredning pågår",
-      "Utreds ej, för få röster": "Utreds ej, för få röster"
+      "Antaget av nämnd": {
+        "needs_new_value_note": null,
+        "standardized_decision": "Beslut fattat",
+        "utfall": "Genomförs"
+      },
+      "Avslaget av nämnd": {
+        "needs_new_value_note": null,
+        "standardized_decision": "Beslut fattat",
+        "utfall": "Genomförs ej"
+      },
+      "Utreds": {
+        "needs_new_value_note": null,
+        "standardized_decision": "Utredning pågår",
+        "utfall": null
+      },
+      "Utreds ej, för få röster": {
+        "needs_new_value_note": null,
+        "standardized_decision": "Utreds ej, för få röster",
+        "utfall": null
+      }
     },
     "karlskoga-1883": {
-      "Genomförs": "Genomförs",
-      "Inväntar beslut": "Utredning pågår",
-      "Utreds ej, för få röster": "Utreds ej, för få röster"
+      "Genomförs": {
+        "needs_new_value_note": null,
+        "standardized_decision": "Beslut fattat",
+        "utfall": "Genomförs"
+      },
+      "Inväntar beslut": {
+        "needs_new_value_note": null,
+        "standardized_decision": "Utredning pågår",
+        "utfall": null
+      },
+      "Utreds ej, för få röster": {
+        "needs_new_value_note": null,
+        "standardized_decision": "Utreds ej, för få röster",
+        "utfall": null
+      }
     },
     "kavlinge-1261": {
-      "Arkiverade förslag": "Beslut fattat",
-      "Förslag som ej gått vidare - ligger utanför kommunens ansvarsområde": "Avvisat utan publicering",
-      "Förslag som ej gått vidare - redan hanterats politiskt": "Avvisat utan publicering",
-      "Förslag som gått vidare": "Utredning pågår"
+      "Arkiverade förslag": {
+        "needs_new_value_note": null,
+        "standardized_decision": "Beslut fattat",
+        "utfall": null
+      },
+      "Förslag som ej gått vidare - ligger utanför kommunens ansvarsområde": {
+        "needs_new_value_note": null,
+        "standardized_decision": "Avvisat utan publicering",
+        "utfall": null
+      },
+      "Förslag som ej gått vidare - redan hanterats politiskt": {
+        "needs_new_value_note": null,
+        "standardized_decision": "Avvisat utan publicering",
+        "utfall": null
+      },
+      "Förslag som gått vidare": {
+        "needs_new_value_note": null,
+        "standardized_decision": "Utredning pågår",
+        "utfall": null
+      }
     },
     "koping-1983": {
-      "Utreds": "Utredning pågår",
-      "Utreds ej, för få röster": "Utreds ej, för få röster"
+      "Utreds": {
+        "needs_new_value_note": null,
+        "standardized_decision": "Utredning pågår",
+        "utfall": null
+      },
+      "Utreds ej, för få röster": {
+        "needs_new_value_note": null,
+        "standardized_decision": "Utreds ej, för få röster",
+        "utfall": null
+      }
     },
     "kristinehamn-1781": {
-      "För få underskrifter": "Utreds ej, för få röster",
-      "Genomförs - beslutat av nämnd": "Genomförs",
-      "Genomförs delvis - beslutat av nämnd": "Genomförs",
-      "Genomförs ej - beslutat av nämnd": "Genomförs ej",
-      "Inväntar beslut från nämnd": "Utredning pågår"
+      "För få underskrifter": {
+        "needs_new_value_note": null,
+        "standardized_decision": "Utreds ej, för få röster",
+        "utfall": null
+      },
+      "Genomförs - beslutat av nämnd": {
+        "needs_new_value_note": null,
+        "standardized_decision": "Beslut fattat",
+        "utfall": "Genomförs"
+      },
+      "Genomförs delvis - beslutat av nämnd": {
+        "needs_new_value_note": null,
+        "standardized_decision": "Beslut fattat",
+        "utfall": "Genomförs delvis"
+      },
+      "Genomförs ej - beslutat av nämnd": {
+        "needs_new_value_note": null,
+        "standardized_decision": "Beslut fattat",
+        "utfall": "Genomförs ej"
+      },
+      "Inväntar beslut från nämnd": {
+        "needs_new_value_note": null,
+        "standardized_decision": "Utredning pågår",
+        "utfall": null
+      }
     },
     "kungsor-1960": {
-      "Arkiverat": "Beslut fattat",
-      "Arkiverat - Avslag": "Genomförs ej",
-      "Arkiverat - Beviljat": "Genomförs",
-      "Direkt verkställt": "Genomförs",
-      "Utreds": "Utredning pågår",
-      "Utreds ej, för få röster": "Utreds ej, för få röster"
+      "Arkiverat": {
+        "needs_new_value_note": null,
+        "standardized_decision": "Beslut fattat",
+        "utfall": null
+      },
+      "Arkiverat - Avslag": {
+        "needs_new_value_note": null,
+        "standardized_decision": "Beslut fattat",
+        "utfall": "Genomförs ej"
+      },
+      "Arkiverat - Beviljat": {
+        "needs_new_value_note": null,
+        "standardized_decision": "Beslut fattat",
+        "utfall": "Genomförs"
+      },
+      "Direkt verkställt": {
+        "needs_new_value_note": null,
+        "standardized_decision": "Beslut fattat",
+        "utfall": "Genomförs"
+      },
+      "Utreds": {
+        "needs_new_value_note": null,
+        "standardized_decision": "Utredning pågår",
+        "utfall": null
+      },
+      "Utreds ej, för få röster": {
+        "needs_new_value_note": null,
+        "standardized_decision": "Utreds ej, för få röster",
+        "utfall": null
+      }
     },
     "lerum-1441": {
-      "Avslutat - Avslag": "Genomförs ej",
-      "Avslutat - Bifalles": "Genomförs",
-      "Besvarat": "Beslut fattat",
-      "Utreds": "Utredning pågår",
-      "Utreds ej, för få röster": "Utreds ej, för få röster"
+      "Avslutat - Avslag": {
+        "needs_new_value_note": null,
+        "standardized_decision": "Beslut fattat",
+        "utfall": "Genomförs ej"
+      },
+      "Avslutat - Bifalles": {
+        "needs_new_value_note": null,
+        "standardized_decision": "Beslut fattat",
+        "utfall": "Genomförs"
+      },
+      "Besvarat": {
+        "needs_new_value_note": null,
+        "standardized_decision": "Beslut fattat",
+        "utfall": null
+      },
+      "Utreds": {
+        "needs_new_value_note": null,
+        "standardized_decision": "Utredning pågår",
+        "utfall": null
+      },
+      "Utreds ej, för få röster": {
+        "needs_new_value_note": null,
+        "standardized_decision": "Utreds ej, för få röster",
+        "utfall": null
+      }
     },
     "lillaedet-1462": {
-      "Beslutat": "Beslut fattat",
-      "Utreds ej, för få röster": "Utreds ej, för få röster"
+      "Beslutat": {
+        "needs_new_value_note": null,
+        "standardized_decision": "Beslut fattat",
+        "utfall": null
+      },
+      "Utreds ej, för få röster": {
+        "needs_new_value_note": null,
+        "standardized_decision": "Utreds ej, för få röster",
+        "utfall": null
+      }
     },
     "ljusdal-2161": {
-      "Beslutat": "Beslut fattat",
-      "Utreds": "Utredning pågår",
-      "Utreds ej, för få röster": "Utreds ej, för få röster"
+      "Beslutat": {
+        "needs_new_value_note": null,
+        "standardized_decision": "Beslut fattat",
+        "utfall": null
+      },
+      "Utreds": {
+        "needs_new_value_note": null,
+        "standardized_decision": "Utredning pågår",
+        "utfall": null
+      },
+      "Utreds ej, för få röster": {
+        "needs_new_value_note": null,
+        "standardized_decision": "Utreds ej, för få röster",
+        "utfall": null
+      }
     },
     "lycksele-2481": {
-      "Arkiverat men synligt": "Beslut fattat"
+      "Arkiverat men synligt": {
+        "needs_new_value_note": null,
+        "standardized_decision": "Beslut fattat",
+        "utfall": null
+      }
     },
     "lysekil-1484": {
-      "Ej vidare": "Utreds ej, för få röster",
-      "Vidare": "Utredning pågår"
+      "Ej vidare": {
+        "needs_new_value_note": null,
+        "standardized_decision": "Utreds ej, för få röster",
+        "utfall": null
+      },
+      "Vidare": {
+        "needs_new_value_note": null,
+        "standardized_decision": "Utredning pågår",
+        "utfall": null
+      }
     },
     "mark-1463": {
-      "2b Förslag avvisat": "Avvisat utan publicering",
-      "Avvisat": "Avvisat utan publicering",
-      "Skickat till politiken": "Utredning pågår",
-      "Utreds ej, för få röster": "Utreds ej, för få röster",
-      "Överlämnat till Barn- och utbildningsnämnden": "Utredning pågår",
-      "Överlämnat till Kommunstyrelsen": "Utredning pågår",
-      "Överlämnat till Kultur- och fritidsnämnden": "Utredning pågår",
-      "Överlämnat till Omsorgsnämnden": "Utredning pågår",
-      "Överlämnat till Teknik- och servicenämnden": "Utredning pågår"
+      "2b Förslag avvisat": {
+        "needs_new_value_note": null,
+        "standardized_decision": "Avvisat utan publicering",
+        "utfall": null
+      },
+      "Avvisat": {
+        "needs_new_value_note": null,
+        "standardized_decision": "Avvisat utan publicering",
+        "utfall": null
+      },
+      "Skickat till politiken": {
+        "needs_new_value_note": null,
+        "standardized_decision": "Utredning pågår",
+        "utfall": null
+      },
+      "Utreds ej, för få röster": {
+        "needs_new_value_note": null,
+        "standardized_decision": "Utreds ej, för få röster",
+        "utfall": null
+      },
+      "Överlämnat till Barn- och utbildningsnämnden": {
+        "needs_new_value_note": null,
+        "standardized_decision": "Utredning pågår",
+        "utfall": null
+      },
+      "Överlämnat till Kommunstyrelsen": {
+        "needs_new_value_note": null,
+        "standardized_decision": "Utredning pågår",
+        "utfall": null
+      },
+      "Överlämnat till Kultur- och fritidsnämnden": {
+        "needs_new_value_note": null,
+        "standardized_decision": "Utredning pågår",
+        "utfall": null
+      },
+      "Överlämnat till Omsorgsnämnden": {
+        "needs_new_value_note": null,
+        "standardized_decision": "Utredning pågår",
+        "utfall": null
+      },
+      "Överlämnat till Teknik- och servicenämnden": {
+        "needs_new_value_note": null,
+        "standardized_decision": "Utredning pågår",
+        "utfall": null
+      }
     },
     "motala-583": {
-      "Avslutad": "Utreds ej, för få röster",
-      "Beslutad": "Beslut fattat",
-      "Under behandling": "Utredning pågår"
+      "Avslutad": {
+        "needs_new_value_note": null,
+        "standardized_decision": "Utreds ej, för få röster",
+        "utfall": null
+      },
+      "Beslutad": {
+        "needs_new_value_note": null,
+        "standardized_decision": "Beslut fattat",
+        "utfall": null
+      },
+      "Under behandling": {
+        "needs_new_value_note": null,
+        "standardized_decision": "Utredning pågår",
+        "utfall": null
+      }
     },
     "nordanstig-2132": {
-      "Utreds": "Utredning pågår",
-      "Utreds inte, för få röster": "Utreds ej, för få röster"
+      "Utreds": {
+        "needs_new_value_note": null,
+        "standardized_decision": "Utredning pågår",
+        "utfall": null
+      },
+      "Utreds inte, för få röster": {
+        "needs_new_value_note": null,
+        "standardized_decision": "Utreds ej, för få röster",
+        "utfall": null
+      }
     },
     "norrkoping-581": {
-      "Beslut": "Beslut fattat",
-      "Diarieförd, har ej gått vidare till beslut": "Utreds ej, för få röster",
-      "Diarieförd, väntar på beslut": "Utredning pågår",
-      "Röstning avslutad": "Beslut fattat"
+      "Beslut": {
+        "needs_new_value_note": null,
+        "standardized_decision": "Beslut fattat",
+        "utfall": null
+      },
+      "Diarieförd, har ej gått vidare till beslut": {
+        "needs_new_value_note": null,
+        "standardized_decision": "Utreds ej, för få röster",
+        "utfall": null
+      },
+      "Diarieförd, väntar på beslut": {
+        "needs_new_value_note": null,
+        "standardized_decision": "Utredning pågår",
+        "utfall": null
+      },
+      "Röstning avslutad": {
+        "needs_new_value_note": null,
+        "standardized_decision": "Beslut fattat",
+        "utfall": null
+      }
     },
     "nybro-881": {
-      "Ingen omröstning. Förslaget bryter mot någon lag eller annan författning.": "Avvisat utan publicering",
-      "Ingen omröstning. Förslaget handlar om kommunens interna organisation eller personalfrågor och skickas till ansvarig förvaltning för kännedom.": "Avvisat utan publicering",
-      "Ingen omröstning. Förslaget hanteras som en fråga, synpunkt eller felanmälan och skickas direkt till berörd förvaltning för hantering.": "Avvisat utan publicering",
-      "Ingen omröstning. Förslaget rör en fråga som hanteras av till exempel riksdagen, en statlig myndighet eller ett statligt verk och ligger därför utanför kommunens ansvar.": "Avvisat utan publicering",
-      "Ingen omröstning. Förslaget rör ett ärende som kommunen redan arbetar med eller som nyligen beslutats och skickas till ansvarig förvaltning för kännedom.": "Avvisat utan publicering",
-      "Skickad till Omsorgsnämnden": "Utredning pågår",
-      "Skickad till Samhällsbyggnadsnämnden": "Utredning pågår",
-      "Uppfyller ej kraven för Nybroförslag.Någon har lämnat ett snarlikt förslag till kommunen under de senaste 12 månaderna.": "Avvisat utan publicering",
-      "Uppfyller inte kraven för Nybroförslag.": "Avvisat utan publicering",
-      "Utreds ej - för få röster": "Utreds ej, för få röster"
+      "Ingen omröstning. Förslaget bryter mot någon lag eller annan författning.": {
+        "needs_new_value_note": null,
+        "standardized_decision": "Avvisat utan publicering",
+        "utfall": null
+      },
+      "Ingen omröstning. Förslaget handlar om kommunens interna organisation eller personalfrågor och skickas till ansvarig förvaltning för kännedom.": {
+        "needs_new_value_note": null,
+        "standardized_decision": "Avvisat utan publicering",
+        "utfall": null
+      },
+      "Ingen omröstning. Förslaget hanteras som en fråga, synpunkt eller felanmälan och skickas direkt till berörd förvaltning för hantering.": {
+        "needs_new_value_note": null,
+        "standardized_decision": "Avvisat utan publicering",
+        "utfall": null
+      },
+      "Ingen omröstning. Förslaget rör en fråga som hanteras av till exempel riksdagen, en statlig myndighet eller ett statligt verk och ligger därför utanför kommunens ansvar.": {
+        "needs_new_value_note": null,
+        "standardized_decision": "Avvisat utan publicering",
+        "utfall": null
+      },
+      "Ingen omröstning. Förslaget rör ett ärende som kommunen redan arbetar med eller som nyligen beslutats och skickas till ansvarig förvaltning för kännedom.": {
+        "needs_new_value_note": null,
+        "standardized_decision": "Avvisat utan publicering",
+        "utfall": null
+      },
+      "Skickad till Omsorgsnämnden": {
+        "needs_new_value_note": null,
+        "standardized_decision": "Utredning pågår",
+        "utfall": null
+      },
+      "Skickad till Samhällsbyggnadsnämnden": {
+        "needs_new_value_note": null,
+        "standardized_decision": "Utredning pågår",
+        "utfall": null
+      },
+      "Uppfyller ej kraven för Nybroförslag.Någon har lämnat ett snarlikt förslag till kommunen under de senaste 12 månaderna.": {
+        "needs_new_value_note": null,
+        "standardized_decision": "Avvisat utan publicering",
+        "utfall": null
+      },
+      "Uppfyller inte kraven för Nybroförslag.": {
+        "needs_new_value_note": null,
+        "standardized_decision": "Avvisat utan publicering",
+        "utfall": null
+      },
+      "Utreds ej - för få röster": {
+        "needs_new_value_note": null,
+        "standardized_decision": "Utreds ej, för få röster",
+        "utfall": null
+      }
     },
     "ornskoldsvik-2284": {
-      "Beslut fattat": "Beslut fattat",
-      "Utreds": "Utredning pågår",
-      "Utreds inte, för få röster": "Utreds ej, för få röster"
+      "Beslut fattat": {
+        "needs_new_value_note": null,
+        "standardized_decision": "Beslut fattat",
+        "utfall": null
+      },
+      "Utreds": {
+        "needs_new_value_note": null,
+        "standardized_decision": "Utredning pågår",
+        "utfall": null
+      },
+      "Utreds inte, för få röster": {
+        "needs_new_value_note": null,
+        "standardized_decision": "Utreds ej, för få röster",
+        "utfall": null
+      }
     },
     "orust-1421": {
-      "Avvisat": "Avvisat utan publicering",
-      "Beslut taget": "Beslut fattat",
-      "Utreds ej, för få röster": "Utreds ej, för få röster"
+      "Avvisat": {
+        "needs_new_value_note": null,
+        "standardized_decision": "Avvisat utan publicering",
+        "utfall": null
+      },
+      "Beslut taget": {
+        "needs_new_value_note": null,
+        "standardized_decision": "Beslut fattat",
+        "utfall": null
+      },
+      "Utreds ej, för få röster": {
+        "needs_new_value_note": null,
+        "standardized_decision": "Utreds ej, för få röster",
+        "utfall": null
+      }
     },
     "oskarshamn-882": {
-      "Arkiverade e-förslag": "Beslut fattat",
-      "Beslut": "Beslut fattat",
-      "Röstning avslutad": "Utredning pågår",
-      "Väntar på beslut": "Utredning pågår"
+      "Arkiverade e-förslag": {
+        "needs_new_value_note": null,
+        "standardized_decision": "Beslut fattat",
+        "utfall": null
+      },
+      "Beslut": {
+        "needs_new_value_note": null,
+        "standardized_decision": "Beslut fattat",
+        "utfall": null
+      },
+      "Röstning avslutad": {
+        "needs_new_value_note": null,
+        "standardized_decision": "Utredning pågår",
+        "utfall": null
+      },
+      "Väntar på beslut": {
+        "needs_new_value_note": null,
+        "standardized_decision": "Utredning pågår",
+        "utfall": null
+      }
     },
     "ostersund-2380": {
-      "Förslag som ej gått vidare": "Utreds ej, för få röster",
-      "Förslag som gått vidare": "Utredning pågår"
+      "Förslag som ej gått vidare": {
+        "needs_new_value_note": null,
+        "standardized_decision": "Utreds ej, för få röster",
+        "utfall": null
+      },
+      "Förslag som gått vidare": {
+        "needs_new_value_note": null,
+        "standardized_decision": "Utredning pågår",
+        "utfall": null
+      }
     },
     "pitea-2581": {
-      "Avslag": "Genomförs ej",
-      "Avvisat": "Avvisat utan publicering",
-      "Bifall": "Genomförs",
-      "Färdigbehandlat": "Beslut fattat",
-      "Utreds": "Utredning pågår",
-      "Utreds ej, för få röster": "Utreds ej, för få röster"
+      "Avslag": {
+        "needs_new_value_note": null,
+        "standardized_decision": "Beslut fattat",
+        "utfall": "Genomförs ej"
+      },
+      "Avvisat": {
+        "needs_new_value_note": null,
+        "standardized_decision": "Avvisat utan publicering",
+        "utfall": null
+      },
+      "Bifall": {
+        "needs_new_value_note": null,
+        "standardized_decision": "Beslut fattat",
+        "utfall": "Genomförs"
+      },
+      "Färdigbehandlat": {
+        "needs_new_value_note": null,
+        "standardized_decision": "Beslut fattat",
+        "utfall": null
+      },
+      "Utreds": {
+        "needs_new_value_note": null,
+        "standardized_decision": "Utredning pågår",
+        "utfall": null
+      },
+      "Utreds ej, för få röster": {
+        "needs_new_value_note": null,
+        "standardized_decision": "Utreds ej, för få röster",
+        "utfall": null
+      }
     },
     "robertsfors-2409": {
-      "Arkiverat": "Beslut fattat",
-      "Röstning avslutad": "Beslut fattat"
+      "Arkiverat": {
+        "needs_new_value_note": null,
+        "standardized_decision": "Beslut fattat",
+        "utfall": null
+      },
+      "Röstning avslutad": {
+        "needs_new_value_note": null,
+        "standardized_decision": "Beslut fattat",
+        "utfall": null
+      }
     },
     "sala-1981": {
-      "Beslut i kommunfullmäktige": "Beslut fattat",
-      "Förslag avvisat och arkiverat": "Avvisat utan publicering",
-      "Förslag har fått för få röster och kommer inte att behandlas": "Utreds ej, för få röster",
-      "Förslag vidare till politisk beredning": "Utredning pågår",
-      "Inbjudan till kommunfullmäktige": "Utredning pågår"
+      "Beslut i kommunfullmäktige": {
+        "needs_new_value_note": null,
+        "standardized_decision": "Beslut fattat",
+        "utfall": null
+      },
+      "Förslag avvisat och arkiverat": {
+        "needs_new_value_note": null,
+        "standardized_decision": "Avvisat utan publicering",
+        "utfall": null
+      },
+      "Förslag har fått för få röster och kommer inte att behandlas": {
+        "needs_new_value_note": null,
+        "standardized_decision": "Utreds ej, för få röster",
+        "utfall": null
+      },
+      "Förslag vidare till politisk beredning": {
+        "needs_new_value_note": null,
+        "standardized_decision": "Utredning pågår",
+        "utfall": null
+      },
+      "Inbjudan till kommunfullmäktige": {
+        "needs_new_value_note": null,
+        "standardized_decision": "Utredning pågår",
+        "utfall": null
+      }
     },
     "soderhamn-2182": {
-      "Arkiverat (Ej uppnådda antal röster)": "Utreds ej, för få röster",
-      "Avslutade E-förslag": "Beslut fattat",
-      "Fler än 100 röster, Utreds": "Utredning pågår"
+      "Arkiverat (Ej uppnådda antal röster)": {
+        "needs_new_value_note": null,
+        "standardized_decision": "Utreds ej, för få röster",
+        "utfall": null
+      },
+      "Avslutade E-förslag": {
+        "needs_new_value_note": null,
+        "standardized_decision": "Beslut fattat",
+        "utfall": null
+      },
+      "Fler än 100 röster, Utreds": {
+        "needs_new_value_note": null,
+        "standardized_decision": "Utredning pågår",
+        "utfall": null
+      }
     },
     "solleftea-2283": {
-      "Utreds": "Utredning pågår",
-      "Utreds ej, för få röster": "Utreds ej, för få röster"
+      "Utreds": {
+        "needs_new_value_note": null,
+        "standardized_decision": "Utredning pågår",
+        "utfall": null
+      },
+      "Utreds ej, för få röster": {
+        "needs_new_value_note": null,
+        "standardized_decision": "Utreds ej, för få röster",
+        "utfall": null
+      }
     },
     "solvesborg-1083": {
-      "Beslut taget": "Beslut fattat",
-      "Utreds": "Utredning pågår",
-      "Utreds ej, för få röster": "Utreds ej, för få röster"
+      "Beslut taget": {
+        "needs_new_value_note": null,
+        "standardized_decision": "Beslut fattat",
+        "utfall": null
+      },
+      "Utreds": {
+        "needs_new_value_note": null,
+        "standardized_decision": "Utredning pågår",
+        "utfall": null
+      },
+      "Utreds ej, för få röster": {
+        "needs_new_value_note": null,
+        "standardized_decision": "Utreds ej, för få röster",
+        "utfall": null
+      }
     },
     "sorsele-2422": {
-      "Arkiverat men synligt": "Beslut fattat",
-      "Förslaget har inte uppnått nog med röster.": "Utreds ej, för få röster"
+      "Arkiverat men synligt": {
+        "needs_new_value_note": null,
+        "standardized_decision": "Beslut fattat",
+        "utfall": null
+      },
+      "Förslaget har inte uppnått nog med röster.": {
+        "needs_new_value_note": null,
+        "standardized_decision": "Utreds ej, för få röster",
+        "utfall": null
+      }
     },
     "sundbyberg-183": {
-      "Arkiverad - Bereds ej": "Utreds ej, för få röster",
-      "Arkiverad - Vidare till beredning": "Utredning pågår",
-      "Bereds ej": "Utreds ej, för få röster"
+      "Arkiverad - Bereds ej": {
+        "needs_new_value_note": null,
+        "standardized_decision": "Utreds ej, för få röster",
+        "utfall": null
+      },
+      "Arkiverad - Vidare till beredning": {
+        "needs_new_value_note": null,
+        "standardized_decision": "Utredning pågår",
+        "utfall": null
+      },
+      "Bereds ej": {
+        "needs_new_value_note": null,
+        "standardized_decision": "Utreds ej, för få röster",
+        "utfall": null
+      }
     },
     "sundsvall-2281": {
-      "Genomförs": "Genomförs",
-      "Genomförs delvis": "Genomförs",
-      "Genomförs ej": "Genomförs ej",
-      "Tas med i framtida planering": "Genomförs",
-      "Utreds": "Utredning pågår",
-      "Utreds ej, för få röster": "Utreds ej, för få röster"
+      "Genomförs": {
+        "needs_new_value_note": null,
+        "standardized_decision": "Beslut fattat",
+        "utfall": "Genomförs"
+      },
+      "Genomförs delvis": {
+        "needs_new_value_note": null,
+        "standardized_decision": "Beslut fattat",
+        "utfall": "Genomförs delvis"
+      },
+      "Genomförs ej": {
+        "needs_new_value_note": null,
+        "standardized_decision": "Beslut fattat",
+        "utfall": "Genomförs ej"
+      },
+      "Tas med i framtida planering": {
+        "needs_new_value_note": null,
+        "standardized_decision": "Beslut fattat",
+        "utfall": "Tas med i framtida planering"
+      },
+      "Utreds": {
+        "needs_new_value_note": null,
+        "standardized_decision": "Utredning pågår",
+        "utfall": null
+      },
+      "Utreds ej, för få röster": {
+        "needs_new_value_note": null,
+        "standardized_decision": "Utreds ej, för få röster",
+        "utfall": null
+      }
     },
     "tierp-360": {
-      "Beslutad": "Beslut fattat",
-      "För få röster": "Utreds ej, för få röster",
-      "För få underskrifter": "Utreds ej, för få röster",
-      "Inväntar politiskt beslut": "Utredning pågår",
-      "Utreds inför beslut": "Utredning pågår"
+      "Beslutad": {
+        "needs_new_value_note": null,
+        "standardized_decision": "Beslut fattat",
+        "utfall": null
+      },
+      "För få röster": {
+        "needs_new_value_note": null,
+        "standardized_decision": "Utreds ej, för få röster",
+        "utfall": null
+      },
+      "För få underskrifter": {
+        "needs_new_value_note": null,
+        "standardized_decision": "Utreds ej, för få röster",
+        "utfall": null
+      },
+      "Inväntar politiskt beslut": {
+        "needs_new_value_note": null,
+        "standardized_decision": "Utredning pågår",
+        "utfall": null
+      },
+      "Utreds inför beslut": {
+        "needs_new_value_note": null,
+        "standardized_decision": "Utredning pågår",
+        "utfall": null
+      }
     },
     "vannas-2460": {
-      "Förslaget har fått tillräckligt med röster för att lyftas i nämnden": "Utredning pågår",
-      "Förslaget har inte fått nog med röster för att lyftas i nämnden. Ärendet avslutas.": "Utreds ej, för få röster",
-      "Nämnden har fattat beslut gällande ditt Vännäsförslag": "Beslut fattat"
+      "Förslaget har fått tillräckligt med röster för att lyftas i nämnden": {
+        "needs_new_value_note": null,
+        "standardized_decision": "Utredning pågår",
+        "utfall": null
+      },
+      "Förslaget har inte fått nog med röster för att lyftas i nämnden. Ärendet avslutas.": {
+        "needs_new_value_note": null,
+        "standardized_decision": "Utreds ej, för få röster",
+        "utfall": null
+      },
+      "Nämnden har fattat beslut gällande ditt Vännäsförslag": {
+        "needs_new_value_note": null,
+        "standardized_decision": "Beslut fattat",
+        "utfall": null
+      }
     },
     "vastervik-883": {
-      "Beslut": "Beslut fattat",
-      "Röstning avslutad": "Beslut fattat",
-      "Väntar på beslut": "Utredning pågår"
+      "Beslut": {
+        "needs_new_value_note": null,
+        "standardized_decision": "Beslut fattat",
+        "utfall": null
+      },
+      "Röstning avslutad": {
+        "needs_new_value_note": null,
+        "standardized_decision": "Beslut fattat",
+        "utfall": null
+      },
+      "Väntar på beslut": {
+        "needs_new_value_note": null,
+        "standardized_decision": "Utredning pågår",
+        "utfall": null
+      }
     }
   }
 }
