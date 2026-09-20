@@ -29,13 +29,13 @@ from repo_paths import BACKEND_DIR, WORKFLOWS_DIR
 # runs. backend-tests.yml is not one of them — it runs the test suites.
 #
 # All four read DATABASE_URL; only three of them currently run on a schedule.
-# `embed-classify-proposals.yml` is `workflow_dispatch:` only while the Ämne work
-# is paused (ADR 0014, #112), so it fires only when someone runs it by hand. That
-# is asserted below, because a workflow with no trigger at all is a broken file
-# to GitHub (#113). Uncommenting its cron is a decision, not a regression.
+# `embed-proposals.yml` is `workflow_dispatch:` only, and permanently so rather
+# than pending a decision: the embed pass runs *after* the text is complete, not
+# on a timer (ADR 0017). That is asserted below, because a workflow with no
+# trigger at all is a broken file to GitHub (#113).
 JOB_WORKFLOWS = {
     "sync-proposals.yml": "sync-proposals",
-    "embed-classify-proposals.yml": "embed-classify-proposals",
+    "embed-proposals.yml": "embed-proposals",
     "check_decision_mappings.yml": "check-decision-mappings",
     "backup-reference-data.yml": "scripts/backup_decision_mappings.py",
 }
@@ -165,7 +165,7 @@ class BackendTestsWorkflowStaysAsItIsTests(unittest.TestCase):
         self.assertNotIn("schedule:", workflow)
         for production_job in (
             "sync-proposals",
-            "embed-classify-proposals",
+            "embed-proposals",
             "check-decision-mappings",
         ):
             self.assertNotIn(production_job, workflow)
@@ -205,10 +205,11 @@ class WorkflowTriggersTests(unittest.TestCase):
         self.assertEqual(crons, ["17 3 * * *"])
         self.assertNotEqual(crons[0].split()[0], "0")
 
-    def test_embed_classify_is_manual_only_while_the_amne_work_is_paused(self):
+    def test_the_embed_pass_is_manual_only_by_design(self):
         """No trigger at all is a broken workflow to GitHub; a schedule would
-        restart the paused Ämne work (ADR 0014, #112). So: dispatch, only."""
-        workflow = active_lines("embed-classify-proposals.yml")
+        embed Förslag whose text has not landed yet (ADR 0017). So: dispatch,
+        only — and here that is the decision, not a pause."""
+        workflow = active_lines("embed-proposals.yml")
 
         self.assertRegex(workflow, r"(?m)^\s*workflow_dispatch:\s*$")
         self.assertNotRegex(workflow, r"(?m)^\s*schedule:")
