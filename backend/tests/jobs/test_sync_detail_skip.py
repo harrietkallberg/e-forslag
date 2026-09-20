@@ -386,7 +386,7 @@ class TheTransformReadsCurrentEnrichmentTests(unittest.TestCase):
         )
 
         def fake_fetch(municipality, *, goteborg_api_key, strict, existing_state,
-                       full_refetch):
+                       full_refetch, **kwargs):
             events.append("fetch")
             return RawFetch(
                 items=[

@@ -2,12 +2,13 @@ import re
 import time
 import logging
 import requests
-from bs4 import BeautifulSoup, NavigableString
+from bs4 import BeautifulSoup
 from dataclasses import dataclass
 from typing import List, Dict, Optional
 from urllib.parse import urljoin
 from tqdm import tqdm
 
+from etl.extract.html_text import text_with_structural_line_breaks
 from etl.transform.detail_skip import should_fetch_details
 
 # Set up logging
@@ -15,44 +16,6 @@ logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(levelname)s - %(
 logger = logging.getLogger(__name__)
 
 
-
-def _text_with_structural_line_breaks(container) -> str:
-    """Preserve rendered HTML line breaks without splitting inline markup."""
-    parts = []
-
-    def append_line_break():
-        if parts and parts[-1] != "\n":
-            parts.append("\n")
-
-    def visit(node):
-        if isinstance(node, NavigableString):
-            text = re.sub(r"\s+", " ", str(node))
-            if text.strip():
-                parts.append(text)
-            return
-
-        if node.name == "br":
-            append_line_break()
-            return
-
-        is_block = node is not container and node.name in {
-            "article", "blockquote", "div", "li", "p", "section",
-        }
-        if is_block:
-            append_line_break()
-
-        for child in node.children:
-            visit(child)
-
-        if is_block:
-            append_line_break()
-
-    visit(container)
-    return "\n".join(
-        line.strip()
-        for line in "".join(parts).split("\n")
-        if line.strip()
-    )
 
 def fetch_proposal_details(
     proposal_id: str,
@@ -78,7 +41,7 @@ def fetch_proposal_details(
             if tag:
                 container = tag.find_parent(['p', 'div'])
                 if container:
-                    text = re.sub(f'^{label}\\s*:?\\s*', '', _text_with_structural_line_breaks(container), flags=re.I)
+                    text = re.sub(f'^{label}\\s*:?\\s*', '', text_with_structural_line_breaks(container), flags=re.I)
                     result[key] = text
 
         # "Bifogade filer" (attached files) — a <strong> label followed by
