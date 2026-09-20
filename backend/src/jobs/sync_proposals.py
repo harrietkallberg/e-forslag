@@ -31,7 +31,7 @@ import argparse
 import os
 import logging
 from dataclasses import dataclass
-from typing import Mapping, Optional
+from typing import Iterable, Mapping, Optional
 
 import requests
 from tqdm import tqdm
@@ -43,7 +43,7 @@ from etl.transform.proposal_files import (
     keeps_mirrored_files,
 )
 
-from etl.extract.gbg_fetch import fetch_goteborg_unified
+from etl.extract.gbg_fetch import fetch_goteborg_for_sync
 from etl.extract.url_fetch import fetch_municipality_for_sync
 
 from etl.transform.decision_mapping import (
@@ -199,6 +199,18 @@ class WriteTarget:
 DIRECT_TO_DATABASE = WriteTarget("direct")
 
 
+#: The columns a detail page owns, and so the columns a skipped or failed
+#: detail fetch must not invent. The standard provider's `show/{matter_id}`
+#: page is the only source for all three.
+DETAIL_OWNED_COLUMNS = ("description", "summary", "files")
+
+#: Göteborg's are not the same three. Its `Sammanfattning` arrives on the
+#: statistics API alongside `Rubrik` (see `gbg_fetch`), so it is list data and
+#: is always fresh — withholding it because a *detail* page failed would
+#: discard a value we hold in our hand. Only the body comes off the page.
+GOTEBORG_DETAIL_OWNED_COLUMNS = ("description",)
+
+
 def prepare_proposal_for_sync(
     row,
     *,
@@ -208,6 +220,7 @@ def prepare_proposal_for_sync(
     in_active_feed,
     mirror_concerns=False,
     detail_fetch_skipped=False,
+    detail_owned_columns=DETAIL_OWNED_COLUMNS,
 ):
     """Prepare trusted list data without mistaking unavailable details for empty details.
 
@@ -221,9 +234,14 @@ def prepare_proposal_for_sync(
       row that comes out is the row a fetch finding nothing changed would have
       produced — same columns, same `content_hash`, same summary queue.
     * **Unavailable** (`detail_fetch_succeeded=False`). We asked and got
-      nothing, so we know *less* than we did. The three detail columns are
+      nothing, so we know *less* than we did. The detail-owned columns are
       withheld rather than written, and the enrichment is not re-derived from
       data we do not have.
+
+    `detail_owned_columns` is which columns that reasoning covers, because it
+    is not the same set for every Kommun. Withholding a column a *list* feed
+    supplied would throw away a fresh value over an unrelated failure — see
+    `GOTEBORG_DETAIL_OWNED_COLUMNS`.
 
     Routing a skip through the third case — reusing `detail_fetch_succeeded=False`
     for it — would blank `description` on every Avslutat förslag whose stored
@@ -242,9 +260,9 @@ def prepare_proposal_for_sync(
     """
     prepared = dict(row)
     if detail_fetch_skipped:
-        prepared["description"] = (existing or {}).get("description")
-        prepared["summary"] = (existing or {}).get("summary")
-        prepared["files"] = (existing or {}).get("files") or []
+        for field in detail_owned_columns:
+            stored = (existing or {}).get(field)
+            prepared[field] = (stored or []) if field == "files" else stored
         return prepare_sync_row(
             prepared, existing=existing, mirror_concerns=mirror_concerns
         )
@@ -254,16 +272,21 @@ def prepare_proposal_for_sync(
             existing
             and (
                 existing.get("content_hash") is not None
-                or existing.get("description") is not None
-                or existing.get("summary") is not None
-                or existing.get("files")
+                # `files` counts by truthiness, the text columns by presence:
+                # a stored empty list is not knowledge of an attachment.
+                or any(
+                    bool(existing.get(field))
+                    if field == "files"
+                    else existing.get(field) is not None
+                    for field in detail_owned_columns
+                )
             )
         )
         if not existing_has_known_details:
-            for field in ("description", "summary", "files"):
+            for field in detail_owned_columns:
                 prepared.pop(field, None)
             return prepared
-        for field in ("description", "summary", "files"):
+        for field in detail_owned_columns:
             prepared[field] = existing.get(field)
 
     should_apply_files = detail_fetch_succeeded or not keeps_mirrored_files(
@@ -365,20 +388,6 @@ def post_rows(
         return len(rows)
 
 
-def _matter_sets_from_goteborg(raw_items):
-    active = set()
-    archived = set()
-    for item in raw_items:
-        matter_id = matter_id_of(item)
-        if not matter_id:
-            continue
-        if item.get("voting_active"):
-            active.add(matter_id)
-        else:
-            archived.add(matter_id)
-    return active, archived
-
-
 def fetch_raw(
     municipality: Mapping,
     *,
@@ -386,6 +395,7 @@ def fetch_raw(
     strict: bool,
     existing_state: Optional[Mapping] = None,
     full_refetch: bool = False,
+    goteborg_detail_statuses: Optional[Iterable[str]] = None,
 ) -> RawFetch:
     """Step 1: both feeds for one Kommun, untransformed.
 
@@ -397,18 +407,30 @@ def fetch_raw(
     `existing_state` is what the database already holds for this Kommun, and it
     is here for one reason: the detail-page skip (ADR 0013) is a decision about
     whether to *extract*, so it has to be made here rather than downstream of a
-    fetch that already paid for itself. Göteborg takes none of it — one unified
-    feed, no per-Förslag detail page, nothing to skip.
+    fetch that already paid for itself. Both branches take it: Göteborg's list
+    side is one call instead of two, but its Förslag have detail pages like
+    everyone else's (ADR 0016), and they are skipped on the same terms.
+
+    `goteborg_detail_statuses` bounds which Göteborg matters may cost a detail
+    request. It is the rollout control described in `gbg_fetch`, not a rule.
     """
     safe_name = municipality["safe_name"]
     if is_goteborg_municipality(safe_name):
         if not goteborg_api_key:
             raise ValueError("GOTEBORG_API_KEY is required to sync Göteborg")
-        raw_items = fetch_goteborg_unified(goteborg_api_key)
-        active, archived = _matter_sets_from_goteborg(raw_items)
-        # One feed, so there is no archived fetch that can fail and no reason to
-        # withhold the orphan determination.
-        return RawFetch(raw_items, frozenset(active), frozenset(archived), True)
+        gbg_fetch_result = fetch_goteborg_for_sync(
+            goteborg_api_key,
+            existing_state=existing_state,
+            full_refetch=full_refetch,
+            strict=strict,
+            detail_statuses=goteborg_detail_statuses,
+        )
+        return RawFetch(
+            items=list(gbg_fetch_result.proposals),
+            active_matter_ids=gbg_fetch_result.active_matter_ids,
+            archived_matter_ids=gbg_fetch_result.archived_matter_ids,
+            orphan_stamp_allowed=gbg_fetch_result.orphan_stamp_allowed,
+        )
 
     # Ops connect must not treat a softened archived/detail failure as success.
     sync_fetch = fetch_municipality_for_sync(
@@ -464,6 +486,9 @@ def transform_rows(
             storage=storage,
             in_active_feed=matter_id in raw.active_matter_ids,
             mirror_concerns=goteborg,
+            detail_owned_columns=(
+                GOTEBORG_DETAIL_OWNED_COLUMNS if goteborg else DETAIL_OWNED_COLUMNS
+            ),
         )
         rows.append(row)
     return rows
@@ -520,6 +545,7 @@ def sync_one_municipality(
     goteborg_api_key: Optional[str],
     strict: bool,
     full_refetch: bool = False,
+    goteborg_detail_statuses: Optional[Iterable[str]] = None,
     fetch=fetch_raw,
 ) -> int:
     """Fetch, land, transform, write and reconcile one Kommun. Returns rows written.
@@ -571,6 +597,7 @@ def sync_one_municipality(
             strict=strict,
             existing_state=state_for_skip,
             full_refetch=full_refetch,
+            goteborg_detail_statuses=goteborg_detail_statuses,
         )
         rows_seen = len(raw.items)
 
@@ -820,6 +847,17 @@ def report_outcome(outcome: SyncOutcome) -> None:
         )
 
 
+def _split_statuses(value: Optional[str]) -> Optional[list]:
+    """`--goteborg-detail-statuses` as a list, or None when the flag is absent.
+
+    An empty string is None, not an empty list: "fetch nothing" is not a thing
+    anyone means by passing the flag, whereas an unset env var expanding to ""
+    in a workflow is entirely ordinary.
+    """
+    labels = [part.strip() for part in (value or "").split(",") if part.strip()]
+    return labels or None
+
+
 def parse_args(argv=None) -> argparse.Namespace:
     """The job's only command-line option, and why it is one.
 
@@ -840,6 +878,16 @@ def parse_args(argv=None) -> argparse.Namespace:
             "Fetch every detail page, including for unchanged Avslutade "
             "förslag. The default skips those (ADR 0013); pass this when a "
             "Kommun is known to have edited its archive in place."
+        ),
+    )
+    parser.add_argument(
+        "--goteborg-detail-statuses",
+        default=None,
+        help=(
+            "Comma-separated Göteborg Status labels whose detail pages may be "
+            "fetched this run; others are carried through untouched. The "
+            "staged-rollout control from ADR 0016 — omit it to fetch whatever "
+            "the ADR 0013 skip allows, which is every Förslag that needs one."
         ),
     )
     return parser.parse_args(argv)
@@ -903,6 +951,9 @@ def main(argv=None):
                 goteborg_api_key=goteborg_api_key,
                 strict=force_in_system,
                 full_refetch=args.full,
+                goteborg_detail_statuses=_split_statuses(
+                    args.goteborg_detail_statuses
+                ),
             )
 
         report_outcome(
