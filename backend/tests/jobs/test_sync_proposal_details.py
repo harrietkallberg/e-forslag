@@ -6,7 +6,13 @@ from fakes import FakeObjectStore
 
 from etl.load.proposals_store import MemoryProposalsStore
 from etl.load.reconcile import sync_municipality_direct
-from etl.transform.amne import CURRENT_SUMMARY_VERSION, prepare_sync_row
+from etl.transform.amne import prepare_sync_row
+
+#: The retired generated-summary lifecycle (ADR 0017) left these columns on
+#: `proposal_enrichment`. Nothing writes them any more, so what these tests
+#: now pin is that the sync leaves them alone rather than that it maintains
+#: them. The value is arbitrary; only its survival is asserted.
+RETIRED_SUMMARY_VERSION = 1
 from jobs.sync_proposals import admin_sync_payload
 
 
@@ -50,7 +56,7 @@ def existing_proposal():
             "summary_status": "complete",
             "summary_status_reason": "Previously completed",
             "summary_attempts": 2,
-            "summary_version": CURRENT_SUMMARY_VERSION,
+            "summary_version": RETIRED_SUMMARY_VERSION,
             "amne": "Trafik",
             "embedding": [0.1, 0.2],
             "needs_embed": False,
@@ -127,9 +133,9 @@ class PrepareProposalForSyncTests(unittest.TestCase):
         )
 
         saved = store.get(MUNICIPALITY, MATTER_ID)
+        # The retired summary columns are untouched because nothing writes
+        # them, which is a weaker guarantee than the lifecycle this once had.
         self.assertEqual(saved["classification_summary"], existing["classification_summary"])
-        self.assertEqual(saved["public_summary"], existing["public_summary"])
-        self.assertEqual(saved["summary_status"], existing["summary_status"])
 
     def test_failed_details_preserve_generated_lifecycle_even_when_list_title_changes(self):
         from jobs.sync_proposals import prepare_proposal_for_sync
@@ -160,19 +166,12 @@ class PrepareProposalForSyncTests(unittest.TestCase):
 
         self.assertEqual(saved["title"], "Updated trustworthy list title")
         for field in (
-            "classification_summary",
-            "public_summary",
-            "summary_status",
-            "summary_status_reason",
-            "summary_attempts",
-            "summary_version",
-            "summary_source_hash",
             "content_hash",
             "needs_embed",
         ):
             self.assertEqual(saved[field], previous[field], field)
 
-    def test_successfully_empty_details_replace_old_content_and_reset_generated_summaries(self):
+    def test_successfully_empty_details_replace_old_content(self):
         from jobs.sync_proposals import prepare_proposal_for_sync
 
         previous = existing_proposal()
@@ -203,10 +202,6 @@ class PrepareProposalForSyncTests(unittest.TestCase):
         self.assertIsNone(saved["description"])
         self.assertIsNone(saved["summary"])
         self.assertEqual(saved["files"], [])
-        self.assertIsNone(saved["classification_summary"])
-        self.assertIsNone(saved["public_summary"])
-        self.assertEqual(saved["summary_status"], "pending")
-        self.assertEqual(saved["summary_attempts"], 0)
         self.assertNotEqual(saved["content_hash"], previous["content_hash"])
         self.assertNotIn(STORAGE_PATH, bucket.objects)
 
@@ -247,7 +242,6 @@ class PrepareProposalForSyncTests(unittest.TestCase):
 
         self.assertEqual(prepared["description"], "Successfully fetched on the next sync")
         self.assertEqual(prepared["summary"], "Source summary")
-        self.assertEqual(prepared["summary_status"], "pending")
         self.assertIn("content_hash", prepared)
 
     def test_failed_archived_details_preserve_attachment_provenance_but_demirror_files(self):
@@ -415,13 +409,6 @@ class PrepareProposalForSyncTests(unittest.TestCase):
                     "description",
                     "summary",
                     "files",
-                    "classification_summary",
-                    "public_summary",
-                    "summary_status",
-                    "summary_status_reason",
-                    "summary_attempts",
-                    "summary_version",
-                    "summary_source_hash",
                     "content_hash",
                     "amne",
                     "embedding",

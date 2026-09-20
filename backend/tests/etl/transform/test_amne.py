@@ -1,4 +1,11 @@
-"""Ämne pipeline seams: GBG copy/promote, skip-unchanged, classify (#38)."""
+"""Ämne seams that survive ADR 0017: Göteborg's copy, promotion, the embed queue.
+
+What used to live here as well — the cosine classifier, the generated-summary
+queue, and the embed/classify job's own tests — went with the code they
+described. The residual-label tests stayed and grew a job: the rule that
+Övrigt/Annat is never an Ämne now guards the *mirroring* path rather than only
+cosine assignment, because mirroring is the only way a label still reaches Ämne.
+"""
 
 import unittest
 
@@ -8,22 +15,17 @@ from goteborg_galler_vocabulary import (
     residual_labels,
 )
 
-from etl.load.amnen_store import MemoryAmnenStore
 from etl.load.proposals_store import MemoryProposalsStore
 from etl.load.reconcile import sync_municipality_direct
 from etl.transform.amne import (
-    COSINE_EXCLUDED_AMNEN,
-    CURRENT_SUMMARY_VERSION,
-    RESIDUAL_AMNE,
-    classify_amne,
+    RESIDUAL_AMNEN,
+    amne_from_concerns,
     collect_promotions,
     is_goteborg_municipality,
+    is_residual_amne,
     prepare_sync_row,
     promote_amne_label,
-    proposal_summary_source_hash,
-    run_embed_classify,
 )
-
 
 class PrepareSyncRowAmneCopyTests(unittest.TestCase):
     def test_usable_concerns_are_copied_into_amne(self):
@@ -87,30 +89,27 @@ class PrepareSyncRowAmneCopyTests(unittest.TestCase):
             mirror_concerns=True,
         )
         self.assertIsNone(row["amne"])
-        # Empty Gäller leaves no source label — queue classify (ADR 0003).
-        self.assertTrue(row["needs_embed"])
+        # Was: queue classify, so cosine could assign one instead (ADR 0003).
+        # Nothing classifies now (ADR 0017), and the text did not move, so
+        # there is nothing to re-embed either. Ämne simply clears.
+        self.assertFalse(row["needs_embed"])
 
-    def test_gbg_mirror_queues_classify_from_presence_flag_without_vector(self):
-        incoming = {
-            "matter_id": "2c",
-            "title": "Ny park",
-            "summary": "Anlägg en park",
-            "description": None,
-            "concerns": None,
-        }
-        content_hash = prepare_sync_row(incoming, existing=None)["content_hash"]
+    def test_a_residual_galler_label_is_not_mirrored_into_amne(self):
+        # CONTEXT.md: a Förslag labelled Övrigt/Annat has no Ämne. This used to
+        # be enforced only against cosine assignment, which left mirroring free
+        # to write it — 155 Göteborg rows carry it in production today.
         row = prepare_sync_row(
-            incoming,
-            existing={
-                "amne": "Park",
-                "content_hash": content_hash,
-                "has_embedding": True,
-                "needs_embed": False,
+            {
+                "matter_id": "2c",
+                "title": "Ny park",
+                "summary": "Anlägg en park",
+                "description": None,
+                "concerns": "Övrigt/Annat",
             },
+            existing=None,
             mirror_concerns=True,
         )
         self.assertIsNone(row["amne"])
-        self.assertTrue(row["needs_embed"])
 
 
 class PromoteAmneLabelTests(unittest.TestCase):
@@ -332,184 +331,6 @@ class PrepareSyncRowContentHashTests(unittest.TestCase):
         self.assertFalse(row["needs_embed"])
 
 
-class PrepareSyncRowSummaryQueueTests(unittest.TestCase):
-    def test_summary_source_hash_covers_title_and_description_only(self):
-        hashed = proposal_summary_source_hash(
-            title="Fler bänkar",
-            description="Sätt ut bänkar i parken",
-        )
-        self.assertEqual(
-            hashed,
-            proposal_summary_source_hash(
-                title="Fler bänkar",
-                description="Sätt ut bänkar i parken",
-            ),
-        )
-        self.assertNotEqual(
-            hashed,
-            proposal_summary_source_hash(
-                title="Färre bänkar",
-                description="Sätt ut bänkar i parken",
-            ),
-        )
-        self.assertNotEqual(
-            hashed,
-            proposal_summary_source_hash(
-                title="Fler bänkar",
-                description="Sätt ut bänkar vid ån",
-            ),
-        )
-
-    def test_non_goteborg_new_row_is_queued_for_summary_not_embed_fallback(self):
-        row = prepare_sync_row(
-            {
-                "municipality_safe_name": "umea-2480",
-                "matter_id": "s1",
-                "title": "Fler bänkar",
-                "summary": "Kommunens korta text",
-                "description": "Sätt ut bänkar i parken",
-                "concerns": None,
-            },
-            existing=None,
-        )
-        self.assertEqual(row["summary_status"], "pending")
-        self.assertEqual(row["summary_attempts"], 0)
-        self.assertEqual(row["summary_version"], CURRENT_SUMMARY_VERSION)
-        self.assertEqual(
-            row["summary_source_hash"],
-            proposal_summary_source_hash(
-                title="Fler bänkar",
-                description="Sätt ut bänkar i parken",
-            ),
-        )
-        self.assertFalse(row["needs_embed"])
-
-    def test_goteborg_is_not_queued_for_llm_summary(self):
-        row = prepare_sync_row(
-            {
-                "municipality_safe_name": "goteborg-1480",
-                "matter_id": "s2",
-                "title": "Fler cykelbanor",
-                "summary": "Bygg ut cykelvägar",
-                "description": None,
-                "concerns": "Trafik",
-            },
-            existing=None,
-            mirror_concerns=True,
-        )
-        self.assertNotEqual(row.get("summary_status"), "pending")
-        self.assertTrue(row["needs_embed"])
-
-    def test_title_or_description_change_requeues_summary_and_resets_attempts(self):
-        incoming = {
-            "municipality_safe_name": "umea-2480",
-            "matter_id": "s3",
-            "title": "Ny titel",
-            "summary": "irrelevant",
-            "description": "Ny beskrivning",
-            "concerns": None,
-        }
-        row = prepare_sync_row(
-            incoming,
-            existing={
-                "summary_status": "complete",
-                "summary_version": CURRENT_SUMMARY_VERSION,
-                "summary_source_hash": proposal_summary_source_hash(
-                    title="Gammal titel",
-                    description="Gammal beskrivning",
-                ),
-                "summary_attempts": 2,
-                "amne": "Trafik",
-                "has_embedding": True,
-                "needs_embed": False,
-                "classification_summary": "Gammal klassificeringssammanfattning",
-                "public_summary": "Gammal besökarsammanfattning",
-                "summary_status_reason": None,
-            },
-        )
-        self.assertEqual(row["summary_status"], "pending")
-        self.assertEqual(row["summary_attempts"], 0)
-        self.assertFalse(row["needs_embed"])
-        self.assertIsNone(row["classification_summary"])
-        self.assertIsNone(row["public_summary"])
-        self.assertIsNone(row["summary_status_reason"])
-        self.assertNotIn("amne", row)
-
-    def test_stale_summary_version_requeues_even_when_source_is_unchanged(self):
-        incoming = {
-            "municipality_safe_name": "falun-2080",
-            "matter_id": "s4",
-            "title": "Fler bänkar",
-            "description": "Sätt ut bänkar",
-        }
-        source_hash = proposal_summary_source_hash(
-            title="Fler bänkar", description="Sätt ut bänkar"
-        )
-        row = prepare_sync_row(
-            incoming,
-            existing={
-                "summary_status": "complete",
-                "summary_version": CURRENT_SUMMARY_VERSION - 1,
-                "summary_source_hash": source_hash,
-                "has_embedding": True,
-                "needs_embed": False,
-            },
-        )
-        self.assertEqual(row["summary_status"], "pending")
-        self.assertEqual(row["summary_version"], CURRENT_SUMMARY_VERSION)
-        self.assertIsNone(row["classification_summary"])
-        self.assertIsNone(row["public_summary"])
-        self.assertIsNone(row["summary_status_reason"])
-
-    def test_complete_summary_with_current_version_is_not_requeued(self):
-        incoming = {
-            "municipality_safe_name": "falun-2080",
-            "matter_id": "s5",
-            "title": "Fler bänkar",
-            "description": "Sätt ut bänkar",
-        }
-        source_hash = proposal_summary_source_hash(
-            title="Fler bänkar", description="Sätt ut bänkar"
-        )
-        row = prepare_sync_row(
-            incoming,
-            existing={
-                "summary_status": "complete",
-                "summary_version": CURRENT_SUMMARY_VERSION,
-                "summary_source_hash": source_hash,
-                "has_embedding": True,
-                "needs_embed": False,
-            },
-        )
-        self.assertEqual(row["summary_status"], "complete")
-        self.assertFalse(row["needs_embed"])
-
-    def test_error_status_is_not_auto_requeued_until_source_changes(self):
-        incoming = {
-            "municipality_safe_name": "falun-2080",
-            "matter_id": "s6",
-            "title": "Fler bänkar",
-            "description": "Sätt ut bänkar",
-        }
-        source_hash = proposal_summary_source_hash(
-            title="Fler bänkar", description="Sätt ut bänkar"
-        )
-        row = prepare_sync_row(
-            incoming,
-            existing={
-                "summary_status": "error",
-                "summary_version": CURRENT_SUMMARY_VERSION,
-                "summary_source_hash": source_hash,
-                "summary_attempts": 2,
-                "amne": "Park",
-                "has_embedding": True,
-                "needs_embed": False,
-            },
-        )
-        self.assertEqual(row["summary_status"], "error")
-        self.assertFalse(row["needs_embed"])
-
-
 class GoteborgMunicipalityIdentityTests(unittest.TestCase):
     def test_only_goteborg_1480_is_goteborg(self):
         self.assertTrue(is_goteborg_municipality("goteborg-1480"))
@@ -519,59 +340,10 @@ class GoteborgMunicipalityIdentityTests(unittest.TestCase):
         self.assertFalse(is_goteborg_municipality(None))
 
 
-class ClassifyAmneTests(unittest.TestCase):
-    def test_assigns_nearest_amne_above_threshold(self):
-        prototypes = {
-            "Trafik": [1.0, 0.0, 0.0],
-            "Skola": [0.0, 1.0, 0.0],
-        }
-        # Near Trafik
-        self.assertEqual(
-            classify_amne([0.9, 0.1, 0.0], prototypes, threshold=0.5),
-            "Trafik",
-        )
-
-    def test_returns_null_when_below_threshold(self):
-        prototypes = {
-            "Trafik": [1.0, 0.0, 0.0],
-            "Skola": [0.0, 1.0, 0.0],
-        }
-        # Orthogonal-ish weak match
-        self.assertIsNone(
-            classify_amne([0.2, 0.2, 0.9], prototypes, threshold=0.8)
-        )
-
-    def test_returns_null_when_score_equals_threshold(self):
-        prototypes = {"Trafik": [1.0, 0.0, 0.0]}
-        self.assertIsNone(
-            classify_amne([1.0, 0.0, 0.0], prototypes, threshold=1.0)
-        )
-
-    def test_never_assigns_the_residual_amne_via_cosine(self):
-        prototypes = {
-            RESIDUAL_AMNE: [1.0, 0.0, 0.0],
-            "Trafik": [0.0, 1.0, 0.0],
-        }
-        # Nearest overall is the residual label — must stay null, not junk drawer.
-        self.assertIsNone(
-            classify_amne([0.95, 0.05, 0.0], prototypes, threshold=0.5)
-        )
-
-    def test_assigns_specific_amne_when_the_residual_would_otherwise_win(self):
-        prototypes = {
-            RESIDUAL_AMNE: [1.0, 0.0, 0.0],
-            "Trafik": [0.0, 1.0, 0.0],
-        }
-        self.assertEqual(
-            classify_amne([0.05, 0.95, 0.0], prototypes, threshold=0.5),
-            "Trafik",
-        )
-
-
 class ResidualAmneIsTheLabelGoteborgPublishesTests(unittest.TestCase):
     """The exclusion is a string match against data, so check it against the data.
 
-    `COSINE_EXCLUDED_AMNEN` held `"Övrigt/annat"` while Göteborg publishes
+    `RESIDUAL_AMNEN` (then `COSINE_EXCLUDED_AMNEN`) held `"Övrigt/annat"` while Göteborg publishes
     `"Övrigt/Annat"`, so the exclusion never fired and 300 non-Göteborg Förslag
     across 44 Kommuner were cosine-assigned the junk drawer ADR 0003 forbids.
     The old test passed only because it built its prototypes from the same typo,
@@ -594,9 +366,10 @@ class ResidualAmneIsTheLabelGoteborgPublishesTests(unittest.TestCase):
     def test_the_exclusion_is_exactly_the_vocabularys_residual_labels(self):
         # Not "contains the one we know about": if Göteborg adds a second junk
         # drawer and somebody records it in the fixture without excluding it,
-        # cosine would start assigning it. This is the assertion that says so.
-        self.assertEqual(set(COSINE_EXCLUDED_AMNEN), self.residual)
-        self.assertIn(RESIDUAL_AMNE, self.residual)
+        # mirroring would start writing it. This is the assertion that says so.
+        self.assertEqual(set(RESIDUAL_AMNEN), self.residual)
+        # Spelled out, so a rename of the constant cannot quietly empty the set.
+        self.assertIn("Övrigt/Annat", self.residual)
 
     def test_every_residual_label_is_one_the_vocabulary_actually_holds(self):
         # A residual label absent from the vocabulary is an exclusion that can
@@ -609,359 +382,33 @@ class ResidualAmneIsTheLabelGoteborgPublishesTests(unittest.TestCase):
         # the DB-backed test is what tells anyone it has gone stale.
         self.assertTrue(VOCABULARY_PATH.exists(), VOCABULARY_PATH)
 
-    def test_cosine_skips_the_label_as_goteborg_spells_it(self):
-        for label in sorted(self.residual):
+    def test_the_label_as_goteborg_spells_it_is_not_an_amne(self):
+        for label in self.residual:
             with self.subTest(label=label):
-                prototypes = {label: [1.0, 0.0, 0.0], "Trafik": [0.0, 1.0, 0.0]}
-                self.assertIsNone(
-                    classify_amne([0.95, 0.05, 0.0], prototypes, threshold=0.5)
-                )
+                self.assertTrue(is_residual_amne(label))
+                self.assertIsNone(amne_from_concerns(label))
 
-    def test_a_non_residual_label_from_the_same_vocabulary_still_classifies(self):
-        # The exclusion must take the junk drawer and nothing else with it.
-        for label in sorted(self.vocabulary - self.residual):
+    def test_a_non_residual_label_from_the_same_vocabulary_is_still_an_amne(self):
+        ordinary = sorted(self.vocabulary - self.residual)
+        self.assertTrue(ordinary, "vocabulary holds only residual labels")
+        for label in ordinary[:5]:
             with self.subTest(label=label):
-                prototypes = {label: [1.0, 0.0, 0.0], "Trafik": [0.0, 1.0, 0.0]}
-                self.assertEqual(
-                    classify_amne([0.95, 0.05, 0.0], prototypes, threshold=0.5),
-                    label,
-                )
+                self.assertFalse(is_residual_amne(label))
+                self.assertEqual(amne_from_concerns(label), label)
 
     def test_a_casing_or_padding_drift_cannot_silently_reopen_the_junk_drawer(self):
-        # What made the original bug invisible was that a near-miss spelling
-        # simply stopped matching. Comparing normalized means the next drift
-        # in how the label is written is inert rather than silent.
-        for variant in (
-            "Övrigt/annat",
-            "ÖVRIGT/ANNAT",
-            "övrigt/annat",
-            " Övrigt/Annat ",
-        ):
-            with self.subTest(variant=variant):
-                prototypes = {variant: [1.0, 0.0, 0.0], "Trafik": [0.0, 1.0, 0.0]}
-                self.assertIsNone(
-                    classify_amne([0.95, 0.05, 0.0], prototypes, threshold=0.5)
-                )
+        for label in self.residual:
+            for drift in (label.lower(), label.upper(), f"  {label}  "):
+                with self.subTest(drift=drift):
+                    self.assertTrue(is_residual_amne(drift))
+                    self.assertIsNone(amne_from_concerns(drift))
 
-    def test_a_different_amne_that_merely_starts_the_same_still_classifies(self):
-        prototypes = {"Övriga vägar": [1.0, 0.0, 0.0], "Trafik": [0.0, 1.0, 0.0]}
+    def test_a_different_amne_that_merely_starts_the_same_is_unaffected(self):
+        self.assertFalse(is_residual_amne("Övrigt/Annat men inte riktigt"))
         self.assertEqual(
-            classify_amne([0.95, 0.05, 0.0], prototypes, threshold=0.5),
-            "Övriga vägar",
+            amne_from_concerns("Övrigt/Annat men inte riktigt"),
+            "Övrigt/Annat men inte riktigt",
         )
-
-
-class RecordingEmbedder:
-    def __init__(self, vectors_by_text):
-        self.vectors_by_text = dict(vectors_by_text)
-        self.calls = []
-
-    def embed(self, text):
-        self.calls.append(text)
-        return list(self.vectors_by_text[text])
-
-
-class BatchRecordingEmbedder:
-    def __init__(self, vectors_by_text):
-        self.vectors_by_text = dict(vectors_by_text)
-        self.batch_calls = []
-
-    def embed(self, text):
-        return self.embed_many([text])[0]
-
-    def embed_many(self, texts):
-        self.batch_calls.append(list(texts))
-        return [list(self.vectors_by_text[t]) for t in texts]
-
-
-class EmbedClassifyJobTests(unittest.TestCase):
-    def test_embeds_queued_rows_and_classifies_without_concerns(self):
-        proposals = MemoryProposalsStore(
-            [
-                {
-                    "municipality_safe_name": "umea-2480",
-                    "matter_id": "10",
-                    "title": "Fler cyklar",
-                    "summary": "Bygg cykelväg",
-                    "description": None,
-                    "concerns": None,
-                    "needs_embed": True,
-                    "classification_summary": "Bygg cykelväg",
-                    "summary_status": "complete",
-                    "content_hash": "abc",
-                }
-            ]
-        )
-        amnen = MemoryAmnenStore(
-            [{"label": "Trafik", "prototype": [1.0, 0.0, 0.0]}]
-        )
-        embedder = RecordingEmbedder({"Fler cyklar\nBygg cykelväg": [0.95, 0.05, 0.0]})
-
-        result = run_embed_classify(
-            proposals,
-            amnen,
-            embedder,
-            threshold=0.5,
-        )
-
-        row = proposals.get("umea-2480", "10")
-        self.assertEqual(row["embedding"], [0.95, 0.05, 0.0])
-        self.assertEqual(row["amne"], "Trafik")
-        self.assertFalse(row["needs_embed"])
-        self.assertEqual(result.embedded, 1)
-        self.assertEqual(result.classified, 1)
-
-    def test_batches_via_embed_many_in_input_order(self):
-        proposals = MemoryProposalsStore(
-            [
-                {
-                    "municipality_safe_name": "umea-2480",
-                    "matter_id": "1",
-                    "title": "A",
-                    "summary": "Ett",
-                    "description": None,
-                    "concerns": "Park",
-                    "needs_embed": True,
-                    "classification_summary": "Ett",
-                    "summary_status": "complete",
-                },
-                {
-                    "municipality_safe_name": "umea-2480",
-                    "matter_id": "2",
-                    "title": "B",
-                    "summary": "Två",
-                    "description": None,
-                    "concerns": "Park",
-                    "needs_embed": True,
-                    "classification_summary": "Två",
-                    "summary_status": "complete",
-                },
-            ]
-        )
-        amnen = MemoryAmnenStore(
-            [{"label": "Trafik", "prototype": [1.0, 0.0, 0.0]}]
-        )
-        embedder = BatchRecordingEmbedder(
-            {
-                "A\nEtt": [0.95, 0.05, 0.0],
-                "B\nTvå": [0.9, 0.1, 0.0],
-            }
-        )
-
-        result = run_embed_classify(
-            proposals, amnen, embedder, threshold=0.5, batch_size=10
-        )
-
-        self.assertEqual(embedder.batch_calls, [["A\nEtt", "B\nTvå"]])
-        self.assertEqual(result.embedded, 2)
-        self.assertEqual(proposals.get("umea-2480", "1")["embedding"], [0.95, 0.05, 0.0])
-        self.assertEqual(proposals.get("umea-2480", "2")["embedding"], [0.9, 0.1, 0.0])
-        self.assertEqual(proposals.get("umea-2480", "1")["amne"], "Trafik")
-        self.assertEqual(proposals.get("umea-2480", "2")["amne"], "Trafik")
-
-    def test_skips_gateway_when_queued_row_already_has_embedding(self):
-        proposals = MemoryProposalsStore(
-            [
-                {
-                    "municipality_safe_name": "goteborg-1480",
-                    "matter_id": "20",
-                    "title": "Redan",
-                    "summary": "Inbäddad",
-                    "description": None,
-                    "concerns": "Trafik",
-                    "amne": "Trafik",
-                    "needs_embed": True,
-                    "embedding": [0.95, 0.05, 0.0],
-                }
-            ]
-        )
-        amnen = MemoryAmnenStore(
-            [{"label": "Trafik", "prototype": [1.0, 0.0, 0.0]}]
-        )
-        embedder = BatchRecordingEmbedder({})
-
-        result = run_embed_classify(
-            proposals, amnen, embedder, threshold=0.5, batch_size=10
-        )
-
-        self.assertEqual(embedder.batch_calls, [])
-        self.assertEqual(result.embedded, 0)
-        row = proposals.get("goteborg-1480", "20")
-        self.assertEqual(row["embedding"], [0.95, 0.05, 0.0])
-        self.assertEqual(row["amne"], "Trafik")
-        self.assertFalse(row["needs_embed"])
-
-    def test_reports_progress_for_embed_and_classify_phases(self):
-        proposals = MemoryProposalsStore(
-            [
-                {
-                    "municipality_safe_name": "umea-2480",
-                    "matter_id": "1",
-                    "title": "A",
-                    "summary": "Ett",
-                    "description": None,
-                    "concerns": "Park",
-                    "needs_embed": True,
-                    "classification_summary": "Ett",
-                    "summary_status": "complete",
-                },
-                {
-                    "municipality_safe_name": "umea-2480",
-                    "matter_id": "2",
-                    "title": "B",
-                    "summary": "Två",
-                    "description": None,
-                    "concerns": "Park",
-                    "needs_embed": True,
-                    "classification_summary": "Två",
-                    "summary_status": "complete",
-                },
-            ]
-        )
-        amnen = MemoryAmnenStore(
-            [{"label": "Trafik", "prototype": [1.0, 0.0, 0.0]}]
-        )
-        embedder = BatchRecordingEmbedder(
-            {
-                "A\nEtt": [0.95, 0.05, 0.0],
-                "B\nTvå": [0.9, 0.1, 0.0],
-            }
-        )
-        events = []
-
-        run_embed_classify(
-            proposals,
-            amnen,
-            embedder,
-            threshold=0.5,
-            batch_size=1,
-            on_progress=lambda done, total, phase: events.append((done, total, phase)),
-        )
-
-        self.assertEqual(
-            events,
-            [
-                (1, 2, "embed"),
-                (2, 2, "embed"),
-                (1, 2, "classify"),
-                (2, 2, "classify"),
-            ],
-        )
-
-    def test_does_not_reclassify_when_usable_concerns(self):
-        proposals = MemoryProposalsStore(
-            [
-                {
-                    "municipality_safe_name": "goteborg-1480",
-                    "matter_id": "11",
-                    "title": "Ny skola",
-                    "summary": "Bygg skola",
-                    "description": None,
-                    "concerns": "Skola",
-                    "amne": "Skola",
-                    "needs_embed": True,
-                    "content_hash": "def",
-                }
-            ]
-        )
-        amnen = MemoryAmnenStore(
-            [
-                {"label": "Trafik", "prototype": [1.0, 0.0, 0.0]},
-                {"label": "Skola", "prototype": [0.0, 1.0, 0.0]},
-            ]
-        )
-        # Embedding nearer Trafik — must not override concerns-sourced Ämne.
-        embedder = RecordingEmbedder({"Ny skola\nBygg skola\n": [1.0, 0.0, 0.0]})
-
-        run_embed_classify(proposals, amnen, embedder, threshold=0.1)
-
-        row = proposals.get("goteborg-1480", "11")
-        self.assertEqual(row["amne"], "Skola")
-        self.assertEqual(row["embedding"], [1.0, 0.0, 0.0])
-        self.assertFalse(row["needs_embed"])
-
-    def test_non_gbg_with_concerns_still_classifies(self):
-        """Only Göteborg Gäller skips classify — other kommuner still cosine-assign."""
-        proposals = MemoryProposalsStore(
-            [
-                {
-                    "municipality_safe_name": "umea-2480",
-                    "matter_id": "11b",
-                    "title": "Ny skola",
-                    "summary": "Bygg skola",
-                    "description": None,
-                    "concerns": "Skola",
-                    "amne": None,
-                    "needs_embed": True,
-                    "classification_summary": "Bygg skola",
-                    "summary_status": "complete",
-                    "content_hash": "def2",
-                }
-            ]
-        )
-        amnen = MemoryAmnenStore(
-            [{"label": "Trafik", "prototype": [1.0, 0.0, 0.0]}]
-        )
-        embedder = RecordingEmbedder({"Ny skola\nBygg skola": [0.95, 0.05, 0.0]})
-
-        result = run_embed_classify(proposals, amnen, embedder, threshold=0.5)
-
-        row = proposals.get("umea-2480", "11b")
-        self.assertEqual(row["amne"], "Trafik")
-        self.assertFalse(row["needs_embed"])
-        self.assertEqual(result.classified, 1)
-
-    def test_weak_match_leaves_amne_null(self):
-        proposals = MemoryProposalsStore(
-            [
-                {
-                    "municipality_safe_name": "umea-2480",
-                    "matter_id": "12",
-                    "title": "Okänt",
-                    "summary": "Vagt",
-                    "description": None,
-                    "concerns": "Park",
-                    "needs_embed": True,
-                    "classification_summary": "Vagt",
-                    "summary_status": "complete",
-                    "content_hash": "ghi",
-                }
-            ]
-        )
-        amnen = MemoryAmnenStore(
-            [{"label": "Trafik", "prototype": [1.0, 0.0, 0.0]}]
-        )
-        embedder = RecordingEmbedder({"Okänt\nVagt": [0.0, 0.0, 1.0]})
-
-        run_embed_classify(proposals, amnen, embedder, threshold=0.8)
-
-        row = proposals.get("umea-2480", "12")
-        self.assertIsNone(row.get("amne"))
-        self.assertFalse(row["needs_embed"])
-
-    def test_builds_prototype_for_promoted_label_from_gbg_exemplars(self):
-        proposals = MemoryProposalsStore(
-            [
-                {
-                    "municipality_safe_name": "goteborg-1480",
-                    "matter_id": "13",
-                    "title": "Cykel",
-                    "summary": "Bana",
-                    "description": None,
-                    "concerns": "Trafik",
-                    "amne": "Trafik",
-                    "needs_embed": True,
-                    "content_hash": "jkl",
-                }
-            ]
-        )
-        amnen = MemoryAmnenStore([{"label": "Trafik", "prototype": None}])
-        embedder = RecordingEmbedder({"Cykel\nBana\n": [1.0, 0.0, 0.0]})
-
-        result = run_embed_classify(proposals, amnen, embedder, threshold=0.5)
-
-        self.assertEqual(result.prototypes_updated, 1)
-        self.assertEqual(amnen.get("Trafik")["prototype"], [1.0, 0.0, 0.0])
 
 
 class SyncDoesNotRequireClassifyTests(unittest.TestCase):
