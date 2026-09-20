@@ -1,6 +1,6 @@
 """Göteborg's Gäller vocabulary, tracked in the repo so CI has something to check.
 
-`etl.transform.amne.COSINE_EXCLUDED_AMNEN` is a string match against data
+`etl.transform.amne.RESIDUAL_AMNEN` is a string match against data
 Göteborg writes, so it is correct only while it matches what Göteborg publishes.
 It did not: the constant read `"Övrigt/annat"` against a corpus that says
 `"Övrigt/Annat"`, the exclusion never fired, and 300 non-Göteborg Förslag across

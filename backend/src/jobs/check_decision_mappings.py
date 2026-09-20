@@ -29,9 +29,9 @@ Assumed schema:
   - decision_mappings: municipality_safe_name, raw_decision
 
 It runs unattended on a schedule, so it lives next to sync_proposals.py and
-embed_classify_proposals.py under src/jobs/ rather than in scripts/ — registered
+embed_proposals.py under src/jobs/ rather than in scripts/ — registered
 as the `check-decision-mappings` console script in pyproject.toml, the same
-pattern as `sync-proposals` and `embed-classify-proposals`. (The docstring used
+pattern as `sync-proposals` and `embed-proposals`. (The docstring used
 to say `etl/jobs/`, and used to contrast this with the backup scripts as the
 ones nobody schedules. Neither holds: the path is `src/jobs/`, and
 `.github/workflows/backup-reference-data.yml` schedules the backups too.) Env
