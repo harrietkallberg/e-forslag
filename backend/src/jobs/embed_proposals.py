@@ -23,7 +23,7 @@ from dataclasses import dataclass
 
 from etl.infra.db import connect, database_url, load_env
 from etl.infra.embedder import DEFAULT_EMBEDDING_MODEL, GatewayEmbedder
-from etl.load.proposals_store import NeonProposalsStore
+from etl.load.proposals_store import NeonProposalsStore, embedding_is_non_empty
 from etl.transform.amne import (
     DEFAULT_EMBED_BATCH_SIZE,
     embed_texts,
@@ -82,7 +82,30 @@ def run_embed_pass(
     for start in range(0, total, batch_size):
         batch = embeddable[start : start + batch_size]
         vectors = embed_texts(embedder, [text for _row, text in batch])
+
+        # A batch is positional: vector *i* belongs to row *i*. A provider that
+        # returns a different number of vectors than it was given texts has
+        # dropped or added one somewhere, and every vector after that point may
+        # belong to the wrong Förslag. `zip` would truncate silently and write
+        # those misalignments, so refuse the batch instead. The rows stay
+        # queued, which is the recoverable outcome.
+        if len(vectors) != len(batch):
+            raise RuntimeError(
+                f"Embedder returned {len(vectors)} vectors for {len(batch)} texts; "
+                "refusing to write a batch that may be misaligned."
+            )
+
         for (row, _text), vector in zip(batch, vectors):
+            # An empty vector is not an embedding. Writing one would clear
+            # `needs_embed` and, because nothing recomputes until the source
+            # text moves, strand that Förslag with no vector indefinitely.
+            if not embedding_is_non_empty(vector):
+                logger.warning(
+                    "Empty vector for %s/%s — leaving it queued.",
+                    row.get("municipality_safe_name"),
+                    row.get("matter_id"),
+                )
+                continue
             proposals.patch_matter(
                 row["municipality_safe_name"],
                 row["matter_id"],
