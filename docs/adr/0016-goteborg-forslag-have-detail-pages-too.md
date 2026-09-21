@@ -26,6 +26,8 @@ The portal splits its matters across three feeds, and each matter renders on exa
 
 A `Status` not in the table costs three requests instead of one: the vocabulary is Göteborg's and they can extend it, and a label we have not seen must never silently cost every Förslag carrying it its body. The module logs a warning naming the unknown label so the table can be corrected.
 
+**A page that renders without the body label is a failure, not an empty body.** The same reasoning one level down, and the first version of this got it wrong: a rendered page missing `Hela förslaget` was read as "this Förslag has no text" and reported as a *successful* fetch — which writes NULL over stored text. But a page that renders every other field and not this one means Göteborg renamed, removed or failed to render it, and a fetch cannot tell that from a genuinely empty body. One upstream rename would therefore blank all 1,746 bodies on the next `--full`. It now falls through to the failure path, which preserves what is stored. The cost is re-fetching a Förslag that really has no body on every run; against the live corpus that is no Förslag at all, since all 52 fetched in the first rollout had one. An empty *value* under the right label is still an answer — that is the Kommun saying so.
+
 ## Only the body is read
 
 The matter page also shows **`Röstmål: 200 röster`** — the Kommun's own stated Tröskel — its coordinates, and **`Registrerat av`**, which is the submitter's *full name*.
