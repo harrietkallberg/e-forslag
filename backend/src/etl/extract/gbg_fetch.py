@@ -165,13 +165,15 @@ def fetch_goteborg_details(
 ) -> Optional[Dict]:
     """Read one Förslag's `Hela förslaget` off its matter page.
 
-    Returns `{"description": ...}` on success, or None when the page could not
-    be read at all — the same contract as `url_fetch.fetch_proposal_details`,
-    so `_detail_fetch_succeeded=False` keeps its meaning: we asked and know
-    less than we did, as distinct from a Förslag that genuinely has no body.
+    Returns `{"description": ...}` on success, or None when the body could not
+    be read — the same contract as `url_fetch.fetch_proposal_details`, so
+    `_detail_fetch_succeeded=False` keeps its meaning: we asked and know less
+    than we did, so stored text is preserved rather than overwritten.
 
-    A matter that renders but carries no description comes back as
-    `{"description": None}`, which is an answer, not a failure.
+    **A page that renders without the body label counts as "could not read",
+    not as "this Förslag has no body."** See the comment at the `continue`
+    below: the difference is one upstream rename away from blanking the whole
+    corpus, and only one of the two readings is recoverable.
     """
     get = http_get or requests.get
     pause = sleep if sleep is not None else time.sleep
@@ -187,11 +189,24 @@ def fetch_goteborg_details(
             last_error = e
             continue
         fields = _detail_fields(response.text)
-        if not fields:
-            # "Ogiltigt ärende": a 200 that means this matter is on another feed.
+        if _DESCRIPTION_LABEL not in fields:
+            # Either "Ogiltigt ärende" — a 200 meaning this matter is on another
+            # feed — or a page that rendered without the field we came for.
+            #
+            # The two are not distinguished on purpose. A rendered page missing
+            # its body label is not "this Förslag has no text": it is Göteborg
+            # having renamed, removed or failed to render the field, and
+            # returning `{"description": None}` for it would count as a
+            # *successful* fetch and write NULL over stored text — turning one
+            # upstream rename into 1,746 blanked bodies on the next --full.
+            #
+            # So it falls through to the failure return below, which preserves
+            # what is stored. The cost is re-fetching a Förslag that genuinely
+            # has no body on every run; measured against the live corpus that
+            # is no Förslag at all — all 52 fetched in the first rollout had
+            # one. ADR 0013's rule applies: fail towards fetching.
             continue
-        description = fields.get(_DESCRIPTION_LABEL) or None
-        return {"description": description}
+        return {"description": fields[_DESCRIPTION_LABEL] or None}
 
     if last_error is not None:
         if strict:
