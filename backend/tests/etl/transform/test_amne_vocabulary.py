@@ -1,6 +1,6 @@
 """Keep the tracked Gäller vocabulary honest against the corpus it describes.
 
-`COSINE_EXCLUDED_AMNEN` is a string match against data written by Göteborg, so
+`RESIDUAL_AMNEN` is a string match against data written by Göteborg, so
 it is only correct to the extent that the string is the one Göteborg publishes.
 It was not: the constant held `"Övrigt/annat"` and the corpus holds
 `"Övrigt/Annat"`, so the exclusion never fired and 300 non-Göteborg Förslag
@@ -40,7 +40,7 @@ from neon_test_schema import needs_neon
 
 from etl.infra.db import DIRECT_ENV, POOLED_ENV, connect, fetch, load_env
 from etl.municipalities import GBG_MUNICIPALITY_SAFE_NAME
-from etl.transform.amne import COSINE_EXCLUDED_AMNEN
+from etl.transform.amne import RESIDUAL_AMNEN
 
 load_env()
 
@@ -76,12 +76,12 @@ class CosineExclusionMatchesTheRealVocabularyTests(unittest.TestCase):
             )
 
     def test_every_excluded_label_is_one_goteborg_actually_publishes(self):
-        self.assertTrue(COSINE_EXCLUDED_AMNEN)
-        unknown = sorted(set(COSINE_EXCLUDED_AMNEN) - self.labels)
+        self.assertTrue(RESIDUAL_AMNEN)
+        unknown = sorted(set(RESIDUAL_AMNEN) - self.labels)
         self.assertEqual(
             unknown,
             [],
-            "COSINE_EXCLUDED_AMNEN names labels absent from Göteborg's Gäller "
+            "RESIDUAL_AMNEN names labels absent from Göteborg's Gäller "
             f"vocabulary, so the exclusion cannot fire for them. Known: "
             f"{sorted(self.labels)}",
         )
@@ -103,7 +103,7 @@ class CosineExclusionMatchesTheRealVocabularyTests(unittest.TestCase):
             f"{VOCABULARY_PATH} no longer matches Göteborg's Gäller vocabulary."
             f" Added: {added}. Gone: {removed}. Update the fixture, and if an"
             " added label is another junk drawer, put it in residual_labels and"
-            " in etl.transform.amne.COSINE_EXCLUDED_AMNEN too (ADR 0003).",
+            " in etl.transform.amne.RESIDUAL_AMNEN too (ADR 0003).",
         )
 
 

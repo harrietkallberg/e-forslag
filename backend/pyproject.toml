@@ -8,7 +8,7 @@ include = ["etl*", "jobs*", "migration*"]
 
 [project.scripts]
 sync-proposals = "jobs.sync_proposals:main"
-embed-classify-proposals = "jobs.embed_classify_proposals:main"
+embed-proposals = "jobs.embed_proposals:main"
 check-decision-mappings = "jobs.check_decision_mappings:main"
 apply-neon-schema = "migration.apply_schema:main"
 migrate-supabase-to-neon = "migration.supabase_to_neon:main"
