@@ -135,8 +135,34 @@ class FetchDetails(unittest.TestCase):
             )
         )
 
-    def test_a_rendered_page_without_a_body_is_an_answer(self):
+    def test_a_rendered_page_without_the_body_label_is_a_failure(self):
+        """The dangerous reading is "this Förslag has no body".
+
+        A page that renders every other field but not this one means Göteborg
+        renamed, removed or failed to render it — not that the text is empty.
+        Reporting success here writes NULL over stored text, so one upstream
+        rename would blank all 1,746 bodies on the next --full. Returning None
+        instead preserves what is stored.
+        """
         page = "<html><body><div class='list'>" + _field("Rubrik", "Bara en rubrik") + "</div></body></html>"
+
+        def rendered(url, timeout=None):
+            return Response(page)
+
+        self.assertIsNone(
+            fetch_goteborg_details(
+                "1", "Godkänd arkiverad", http_get=rendered, sleep=_no_sleep
+            )
+        )
+
+    def test_the_label_present_but_empty_is_an_answer(self):
+        """An empty *value* under the right label is the Kommun's own answer."""
+        page = (
+            "<html><body><div class='list'>"
+            + _field("Rubrik", "En rubrik")
+            + _field("Hela förslaget", "<div class='tf wrapper'></div>")
+            + "</div></body></html>"
+        )
 
         def rendered(url, timeout=None):
             return Response(page)
