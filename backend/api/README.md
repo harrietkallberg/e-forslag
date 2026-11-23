@@ -25,6 +25,8 @@ HTTP API over Neon Postgres. There is no PostgREST and no anon key any more: thi
 
 - `GET /api/health` – health check
 - `GET /api/proposals?municipality_safe_name=&limit=&include_avslutade=` – list Förslag from `proposals_public`. Aktiva only unless `include_avslutade` is set. Each Förslag carries its Status as `standardized_decision` and, since ADR 0015, `utfall`: what the Kommun decided (Genomförs, Genomförs delvis, Tas med i framtida planering or Genomförs ej), or `null` when there is none. An Utfall only ever appears beside Status Beslut fattat. `utfall` is additive; no other field changed.
+- `GET /api/proposals/search?q=&kommun=&oppna=1` – search Aktiva and Avslutade across every Ansluten kommun, at most 50 results. All three are optional: `kommun` is a safe_name, and `oppna=1` keeps only Förslag open for voting. Every word of `q` must occur in the title, summary, description or Kommun name. Ordered by title match, never by Utfall or votes. Returns `id`, `title`, `municipality_name`, `standardized_decision`, `utfall`, `voting_active`, `rostlank`; a `q` under two characters is ignored, and a request with neither text nor a filter returns `[]`.
+- `GET /api/municipalities/anslutna` – `safe_name` and `proper_name` of every Ansluten kommun, for the search filter
 - `GET /api/municipalities` – list municipalities for the map
 - `GET|POST /api/efterfragan?municipality_safe_name=` – Efterfrågan count / record (POST needs an `X-Client-Token` header)
 - `POST /api/admin/sync` – privileged proposal sync (Bearer `SYNC_TOKEN`). Upserts source- and ingest-owned columns only, and reconciles absences into `proposal_enrichment.delisted_at` (ADR 0002/0008).
