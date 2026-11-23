@@ -130,69 +130,6 @@ export function getColors(themeMode: ThemeMode = 'light') {
   return themeMode === 'dark' ? darkColors : lightColors
 }
 
-// Default export for backward compatibility (light mode)
-export const colors = lightColors
-
-/** Zip handoff palette (plum / cream / warm) for Startsida, Kommunsida, Hela Sverige. */
-export const brand = {
-  plum: '#6B1235',
-  plumDark: '#3B1530',
-  cream: '#F7EFE9',
-  warm: '#F2A65A',
-  page: '#F2F2F2',
-  border: '#EAE0E4',
-  pillBg: '#F3E7EE',
-  text: '#241019',
-  textMuted: '#7a6d74',
-  surface: '#FFFFFF',
-  font: '-apple-system, BlinkMacSystemFont, "Helvetica Neue", Helvetica, Arial, sans-serif',
-} as const
-
-export const radii = {
-  s: 8,
-  m: 10,
-  l: 12,
-  xl: 14,
-  pill: 999,
-  nav: 24,
-}
-
-export const shadows = {
-  softNav: (themeMode: ThemeMode = 'light') =>
-    themeMode === 'dark'
-      ? `0 8px 32px hsl(0 0% 0% / 0.4)`
-      : `0 8px 32px hsl(0 0% 0% / 0.1)`,
-  softCard: (themeMode: ThemeMode = 'light') =>
-    themeMode === 'dark'
-      ? `0 12px 28px hsl(0 0% 0% / 0.5)`
-      : `0 12px 28px hsl(0 0% 0% / 0.12)`,
-  softCardLight: (themeMode: ThemeMode = 'light') =>
-    themeMode === 'dark'
-      ? `0 2px 8px hsl(0 0% 0% / 0.3)`
-      : `0 2px 8px hsl(0 0% 0% / 0.04)`,
-  softSticky: (themeMode: ThemeMode = 'light') =>
-    themeMode === 'dark'
-      ? `0 4px 12px hsl(0 0% 0% / 0.4)`
-      : `0 4px 12px hsl(0 0% 0% / 0.1)`,
-  dropdown: (themeMode: ThemeMode = 'light') =>
-    themeMode === 'dark'
-      ? `0 8px 24px hsl(0 0% 0% / 0.5)`
-      : `0 8px 24px hsl(0 0% 0% / 0.12)`,
-}
-
-export const backgrounds = {
-  landing: (themeMode: ThemeMode = 'light') =>
-    themeMode === 'dark' ? toHsl(BRAND_H, BRAND_S, 8) : toHsl(0, 0, 95),
-  pageSoftVertical: (themeMode: ThemeMode = 'light') => {
-    const colors = getColors(themeMode)
-    return colors.surfaceBase
-  },
-  proposalsSwipe: (themeMode: ThemeMode = 'light') => {
-    const colors = getColors(themeMode)
-    return colors.surfaceBase
-  },
-}
-
 export const spacing = {
   xs: 4,
   sm: 6,

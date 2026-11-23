@@ -5,10 +5,8 @@ import type { Proposal } from '../types'
 function proposal(overrides: Partial<Proposal> = {}): Proposal {
   return {
     id: '1',
-    municipality_safe_name: 'falun',
-    matter_id: '1',
+    municipality_name: 'Falun',
     title: 'Test',
-    votes: 0,
     voting_active: false,
     ...overrides,
   }
