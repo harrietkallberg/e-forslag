@@ -6,6 +6,10 @@ frontend/node_modules/
 # Ignore local data outputs and temporary files
 # (the root data/ holds the committed Kommuner and Förslag, ADR-0001)
 /backend/data/
+
+# The build step's derived files beside the page (ADR-0007): built at deploy,
+# never committed. The page itself is plain HTML, CSS and JavaScript.
+/site/*.json
 *.pyc
 __pycache__/
 
