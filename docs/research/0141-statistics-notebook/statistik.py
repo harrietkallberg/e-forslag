@@ -247,6 +247,29 @@ def vote_conflict(states: frozenset[str], votes, troskel) -> str:
     return ""
 
 
+def vote_conflict_footnote(df: pd.DataFrame) -> str:
+    """The footnote on Förslag whose votes and Etikett disagree, in Swedish.
+
+    Written for the statistics page as well as the notebook. Needs `konflikt`
+    and `kommun_id`. Empty when nothing disagrees.
+    """
+    conflicts = df[df["konflikt"] != ""]
+    if conflicts.empty:
+        return ""
+    reached = int((conflicts["konflikt"] == "nådde, men för få röster").sum())
+    under = int((conflicts["konflikt"] == "under, men inte för få röster").sum())
+    kommuner = conflicts["kommun_id"].nunique()
+    parts = []
+    if reached:
+        parts.append(f"{reached} nådde Tröskeln men har en Etikett som säger för få röster")
+    if under:
+        parts.append(f"{under} låg under Tröskeln men har en Etikett som säger att de gick vidare, "
+                     f"fick ett beslut eller avvisades")
+    return (f"För {len(conflicts)} förslag, hos {kommuner} {'kommun' if kommuner == 1 else 'kommuner'}, "
+            f"säger rösterna och Etiketten emot varandra: {' och '.join(parts)}. "
+            f"Där räknar vi med det Etiketten säger.")
+
+
 def bounds(states, target) -> tuple[int, int]:
     """How many Förslag are in `target`, as a range.
 

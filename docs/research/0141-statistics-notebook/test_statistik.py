@@ -240,6 +240,31 @@ def test_vote_conflict(text, votes, troskel, conflict):
     assert statistik.vote_conflict(P(text), votes, troskel) == conflict
 
 
+def test_the_footnote_counts_both_kinds_and_the_kommuner():
+    df = pd.DataFrame({"kommun_id": ["a", "a", "b", "c"],
+                       "konflikt": ["nådde, men för få röster", "under, men inte för få röster",
+                                    "under, men inte för få röster", ""]})
+
+    assert statistik.vote_conflict_footnote(df) == (
+        "För 3 förslag, hos 2 kommuner, säger rösterna och Etiketten emot varandra: "
+        "1 nådde Tröskeln men har en Etikett som säger för få röster och "
+        "2 låg under Tröskeln men har en Etikett som säger att de gick vidare, fick ett beslut eller avvisades. "
+        "Där räknar vi med det Etiketten säger.")
+
+
+def test_the_footnote_names_only_the_kind_there_is_and_one_kommun():
+    df = pd.DataFrame({"kommun_id": ["a"], "konflikt": ["nådde, men för få röster"]})
+
+    assert statistik.vote_conflict_footnote(df) == (
+        "För 1 förslag, hos 1 kommun, säger rösterna och Etiketten emot varandra: "
+        "1 nådde Tröskeln men har en Etikett som säger för få röster. "
+        "Där räknar vi med det Etiketten säger.")
+
+
+def test_no_footnote_when_nothing_disagrees():
+    assert statistik.vote_conflict_footnote(pd.DataFrame({"kommun_id": ["a"], "konflikt": [""]})) == ""
+
+
 # --- votes against the Tröskel -------------------------------------------
 
 
