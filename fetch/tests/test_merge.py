@@ -216,3 +216,18 @@ def test_unchanged_feeds_give_unchanged_forslag():
     merged, _ = run_merge(stored, [listed()])
 
     assert merged == stored
+
+
+def test_a_listed_recipient_is_taken_and_one_the_list_lacks_is_kept():
+    stored = [stored_forslag(id="1", recipient="Nämnd A"), stored_forslag(id="2", recipient="Nämnd B")]
+    items = [listed(id="1", recipient="Nämnd C"), listed(id="2")]
+
+    merged, _ = run_merge(stored, items)
+
+    assert {f["id"]: f["recipient"] for f in merged} == {"1": "Nämnd C", "2": "Nämnd B"}
+
+
+def test_fields_beyond_the_forslag_fields_are_not_stored():
+    merged, _ = run_merge([], [listed(status="Samlar underskrifter")])
+
+    assert "status" not in merged[0]

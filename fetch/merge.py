@@ -4,7 +4,8 @@ Pure: it reads what is stored and what the feeds list, and returns the new
 list; fetching is the caller's.
 
 - A listed Förslag that is new is added; one already stored gets the listed
-  title, votes, Etikett, end date and open state.
+  title, votes, Etikett, end date and open state, and its recipient when the
+  Kommun's list gives one (Göteborg's does; the standard feeds don't).
 - Details (body, attachments) are fetched for Förslag that are new, open, or
   were open when last stored (just closed: when the Kommun writes its answer).
   Other closed Förslag keep their stored details. A failed detail fetch keeps
@@ -24,6 +25,8 @@ from __future__ import annotations
 from collections.abc import Callable
 
 LISTED_FIELDS = ("title", "votes", "etikett", "end_date", "voting_open")
+# Taken from the list only when the provider's list has it.
+LISTED_IF_GIVEN = ("recipient",)
 DETAIL_FIELDS = ("body", "attachments")
 EJ_LANGRE_LISTAD = "ej_langre_listad"
 DETAILS_PENDING = "details_pending"
@@ -60,6 +63,7 @@ def merge(
         else:
             forslag = {k: v for k, v in old.items() if k != EJ_LANGRE_LISTAD}
         forslag.update({field: item[field] for field in LISTED_FIELDS})
+        forslag.update({field: item[field] for field in LISTED_IF_GIVEN if field in item})
 
         if (
             old is None
