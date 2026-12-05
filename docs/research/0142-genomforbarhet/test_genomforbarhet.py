@@ -468,7 +468,7 @@ def test_each_batch_gets_the_nyckelord_used_so_far(repo, tmp_path):
     assert json.loads(calls[1])["nyckelord_hittills"] == ["rondell"]
 
 
-# --- merging nyckelord ---------------------------------------------------
+# --- sammanslagning ---------------------------------------------------
 
 
 def graded_with(tmp_path, *word_lists):
@@ -479,7 +479,7 @@ def graded_with(tmp_path, *word_lists):
     return grades
 
 
-def merge_with(tmp_path, grades, answer):
+def sammanslagning_with(tmp_path, grades, answer):
     sent = []
 
     def ask(system, text):
@@ -487,7 +487,7 @@ def merge_with(tmp_path, grades, answer):
         return json.dumps(answer), "fake-model"
 
     out = tmp_path / "nyckelord-sammanslagning.csv"
-    g.merge_nyckelord(grades, out, system="SLA", ask=ask)
+    g.propose_sammanslagning(grades, out, system="SLA", ask=ask)
     return sent, read_csv(out)
 
 
@@ -498,7 +498,7 @@ def read_csv(path):
 
 def test_merge_sends_each_distinct_nyckelord_with_its_count(tmp_path):
     grades = graded_with(tmp_path, "hastighetsbegränsning; rondell", "fartgräns", "hastighetsbegränsning")
-    sent, _ = merge_with(tmp_path, grades, [])
+    sent, _ = sammanslagning_with(tmp_path, grades, [])
     assert sent == [[
         {"nyckelord": "hastighetsbegränsning", "antal": 2},
         {"nyckelord": "fartgräns", "antal": 1},
@@ -508,7 +508,7 @@ def test_merge_sends_each_distinct_nyckelord_with_its_count(tmp_path):
 
 def test_merge_writes_every_word_with_its_target_for_review(tmp_path):
     grades = graded_with(tmp_path, "hastighetsbegränsning", "fartgräns", "rondell")
-    _, rows = merge_with(tmp_path, grades, [
+    _, rows = sammanslagning_with(tmp_path, grades, [
         {"nyckelord": "fartgräns", "sammanslagen": "hastighetsbegränsning"},
     ])
     assert rows == [
@@ -528,7 +528,7 @@ def test_merge_writes_every_word_with_its_target_for_review(tmp_path):
 )
 def test_a_merge_into_an_unknown_word_or_a_chain_keeps_the_word(tmp_path, answer):
     grades = graded_with(tmp_path, "hastighetsbegränsning", "fartgräns", "rondell")
-    _, rows = merge_with(tmp_path, grades, answer)
+    _, rows = sammanslagning_with(tmp_path, grades, answer)
     targets = {r["nyckelord"]: r["sammanslagen"] for r in rows}
     assert targets["fartgräns"] == "fartgräns"
 
@@ -538,12 +538,12 @@ def test_merge_never_overwrites_a_merge_file(tmp_path):
     out = tmp_path / "nyckelord-sammanslagning.csv"
     out.write_text("redan granskad", encoding="utf-8")
     with pytest.raises(g.RunFailed):
-        g.merge_nyckelord(grades, out, system="S", ask=lambda s, t: ("[]", "m"))
+        g.propose_sammanslagning(grades, out, system="S", ask=lambda s, t: ("[]", "m"))
 
 
 def test_merge_needs_grades(tmp_path):
     with pytest.raises(g.RunFailed):
-        g.merge_nyckelord(tmp_path / "betyg.csv", tmp_path / "ut.csv", system="S", ask=lambda s, t: ("[]", "m"))
+        g.propose_sammanslagning(tmp_path / "betyg.csv", tmp_path / "ut.csv", system="S", ask=lambda s, t: ("[]", "m"))
 
 
 @pytest.mark.parametrize("text", ["inga sammanslagningar", "[{trasig", '{"nyckelord": "x"}'])
@@ -551,11 +551,11 @@ def test_an_unreadable_merge_answer_stops_before_writing(tmp_path, text):
     grades = graded_with(tmp_path, "rondell")
     out = tmp_path / "nyckelord-sammanslagning.csv"
     with pytest.raises(g.RunFailed):
-        g.merge_nyckelord(grades, out, system="S", ask=lambda s, t: (text, "m"))
+        g.propose_sammanslagning(grades, out, system="S", ask=lambda s, t: (text, "m"))
     assert not out.exists()
 
 
 def test_an_empty_merge_answer_keeps_every_word(tmp_path):
     grades = graded_with(tmp_path, "rondell")
-    _, rows = merge_with(tmp_path, grades, [])
+    _, rows = sammanslagning_with(tmp_path, grades, [])
     assert rows[0]["sammanslagen"] == "rondell"

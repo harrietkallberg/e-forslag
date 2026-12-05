@@ -11,7 +11,7 @@ Four commands, run from this folder:
     python genomforbarhet.py betygsatt --dokument <folder>   # grade, resumable
     python genomforbarhet.py stickprov                       # random sample to review
     python genomforbarhet.py overensstammelse                # agreement per axis
-    python genomforbarhet.py sla-ihop                        # propose Nyckelord merges
+    python genomforbarhet.py sammanslagning                  # propose Nyckelord merges
 
 `betygsatt` reads the committed Förslag, the source list (kallor.csv) and the
 documents it names, and asks Claude Code (`claude -p`, on the user's
@@ -45,8 +45,8 @@ GALLER_PATH = REPO_ROOT / "data" / "galler.json"
 GRADES_PATH = HERE / "betyg.csv"
 REVIEW_PATH = HERE / "granskning.csv"
 AGREEMENT_PATH = HERE / "overensstammelse.csv"
-MERGE_PROMPT_PATH = HERE / "sla-ihop-prompt.md"
-MERGE_PATH = HERE / "nyckelord-sammanslagning.csv"
+SAMMANSLAGNING_PROMPT_PATH = HERE / "sammanslagning-prompt.md"
+SAMMANSLAGNING_PATH = HERE / "nyckelord-sammanslagning.csv"
 
 # Göteborg publishes a sammanfattning as each Förslag's text, so we write no
 # Kortbeskrivning of our own for its Förslag.
@@ -567,13 +567,13 @@ def write_agreement(result: dict[str, tuple[int, int]], path: Path) -> None:
             w.writerow([axis, marked, yes, f"{yes / marked:.2f}" if marked else ""])
 
 
-# --- merging Nyckelord ---------------------------------------------------
+# --- sammanslagning: merging Nyckelord ----------------------------------
 
 
-MERGE_FIELDS = ("nyckelord", "antal", "sammanslagen", "granskad")
+SAMMANSLAGNING_FIELDS = ("nyckelord", "antal", "sammanslagen", "granskad")
 
 
-def merge_nyckelord(
+def propose_sammanslagning(
     grades: Path, out: Path, *, system: str, ask: Callable[[str, str], tuple[str, str]],
     log: Callable[[str], None] = lambda _: None,
 ) -> int:
@@ -610,7 +610,7 @@ def merge_nyckelord(
             target = word
         target_of[word] = target
     with out.open("w", encoding="utf-8", newline="") as f:
-        w = csv.DictWriter(f, fieldnames=MERGE_FIELDS)
+        w = csv.DictWriter(f, fieldnames=SAMMANSLAGNING_FIELDS)
         w.writeheader()
         for word in sorted(counts):
             w.writerow({"nyckelord": word, "antal": counts[word],
@@ -639,21 +639,21 @@ def main(argv: list[str] | None = None) -> int:
 
     sub.add_parser("overensstammelse", help="räkna andelen ja per axel i granskning.csv")
 
-    merge = sub.add_parser("sla-ihop", help="föreslå sammanslagningar av Nyckelord för granskning")
-    merge.add_argument("--modell", help="modell att be claude använda")
+    sammanslagning = sub.add_parser("sammanslagning", help="föreslå sammanslagningar av Nyckelord för granskning")
+    sammanslagning.add_argument("--modell", help="modell att be claude använda")
 
     args = parser.parse_args(argv)
     try:
         if args.cmd == "betygsatt":
             return grade_command(args)
-        if args.cmd == "sla-ihop":
-            n = merge_nyckelord(
-                GRADES_PATH, MERGE_PATH,
-                system=MERGE_PROMPT_PATH.read_text(encoding="utf-8"),
+        if args.cmd == "sammanslagning":
+            n = propose_sammanslagning(
+                GRADES_PATH, SAMMANSLAGNING_PATH,
+                system=SAMMANSLAGNING_PROMPT_PATH.read_text(encoding="utf-8"),
                 ask=lambda s, b: ask_claude(s, b, args.modell),
                 log=print,
             )
-            print(f"{n} Nyckelord föreslås slås ihop. Granska {MERGE_PATH.name} och fyll i granskad.")
+            print(f"{n} Nyckelord föreslås slås ihop. Granska {SAMMANSLAGNING_PATH.name} och fyll i granskad.")
             return 0
         if args.cmd == "stickprov":
             n = make_sample(GRADES_PATH, REVIEW_PATH, load_forslag(), args.antal, args.seed)
