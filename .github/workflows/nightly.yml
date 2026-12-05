@@ -1,0 +1,97 @@
+name: Nightly fetch and deploy
+
+# Fetches every Kommun, commits the changes under data/ to main, builds the
+# site from data/ and deploys it to GitHub Pages (ADR-0001, ADR-0007).
+#
+# A fetch that fails for more than a third of the Kommuner still commits and
+# deploys what succeeded (ADR-0005); the run is marked failed at the very end,
+# so GitHub's failed-run email goes out.
+
+on:
+  schedule:
+    # 02:41 UTC: 03:41 Stockholm time in winter, 04:41 in summer. Off the
+    # hour, since scheduled runs that start on the hour are delayed the most.
+    - cron: "41 2 * * *"
+  workflow_dispatch:
+
+# Never two runs at once: both would commit data/ and deploy.
+concurrency:
+  group: nightly
+  cancel-in-progress: false
+
+jobs:
+  fetch-and-build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    permissions:
+      contents: write
+    outputs:
+      fetch: ${{ steps.fetch.outcome }}
+
+    steps:
+      - name: Check out main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: python -m pip install -r fetch/requirements.txt
+
+      # Exits with failure only when more than a third of the Kommuner failed.
+      # The run goes on to commit and deploy the others, and the deploy job
+      # marks the run failed afterwards.
+      - name: Fetch every Kommun
+        id: fetch
+        continue-on-error: true
+        env:
+          GOTEBORG_API_KEY: ${{ secrets.GOTEBORG_API_KEY }}
+        run: python fetch/nightly_fetch.py
+
+      - name: Commit data/
+        run: |
+          git add data/
+          if git diff --cached --quiet; then
+            echo "No change under data/."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "data: nightly fetch $(date -u +%F)"
+          # main may have moved while the fetch ran.
+          git pull --rebase origin main
+          git push origin HEAD:main
+
+      - name: Build the site
+        run: python fetch/build_site.py
+
+      - name: Upload the site
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: site
+
+  deploy:
+    needs: fetch-and-build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deploy
+        uses: actions/deploy-pages@v4
+
+      - name: Fail the run if the fetch failed
+        if: needs.fetch-and-build.outputs.fetch == 'failure'
+        run: |
+          echo "More than a third of the Kommuner failed; see the fetch step's summary."
+          exit 1
