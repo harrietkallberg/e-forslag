@@ -37,9 +37,14 @@ HERE = Path(__file__).resolve().parent
 REPO_ROOT = HERE.parents[2]
 PROMPT_PATH = HERE / "prompt.md"
 SOURCES_PATH = HERE / "kallor.csv"
+GALLER_PATH = REPO_ROOT / "data" / "galler.json"
 GRADES_PATH = HERE / "betyg.csv"
 REVIEW_PATH = HERE / "granskning.csv"
 AGREEMENT_PATH = HERE / "overensstammelse.csv"
+
+# Göteborg publishes a summary as each Förslag's text, so we write none of our own.
+SUMMARY_GIVEN = {"goteborg-1480"}
+SUMMARY_WORDS = (20, 40)
 
 FIRST_PASS_SHARE = 0.8  # of the Kommun's Tröskel
 SAMPLE_SEED = 142
@@ -53,10 +58,13 @@ SCALES = {
     "radighet": ("inom", "delvis", "utanför", KAN_INTE),
 }
 AXES = tuple(SCALES)
+REVIEWED = AXES + ("galler", "sammanfattning")  # what the sample review marks
 NEEDS_OTHER_BODY = ("delvis", "utanför")
 
 ANSWER_FIELDS = (
     "nyckel",
+    "galler",
+    "sammanfattning",
     "kostnad", "kostnad_motivering", "kostnad_kalla",
     "tid", "tid_motivering", "tid_kalla",
     "radighet", "radighet_annan", "radighet_motivering", "radighet_kalla",
@@ -92,6 +100,10 @@ class Forslag:
     @property
     def key(self) -> str:
         return f"{self.kommun_id}/{self.id}"
+
+    @property
+    def needs_summary(self) -> bool:
+        return self.kommun_id not in SUMMARY_GIVEN
 
 
 def load_forslag(repo_root: Path = REPO_ROOT) -> list[Forslag]:
@@ -192,11 +204,25 @@ def normalise(answer: dict) -> dict[str, str]:
     return row
 
 
-def check_row(row: dict[str, str], batch_keys: set[str], source_ids: set[str]) -> list[str]:
-    """What is wrong with one answer row; empty when it fits the scales."""
+def check_row(
+    row: dict[str, str], batch: dict[str, bool], source_ids: set[str], galler: set[str]
+) -> list[str]:
+    """What is wrong with one answer row; empty when it fits the scales.
+
+    `batch` maps each key in the batch to whether it needs a summary.
+    """
     problems = []
-    if row.get("nyckel") not in batch_keys:
-        problems.append(f"okänd nyckel {row.get('nyckel')!r}")
+    key = row.get("nyckel")
+    if key not in batch:
+        problems.append(f"okänd nyckel {key!r}")
+    words = len(row.get("sammanfattning", "").split())
+    low, high = SUMMARY_WORDS
+    if batch.get(key) and not low <= words <= high:
+        problems.append(f"sammanfattning: {words} ord, ska vara {low}–{high}")
+    if key in batch and not batch[key] and words:
+        problems.append("sammanfattning: ska vara tom, Kommunen har redan en")
+    if row.get("galler") not in galler:
+        problems.append(f"galler: {row.get('galler')!r} finns inte i galler.json")
     for axis, scale in SCALES.items():
         value = row.get(axis, "")
         if value not in scale:
@@ -286,7 +312,11 @@ class RunResult:
 
 def batch_text(batch: list[Forslag]) -> str:
     return json.dumps(
-        [{"nyckel": f.key, "kommun": f.kommun, "titel": f.title, "text": f.body} for f in batch],
+        [
+            {"nyckel": f.key, "kommun": f.kommun, "titel": f.title, "text": f.body,
+             "sammanfatta": f.needs_summary}
+            for f in batch
+        ],
         ensure_ascii=False,
         indent=1,
     )
@@ -299,6 +329,7 @@ def run(
     system: str,
     prompt_id: str,
     sources: set[str],
+    galler: set[str],
     ask: Callable[[str, str], tuple[str, str]],
     batch_size: int,
     max_attempts: int,
@@ -318,7 +349,7 @@ def run(
     total = len(queue)
     while queue:
         batch, queue = queue[:batch_size], queue[batch_size:]
-        keys = {f.key for f in batch}
+        keys = {f.key: f.needs_summary for f in batch}
         try:
             text, model = ask(system, batch_text(batch))
         except UsageLimit as e:
@@ -335,7 +366,7 @@ def run(
             key = row.get("nyckel", "")
             if key in good:
                 continue
-            problems = check_row(row, keys, sources)
+            problems = check_row(row, keys, sources, galler)
             if problems:
                 log(f"  {key}: {'; '.join(problems)}")
             else:
@@ -371,9 +402,23 @@ def load_sources(path: Path = SOURCES_PATH) -> list[dict[str, str]]:
     return rows
 
 
-def build_system(prompt: str, sources: list[dict[str, str]], docs_dir: Path) -> str:
-    """The prompt followed by every document in full."""
-    parts = [prompt.rstrip(), "", "# Dokument", ""]
+def load_galler(path: Path = GALLER_PATH) -> list[str]:
+    """The Gäller labels a Förslag can be put under, in file order."""
+    if not path.exists():
+        raise RunFailed(f"{path} finns inte")
+    labels = [str(g.get("label") or "").strip() for g in json.loads(path.read_text(encoding="utf-8"))]
+    if not labels or not all(labels) or len(set(labels)) != len(labels):
+        raise RunFailed(f"{path.name}: varje Gäller ska ha en egen, icke-tom label")
+    return labels
+
+
+def build_system(
+    prompt: str, sources: list[dict[str, str]], docs_dir: Path, galler: list[str]
+) -> str:
+    """The prompt, the Gäller labels, then every document in full."""
+    parts = [prompt.rstrip(), "", "# Gäller", ""]
+    parts += [f"- {label}" for label in galler]
+    parts += ["", "# Dokument", ""]
     for s in sources:
         path = docs_dir / s["sokvag"]
         if path.suffix.lower() not in TEXT_SUFFIXES:
@@ -390,10 +435,11 @@ def build_system(prompt: str, sources: list[dict[str, str]], docs_dir: Path) -> 
     return "\n".join(parts)
 
 
-def prompt_id(prompt: str, sources_path: Path) -> str:
-    """A short hash of the prompt and the source list, stored on each row."""
+def prompt_id(prompt: str, sources_path: Path, galler_path: Path = GALLER_PATH) -> str:
+    """A short hash of the prompt, the source list and the Gäller labels, stored on each row."""
     h = hashlib.sha256(prompt.encode("utf-8"))
-    h.update(sources_path.read_bytes() if sources_path.exists() else b"")
+    for path in (sources_path, galler_path):
+        h.update(path.read_bytes() if path.exists() else b"")
     return h.hexdigest()[:12]
 
 
@@ -403,7 +449,7 @@ def prompt_id(prompt: str, sources_path: Path) -> str:
 REVIEW_FIELDS = (
     ("nyckel", "kommun", "titel", "lank")
     + ANSWER_FIELDS[1:]
-    + tuple(f"{axis}_ok" for axis in AXES)
+    + tuple(f"{axis}_ok" for axis in REVIEWED)
     + ("anteckning",)
 )
 
@@ -435,9 +481,9 @@ def agreement(review: Path) -> dict[str, tuple[int, int]]:
     """Per axis: (marked ja, marked at all). Blank marks are not counted."""
     if not review.exists():
         raise RunFailed(f"{review.name} finns inte; kör stickprov först")
-    counts = {axis: [0, 0] for axis in AXES}
+    counts = {axis: [0, 0] for axis in REVIEWED}
     for i, row in enumerate(read_rows(review), start=2):
-        for axis in AXES:
+        for axis in REVIEWED:
             mark = (row.get(f"{axis}_ok") or "").strip().lower()
             if not mark:
                 continue
@@ -504,7 +550,8 @@ def grade_command(args: argparse.Namespace) -> int:
     if not sources:
         raise RunFailed(f"{SOURCES_PATH.name} har inga källor")
     prompt = PROMPT_PATH.read_text(encoding="utf-8")
-    system = build_system(prompt, sources, args.dokument)
+    galler = load_galler()
+    system = build_system(prompt, sources, args.dokument, galler)
     picked, left_out = pick(load_forslag(), alla=args.alla)
     for reason, n in left_out.items():
         print(f"Utanför den här omgången: {n} Förslag {reason}")
@@ -515,6 +562,7 @@ def grade_command(args: argparse.Namespace) -> int:
         system=system,
         prompt_id=prompt_id(prompt, SOURCES_PATH),
         sources={s["id"] for s in sources},
+        galler=set(galler),
         ask=lambda s, b: ask_claude(s, b, args.modell),
         batch_size=args.batch,
         max_attempts=args.max_forsok,

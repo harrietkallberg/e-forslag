@@ -50,6 +50,8 @@ def repo(tmp_path):
 def good_row(key, **over):
     row = {
         "nyckel": key,
+        "galler": "Gata, park och lekplatser",
+        "sammanfattning": " ".join(["ord"] * 25),
         "kostnad": "100 tkr–1 Mkr",
         "kostnad_motivering": "En lekplats kostar några hundra tusen.",
         "kostnad_kalla": "ingen källa",
@@ -91,15 +93,16 @@ def test_forslag_that_already_have_a_row_are_skipped(repo, tmp_path):
 
 
 SOURCES = {"kl"}
+GALLER = {"Gata, park och lekplatser", "Övrigt/Annat"}
 
 
 def test_a_row_on_the_scales_passes():
-    assert g.check_row(good_row("a-1/2"), {"a-1/2"}, SOURCES) == []
+    assert g.check_row(good_row("a-1/2"), {"a-1/2": True}, SOURCES, GALLER) == []
 
 
 def test_kan_inte_bedomas_is_allowed_on_any_axis():
     row = good_row("a-1/2", kostnad="kan inte bedömas", tid="kan inte bedömas", radighet="kan inte bedömas")
-    assert g.check_row(row, {"a-1/2"}, SOURCES) == []
+    assert g.check_row(row, {"a-1/2": True}, SOURCES, GALLER) == []
 
 
 @pytest.mark.parametrize(
@@ -114,15 +117,20 @@ def test_kan_inte_bedomas_is_allowed_on_any_axis():
         {"radighet": "utanför", "radighet_annan": " "},
         {"radighet": "inom", "radighet_annan": "Trafikverket"},
         {"nyckel": "a-1/999"},
+        {"galler": "Lekplatser"},
+        {"galler": ""},
+        {"sammanfattning": " ".join(["ord"] * 19)},
+        {"sammanfattning": " ".join(["ord"] * 41)},
+        {"sammanfattning": ""},
     ],
 )
 def test_a_row_off_the_scales_fails(over):
-    assert g.check_row(good_row("a-1/2", **over), {"a-1/2"}, SOURCES) != []
+    assert g.check_row(good_row("a-1/2", **over), {"a-1/2": True}, SOURCES, GALLER) != []
 
 
 def test_delvis_names_the_other_body():
     row = good_row("a-1/2", radighet="delvis", radighet_annan="Trafikverket")
-    assert g.check_row(row, {"a-1/2"}, SOURCES) == []
+    assert g.check_row(row, {"a-1/2": True}, SOURCES, GALLER) == []
 
 
 # --- reading Claude's answer ---------------------------------------------
@@ -177,6 +185,7 @@ def run_with(repo, tmp_path, answers, **kw):
         system="prompt",
         prompt_id="p1",
         sources=SOURCES,
+        galler=GALLER,
         ask=ask,
         batch_size=kw.get("batch_size", 1),
         max_attempts=kw.get("max_attempts", 3),
@@ -204,7 +213,8 @@ def test_run_appends_valid_rows_with_prompt_and_model(repo, tmp_path):
 def test_batch_text_carries_title_body_and_kommun(repo, tmp_path):
     _, calls, _ = run_with(repo, tmp_path, [[good_row("a-1/2")], [good_row("a-1/3")]])
     sent = json.loads(calls[0])
-    assert sent == [{"nyckel": "a-1/2", "kommun": "A", "titel": "Titel", "text": "Text"}]
+    assert sent == [{"nyckel": "a-1/2", "kommun": "A", "titel": "Titel", "text": "Text",
+                     "sammanfatta": True}]
 
 
 def test_a_row_off_the_scales_is_retried_in_a_later_batch(repo, tmp_path):
@@ -263,21 +273,22 @@ def test_documents_are_read_in_full_from_the_documents_folder(tmp_path):
     docs.mkdir()
     (docs / "kl.txt").write_text("Hela lagen.", encoding="utf-8")
     sources = g.load_sources(write_sources(tmp_path, [source("kl", "kl.txt")]))
-    system = g.build_system("PROMPT", sources, docs)
+    system = g.build_system("PROMPT", sources, docs, ["Kultur och fritid"])
     assert "PROMPT" in system and "Hela lagen." in system and 'id="kl"' in system
+    assert "- Kultur och fritid" in system
 
 
 def test_a_missing_document_stops_before_any_call(tmp_path):
     sources = g.load_sources(write_sources(tmp_path, [source("kl", "saknas.txt")]))
     with pytest.raises(g.RunFailed, match="saknas.txt"):
-        g.build_system("PROMPT", sources, tmp_path)
+        g.build_system("PROMPT", sources, tmp_path, ["A"])
 
 
 def test_a_document_that_is_not_text_is_refused(tmp_path):
     (tmp_path / "kl.pdf").write_bytes(b"%PDF")
     sources = g.load_sources(write_sources(tmp_path, [source("kl", "kl.pdf")]))
     with pytest.raises(g.RunFailed, match="text"):
-        g.build_system("PROMPT", sources, tmp_path)
+        g.build_system("PROMPT", sources, tmp_path, ["A"])
 
 
 def test_ingen_kalla_cannot_be_a_source_id(tmp_path):
@@ -297,7 +308,9 @@ def test_sample_picks_at_random_with_a_fixed_seed_and_blank_marks(repo, tmp_path
         rows = list(csv.DictReader(f))
     assert len(rows) == 1
     assert rows[0]["titel"] == "Titel" and rows[0]["lank"].startswith("https://x/")
-    assert rows[0]["kostnad_ok"] == rows[0]["tid_ok"] == rows[0]["radighet_ok"] == ""
+    assert rows[0]["galler"] == "Gata, park och lekplatser"
+    assert rows[0]["kostnad_ok"] == rows[0]["tid_ok"] == rows[0]["radighet_ok"] == rows[0]["galler_ok"] == rows[0]["sammanfattning_ok"] == ""
+    assert rows[0]["sammanfattning"].startswith("ord ")
     again = tmp_path / "igen.csv"
     g.make_sample(grades, again, g.load_forslag(repo), size=1, seed=7)
     assert review.read_text(encoding="utf-8") == again.read_text(encoding="utf-8")
@@ -324,6 +337,8 @@ def test_agreement_per_axis_counts_only_marked_rows(tmp_path):
         "kostnad": (1, 2),
         "tid": (1, 3),
         "radighet": (3, 3),
+        "galler": (0, 0),
+        "sammanfattning": (0, 0),
     }
 
 
@@ -346,3 +361,53 @@ def test_non_positive_batch_or_attempts_is_refused_before_any_call(repo, tmp_pat
 def test_agreement_refuses_a_missing_review(tmp_path):
     with pytest.raises(g.RunFailed, match="granskning.csv"):
         g.agreement(tmp_path / "granskning.csv")
+
+
+# --- Gäller --------------------------------------------------------------
+
+
+def write_galler(tmp_path, labels):
+    path = tmp_path / "galler.json"
+    path.write_text(json.dumps([{"label": l, "created_at": "x"} for l in labels]), encoding="utf-8")
+    return path
+
+
+def test_galler_labels_are_read_in_order(tmp_path):
+    assert g.load_galler(write_galler(tmp_path, ["B", "A"])) == ["B", "A"]
+
+
+@pytest.mark.parametrize("labels", [[], ["A", ""], ["A", "A"]])
+def test_galler_without_usable_labels_is_refused(tmp_path, labels):
+    with pytest.raises(g.RunFailed):
+        g.load_galler(write_galler(tmp_path, labels))
+
+
+def test_the_committed_galler_file_loads():
+    assert "Övrigt/Annat" in g.load_galler()
+
+
+def test_prompt_id_changes_with_the_galler_file(tmp_path):
+    sources = tmp_path / "kallor.csv"
+    sources.write_text("id\n", encoding="utf-8")
+    a = g.prompt_id("P", sources, write_galler(tmp_path, ["A"]))
+    b = g.prompt_id("P", sources, write_galler(tmp_path, ["A", "B"]))
+    assert a != b
+
+
+# --- the summary ---------------------------------------------------------
+
+
+def test_summary_of_20_and_40_words_passes():
+    for n in (20, 40):
+        row = good_row("a-1/2", sammanfattning=" ".join(["ord"] * n))
+        assert g.check_row(row, {"a-1/2": True}, SOURCES, GALLER) == []
+
+
+def test_goteborg_gets_no_summary_of_ours():
+    f = g.Forslag("goteborg-1480", "Göteborg", 1000, "7", "T", "Sammanfattning från Göteborg", 5, "")
+    assert not f.needs_summary
+    assert json.loads(g.batch_text([f]))[0]["sammanfatta"] is False
+    row = good_row("goteborg-1480/7", sammanfattning="")
+    assert g.check_row(row, {"goteborg-1480/7": False}, SOURCES, GALLER) == []
+    row = good_row("goteborg-1480/7")
+    assert g.check_row(row, {"goteborg-1480/7": False}, SOURCES, GALLER) != []
