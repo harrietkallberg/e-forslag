@@ -1,30 +1,14 @@
-import { BrowserRouter, Outlet, Route, Routes } from 'react-router-dom'
-import { Layout } from './components/Layout'
-import { PatternTest } from './components/PatternTest'
-import Explore from './pages/Explore'
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import FancyCatOps from './pages/FancyCatOps'
-import Landing from './pages/Landing'
-import Proposals from './pages/Proposals'
-
-function VisitorShell() {
-  return (
-    <Layout>
-      <Outlet />
-    </Layout>
-  )
-}
+import Search from './pages/Search'
 
 export function AppRoutes() {
   return (
     <Routes>
+      <Route path="/" element={<Search />} />
       <Route path="/fancy-cat-ops/*" element={<FancyCatOps />} />
-      <Route element={<VisitorShell />}>
-        <Route path="/" element={<Landing />} />
-        <Route path="/startsida" element={<Landing />} />
-        <Route path="/forslag/:municipality_safe_name" element={<Proposals />} />
-        <Route path="/utforska" element={<Explore />} />
-        <Route path="/pattern-test" element={<PatternTest />} />
-      </Route>
+      {/* Old links to Startsida, Kommunsida and Hela Sverige land on the search. */}
+      <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   )
 }

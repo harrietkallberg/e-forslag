@@ -1,0 +1,134 @@
+.search {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 12vh 20px 48px;
+  color: #241019;
+}
+
+.search h1 {
+  margin: 0 0 20px;
+  font-size: 32px;
+  color: #6b1235;
+}
+
+.search input[type='search'] {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 14px 18px;
+  font: inherit;
+  font-size: 18px;
+  color: inherit;
+  background: #fff;
+  border: 1px solid #9a8b93;
+  border-radius: 12px;
+}
+
+.search input:focus-visible,
+.search select:focus-visible,
+.search-vote:focus-visible {
+  outline: 3px solid #f2a65a;
+  outline-offset: 2px;
+}
+
+.search-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 20px;
+  margin-top: 12px;
+  font-size: 15px;
+}
+
+.search-filters label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.search-filters input {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: #6b1235;
+}
+
+.search select {
+  max-width: 100%;
+  padding: 8px 12px;
+  font: inherit;
+  color: inherit;
+  background: #fff;
+  border: 1px solid #9a8b93;
+  border-radius: 10px;
+}
+
+.search [role='status'] {
+  min-height: 1.5em;
+  margin: 12px 0;
+  font-size: 14px;
+  color: #6a5d64;
+}
+
+.search ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.search li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px 0;
+  border-top: 1px solid #eae0e4;
+}
+
+.search-text {
+  min-width: 0;
+}
+
+.search h2 {
+  margin: 0 0 4px;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.search-text p {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin: 0;
+  font-size: 14px;
+  color: #6a5d64;
+}
+
+.search-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+  color: #241019;
+}
+
+.search-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.search-vote {
+  flex-shrink: 0;
+  padding: 10px 20px;
+  font-weight: 600;
+  color: #fff;
+  text-decoration: none;
+  background: #6b1235;
+  border-radius: 999px;
+}
+
+.search-vote:hover {
+  background: #3b1530;
+}
