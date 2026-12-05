@@ -1,0 +1,54 @@
+"""Checks on the committed Förslag files, data/forslag/<kommun-id>.json."""
+
+import pytest
+
+from forslag import FORSLAG_DIR, load, render
+from kommuner import load as load_kommuner
+
+KOMMUN_IDS = {kommun["id"] for kommun in load_kommuner()}
+FILES = sorted(FORSLAG_DIR.glob("*.json"))
+FIELDS = {
+    "id",
+    "title",
+    "body",
+    "recipient",
+    "end_date",
+    "votes",
+    "etikett",
+    "voting_open",
+    "link",
+    "attachments",
+}
+
+
+def test_there_are_forslag_files():
+    assert FILES
+
+
+@pytest.mark.parametrize("path", FILES, ids=lambda p: p.stem)
+def test_each_file_belongs_to_a_listed_kommun(path):
+    assert path.stem in KOMMUN_IDS
+
+
+@pytest.mark.parametrize("path", FILES, ids=lambda p: p.stem)
+def test_each_file_is_written_in_its_stable_format(path):
+    forslag = load(path.stem)
+
+    assert forslag
+    assert path.read_bytes().decode("utf-8") == render(forslag)
+
+
+@pytest.mark.parametrize("path", FILES, ids=lambda p: p.stem)
+def test_each_forslag_has_an_id_and_a_title_and_no_duplicate(path):
+    forslag = load(path.stem)
+    ids = [f["id"] for f in forslag]
+
+    assert all(isinstance(i, str) and i for i in ids)
+    assert all(isinstance(f["title"], str) and f["title"] for f in forslag)
+    assert len(ids) == len(set(ids))
+
+
+@pytest.mark.parametrize("path", FILES, ids=lambda p: p.stem)
+def test_each_forslag_has_exactly_the_expected_fields(path):
+    for forslag in load(path.stem):
+        assert set(forslag) == FIELDS
