@@ -1,9 +1,11 @@
 <!DOCTYPE html>
 <!--
-  PROTOTYPE for #126, throwaway. Not the real site.
-  Question: which statistics per Kommun and nationwide, and in what layout?
-  Four layouts on one page, switch with ?variant=A|B|C|D, the bar at the bottom,
-  or the ← → keys. Double-click to open; data.js is a Neon snapshot.
+  PROTOTYPE for #126, round 2, throwaway. Not the real site.
+  Three questions: what share reached the Tröskel per Kommun, how the number of
+  Förslag changed from each Kommun's first year, and how many were approved.
+  "Approved" comes from sortering.js, an LLM first pass over every Etikett, kept
+  beside the verbatim text (ADR-0002) and checked on the Granska view.
+  Layouts: ?variant=A|B|C, the bar at the bottom, or ← →.
 -->
 <html lang="sv">
 <head>
@@ -15,77 +17,82 @@
     color-scheme: light;
     --surface: #ffffff; --surface-2: #f6f6f4; --rule: #e4e4e0;
     --text: #191919; --text-2: #666666;
-    --series-1: #257de0; --series-1-soft: #cce3fd; --muted-mark: #c9c9c4;
+    --series-1: #257de0; --series-1-soft: #b6d5f8; --track: #ececea;
+    --g-ja: #257de0; --g-nej: #f47230; --g-oklart: #8f8f8a; --g-rost: #d4d4cf; --g-ingen: #ececea;
   }
   @media (prefers-color-scheme: dark) {
     :root {
       color-scheme: dark;
       --surface: #191919; --surface-2: #222222; --rule: #333333;
       --text: #efefef; --text-2: #9c9c9c;
-      --series-1: #338ced; --series-1-soft: #1757ac; --muted-mark: #4a4a4a;
+      --series-1: #338ced; --series-1-soft: #1757ac; --track: #2c2c2c;
+      --g-ja: #338ced; --g-nej: #e76624; --g-oklart: #7a7a7a; --g-rost: #474747; --g-ingen: #2c2c2c;
     }
   }
   * { box-sizing: border-box; }
   body { margin: 0; font: 15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; background: var(--surface); color: var(--text); padding-bottom: 90px; }
-  main { max-width: 1100px; margin: 0 auto; padding: 24px 20px; }
+  main { max-width: 980px; margin: 0 auto; padding: 24px 20px; }
   h1 { font-size: 22px; margin: 0 0 4px; }
-  h2 { font-size: 17px; margin: 28px 0 10px; }
-  h3 { font-size: 15px; margin: 0 0 6px; }
+  h2 { font-size: 18px; margin: 0 0 4px; }
+  h3 { font-size: 15px; margin: 0 0 4px; }
+  a { color: var(--series-1); }
   .sub { color: var(--text-2); font-size: 13px; }
   .num { font-variant-numeric: tabular-nums; }
+  .lede { font-size: 17px; margin: 6px 0 18px; max-width: 46em; }
   .proto-note { background: var(--surface-2); border: 1px solid var(--rule); border-radius: 6px; padding: 8px 12px; font-size: 13px; color: var(--text-2); margin-bottom: 20px; }
-  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin: 16px 0; }
-  .tile { border: 1px solid var(--rule); border-radius: 8px; padding: 12px 14px; }
-  .tile .v { font-size: 28px; font-weight: 600; font-variant-numeric: tabular-nums; }
-  .tile .l { font-size: 13px; color: var(--text-2); }
-  .badge { display: inline-block; font-size: 11px; padding: 1px 6px; border-radius: 10px; border: 1px solid var(--rule); color: var(--text-2); white-space: nowrap; }
-  .badge.ver::before { content: "✓ "; }
-  .badge.est::before { content: "≈ "; }
-  table { border-collapse: collapse; width: 100%; font-size: 14px; }
-  th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--rule); vertical-align: top; }
-  th { font-weight: 600; font-size: 12px; color: var(--text-2); cursor: pointer; user-select: none; white-space: nowrap; }
-  td.r, th.r { text-align: right; }
-  tr.row { cursor: pointer; }
-  tr.row:hover td { background: var(--surface-2); }
-  tr.total td { font-weight: 600; background: var(--surface-2); }
-  .hbar { display: grid; grid-template-columns: minmax(160px, 1fr) 2fr 48px; gap: 4px 10px; align-items: center; font-size: 13px; }
-  .hbar .lab { overflow-wrap: anywhere; }
-  .hbar .lab.empty { color: var(--text-2); font-style: italic; }
-  .hbar .track { height: 10px; }
-  .hbar .fill { height: 10px; background: var(--series-1); border-radius: 0 4px 4px 0; min-width: 2px; }
-  .vbars { display: flex; align-items: flex-end; gap: 2px; height: 120px; border-bottom: 1px solid var(--rule); }
-  .vbars .col { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; height: 100%; }
-  .vbars .b { background: var(--series-1); border-radius: 4px 4px 0 0; min-height: 1px; }
-  .vbars .b.partial { background: var(--series-1-soft); }
-  .vlabels { display: flex; gap: 2px; font-size: 11px; color: var(--text-2); }
-  .vlabels span { flex: 1; text-align: center; }
-  .spark { display: inline-flex; align-items: flex-end; gap: 1px; height: 22px; vertical-align: middle; }
-  .spark i { display: block; width: 5px; background: var(--series-1); border-radius: 2px 2px 0 0; min-height: 1px; }
-  .spark i.partial { background: var(--series-1-soft); }
-  .detail td { background: var(--surface-2); }
-  .detail-grid { display: grid; grid-template-columns: 3fr 2fr; gap: 24px; padding: 8px 0; }
+  .tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--rule); margin: 16px 0 20px; flex-wrap: wrap; }
+  .tabs button { font: inherit; background: none; border: 0; border-bottom: 2px solid transparent; padding: 8px 12px; cursor: pointer; color: var(--text-2); }
+  .tabs button.on { color: var(--text); border-bottom-color: var(--series-1); font-weight: 600; }
+  .badge { font-size: 11px; color: var(--text-2); white-space: nowrap; }
+  button.link { font: inherit; background: none; border: 0; padding: 0; color: var(--series-1); cursor: pointer; text-decoration: underline; }
   select { font: inherit; padding: 6px 8px; border-radius: 6px; border: 1px solid var(--rule); background: var(--surface); color: var(--text); }
-  .grid-sm { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px; }
-  .panel { border: 1px solid var(--rule); border-radius: 8px; padding: 12px; font-size: 13px; }
-  .panel .head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
-  .panel .big { font-size: 20px; font-weight: 600; font-variant-numeric: tabular-nums; }
-  .meter { height: 6px; background: var(--muted-mark); border-radius: 3px; margin: 4px 0 2px; overflow: hidden; }
-  .meter i { display: block; height: 100%; background: var(--series-1); }
-  .etl { margin: 8px 0; }
-  .etl div { display: flex; justify-content: space-between; gap: 8px; }
-  .etl div span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  /* ranked bars */
+  .rank { display: grid; grid-template-columns: 150px 1fr 64px; gap: 3px 10px; align-items: center; font-size: 13px; }
+  .rank .track { height: 12px; background: var(--track); border-radius: 0 4px 4px 0; position: relative; }
+  .rank .fill { height: 12px; background: var(--series-1); border-radius: 0 4px 4px 0; min-width: 2px; }
+  .rank .name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .rank .val { text-align: right; font-variant-numeric: tabular-nums; }
+  .rank .natline { position: absolute; top: -3px; bottom: -3px; width: 1px; background: var(--text); }
+  /* stacked outcome bars */
+  .stack { display: flex; height: 14px; gap: 2px; }
+  .stack i { display: block; height: 100%; min-width: 0; }
+  .stack i:first-child { border-radius: 4px 0 0 4px; } .stack i:last-child { border-radius: 0 4px 4px 0; }
+  .g-ja { background: var(--g-ja); } .g-nej { background: var(--g-nej); } .g-oklart { background: var(--g-oklart); }
+  .g-rost { background: var(--g-rost); } .g-ingen { background: var(--g-ingen); outline: 1px solid var(--rule); outline-offset: -1px; }
+  .legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 13px; margin: 8px 0 14px; }
+  .legend span::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; background: var(--c); outline: 1px solid var(--rule); outline-offset: -1px; }
+  /* year bars */
+  .vbars { display: flex; align-items: flex-end; gap: 2px; border-bottom: 1px solid var(--rule); }
+  .vbars .col { flex: 1; height: 100%; display: flex; align-items: flex-end; }
+  .vbars .b { width: 100%; background: var(--series-1); border-radius: 3px 3px 0 0; min-height: 1px; }
+  .vbars .b.partial { background: var(--series-1-soft); }
+  .vlabels { display: flex; gap: 2px; font-size: 10px; color: var(--text-2); }
+  .vlabels span { flex: 1; text-align: center; }
+  .multiples { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 18px 16px; }
+  .multiples .m h3 { font-size: 13px; display: flex; justify-content: space-between; }
+  /* big numbers */
+  .bigs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin: 18px 0; }
+  .big { border: 1px solid var(--rule); border-radius: 10px; padding: 16px; text-align: left; font: inherit; color: inherit; background: var(--surface); cursor: pointer; }
+  .big.on { border-color: var(--series-1); box-shadow: 0 0 0 1px var(--series-1); }
+  .big .q { font-size: 13px; color: var(--text-2); }
+  .big .v { font-size: 34px; font-weight: 600; font-variant-numeric: tabular-nums; margin: 4px 0; }
+  .answer { margin: 22px 0 30px; }
+  /* review */
+  table { border-collapse: collapse; width: 100%; font-size: 13px; }
+  th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--rule); vertical-align: top; }
+  th { font-size: 12px; color: var(--text-2); font-weight: 600; }
+  td.r, th.r { text-align: right; }
+  tr.et { cursor: pointer; } tr.et:hover td { background: var(--surface-2); }
+  tr.changed td:first-child { box-shadow: inset 3px 0 0 var(--series-1); }
+  .flist td { background: var(--surface-2); }
+  .flist ol { margin: 4px 0; padding-left: 22px; max-height: 340px; overflow: auto; }
+  .flist li { margin: 2px 0; }
   .controls { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin: 12px 0; font-size: 14px; }
-  .story p { font-size: 18px; line-height: 1.6; max-width: 46em; }
-  .story strong { font-variant-numeric: tabular-nums; }
-  svg text { fill: var(--text-2); font-size: 11px; }
-  svg .grid { stroke: var(--rule); stroke-width: 1; }
-  svg .dot { fill: var(--series-1); stroke: var(--surface); stroke-width: 2; }
-  svg .dot.est { fill: var(--surface); stroke: var(--series-1); stroke-width: 2; }
-  #tip { position: fixed; pointer-events: none; background: var(--text); color: var(--surface); font-size: 12px; padding: 4px 8px; border-radius: 4px; display: none; z-index: 20; max-width: 320px; }
+  #tip { position: fixed; pointer-events: none; background: var(--text); color: var(--surface); font-size: 12px; padding: 4px 8px; border-radius: 4px; display: none; z-index: 20; max-width: 340px; }
   /* prototype switcher, not part of any design */
   #switcher { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: #111; color: #fff; border-radius: 999px; padding: 6px 8px; display: flex; gap: 8px; align-items: center; box-shadow: 0 4px 18px rgba(0,0,0,.35); font: 13px system-ui, sans-serif; z-index: 30; }
   #switcher button { background: #333; color: #fff; border: 0; border-radius: 999px; width: 30px; height: 30px; cursor: pointer; font-size: 15px; }
-  #switcher span { min-width: 220px; text-align: center; }
+  #switcher span { min-width: 230px; text-align: center; }
 </style>
 </head>
 <body>
@@ -93,184 +100,206 @@
 <div id="tip"></div>
 <div id="switcher"><button id="prev" aria-label="Föregående">←</button><span id="vlabel"></span><button id="next" aria-label="Nästa">→</button></div>
 <script src="data.js"></script>
+<script src="forslag.js"></script>
+<script src="sortering.js"></script>
 <script>
-// ---------- derived figures ----------
-const CUR_YEAR = 2026; // end dates after this are mostly Förslag still open for votes
-const kommuner = K.map(([id, name, t, v, n, open, ejl, reached]) => ({ id, name, t, v, n, open, ejl, reached }));
-const byId = Object.fromEntries(kommuner.map(k => [k.id, k]));
-const sum = (a, f) => a.reduce((s, x) => s + f(x), 0);
+// ================= data =================
+const LAST_FULL_YEAR = 2026; // later end dates are mostly Förslag still open for votes
 const fmt = n => n.toLocaleString("sv-SE");
 const pct = (a, b) => b ? Math.round(100 * a / b) + " %" : "–";
-const esc = s => s.replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-const etikettLabel = e => e === "" ? '<span class="empty">(ingen Etikett)</span>' : esc(e);
-const tro = k => k.t ? `${fmt(k.t)} röster <span class="badge ${k.v ? "ver" : "est"}">${k.v ? "verifierad" : "uppskattad"}</span>` : '<span class="sub">ingen känd Tröskel</span>';
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const GROUPS = [["ja", "Godkänd"], ["nej", "Nekad"], ["oklart", "Oklart"], ["rost", "För få röster"], ["ingen", "Ingen Etikett"]];
+const GNAME = Object.fromEntries(GROUPS);
+const kommuner = K.map(([id, name, t, v]) => ({ id, name, t, v }));
+const byId = Object.fromEntries(kommuner.map(k => [k.id, k]));
+const forslag = F.map(([k, title, votes, end, e, open, link, ejl]) => ({ k, title, votes: votes || 0, end, year: end ? +end.slice(0, 4) : 0, e, open: !!open, link, ejl: !!ejl }));
 
-const nat = {
-  n: sum(kommuner, k => k.n), open: sum(kommuner, k => k.open), ejl: sum(kommuner, k => k.ejl),
-  withT: kommuner.filter(k => k.t), ver: kommuner.filter(k => k.t && k.v), est: kommuner.filter(k => k.t && !k.v),
-};
-nat.reached = sum(nat.withT, k => k.reached); nat.nWithT = sum(nat.withT, k => k.n);
-nat.reachedVer = sum(nat.ver, k => k.reached); nat.nVer = sum(nat.ver, k => k.n);
-nat.reachedEst = sum(nat.est, k => k.reached); nat.nEst = sum(nat.est, k => k.n);
-const natYears = {};
-for (const id in Y) for (const y in Y[id]) natYears[y] = (natYears[y] || 0) + Y[id][y];
-// nationwide Etikett texts: how many Förslag and how many Kommuner use each text verbatim
-const natEtik = {};
-for (const id in E) for (const [e, c] of E[id]) { (natEtik[e] ||= { n: 0, k: 0 }); natEtik[e].n += c; natEtik[e].k++; }
+// overrides made on the Granska view, in memory only; key "kommun|Etikett"
+const overrides = {};
+function sortOf(k, e) {
+  if (e === "") return ["ingen"];
+  if (overrides[k + "|" + e]) return [overrides[k + "|" + e], "Ändrad av dig"];
+  return SORT[k + "|" + e] || SORT[e] || ["oklart", "Saknas i sorteringen"];
+}
 
-// ---------- shared bits ----------
-function hbars(rows, max, labelFn = etikettLabel) {
-  max = max || Math.max(...rows.map(r => r[1]));
-  return `<div class="hbar">${rows.map(([l, c, tip]) => `
-    <div class="lab ${l === "" ? "empty" : ""}">${labelFn(l)}</div>
-    <div class="track" data-tip="${esc(tip || (l || "(ingen Etikett)") + ": " + fmt(c))}"><div class="fill" style="width:${100 * c / max}%"></div></div>
-    <div class="num" style="text-align:right">${fmt(c)}</div>`).join("")}</div>`;
+function compute() {
+  for (const k of kommuner) {
+    const fs = forslag.filter(f => f.k === k.id);
+    k.n = fs.length;
+    k.closed = fs.filter(f => !f.open);
+    k.reached = k.t ? k.closed.filter(f => f.votes >= k.t).length : 0;
+    k.share = k.t && k.closed.length ? k.reached / k.closed.length : null;
+    k.years = {}; for (const f of fs) k.years[f.year] = (k.years[f.year] || 0) + 1;
+    const ys = Object.keys(k.years).map(Number).filter(y => y > 0);
+    k.first = ys.length ? Math.min(...ys) : null;
+    k.g = { ja: 0, nej: 0, oklart: 0, rost: 0, ingen: 0 };
+    for (const f of k.closed) k.g[sortOf(k.id, f.e)[0]]++;
+  }
+  const withT = kommuner.filter(k => k.share !== null);
+  nat.reached = withT.reduce((s, k) => s + k.reached, 0);
+  nat.closedWithT = withT.reduce((s, k) => s + k.closed.length, 0);
+  nat.medianShare = median(withT.map(k => k.share));
+  nat.g = { ja: 0, nej: 0, oklart: 0, rost: 0, ingen: 0 };
+  for (const k of kommuner) for (const g in k.g) nat.g[g] += k.g[g];
+  nat.closed = kommuner.reduce((s, k) => s + k.closed.length, 0);
+  nat.decided = nat.g.ja + nat.g.nej + nat.g.oklart; // got past votes or was stopped by the Kommun
 }
-function yearBars(years, h = 120) {
-  const ys = Object.keys(years).map(Number).filter(y => y > 0).sort();
-  if (!ys.length) return '<p class="sub">Inga slutdatum.</p>';
-  const all = []; for (let y = ys[0]; y <= ys[ys.length - 1]; y++) all.push(y);
-  const max = Math.max(...all.map(y => years[y] || 0));
-  const none = years[0] || 0;
-  return `<div class="vbars" style="height:${h}px">${all.map(y => `<div class="col" data-tip="${y}: ${fmt(years[y] || 0)} Förslag${y > CUR_YEAR ? " (röstning pågår)" : ""}"><div class="b ${y > CUR_YEAR ? "partial" : ""}" style="height:${100 * (years[y] || 0) / max}%"></div></div>`).join("")}</div>
-    <div class="vlabels">${all.map(y => `<span>${all.length > 8 ? "’" + String(y).slice(2) : y}</span>`).join("")}</div>
-    <p class="sub">Efter år då röstningen slutar. Ljusare stapel: slutdatum framåt i tiden.${none ? ` ${fmt(none)} Förslag saknar slutdatum och syns inte.` : ""}</p>`;
-}
-function spark(years) {
-  const ys = Object.keys(years).map(Number).filter(y => y > 0);
-  if (!ys.length) return "";
-  const lo = Math.min(2017, ...ys), all = []; for (let y = lo; y <= 2027; y++) all.push(y);
-  const max = Math.max(...all.map(y => years[y] || 0));
-  return `<span class="spark" data-tip="${all.filter(y => years[y]).map(y => y + ": " + years[y]).join(" · ")}">${all.map(y => `<i class="${y > CUR_YEAR ? "partial" : ""}" style="height:${100 * (years[y] || 0) / max}%"></i>`).join("")}</span>`;
-}
-const senast = '<span class="sub" data-tip="Neon har inget last_fetched-datum; den riktiga sidan visar datumet ur data/kommuner.json">–</span>';
-const note = `<div class="proto-note"><strong>PROTOTYP #126</strong> · Neon-ögonblicksbild ${SNAPSHOT_DATE}. Senast hämtad saknas i Neon och visas som –. Ej längre listad kommer från Neons delisted_at; seeden (#128) tar inte med den. År = slutdatum (startdatum finns inte i datan).</div>`;
+const nat = {};
+const median = a => { const s = [...a].sort((x, y) => x - y); return s.length ? (s[(s.length - 1) >> 1] + s[s.length >> 1]) / 2 : 0; };
+compute();
 
-// ---------- A: one table ----------
-let sortKey = "n", sortDir = -1, openRow = null;
+// ================= charts =================
+function tre(k) { return k.t ? `${k.t} röster <span class="badge">${k.v ? "✓ verifierad" : "≈ uppskattad"}</span>` : '<span class="badge">ingen känd Tröskel</span>'; }
+
+function shareRanking(onPick) {
+  const rows = kommuner.filter(k => k.share !== null && k.closed.length >= 10).sort((a, b) => b.share - a.share);
+  const left = kommuner.filter(k => k.share === null || k.closed.length < 10);
+  return `<div class="rank">${rows.map(k => `
+    <div class="name"><button class="link pick" data-id="${k.id}">${k.name}</button></div>
+    <div class="track" data-tip="${k.name}: ${k.reached} av ${k.closed.length} avslutade nådde ${k.t} röster (${k.v ? "verifierad" : "uppskattad"} Tröskel)"><div class="fill" style="width:${100 * k.share}%"></div><div class="natline" style="left:${100 * nat.medianShare}%"></div></div>
+    <div class="val">${pct(k.reached, k.closed.length)}</div>`).join("")}</div>
+    <p class="sub">Andel av de avslutade Förslagen som fick minst Tröskelns antal röster. Strecket: medianen bland Kommunerna, ${pct(nat.medianShare, 1)}.
+    Utan: ${left.map(k => k.name + (k.share === null ? " (ingen känd Tröskel)" : ` (${k.closed.length} avslutade)`)).join(", ")}.</p>`;
+}
+
+function yearBars(k, h = 110, labels = true) {
+  if (!k.first) return '<p class="sub">Inga slutdatum.</p>';
+  const all = []; for (let y = k.first; y <= Math.max(LAST_FULL_YEAR, ...Object.keys(k.years).map(Number)); y++) all.push(y);
+  const max = Math.max(...all.map(y => k.years[y] || 0));
+  return `<div class="vbars" style="height:${h}px">${all.map(y => `<div class="col" data-tip="${k.name} ${y}: ${fmt(k.years[y] || 0)} Förslag${y > LAST_FULL_YEAR ? " (röstning pågår till dess)" : ""}"><div class="b ${y > LAST_FULL_YEAR ? "partial" : ""}" style="height:${100 * (k.years[y] || 0) / max}%"></div></div>`).join("")}</div>
+    ${labels ? `<div class="vlabels">${all.map((y, i) => `<span>${i === 0 || i === all.length - 1 || all.length <= 6 ? y : ""}</span>`).join("")}</div>` : ""}`;
+}
+function timeMultiples() {
+  const rows = kommuner.filter(k => k.first).sort((a, b) => a.first - b.first || b.n - a.n);
+  const noDate = kommuner.reduce((s, k) => s + (k.years[0] || 0), 0);
+  return `<div class="multiples">${rows.map(k => `<div class="m"><h3><button class="link pick" data-id="${k.id}">${k.name}</button><span class="sub">från ${k.first}</span></h3>${yearBars(k, 46)}</div>`).join("")}</div>
+    <p class="sub">Förslag per år då röstningen slutar, från Kommunens första år i datan. Varje Kommun har sin egen skala. Ljusare stapel: röstning pågår. ${fmt(noDate)} Förslag saknar slutdatum och syns inte.</p>`;
+}
+
+function legend() { return `<div class="legend">${GROUPS.map(([g, l]) => `<span style="--c:var(--g-${g})">${l}</span>`).join("")}</div>`; }
+function stack(g, total, label) {
+  return `<div class="stack">${GROUPS.filter(([x]) => g[x]).map(([x, l]) => `<i class="g-${x}" style="flex:${g[x]}" data-tip="${label}: ${l} ${fmt(g[x])} av ${fmt(total)} (${pct(g[x], total)})"></i>`).join("")}</div>`;
+}
+function outcomeRows() {
+  const rows = kommuner.filter(k => k.closed.length).sort((a, b) => (b.g.ja / b.closed.length) - (a.g.ja / a.closed.length) || (a.g.oklart / a.closed.length) - (b.g.oklart / b.closed.length));
+  return `${legend()}<div class="rank" style="grid-template-columns:150px 1fr 90px">${rows.map(k => `
+    <div class="name"><button class="link pick" data-id="${k.id}">${k.name}</button></div>${stack(k.g, k.closed.length, k.name)}
+    <div class="val">${k.g.ja} godk.</div>`).join("")}</div>
+    <p class="sub">Avslutade Förslag, sorterade på andel godkända. Grupperna kommer från en första LLM-sortering av Etiketterna, som du kan granska och ändra.</p>`;
+}
+function outcomeLede(g, closed) {
+  return `Av ${fmt(closed)} avslutade Förslag är <strong>${fmt(g.ja)}</strong> tydligt godkända och <strong>${fmt(g.nej)}</strong> tydligt nekade. För <strong>${fmt(g.oklart)}</strong> (${pct(g.oklart, g.ja + g.nej + g.oklart)} av dem som inte stoppades av för få röster) säger Etiketten inte hur det gick.`;
+}
+
+const note = `<div class="proto-note"><strong>PROTOTYP #126, runda 2</strong> · Neon 2026-12-05. Godkänd/Nekad/Oklart är en första LLM-sortering bredvid den ordagranna Etiketten (ADR-0002), inte ett beslut. År = slutdatum. <button class="link" id="open-review">Granska sorteringen →</button></div>`;
+
+// ================= A: one question per tab =================
+let aTab = "troskel";
 function VariantA() {
-  const cols = [["name", "Kommun"], ["n", "Förslag", 1], ["open", "Röstning pågår", 1], ["share", "Nådde Tröskeln", 1], ["t", "Tröskel", 1], ["ejl", "Ej längre listad", 1], ["years", "Över tid"], ["senast", "Senast hämtad"]];
-  const val = (k, key) => key === "share" ? (k.t ? k.reached / k.n : -1) : k[key];
-  const rows = [...kommuner].sort((a, b) => { const x = val(a, sortKey), y = val(b, sortKey); return (typeof x === "string" ? x.localeCompare(y, "sv") : x - y) * sortDir; });
-  return `${note}<h1>Statistik</h1><p class="sub">En tabell, en rad per Kommun. Klicka på en rad för Etiketter och år. Klicka på en rubrik för att sortera.</p>
-  <table><thead><tr>${cols.map(([k, l, r]) => `<th class="${r ? "r" : ""}" data-sort="${k}">${l}${sortKey === k ? (sortDir < 0 ? " ↓" : " ↑") : ""}</th>`).join("")}</tr></thead><tbody>
-  <tr class="total"><td>Hela landet (${kommuner.length} Kommuner)</td><td class="r num">${fmt(nat.n)}</td><td class="r num">${fmt(nat.open)}</td>
-    <td class="r num" data-tip="Bara Kommuner med känd Tröskel; blandar olika Trösklar">${pct(nat.reached, nat.nWithT)}</td><td class="r sub">${nat.ver.length} verif. · ${nat.est.length} uppsk.</td>
-    <td class="r num">${fmt(nat.ejl)}</td><td>${spark(natYears)}</td><td></td></tr>
-  ${rows.map(k => `<tr class="row" data-id="${k.id}"><td>${k.name}</td><td class="r num">${fmt(k.n)}</td><td class="r num">${fmt(k.open)}</td>
-    <td class="r num">${k.t ? pct(k.reached, k.n) : "–"}</td><td class="r num">${k.t ? `${k.t} <span class="badge ${k.v ? "ver" : "est"}">${k.v ? "verif." : "uppsk."}</span>` : "–"}</td>
-    <td class="r num">${k.ejl ? fmt(k.ejl) : "–"}</td><td>${spark(Y[k.id])}</td><td>${senast}</td></tr>
-    ${openRow === k.id ? `<tr class="detail"><td colspan="8"><div class="detail-grid"><div><h3>Etiketter, som ${k.name} skrev dem</h3>${hbars(E[k.id])}</div><div><h3>Förslag per år</h3>${yearBars(Y[k.id], 90)}</div></div></td></tr>` : ""}`).join("")}
+  const tabs = [["troskel", "Nådde Tröskeln?"], ["tid", "Över tid"], ["utfall", "Godkända"]];
+  let body = "";
+  if (aTab === "troskel") body = `<h2>Hur stor andel nådde Tröskeln?</h2><p class="lede">I hälften av Kommunerna nådde färre än <strong>${pct(nat.medianShare, 1)}</strong> av Förslagen Tröskeln.</p>${shareRanking()}`;
+  if (aTab === "tid") body = `<h2>Hur har antalet Förslag ändrats?</h2><p class="lede">Varje Kommun från sitt första år.</p>${timeMultiples()}`;
+  if (aTab === "utfall") body = `<h2>Hur många blev godkända?</h2><p class="lede">${outcomeLede(nat.g, nat.closed)}</p>${outcomeRows()}`;
+  return `${note}<h1>Statistik</h1><div class="tabs">${tabs.map(([k, l]) => `<button data-tab="${k}" class="${aTab === k ? "on" : ""}">${l}</button>`).join("")}</div>${body}`;
+}
+function wireA(app) { app.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => { aTab = b.dataset.tab; render(); }); }
+
+// ================= B: one Kommun, three answers =================
+let scope = "goteborg-1480";
+function VariantB() {
+  const k = byId[scope];
+  const opts = [...kommuner].sort((a, b) => a.name.localeCompare(b.name, "sv")).map(x => `<option value="${x.id}" ${x.id === scope ? "selected" : ""}>${x.name}</option>`).join("");
+  return `${note}<div class="controls"><select id="scope">${opts}</select><span class="sub">${fmt(k.n)} Förslag · Senast hämtad –</span></div>
+  <h1>${k.name}</h1>
+  <div class="answer"><h2>${k.share === null ? "Ingen känd Tröskel" : `${pct(k.reached, k.closed.length)} nådde Tröskeln`}</h2>
+    <p class="sub">${k.share === null ? "Kommunen har ingen Tröskel vi känner till." : `${k.reached} av ${k.closed.length} avslutade Förslag fick minst ${tre(k)}. Medianen bland Kommunerna är ${pct(nat.medianShare, 1)}.`}</p></div>
+  <div class="answer"><h2>Förslag per år sedan ${k.first || "–"}</h2>${yearBars(k, 120)}</div>
+  <div class="answer"><h2>${k.g.ja} godkända, ${k.g.oklart} oklara</h2><p class="sub">${outcomeLede(k.g, k.closed.length)}</p>${legend()}${stack(k.g, k.closed.length, k.name)}
+    <p><button class="link" id="review-k">Se Etiketterna och Förslagen bakom →</button></p></div>`;
+}
+function wireB(app) {
+  app.querySelector("#scope").onchange = e => { scope = e.target.value; render(); };
+  app.querySelector("#review-k").onclick = () => openReview(scope);
+}
+
+// ================= C: three numbers, open one =================
+let cOpen = null;
+function VariantC() {
+  const bigs = [
+    ["troskel", "nådde Tröskeln, median per Kommun", pct(nat.medianShare, 1)],
+    ["tid", "Kommuner, med Förslag sedan " + Math.min(...kommuner.filter(k => k.first).map(k => k.first)), kommuner.length],
+    ["utfall", "tydligt godkända, " + fmt(nat.g.oklart) + " oklara", fmt(nat.g.ja)],
+  ];
+  let body = "";
+  if (cOpen === "troskel") body = shareRanking();
+  if (cOpen === "tid") body = timeMultiples();
+  if (cOpen === "utfall") body = `<p class="lede">${outcomeLede(nat.g, nat.closed)}</p>${outcomeRows()}`;
+  return `${note}<h1>${fmt(forslag.length)} medborgarförslag</h1><p class="sub">Välj en siffra för att se den per Kommun.</p>
+  <div class="bigs">${bigs.map(([k, q, v]) => `<button class="big ${cOpen === k ? "on" : ""}" data-big="${k}"><div class="v">${v}</div><div class="q">${q}</div></button>`).join("")}</div>${body}`;
+}
+function wireC(app) { app.querySelectorAll("[data-big]").forEach(b => b.onclick = () => { cOpen = cOpen === b.dataset.big ? null : b.dataset.big; render(); }); }
+
+// ================= Granska: check the LLM sort =================
+let review = null, rK = "", rG = "", rOpen = null;
+function openReview(k) { review = true; rK = k || ""; rG = ""; rOpen = null; render(); scrollTo(0, 0); }
+function Review() {
+  const pairs = {};
+  for (const f of forslag) {
+    if (f.e === "" || (rK && f.k !== rK)) continue;
+    const key = f.k + "|" + f.e;
+    (pairs[key] ||= { k: f.k, e: f.e, fs: [] }).fs.push(f);
+  }
+  let list = Object.values(pairs).map(p => ({ ...p, s: sortOf(p.k, p.e) }));
+  if (rG) list = list.filter(p => p.s[0] === rG);
+  list.sort((a, b) => b.fs.length - a.fs.length);
+  const changed = Object.keys(overrides).length;
+  const opts = [...kommuner].sort((a, b) => a.name.localeCompare(b.name, "sv")).map(x => `<option value="${x.id}" ${x.id === rK ? "selected" : ""}>${x.name}</option>`).join("");
+  return `<div class="proto-note"><strong>Granska sorteringen</strong> · Varje rad är en Etikett i en Kommun, ordagrant. Klicka på en rad för att se Förslagen och följa länkarna till Kommunens sida. Byt grupp om sorteringen är fel; ändringarna finns bara i den här fliken tills du kopierar dem.</div>
+  <p><button class="link" id="back">← Tillbaka</button></p>
+  <h1>Etiketter och grupper</h1>
+  <div class="controls"><select id="rk"><option value="">Alla Kommuner</option>${opts}</select>
+    <select id="rg"><option value="">Alla grupper</option>${GROUPS.filter(([g]) => g !== "ingen").map(([g, l]) => `<option value="${g}" ${g === rG ? "selected" : ""}>${l}</option>`).join("")}</select>
+    <span class="sub">${list.length} Etiketter · ${fmt(list.reduce((s, p) => s + p.fs.length, 0))} Förslag</span>
+    ${changed ? `<button class="link" id="copy">Kopiera ${changed} ändringar som JSON</button>` : ""}</div>
+  <table><thead><tr><th>Etikett</th><th>Kommun</th><th class="r">Förslag</th><th>Grupp</th><th>Varför</th></tr></thead><tbody>
+  ${list.map(p => { const key = p.k + "|" + p.e; return `<tr class="et ${overrides[key] ? "changed" : ""}" data-key="${esc(key)}"><td>${esc(p.e)}</td><td>${byId[p.k].name}</td><td class="r num">${p.fs.length}</td>
+    <td><select class="grp" data-key="${esc(key)}">${GROUPS.filter(([g]) => g !== "ingen").map(([g, l]) => `<option value="${g}" ${g === p.s[0] ? "selected" : ""}>${l}</option>`).join("")}</select></td>
+    <td class="sub">${esc(p.s[1] || "")}</td></tr>
+    ${rOpen === key ? `<tr class="flist"><td colspan="5"><ol>${p.fs.sort((a, b) => (b.end || "").localeCompare(a.end || "")).map(f => `<li>${f.link ? `<a href="${esc(f.link)}" target="_blank" rel="noopener">${esc(f.title || "(utan titel)")}</a>` : esc(f.title)} <span class="sub">· ${f.votes} röster · ${f.end || "inget slutdatum"}${f.ejl ? " · Ej längre listad" : ""}</span></li>`).join("")}</ol></td></tr>` : ""}`; }).join("")}
   </tbody></table>`;
 }
-function wireA(app) {
-  app.querySelectorAll("th[data-sort]").forEach(th => th.onclick = () => { const k = th.dataset.sort; if (k === "years" || k === "senast") return; sortDir = sortKey === k ? -sortDir : (k === "name" ? 1 : -1); sortKey = k; render(); });
-  app.querySelectorAll("tr.row").forEach(tr => tr.onclick = () => { openRow = openRow === tr.dataset.id ? null : tr.dataset.id; render(); });
+function wireReview(app) {
+  app.querySelector("#back").onclick = () => { review = null; render(); };
+  app.querySelector("#rk").onchange = e => { rK = e.target.value; rOpen = null; render(); };
+  app.querySelector("#rg").onchange = e => { rG = e.target.value; rOpen = null; render(); };
+  app.querySelectorAll("tr.et").forEach(tr => tr.onclick = e => { if (e.target.closest("select")) return; rOpen = rOpen === tr.dataset.key ? null : tr.dataset.key; render(); });
+  app.querySelectorAll("select.grp").forEach(s => s.onchange = () => {
+    const key = s.dataset.key, [k, ...rest] = key.split("|"), e = rest.join("|");
+    const base = (SORT[key] || SORT[e] || ["oklart"])[0];
+    if (s.value === base) delete overrides[key]; else overrides[key] = s.value;
+    compute(); render();
+  });
+  const c = app.querySelector("#copy");
+  if (c) c.onclick = () => navigator.clipboard.writeText(JSON.stringify(overrides, null, 2)).then(() => { c.textContent = "Kopierat"; });
 }
 
-// ---------- B: one scope at a time ----------
-let scope = "";
-function VariantB() {
-  const opts = `<option value="">Hela landet</option>${[...kommuner].sort((a, b) => a.name.localeCompare(b.name, "sv")).map(k => `<option value="${k.id}" ${scope === k.id ? "selected" : ""}>${k.name}</option>`).join("")}`;
-  const head = `${note}<div class="controls"><label>Visa <select id="scope">${opts}</select></label></div>`;
-  if (!scope) {
-    const top = Object.entries(natEtik).sort((a, b) => b[1].k - a[1].k || b[1].n - a[1].n).slice(0, 12);
-    return `${head}<h1>Hela landet</h1><p class="sub">${kommuner.length} Kommuner</p>
-    <div class="tiles">
-      <div class="tile"><div class="v">${fmt(nat.n)}</div><div class="l">Förslag</div></div>
-      <div class="tile"><div class="v">${fmt(nat.open)}</div><div class="l">röstning pågår</div></div>
-      <div class="tile"><div class="v">${pct(nat.reachedVer, nat.nVer)}</div><div class="l">nådde Tröskeln, ${nat.ver.length} Kommuner med <span class="badge ver">verifierad</span></div></div>
-      <div class="tile"><div class="v">${pct(nat.reachedEst, nat.nEst)}</div><div class="l">nådde Tröskeln, ${nat.est.length} Kommuner med <span class="badge est">uppskattad</span></div></div>
-      <div class="tile"><div class="v">${fmt(nat.ejl)}</div><div class="l">Ej längre listade</div></div>
-    </div>
-    <h2>Förslag per Kommun</h2>${hbars([...kommuner].sort((a, b) => b.n - a.n).map(k => [k.name, k.n]), 0, l => esc(l))}
-    <h2>Förslag över tid</h2>${yearBars(natYears)}
-    <h2>Etikett-texter som flest Kommuner använder</h2>
-    <p class="sub">Samma text kan betyda olika saker i olika Kommuner (ADR-0002). Inget slås ihop.</p>
-    <table><thead><tr><th>Etikett, ordagrant</th><th class="r">Kommuner</th><th class="r">Förslag</th></tr></thead><tbody>
-    ${top.map(([e, s]) => `<tr><td>${etikettLabel(e)}</td><td class="r num">${s.k}</td><td class="r num">${fmt(s.n)}</td></tr>`).join("")}</tbody></table>`;
-  }
-  const k = byId[scope];
-  return `${head}<h1>${k.name}</h1><p class="sub">Senast hämtad: – (saknas i Neon)</p>
-  <div class="tiles">
-    <div class="tile"><div class="v">${fmt(k.n)}</div><div class="l">Förslag</div></div>
-    <div class="tile"><div class="v">${fmt(k.open)}</div><div class="l">röstning pågår</div></div>
-    <div class="tile"><div class="v">${k.t ? pct(k.reached, k.n) : "–"}</div><div class="l">nådde Tröskeln · ${tro(k)}</div></div>
-    <div class="tile"><div class="v">${fmt(k.ejl)}</div><div class="l">Ej längre listade</div></div>
-  </div>
-  <h2>Etiketter</h2><p class="sub">Som ${k.name} skrev dem.</p>${hbars(E[k.id])}
-  <h2>Förslag över tid</h2>${yearBars(Y[k.id])}`;
-}
-function wireB(app) { const s = app.querySelector("#scope"); if (s) s.onchange = () => { scope = s.value; render(); }; }
-
-// ---------- C: small multiples ----------
-let cSort = "n";
-function VariantC() {
-  const sorters = { n: (a, b) => b.n - a.n, name: (a, b) => a.name.localeCompare(b.name, "sv"), share: (a, b) => (b.t ? b.reached / b.n : -1) - (a.t ? a.reached / a.n : -1), ejl: (a, b) => b.ejl - a.ejl };
-  const rows = [...kommuner].sort(sorters[cSort]);
-  return `${note}<h1>Statistik</h1>
-  <div class="tiles">
-    <div class="tile"><div class="v">${fmt(nat.n)}</div><div class="l">Förslag i ${kommuner.length} Kommuner</div></div>
-    <div class="tile"><div class="v">${fmt(nat.open)}</div><div class="l">röstning pågår</div></div>
-    <div class="tile"><div class="v">${fmt(nat.ejl)}</div><div class="l">Ej längre listade</div></div>
-    <div class="tile"><div class="l" style="margin-bottom:4px">Förslag per år, hela landet</div>${spark(natYears)}</div>
-  </div>
-  <div class="controls">Sortera: <select id="csort">${[["n", "flest Förslag"], ["name", "namn"], ["share", "andel som nådde Tröskeln"], ["ejl", "flest Ej längre listade"]].map(([v, l]) => `<option value="${v}" ${cSort === v ? "selected" : ""}>${l}</option>`).join("")}</select></div>
-  <div class="grid-sm">${rows.map(k => {
-    const top = E[k.id].slice(0, 3), rest = k.n - sum(top, x => x[1]);
-    return `<div class="panel"><div class="head"><h3>${k.name}</h3><span class="big">${fmt(k.n)}</span></div>
-      <div class="sub">${k.open} röstning pågår · ${k.ejl ? k.ejl + " Ej längre listade" : "inga Ej längre listade"}</div>
-      ${k.t ? `<div class="meter" data-tip="${k.reached} av ${k.n} nådde ${k.t} röster"><i style="width:${100 * k.reached / k.n}%"></i></div><div class="sub">${pct(k.reached, k.n)} nådde Tröskeln (${k.t}, ${k.v ? "verifierad" : "uppskattad"})</div>` : `<div class="sub" style="margin:8px 0">Ingen känd Tröskel</div>`}
-      <div class="etl">${top.map(([e, c]) => `<div data-tip="${esc(e || "(ingen Etikett)")}"><span>${etikettLabel(e)}</span><span class="num">${c}</span></div>`).join("")}${rest > 0 ? `<div class="sub"><span>${E[k.id].length - 3} Etiketter till</span><span class="num">${rest}</span></div>` : ""}</div>
-      ${spark(Y[k.id])} <span class="sub">Senast hämtad –</span></div>`;
-  }).join("")}</div>`;
-}
-function wireC(app) { const s = app.querySelector("#csort"); if (s) s.onchange = () => { cSort = s.value; render(); }; }
-
-// ---------- D: story + Tröskel scatter ----------
-function scatter() {
-  const W = 640, H = 300, P = { l: 44, r: 16, t: 12, b: 34 };
-  const pts = nat.withT.filter(k => k.n >= 10);
-  const xs = [5, 10, 20, 50, 100, 200, 500], lx = v => P.l + (Math.log(v) - Math.log(5)) / (Math.log(600) - Math.log(5)) * (W - P.l - P.r);
-  const ly = v => H - P.b - v * (H - P.t - P.b);
-  return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Tröskel mot andel som nådde den, en punkt per Kommun">
-    ${[0, .25, .5, .75, 1].map(v => `<line class="grid" x1="${P.l}" x2="${W - P.r}" y1="${ly(v)}" y2="${ly(v)}"/><text x="${P.l - 6}" y="${ly(v) + 4}" text-anchor="end">${v * 100} %</text>`).join("")}
-    ${xs.map(v => `<text x="${lx(v)}" y="${H - P.b + 16}" text-anchor="middle">${v}</text>`).join("")}
-    <text x="${(W + P.l) / 2}" y="${H - 4}" text-anchor="middle">Tröskel (röster, log-skala)</text>
-    ${pts.map(k => `<circle class="dot ${k.v ? "" : "est"}" cx="${lx(k.t)}" cy="${ly(k.reached / k.n)}" r="${Math.max(4, Math.sqrt(k.n) / 2.2)}" data-tip="${k.name}: ${pct(k.reached, k.n)} av ${k.n} nådde ${k.t} (${k.v ? "verifierad" : "uppskattad"})"/>`).join("")}
-  </svg><p class="sub">● verifierad Tröskel · ○ uppskattad. Punktens storlek: antal Förslag. Kommuner med färre än 10 Förslag är utelämnade.</p>`;
-}
-function VariantD() {
-  const first = Math.min(...Object.keys(natYears).map(Number).filter(y => y > 0));
-  const biggest = [...kommuner].sort((a, b) => b.n - a.n)[0];
-  const ejlTop = [...kommuner].sort((a, b) => b.ejl - a.ejl).slice(0, 3);
-  const usedBy = Object.entries(natEtik).sort((a, b) => b[1].k - a[1].k)[0];
-  const distinct = Object.keys(natEtik).filter(e => e).length;
-  return `${note}<div class="story"><h1>Medborgarförslag i ${kommuner.length} Kommuner</h1>
-  <p>Sedan ${first} har <strong>${fmt(nat.n)}</strong> Förslag lämnats i de ${kommuner.length} Kommuner vi hämtar från. <strong>${fmt(nat.open)}</strong> är öppna för röster just nu. ${biggest.name} står ensamt för <strong>${pct(biggest.n, nat.n)}</strong>.</p>
-  <h2>Förslag över tid</h2>${yearBars(natYears, 140)}
-  <p>Kommunerna sätter olika Trösklar, från <strong>${Math.min(...nat.withT.map(k => k.t))}</strong> till <strong>${fmt(Math.max(...nat.withT.map(k => k.t)))}</strong> röster. Av Förslagen i Kommuner med en känd Tröskel nådde <strong>${pct(nat.reached, nat.nWithT)}</strong> dit, men andelen säger mer per Kommun än för landet.</p>
-  <h2>Högre Tröskel, färre som når den?</h2>${scatter()}
-  <p>Kommunerna skriver <strong>${distinct}</strong> olika Etiketter. Vanligast är "${esc(usedBy[0])}", som <strong>${usedBy[1].k}</strong> Kommuner använder ordagrant.</p>
-  <p><strong>${fmt(nat.ejl)}</strong> Förslag är Ej längre listade, flest i ${ejlTop.map(k => `${k.name} (${k.ejl})`).join(", ")}.</p>
-  <h2>Kommun för Kommun</h2>${hbars([...kommuner].sort((a, b) => b.n - a.n).map(k => [k.name, k.n, `${k.name}: ${fmt(k.n)} Förslag, ${k.t ? pct(k.reached, k.n) + " nådde Tröskeln" : "ingen känd Tröskel"}`]), 0, l => esc(l))}
-  </div>`;
-}
-
-// ---------- switcher ----------
-const VARIANTS = [["A", "En tabell", VariantA, wireA], ["B", "En Kommun i taget", VariantB, wireB], ["C", "Småmultiplar", VariantC, wireC], ["D", "Berättelse", VariantD, () => {}]];
+// ================= switcher =================
+const VARIANTS = [["A", "En fråga per flik", VariantA, wireA], ["B", "En Kommun, tre svar", VariantB, wireB], ["C", "Tre siffror", VariantC, wireC]];
 let vi = Math.max(0, VARIANTS.findIndex(v => v[0] === new URLSearchParams(location.search).get("variant")));
 function render() {
   const [key, name, view, wire] = VARIANTS[vi];
   const app = document.getElementById("app");
-  app.innerHTML = view(); wire(app);
+  if (review) { app.innerHTML = Review(); wireReview(app); }
+  else {
+    app.innerHTML = view(); wire(app);
+    app.querySelector("#open-review").onclick = () => openReview(key === "B" ? scope : "");
+    app.querySelectorAll(".pick").forEach(b => b.onclick = () => { scope = b.dataset.id; vi = 1; setParam(); render(); scrollTo(0, 0); });
+  }
   document.getElementById("vlabel").textContent = `${key} (${name}) · ${vi + 1}/${VARIANTS.length}`;
 }
-function go(d) {
-  vi = (vi + d + VARIANTS.length) % VARIANTS.length;
-  const u = new URL(location.href); u.searchParams.set("variant", VARIANTS[vi][0]); history.replaceState(null, "", u);
-  render(); scrollTo(0, 0);
-}
+function setParam() { const u = new URL(location.href); u.searchParams.set("variant", VARIANTS[vi][0]); history.replaceState(null, "", u); }
+function go(d) { vi = (vi + d + VARIANTS.length) % VARIANTS.length; review = null; setParam(); render(); scrollTo(0, 0); }
 document.getElementById("prev").onclick = () => go(-1);
 document.getElementById("next").onclick = () => go(1);
 addEventListener("keydown", e => {
@@ -282,7 +311,7 @@ addEventListener("mousemove", e => {
   const t = e.target.closest("[data-tip]");
   if (!t) { tip.style.display = "none"; return; }
   tip.textContent = t.dataset.tip; tip.style.display = "block";
-  tip.style.left = Math.min(e.clientX + 12, innerWidth - 330) + "px"; tip.style.top = e.clientY + 14 + "px";
+  tip.style.left = Math.min(e.clientX + 12, innerWidth - 350) + "px"; tip.style.top = e.clientY + 14 + "px";
 });
 render();
 </script>
