@@ -8,7 +8,8 @@ list; fetching is the caller's.
 - Details (body, attachments) are fetched for Förslag that are new, open, or
   were open when last stored (just closed: when the Kommun writes its answer).
   Other closed Förslag keep their stored details. A failed detail fetch keeps
-  the stored details too.
+  the stored details too, and marks the Förslag details_pending so later
+  nights try again until a fetch succeeds; the mark goes with that success.
 - A stored Förslag the feeds no longer list is kept and marked Ej längre
   listad, with the Kommun's previous Senast hämtad as its last-seen date
   (ADR-0004, ADR-0010). One already marked keeps its first last-seen date.
@@ -25,6 +26,7 @@ from collections.abc import Callable
 LISTED_FIELDS = ("title", "votes", "etikett", "end_date", "voting_open")
 DETAIL_FIELDS = ("body", "attachments")
 EJ_LANGRE_LISTAD = "ej_langre_listad"
+DETAILS_PENDING = "details_pending"
 
 # Given a Förslag id, its details, or an exception when the page failed.
 FetchDetails = Callable[[str], dict]
@@ -59,13 +61,20 @@ def merge(
             forslag = {k: v for k, v in old.items() if k != EJ_LANGRE_LISTAD}
         forslag.update({field: item[field] for field in LISTED_FIELDS})
 
-        if old is None or item["voting_open"] or old.get("voting_open"):
+        if (
+            old is None
+            or item["voting_open"]
+            or old.get("voting_open")
+            or old.get(DETAILS_PENDING)
+        ):
             try:
                 details = fetch_details(forslag_id)
             except Exception:
                 failed_details.append(forslag_id)
+                forslag[DETAILS_PENDING] = True
             else:
                 forslag.update({field: details[field] for field in DETAIL_FIELDS})
+                forslag.pop(DETAILS_PENDING, None)
         merged.append(forslag)
 
     for forslag_id, old in by_id.items():

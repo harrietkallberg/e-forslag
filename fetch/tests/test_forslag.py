@@ -21,7 +21,7 @@ FIELDS = {
     "link",
     "attachments",
 }
-OPTIONAL_FIELDS = {"ej_langre_listad"}
+OPTIONAL_FIELDS = {"ej_langre_listad", "details_pending"}
 
 
 def test_there_are_forslag_files():
@@ -65,3 +65,9 @@ def test_an_ej_langre_listad_mark_holds_only_a_last_seen_date(path):
             assert set(mark) == {"last_seen"}
             last_seen = mark["last_seen"]
             assert last_seen is None or re.fullmatch(r"\d{4}-\d{2}-\d{2}", last_seen)
+
+
+@pytest.mark.parametrize("path", FILES, ids=lambda p: p.stem)
+def test_a_details_pending_mark_is_only_ever_true(path):
+    for forslag in load(path.stem):
+        assert forslag.get("details_pending", True) is True
