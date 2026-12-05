@@ -66,12 +66,21 @@ def fetch_listed(
     """Every Förslag the Kommun's two list feeds list now.
 
     Each has id, title, end_date, votes, etikett and voting_open. Raises if
-    either feed fails.
+    either feed fails, including a feed with rows of which none is usable: a
+    changed row shape must not read as the Kommun unlisting everything.
     """
     active_url, archived_url = feed_urls(kommun)
-    active = parse_list_rows(_get_rows(active_url, http_get, sleep), "active")
-    archived = parse_list_rows(_get_rows(archived_url, http_get, sleep), "archived")
-    return active + archived
+    return _listed_in(active_url, "active", http_get, sleep) + _listed_in(
+        archived_url, "archived", http_get, sleep
+    )
+
+
+def _listed_in(url: str, page_type: str, http_get: HttpGet, sleep) -> list[dict]:
+    rows = _get_rows(url, http_get, sleep)
+    listed = parse_list_rows(rows, page_type)
+    if rows and not listed:
+        raise ValueError(f"Invalid feed {url}: no usable rows")
+    return listed
 
 
 def parse_list_rows(rows: list, page_type: str) -> list[dict]:

@@ -133,6 +133,29 @@ def test_a_feed_that_answers_wrongly_fails_without_a_retry(answer):
     assert http.asked == [ACTIVE]
 
 
+def test_a_feed_with_rows_but_none_usable_fails_the_fetch():
+    http = Http(
+        {
+            ACTIVE: [Response({"rows": [[2, "Öppen", "2027-01-01", 1]]})],
+            ARCHIVED: [Response({"rows": [[1, "Ändrad form"], {"id": 3}]})],
+        }
+    )
+
+    with pytest.raises(ValueError, match="no usable rows"):
+        fetch_listed(KOMMUN, http_get=http, sleep=lambda s: None)
+
+
+def test_an_empty_feed_is_not_an_error():
+    http = Http(
+        {
+            ACTIVE: [Response({"rows": []})],
+            ARCHIVED: [Response({"rows": [[1, "Stängd", "Utreds", "2026-01-01", 5]]})],
+        }
+    )
+
+    assert [f["id"] for f in fetch_listed(KOMMUN, http_get=http, sleep=lambda s: None)] == ["1"]
+
+
 def test_a_failing_archived_feed_fails_the_fetch():
     http = Http(
         {ACTIVE: [Response({"rows": []})], ARCHIVED: [Response({"rows": "nope"})]}

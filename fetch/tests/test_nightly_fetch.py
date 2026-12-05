@@ -148,7 +148,7 @@ def test_a_failed_detail_page_does_not_fail_the_kommun(data):
 
     assert result.succeeded
     assert result.outcomes[0].failed_details == ["1"]
-    assert data.forslag("a") == [stored("1", voting_open=True)]
+    assert data.forslag("a") == [stored("1", voting_open=True, details_pending=True)]
     assert "details failed for 1" in result.summary()
 
 
