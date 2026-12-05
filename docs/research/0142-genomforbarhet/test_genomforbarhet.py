@@ -51,7 +51,8 @@ def good_row(key, **over):
     row = {
         "nyckel": key,
         "galler": "Gata, park och lekplatser",
-        "sammanfattning": " ".join(["ord"] * 25),
+        "kortbeskrivning": " ".join(["ord"] * 25),
+        "nyckelord": "lekplats; gungor",
         "kostnad": "100 tkr–1 Mkr",
         "kostnad_motivering": "En lekplats kostar några hundra tusen.",
         "kostnad_kalla": "ingen källa",
@@ -119,9 +120,9 @@ def test_kan_inte_bedomas_is_allowed_on_any_axis():
         {"nyckel": "a-1/999"},
         {"galler": "Lekplatser"},
         {"galler": ""},
-        {"sammanfattning": " ".join(["ord"] * 19)},
-        {"sammanfattning": " ".join(["ord"] * 41)},
-        {"sammanfattning": ""},
+        {"kortbeskrivning": " ".join(["ord"] * 19)},
+        {"kortbeskrivning": " ".join(["ord"] * 41)},
+        {"kortbeskrivning": ""},
     ],
 )
 def test_a_row_off_the_scales_fails(over):
@@ -213,8 +214,11 @@ def test_run_appends_valid_rows_with_prompt_and_model(repo, tmp_path):
 def test_batch_text_carries_title_body_and_kommun(repo, tmp_path):
     _, calls, _ = run_with(repo, tmp_path, [[good_row("a-1/2")], [good_row("a-1/3")]])
     sent = json.loads(calls[0])
-    assert sent == [{"nyckel": "a-1/2", "kommun": "A", "titel": "Titel", "text": "Text",
-                     "sammanfatta": True}]
+    assert sent == {
+        "nyckelord_hittills": [],
+        "forslag": [{"nyckel": "a-1/2", "kommun": "A", "titel": "Titel", "text": "Text",
+                     "beskriv": True}],
+    }
 
 
 def test_a_row_off_the_scales_is_retried_in_a_later_batch(repo, tmp_path):
@@ -224,7 +228,7 @@ def test_a_row_off_the_scales_is_retried_in_a_later_batch(repo, tmp_path):
         [[good_row("a-1/2", kostnad="billigt")], [good_row("a-1/3")], [good_row("a-1/2")]],
     )
     assert keys_in(grades) == ["a-1/3", "a-1/2"]
-    assert json.loads(calls[2])[0]["nyckel"] == "a-1/2"
+    assert json.loads(calls[2])["forslag"][0]["nyckel"] == "a-1/2"
     assert result.rejected == 1
 
 
@@ -247,7 +251,7 @@ def test_usage_limit_stops_cleanly_keeping_rows_written(repo, tmp_path):
 def test_a_stopped_run_resumes_where_it_stopped(repo, tmp_path):
     run_with(repo, tmp_path, [[good_row("a-1/2")], g.UsageLimit("limit")])
     _, calls, grades = run_with(repo, tmp_path, [[good_row("a-1/3")]])
-    assert [json.loads(c)[0]["nyckel"] for c in calls] == ["a-1/3"]
+    assert [json.loads(c)["forslag"][0]["nyckel"] for c in calls] == ["a-1/3"]
     assert keys_in(grades) == ["a-1/2", "a-1/3"]
 
 
@@ -309,8 +313,8 @@ def test_sample_picks_at_random_with_a_fixed_seed_and_blank_marks(repo, tmp_path
     assert len(rows) == 1
     assert rows[0]["titel"] == "Titel" and rows[0]["lank"].startswith("https://x/")
     assert rows[0]["galler"] == "Gata, park och lekplatser"
-    assert rows[0]["kostnad_ok"] == rows[0]["tid_ok"] == rows[0]["radighet_ok"] == rows[0]["galler_ok"] == rows[0]["sammanfattning_ok"] == ""
-    assert rows[0]["sammanfattning"].startswith("ord ")
+    assert rows[0]["kostnad_ok"] == rows[0]["tid_ok"] == rows[0]["radighet_ok"] == rows[0]["galler_ok"] == rows[0]["kortbeskrivning_ok"] == rows[0]["nyckelord_ok"] == ""
+    assert rows[0]["kortbeskrivning"].startswith("ord ")
     again = tmp_path / "igen.csv"
     g.make_sample(grades, again, g.load_forslag(repo), size=1, seed=7)
     assert review.read_text(encoding="utf-8") == again.read_text(encoding="utf-8")
@@ -338,7 +342,8 @@ def test_agreement_per_axis_counts_only_marked_rows(tmp_path):
         "tid": (1, 3),
         "radighet": (3, 3),
         "galler": (0, 0),
-        "sammanfattning": (0, 0),
+        "kortbeskrivning": (0, 0),
+        "nyckelord": (0, 0),
     }
 
 
@@ -394,20 +399,148 @@ def test_prompt_id_changes_with_the_galler_file(tmp_path):
     assert a != b
 
 
-# --- the summary ---------------------------------------------------------
+# --- the kortbeskrivning ---------------------------------------------------------
 
 
-def test_summary_of_20_and_40_words_passes():
+def test_kortbeskrivning_of_20_and_40_words_passes():
     for n in (20, 40):
-        row = good_row("a-1/2", sammanfattning=" ".join(["ord"] * n))
+        row = good_row("a-1/2", kortbeskrivning=" ".join(["ord"] * n))
         assert g.check_row(row, {"a-1/2": True}, SOURCES, GALLER) == []
 
 
-def test_goteborg_gets_no_summary_of_ours():
+def test_goteborg_gets_no_kortbeskrivning():
     f = g.Forslag("goteborg-1480", "Göteborg", 1000, "7", "T", "Sammanfattning från Göteborg", 5, "")
-    assert not f.needs_summary
-    assert json.loads(g.batch_text([f]))[0]["sammanfatta"] is False
-    row = good_row("goteborg-1480/7", sammanfattning="")
+    assert not f.needs_kortbeskrivning
+    assert json.loads(g.batch_text([f], []))["forslag"][0]["beskriv"] is False
+    row = good_row("goteborg-1480/7", kortbeskrivning="")
     assert g.check_row(row, {"goteborg-1480/7": False}, SOURCES, GALLER) == []
     row = good_row("goteborg-1480/7")
     assert g.check_row(row, {"goteborg-1480/7": False}, SOURCES, GALLER) != []
+
+
+# --- nyckelord -----------------------------------------------------------
+
+
+def test_nyckelord_given_as_a_list_are_stored_joined():
+    row = g.normalise({"nyckelord": [" rondell ", "hastighetsbegränsning"]})
+    assert row["nyckelord"] == "rondell; hastighetsbegränsning"
+
+
+@pytest.mark.parametrize("words", ["skolmat", "skolmat; lekplats; cykelväg", "fri parkering"])
+def test_one_to_three_short_lowercase_nyckelord_pass(words):
+    assert g.check_row(good_row("a-1/2", nyckelord=words), {"a-1/2": True}, SOURCES, GALLER) == []
+
+
+@pytest.mark.parametrize(
+    "words",
+    [
+        "",
+        "a; b; c; d",
+        "Skolmat",
+        "skolmat; skolmat",
+        "gång och cykelväg",
+        "skolmat; ",
+        "gata, park och lekplatser",  # a Gäller label repeated
+    ],
+)
+def test_nyckelord_off_the_rules_fail(words):
+    assert g.check_row(good_row("a-1/2", nyckelord=words), {"a-1/2": True}, SOURCES, GALLER) != []
+
+
+def test_vocabulary_is_the_most_used_nyckelord_first(tmp_path):
+    grades = tmp_path / "betyg.csv"
+    g.append_rows(grades, [
+        g.complete(good_row("a-1/1", nyckelord="rondell; skolmat"), "p", "m"),
+        g.complete(good_row("a-1/2", nyckelord="skolmat"), "p", "m"),
+        g.complete(good_row("a-1/3", nyckelord="bad"), "p", "m"),
+    ])
+    assert g.vocabulary(grades) == ["skolmat", "bad", "rondell"]
+    assert g.vocabulary(grades, limit=1) == ["skolmat"]
+    assert g.vocabulary(tmp_path / "saknas.csv") == []
+
+
+def test_each_batch_gets_the_nyckelord_used_so_far(repo, tmp_path):
+    _, calls, _ = run_with(
+        repo, tmp_path,
+        [[good_row("a-1/2", nyckelord="rondell")], [good_row("a-1/3")]],
+    )
+    assert json.loads(calls[0])["nyckelord_hittills"] == []
+    assert json.loads(calls[1])["nyckelord_hittills"] == ["rondell"]
+
+
+# --- merging nyckelord ---------------------------------------------------
+
+
+def graded_with(tmp_path, *word_lists):
+    grades = tmp_path / "betyg.csv"
+    g.append_rows(grades, [
+        g.complete(good_row(f"a-1/{i}", nyckelord=w), "p", "m") for i, w in enumerate(word_lists)
+    ])
+    return grades
+
+
+def merge_with(tmp_path, grades, answer):
+    sent = []
+
+    def ask(system, text):
+        sent.append(json.loads(text))
+        return json.dumps(answer), "fake-model"
+
+    out = tmp_path / "nyckelord-sammanslagning.csv"
+    g.merge_nyckelord(grades, out, system="SLA", ask=ask)
+    return sent, read_csv(out)
+
+
+def read_csv(path):
+    with path.open(encoding="utf-8", newline="") as f:
+        return list(csv.DictReader(f))
+
+
+def test_merge_sends_each_distinct_nyckelord_with_its_count(tmp_path):
+    grades = graded_with(tmp_path, "hastighetsbegränsning; rondell", "fartgräns", "hastighetsbegränsning")
+    sent, _ = merge_with(tmp_path, grades, [])
+    assert sent == [[
+        {"nyckelord": "hastighetsbegränsning", "antal": 2},
+        {"nyckelord": "fartgräns", "antal": 1},
+        {"nyckelord": "rondell", "antal": 1},
+    ]]
+
+
+def test_merge_writes_every_word_with_its_target_for_review(tmp_path):
+    grades = graded_with(tmp_path, "hastighetsbegränsning", "fartgräns", "rondell")
+    _, rows = merge_with(tmp_path, grades, [
+        {"nyckelord": "fartgräns", "sammanslagen": "hastighetsbegränsning"},
+    ])
+    assert rows == [
+        {"nyckelord": "fartgräns", "antal": "1", "sammanslagen": "hastighetsbegränsning", "granskad": ""},
+        {"nyckelord": "hastighetsbegränsning", "antal": "1", "sammanslagen": "hastighetsbegränsning", "granskad": ""},
+        {"nyckelord": "rondell", "antal": "1", "sammanslagen": "rondell", "granskad": ""},
+    ]
+
+
+@pytest.mark.parametrize(
+    "answer",
+    [
+        [{"nyckelord": "fartgräns", "sammanslagen": "ny påhittad"}],  # target not among the words
+        [{"nyckelord": "fartgräns", "sammanslagen": "rondell"},
+         {"nyckelord": "rondell", "sammanslagen": "hastighetsbegränsning"}],  # a chain
+    ],
+)
+def test_a_merge_into_an_unknown_word_or_a_chain_keeps_the_word(tmp_path, answer):
+    grades = graded_with(tmp_path, "hastighetsbegränsning", "fartgräns", "rondell")
+    _, rows = merge_with(tmp_path, grades, answer)
+    targets = {r["nyckelord"]: r["sammanslagen"] for r in rows}
+    assert targets["fartgräns"] == "fartgräns"
+
+
+def test_merge_never_overwrites_a_merge_file(tmp_path):
+    grades = graded_with(tmp_path, "rondell")
+    out = tmp_path / "nyckelord-sammanslagning.csv"
+    out.write_text("redan granskad", encoding="utf-8")
+    with pytest.raises(g.RunFailed):
+        g.merge_nyckelord(grades, out, system="S", ask=lambda s, t: ("[]", "m"))
+
+
+def test_merge_needs_grades(tmp_path):
+    with pytest.raises(g.RunFailed):
+        g.merge_nyckelord(tmp_path / "betyg.csv", tmp_path / "ut.csv", system="S", ask=lambda s, t: ("[]", "m"))
