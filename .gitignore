@@ -17,3 +17,6 @@ __pycache__/
 # Claude Code skills are regenerated from skills-lock.json and `neon skills`
 # (.agents/skills is the tracked copy)
 .claude/skills/
+
+# Research notebook virtualenvs (docs/research/*/requirements.txt)
+.venv/
