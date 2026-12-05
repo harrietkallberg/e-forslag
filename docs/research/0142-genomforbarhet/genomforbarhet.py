@@ -299,18 +299,23 @@ def check_nyckelord(value: str, galler: set[str]) -> list[str]:
 # --- calling Claude Code -------------------------------------------------
 
 
-def parse_answer(text: str) -> list[dict]:
-    """The JSON array of rows in Claude's answer, or nothing if unreadable."""
+def read_array(text: str) -> list[dict] | None:
+    """The JSON array of rows in Claude's answer, or None if there is none to read."""
     start, end = text.find("["), text.rfind("]")
     if start < 0 or end < start:
-        return []
+        return None
     try:
         rows = json.loads(text[start:end + 1])
     except json.JSONDecodeError:
-        return []
+        return None
     if not isinstance(rows, list):
-        return []
+        return None
     return [r for r in rows if isinstance(r, dict)]
+
+
+def parse_answer(text: str) -> list[dict]:
+    """The rows in Claude's answer, or nothing if unreadable."""
+    return read_array(text) or []
 
 
 def read_cli_output(stdout: str, returncode: int) -> tuple[str, str]:
@@ -587,8 +592,11 @@ def merge_nyckelord(
     text, _ = ask(system, json.dumps(
         [{"nyckelord": w, "antal": counts[w]} for w in ordered], ensure_ascii=False, indent=1,
     ))
+    answers = read_array(text)
+    if answers is None:
+        raise RunFailed(f"claude gav inget läsbart svar; inget skrevs: {text[:300]}")
     proposed: dict[str, str] = {}
-    for answer in parse_answer(text):
+    for answer in answers:
         word = str(answer.get("nyckelord") or "").strip()
         target = str(answer.get("sammanslagen") or "").strip()
         if word in counts and word not in proposed:
