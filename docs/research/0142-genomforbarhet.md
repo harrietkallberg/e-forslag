@@ -39,7 +39,7 @@ The Gäller labels are broad. Nyckelord name what a Förslag is about more speci
 **Keeping one word for one thing.** Across about 140 separate calls, Claude would drift between variants such as hastighetsgräns, hastighetsbegränsning and fartgräns. Two steps keep the words together:
 
 1. **Reuse during the run.** Each batch also carries the Nyckelord used so far, read from `betyg.csv`: the 300 most used, most used first. The prompt says to reuse one of them word for word when it fits and coin a new one only when none does. Because the list is read from `betyg.csv`, it survives a stopped run. It goes in the batch message, not the system prompt, so the cached documents stay cached. The cost is that early batches shape the vocabulary, so the words depend somewhat on the order of the run. Step 2 evens that out.
-2. **Merge afterwards.** `sla-ihop` sends every distinct Nyckelord with its count to Claude, with [`sla-ihop-prompt.md`](0142-genomforbarhet/sla-ihop-prompt.md). Claude proposes which words mean the same thing, such as fartgräns → hastighetsbegränsning. A word may only be merged into another word in the list that is itself kept as it is, so there are no new words and no chains. The proposal goes to `nyckelord-sammanslagning.csv` (`nyckelord`, `antal`, `sammanslagen`, `granskad`), which is never overwritten. You review it and set `granskad`. Figures use the merged word, and the raw Nyckelord stay in `betyg.csv`, so any merge can be undone.
+2. **Merge afterwards.** `sammanslagning` sends every distinct Nyckelord with its count to Claude, with [`sammanslagning-prompt.md`](0142-genomforbarhet/sammanslagning-prompt.md). Claude proposes which words mean the same thing, such as fartgräns → hastighetsbegränsning. A word may only be merged into another word in the list that is itself kept as it is, so there are no new words and no chains. The proposal goes to `nyckelord-sammanslagning.csv` (`nyckelord`, `antal`, `sammanslagen`, `granskad`), which is never overwritten. You review it and set `granskad`. Figures use the merged word, and the raw Nyckelord stay in `betyg.csv`, so any merge can be undone.
 
 **Set aside: clustering.** Clustering embeddings of the Förslag gives groups without names. Those groups often follow wording or Kommun rather than subject, and each one would still need a name. If the merged list looks wrong, clustering the Kortbeskrivningar is a way to check it, not to build it.
 
@@ -48,7 +48,7 @@ The Gäller labels are broad. Nyckelord name what a Förslag is about more speci
 All in [`0142-genomforbarhet/`](0142-genomforbarhet/):
 
 - `kallor.csv`: the source list, one row per document: `id`, `titel`, `utgivare`, `url`, `hamtad` (date fetched) and `sokvag` (path inside the documents folder). The documents stay outside the repo.
-- `prompt.md`: the grading prompt. `sla-ihop-prompt.md`: the Nyckelord merge prompt. Each row stores a short hash of the prompt, the source list and `data/galler.json` (`prompt`) and the model that graded it (`modell`), so a rerun can be compared with the first.
+- `prompt.md`: the grading prompt. `sammanslagning-prompt.md`: the Nyckelord merge prompt. Each row stores a short hash of the prompt, the source list and `data/galler.json` (`prompt`) and the model that graded it (`modell`), so a rerun can be compared with the first.
 - `genomforbarhet.py`: the run, the sample and the agreement count. Standard library only.
 - `betyg.csv`: the grades table, one row per Förslag, written by the run.
 - `granskning.csv` and `overensstammelse.csv`: the sample review and its result.
@@ -64,7 +64,7 @@ From `docs/research/0142-genomforbarhet/`, with Claude Code logged in on the sub
    - Hitting the usage limit stops the run and keeps every row already written. Run the same command again later to resume. Förslag that already have a row are skipped.
 3. `python genomforbarhet.py stickprov` picks 100 graded Förslag at random (seed 142) into `granskning.csv`. Mark `kostnad_ok`, `tid_ok`, `radighet_ok`, `galler_ok`, `kortbeskrivning_ok` and `nyckelord_ok` with `ja` or `nej` for each. Leave `kortbeskrivning_ok` blank for Göteborg; blanks are not counted.
 4. `python genomforbarhet.py overensstammelse` writes the agreement per axis, Gäller, Kortbeskrivning and Nyckelord included, to `overensstammelse.csv`. Record it under "Sample review" below.
-5. Once the grading is done, `python genomforbarhet.py sla-ihop` writes `nyckelord-sammanslagning.csv`. Review each proposed merge and set `granskad` to `ja` on the ones you accept.
+5. Once the grading is done, `python genomforbarhet.py sammanslagning` writes `nyckelord-sammanslagning.csv`. Review each proposed merge and set `granskad` to `ja` on the ones you accept.
 
 Tests: `python -m pytest` in the same folder.
 
