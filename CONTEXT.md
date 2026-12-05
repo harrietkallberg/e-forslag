@@ -36,6 +36,18 @@ _Avoid_: Bedömning (on its own), feasibility (in Swedish-facing text); presenti
 Whether the Kommun has the power to decide and carry out what a Förslag asks: inom (alone), delvis (only together with another body), or utanför (it belongs to the state, the region or a company).
 _Avoid_: Ansvar (a Kommun can have Rådighet over something it isn't obliged to do)
 
+**Gäller**:
+The broad area a Förslag concerns, one of the fixed labels in `data/galler.json`, such as "Trafik och kommunikationer". Set by this project, not by the Kommun.
+_Avoid_: Kategori, topic; Ämne (the old system's field)
+
+**Nyckelord**:
+One to three specific things a Förslag is about, below its Gäller, such as skolmat, rondell or hastighetsbegränsning. Written in lowercase singular base form, and merged so one thing has one word. Set by this project.
+_Avoid_: Ämne, tagg, kategori
+
+**Kortbeskrivning**:
+Our 20–40 word description of what a Förslag asks the Kommun to do. Göteborg's Förslag have none: the text Göteborg publishes is already its own sammanfattning.
+_Avoid_: Sammanfattning, summary (Göteborg's word for its own published text)
+
 ## Relationships
 
 - A **Kommun** has many **Förslag** and at most one **Tröskel**
@@ -43,6 +55,7 @@ _Avoid_: Ansvar (a Kommun can have Rådighet over something it isn't obliged to 
 - A **Kommun** has exactly one **Senast hämtad** date, once first fetched
 - A **Förslag** that is **Ej längre listad** keeps its last known **Etikett** and vote count
 - A **Förslag** has at most one **Genomförbarhet**, and a **Genomförbarhet** has exactly one **Rådighet**
+- A **Förslag** has at most one **Gäller**, one to three **Nyckelord** once graded, and at most one **Kortbeskrivning** (none in Göteborg)
 
 ## Example dialogue
 
@@ -55,4 +68,5 @@ _Avoid_: Ansvar (a Kommun can have Rådighet over something it isn't obliged to 
 
 ## Flagged ambiguities
 
+- "sammanfattning" could mean Göteborg's published text or ours. Resolved: Göteborg's is its sammanfattning, the Förslag's own text; ours is the **Kortbeskrivning**.
 - "beslut" was used for every Etikett, including archive names that state no decision. Resolved: the verbatim text is the **Etikett**; "beslut" is not a term here.
