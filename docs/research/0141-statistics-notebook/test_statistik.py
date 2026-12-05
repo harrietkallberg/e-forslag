@@ -330,3 +330,15 @@ def test_stale_gives_days_since_the_vote_ended_for_closed_beredning():
     assert list(kept["days"]) == [30]
     assert left_out == {"inget slutdatum": 1, "röstning pågår": 1, "slutdatum efter körningen": 1}
     assert list(maybe["days"]) == [60]
+
+
+def test_stale_kanske_leaves_out_an_etikett_that_may_also_have_stopped():
+    df = frame([
+        {"möjliga": statistik.AFTER_VOTE, "voting_open": False, "end_date": pd.Timestamp("2026-10-02")},
+        {"möjliga": statistik.AFTER_VOTE - {"stoppad:röster"}, "voting_open": False, "end_date": pd.Timestamp("2026-10-02")},
+        {"möjliga": P("beredning|beslut:*"), "voting_open": False, "end_date": pd.Timestamp("2026-11-01")},
+    ])
+
+    maybe, _ = statistik.stale(df, as_of=date(2026, 12, 1), certain=False)
+
+    assert list(maybe["days"]) == [30]
