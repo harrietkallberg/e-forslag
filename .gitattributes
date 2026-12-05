@@ -1,0 +1,2 @@
+# data/ is rewritten by the fetch; keep LF everywhere so an unchanged file gives no diff.
+data/** text eol=lf
