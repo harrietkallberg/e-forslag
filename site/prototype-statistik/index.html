@@ -18,7 +18,7 @@
     --surface: #ffffff; --surface-2: #f6f6f4; --rule: #e4e4e0;
     --text: #191919; --text-2: #666666;
     --series-1: #257de0; --series-1-soft: #b6d5f8; --track: #ececea;
-    --g-ja: #257de0; --g-nej: #f47230; --g-oklart: #8f8f8a; --g-rost: #d4d4cf; --g-ingen: #ececea;
+    --g-ja: #257de0; --g-nej: #f47230; --g-utreds: #00b894; --g-oklart: #8f8f8a; --g-rost: #d4d4cf; --g-ingen: #ececea;
   }
   @media (prefers-color-scheme: dark) {
     :root {
@@ -26,7 +26,7 @@
       --surface: #191919; --surface-2: #222222; --rule: #333333;
       --text: #efefef; --text-2: #9c9c9c;
       --series-1: #338ced; --series-1-soft: #1757ac; --track: #2c2c2c;
-      --g-ja: #338ced; --g-nej: #e76624; --g-oklart: #7a7a7a; --g-rost: #474747; --g-ingen: #2c2c2c;
+      --g-ja: #338ced; --g-nej: #e76624; --g-utreds: #00a888; --g-oklart: #7a7a7a; --g-rost: #474747; --g-ingen: #2c2c2c;
     }
   }
   * { box-sizing: border-box; }
@@ -57,7 +57,7 @@
   .stack { display: flex; height: 14px; gap: 2px; }
   .stack i { display: block; height: 100%; min-width: 0; }
   .stack i:first-child { border-radius: 4px 0 0 4px; } .stack i:last-child { border-radius: 0 4px 4px 0; }
-  .g-ja { background: var(--g-ja); } .g-nej { background: var(--g-nej); } .g-oklart { background: var(--g-oklart); }
+  .g-ja { background: var(--g-ja); } .g-nej { background: var(--g-nej); } .g-utreds { background: var(--g-utreds); } .g-oklart { background: var(--g-oklart); }
   .g-rost { background: var(--g-rost); } .g-ingen { background: var(--g-ingen); outline: 1px solid var(--rule); outline-offset: -1px; }
   .legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 13px; margin: 8px 0 14px; }
   .legend span::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; background: var(--c); outline: 1px solid var(--rule); outline-offset: -1px; }
@@ -88,6 +88,8 @@
   .flist ol { margin: 4px 0; padding-left: 22px; max-height: 340px; overflow: auto; }
   .flist li { margin: 2px 0; }
   .controls { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin: 12px 0; font-size: 14px; }
+  svg text { fill: var(--text-2); font-size: 11px; }
+  svg .grid { stroke: var(--rule); stroke-width: 1; }
   #tip { position: fixed; pointer-events: none; background: var(--text); color: var(--surface); font-size: 12px; padding: 4px 8px; border-radius: 4px; display: none; z-index: 20; max-width: 340px; }
   /* prototype switcher, not part of any design */
   #switcher { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: #111; color: #fff; border-radius: 999px; padding: 6px 8px; display: flex; gap: 8px; align-items: center; box-shadow: 0 4px 18px rgba(0,0,0,.35); font: 13px system-ui, sans-serif; z-index: 30; }
@@ -108,7 +110,7 @@ const LAST_FULL_YEAR = 2026; // later end dates are mostly Förslag still open f
 const fmt = n => n.toLocaleString("sv-SE");
 const pct = (a, b) => b ? Math.round(100 * a / b) + " %" : "–";
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-const GROUPS = [["ja", "Godkänd"], ["nej", "Nekad"], ["oklart", "Oklart"], ["rost", "För få röster"], ["ingen", "Ingen Etikett"]];
+const GROUPS = [["ja", "Godkänd"], ["nej", "Nekad"], ["utreds", "Utreds"], ["oklart", "Oklart"], ["rost", "För få röster"], ["ingen", "Ingen Etikett"]];
 const GNAME = Object.fromEntries(GROUPS);
 const kommuner = K.map(([id, name, t, v]) => ({ id, name, t, v }));
 const byId = Object.fromEntries(kommuner.map(k => [k.id, k]));
@@ -132,14 +134,22 @@ function compute() {
     k.years = {}; for (const f of fs) k.years[f.year] = (k.years[f.year] || 0) + 1;
     const ys = Object.keys(k.years).map(Number).filter(y => y > 0);
     k.first = ys.length ? Math.min(...ys) : null;
-    k.g = { ja: 0, nej: 0, oklart: 0, rost: 0, ingen: 0 };
+    k.g = { ja: 0, nej: 0, utreds: 0, oklart: 0, rost: 0, ingen: 0 };
     for (const f of k.closed) k.g[sortOf(k.id, f.e)[0]]++;
+    k.rg = { ja: 0, nej: 0, utreds: 0, oklart: 0, rost: 0, ingen: 0 };
+    if (k.t) for (const f of k.closed) if (f.votes >= k.t) k.rg[sortOf(k.id, f.e)[0]]++;
+    k.texts = new Set(fs.map(f => f.e).filter(e => e)).size;
   }
+  nat.rg = { ja: 0, nej: 0, utreds: 0, oklart: 0, rost: 0, ingen: 0 };
+  for (const k of kommuner) for (const g in k.rg) nat.rg[g] += k.rg[g];
+  const textK = {}; for (const f of forslag) if (f.e) (textK[f.e] ||= new Set()).add(f.k);
+  nat.texts = Object.keys(textK).length;
+  nat.sharedTexts = Object.values(textK).filter(x => x.size > 1).length;
   const withT = kommuner.filter(k => k.share !== null);
   nat.reached = withT.reduce((s, k) => s + k.reached, 0);
   nat.closedWithT = withT.reduce((s, k) => s + k.closed.length, 0);
   nat.medianShare = median(withT.map(k => k.share));
-  nat.g = { ja: 0, nej: 0, oklart: 0, rost: 0, ingen: 0 };
+  nat.g = { ja: 0, nej: 0, utreds: 0, oklart: 0, rost: 0, ingen: 0 };
   for (const k of kommuner) for (const g in k.g) nat.g[g] += k.g[g];
   nat.closed = kommuner.reduce((s, k) => s + k.closed.length, 0);
   nat.decided = nat.g.ja + nat.g.nej + nat.g.oklart; // got past votes or was stopped by the Kommun
@@ -151,56 +161,85 @@ compute();
 // ================= charts =================
 function tre(k) { return k.t ? `${k.t} röster <span class="badge">${k.v ? "✓ verifierad" : "≈ uppskattad"}</span>` : '<span class="badge">ingen känd Tröskel</span>'; }
 
-function shareRanking(onPick) {
-  const rows = kommuner.filter(k => k.share !== null && k.closed.length >= 10).sort((a, b) => b.share - a.share);
-  const left = kommuner.filter(k => k.share === null || k.closed.length < 10);
-  return `<div class="rank">${rows.map(k => `
-    <div class="name"><button class="link pick" data-id="${k.id}">${k.name}</button></div>
-    <div class="track" data-tip="${k.name}: ${k.reached} av ${k.closed.length} avslutade nådde ${k.t} röster (${k.v ? "verifierad" : "uppskattad"} Tröskel)"><div class="fill" style="width:${100 * k.share}%"></div><div class="natline" style="left:${100 * nat.medianShare}%"></div></div>
-    <div class="val">${pct(k.reached, k.closed.length)}</div>`).join("")}</div>
-    <p class="sub">Andel av de avslutade Förslagen som fick minst Tröskelns antal röster. Strecket: medianen bland Kommunerna, ${pct(nat.medianShare, 1)}.
-    Utan: ${left.map(k => k.name + (k.share === null ? " (ingen känd Tröskel)" : ` (${k.closed.length} avslutade)`)).join(", ")}.</p>`;
+// Funnel: of the Förslag that reached the Tröskel, how many have an outcome we can read?
+function funnel(o) {
+  const readable = o.rg.ja + o.rg.nej;
+  const steps = [
+    ["Avslutade Förslag", o.closed, ""],
+    ["Nådde Tröskeln", o.reached, "gick vidare på röster"],
+    ["Etiketten säger hur det gick", readable, "godkänd eller nekad"],
+    ["Tydligt godkända", o.rg.ja, ""],
+  ];
+  const max = o.closed || 1;
+  return `<div class="rank" style="grid-template-columns:220px 1fr 110px">${steps.map(([l, v, sub], i) => `
+    <div class="name" title="${l}">${l}</div>
+    <div class="track" style="background:none" data-tip="${l}: ${fmt(v)}${i ? ` (${pct(v, steps[i - 1][1])} av steget före)` : ""}"><div class="fill" style="width:${100 * v / max}%"></div></div>
+    <div class="val">${fmt(v)}${i ? ` <span class="sub">${pct(v, steps[i - 1][1])}</span>` : ""}</div>`).join("")}</div>
+    <p class="sub">Av dem som nådde Tröskeln: <strong>${fmt(o.rg.utreds)}</strong> utreds eller har skickats vidare utan utfall,
+    <strong>${fmt(o.rg.oklart)}</strong> har en Etikett som inte säger hur det gick, <strong>${fmt(o.rg.ingen)}</strong> saknar Etikett${o.rg.rost ? `, och <strong>${fmt(o.rg.rost)}</strong> har en för-få-röster-Etikett trots att de nådde Tröskeln` : ""}.</p>`;
 }
+function funnelTable() {
+  const rows = kommuner.filter(k => k.t && k.reached).sort((a, b) => b.reached - a.reached);
+  return `<table><thead><tr><th>Kommun</th><th class="r">Tröskel</th><th class="r">Nådde den</th><th class="r">Utfall läsbart</th><th class="r">Godkända</th></tr></thead><tbody>
+    ${rows.map(k => `<tr><td><button class="link pick" data-id="${k.id}">${k.name}</button></td><td class="r num">${k.t} <span class="badge">${k.v ? "✓" : "≈"}</span></td>
+      <td class="r num">${fmt(k.reached)}</td><td class="r num">${pct(k.rg.ja + k.rg.nej, k.reached)}</td><td class="r num">${k.rg.ja || "–"}</td></tr>`).join("")}
+  </tbody></table><p class="sub">✓ verifierad Tröskel, ≈ uppskattad. Utan känd Tröskel: ${kommuner.filter(k => !k.t).map(k => k.name).join(", ")}.</p>`;
+}
+const natFunnel = () => ({ closed: nat.closedWithT, reached: nat.reached, rg: nat.rg });
 
-function yearBars(k, h = 110, labels = true) {
-  if (!k.first) return '<p class="sub">Inga slutdatum.</p>';
-  const all = []; for (let y = k.first; y <= Math.max(LAST_FULL_YEAR, ...Object.keys(k.years).map(Number)); y++) all.push(y);
-  const max = Math.max(...all.map(y => k.years[y] || 0));
-  return `<div class="vbars" style="height:${h}px">${all.map(y => `<div class="col" data-tip="${k.name} ${y}: ${fmt(k.years[y] || 0)} Förslag${y > LAST_FULL_YEAR ? " (röstning pågår till dess)" : ""}"><div class="b ${y > LAST_FULL_YEAR ? "partial" : ""}" style="height:${100 * (k.years[y] || 0) / max}%"></div></div>`).join("")}</div>
-    ${labels ? `<div class="vlabels">${all.map((y, i) => `<span>${i === 0 || i === all.length - 1 || all.length <= 6 ? y : ""}</span>`).join("")}</div>` : ""}`;
+// Line chart of Förslag per year, from the Kommun's first year to the last full year.
+function lineChart(k, w, h, axes) {
+  if (!k.first || k.first > LAST_FULL_YEAR) return '<p class="sub">För nytt för en trend.</p>';
+  const ys = []; for (let y = k.first; y <= LAST_FULL_YEAR; y++) ys.push(y);
+  const P = axes ? { l: 34, r: 14, t: 10, b: 28 } : { l: 2, r: 2, t: 6, b: 4 };
+  const max = Math.max(...ys.map(y => k.years[y] || 0), 1);
+  const x = i => P.l + (ys.length === 1 ? (w - P.l - P.r) / 2 : i * (w - P.l - P.r) / (ys.length - 1));
+  const y = v => h - P.b - v * (h - P.t - P.b) / max;
+  const pts = ys.map((yr, i) => [x(i), y(k.years[yr] || 0), yr, k.years[yr] || 0]);
+  const last = pts[pts.length - 1];
+  const grid = axes ? [0, max / 2, max].map(v => `<line class="grid" x1="${P.l}" x2="${w - P.r}" y1="${y(v)}" y2="${y(v)}"/><text x="${P.l - 6}" y="${y(v) + 4}" text-anchor="end">${Math.round(v)}</text>`).join("")
+    + pts.filter((p, i) => i === 0 || i === pts.length - 1 || ys.length <= 8).map(p => `<text x="${p[0]}" y="${h - 8}" text-anchor="${p === pts[0] && ys.length > 8 ? "start" : p === last && ys.length > 8 ? "end" : "middle"}">${p[2]}</text>`).join("") : `<line class="grid" x1="${P.l}" x2="${w - P.r}" y1="${h - P.b}" y2="${h - P.b}"/>`;
+  return `<svg viewBox="0 0 ${w} ${h}" width="100%" role="img" aria-label="${k.name}: Förslag per år ${ys[0]}–${LAST_FULL_YEAR}">
+    ${grid}
+    <polyline points="${pts.map(p => p[0] + "," + p[1]).join(" ")}" fill="none" stroke="var(--series-1)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+    <circle cx="${last[0]}" cy="${last[1]}" r="4" fill="var(--series-1)" stroke="var(--surface)" stroke-width="2"/>
+    ${pts.map(p => `<circle cx="${p[0]}" cy="${p[1]}" r="9" fill="transparent" data-tip="${k.name} ${p[2]}: ${fmt(p[3])} Förslag"/>`).join("")}
+  </svg>`;
 }
 function timeMultiples() {
-  const rows = kommuner.filter(k => k.first).sort((a, b) => a.first - b.first || b.n - a.n);
+  const rows = kommuner.filter(k => k.first && k.first < LAST_FULL_YEAR).sort((a, b) => a.first - b.first || b.n - a.n);
+  const tooNew = kommuner.filter(k => !k.first || k.first >= LAST_FULL_YEAR);
   const noDate = kommuner.reduce((s, k) => s + (k.years[0] || 0), 0);
-  return `<div class="multiples">${rows.map(k => `<div class="m"><h3><button class="link pick" data-id="${k.id}">${k.name}</button><span class="sub">från ${k.first}</span></h3>${yearBars(k, 46)}</div>`).join("")}</div>
-    <p class="sub">Förslag per år då röstningen slutar, från Kommunens första år i datan. Varje Kommun har sin egen skala. Ljusare stapel: röstning pågår. ${fmt(noDate)} Förslag saknar slutdatum och syns inte.</p>`;
+  return `<div class="multiples">${rows.map(k => `<div class="m"><h3><button class="link pick" data-id="${k.id}">${k.name}</button><span class="sub">${k.first}–${LAST_FULL_YEAR}</span></h3>${lineChart(k, 170, 48, false)}</div>`).join("")}</div>
+    <p class="sub">Förslag per år då röstningen slutar, från Kommunens första år i datan till ${LAST_FULL_YEAR}. Varje Kommun har sin egen skala; punkten är ${LAST_FULL_YEAR}.
+    Förslag som slutar ${LAST_FULL_YEAR + 1} pågår och är inte med. ${fmt(noDate)} Förslag saknar slutdatum. För nya för en trend: ${tooNew.map(k => k.name).join(", ")}.</p>`;
 }
 
 function legend() { return `<div class="legend">${GROUPS.map(([g, l]) => `<span style="--c:var(--g-${g})">${l}</span>`).join("")}</div>`; }
 function stack(g, total, label) {
   return `<div class="stack">${GROUPS.filter(([x]) => g[x]).map(([x, l]) => `<i class="g-${x}" style="flex:${g[x]}" data-tip="${label}: ${l} ${fmt(g[x])} av ${fmt(total)} (${pct(g[x], total)})"></i>`).join("")}</div>`;
 }
-function outcomeRows() {
-  const rows = kommuner.filter(k => k.closed.length).sort((a, b) => (b.g.ja / b.closed.length) - (a.g.ja / a.closed.length) || (a.g.oklart / a.closed.length) - (b.g.oklart / b.closed.length));
-  return `${legend()}<div class="rank" style="grid-template-columns:150px 1fr 90px">${rows.map(k => `
+// Comparability: how much does each Kommun's Etikett say, once too-few-votes is set aside?
+const readShare = k => { const d = k.closed.length - k.g.rost - k.g.ingen; return d ? (k.g.ja + k.g.nej) / d : -1; };
+function labelRows() {
+  const rows = kommuner.filter(k => k.closed.length).sort((a, b) => readShare(b) - readShare(a));
+  return `${legend()}<div class="rank" style="grid-template-columns:150px 1fr 120px">${rows.map(k => `
     <div class="name"><button class="link pick" data-id="${k.id}">${k.name}</button></div>${stack(k.g, k.closed.length, k.name)}
-    <div class="val">${k.g.ja} godk.</div>`).join("")}</div>
-    <p class="sub">Avslutade Förslag, sorterade på andel godkända. Grupperna kommer från en första LLM-sortering av Etiketterna, som du kan granska och ändra.</p>`;
+    <div class="val">${k.texts} texter</div>`).join("")}</div>
+    <p class="sub">Avslutade Förslag per Kommun, sorterade på hur stor del av dem som inte stoppades av för få röster som har ett läsbart utfall. Grupperna är en första LLM-sortering; granska den via länken överst.</p>`;
 }
-function outcomeLede(g, closed) {
-  return `Av ${fmt(closed)} avslutade Förslag är <strong>${fmt(g.ja)}</strong> tydligt godkända och <strong>${fmt(g.nej)}</strong> tydligt nekade. För <strong>${fmt(g.oklart)}</strong> (${pct(g.oklart, g.ja + g.nej + g.oklart)} av dem som inte stoppades av för få röster) säger Etiketten inte hur det gick.`;
-}
+const labelLede = () => `De ${kommuner.length} Kommunerna använder <strong>${nat.texts}</strong> olika Etikett-texter, och bara <strong>${nat.sharedTexts}</strong> av dem används av mer än en Kommun. Samma text betyder inte heller alltid samma sak.`;
 
-const note = `<div class="proto-note"><strong>PROTOTYP #126, runda 2</strong> · Neon 2026-12-05. Godkänd/Nekad/Oklart är en första LLM-sortering bredvid den ordagranna Etiketten (ADR-0002), inte ett beslut. År = slutdatum. <button class="link" id="open-review">Granska sorteringen →</button></div>`;
+const note = `<div class="proto-note"><strong>PROTOTYP #126, runda 3</strong> · Neon 2026-12-05. Godkänd/Nekad/Utreds/Oklart är en första LLM-sortering bredvid den ordagranna Etiketten (ADR-0002), inte ett beslut. År = slutdatum. <button class="link" id="open-review">Granska sorteringen →</button></div>`;
 
 // ================= A: one question per tab =================
-let aTab = "troskel";
+let aTab = "tratt";
 function VariantA() {
-  const tabs = [["troskel", "Nådde Tröskeln?"], ["tid", "Över tid"], ["utfall", "Godkända"]];
+  const tabs = [["tratt", "Vad hittar vi?"], ["etiketter", "Går det att jämföra?"], ["tid", "Över tid"]];
   let body = "";
-  if (aTab === "troskel") body = `<h2>Hur stor andel nådde Tröskeln?</h2><p class="lede">I hälften av Kommunerna nådde färre än <strong>${pct(nat.medianShare, 1)}</strong> av Förslagen Tröskeln.</p>${shareRanking()}`;
+  if (aTab === "tratt") body = `<h2>Med Tröskeln som filter, vad hittar vi?</h2><p class="lede">Av <strong>${fmt(nat.reached)}</strong> Förslag som nådde Tröskeln kan vi bara se att <strong>${fmt(nat.rg.ja)}</strong> blev godkända. Röstetalet avgör vad som utreds, inte vad kommunen kan göra något åt.</p>${funnel(natFunnel())}<h3 style="margin-top:24px">Per Kommun</h3>${funnelTable()}`;
+  if (aTab === "etiketter") body = `<h2>Går det att jämföra Kommunerna?</h2><p class="lede">${labelLede()}</p>${labelRows()}`;
   if (aTab === "tid") body = `<h2>Hur har antalet Förslag ändrats?</h2><p class="lede">Varje Kommun från sitt första år.</p>${timeMultiples()}`;
-  if (aTab === "utfall") body = `<h2>Hur många blev godkända?</h2><p class="lede">${outcomeLede(nat.g, nat.closed)}</p>${outcomeRows()}`;
   return `${note}<h1>Statistik</h1><div class="tabs">${tabs.map(([k, l]) => `<button data-tab="${k}" class="${aTab === k ? "on" : ""}">${l}</button>`).join("")}</div>${body}`;
 }
 function wireA(app) { app.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => { aTab = b.dataset.tab; render(); }); }
@@ -210,12 +249,12 @@ let scope = "goteborg-1480";
 function VariantB() {
   const k = byId[scope];
   const opts = [...kommuner].sort((a, b) => a.name.localeCompare(b.name, "sv")).map(x => `<option value="${x.id}" ${x.id === scope ? "selected" : ""}>${x.name}</option>`).join("");
-  return `${note}<div class="controls"><select id="scope">${opts}</select><span class="sub">${fmt(k.n)} Förslag · Senast hämtad –</span></div>
+  return `${note}<div class="controls"><select id="scope">${opts}</select><span class="sub">${fmt(k.n)} Förslag · ${k.texts} olika Etiketter · Senast hämtad –</span></div>
   <h1>${k.name}</h1>
-  <div class="answer"><h2>${k.share === null ? "Ingen känd Tröskel" : `${pct(k.reached, k.closed.length)} nådde Tröskeln`}</h2>
-    <p class="sub">${k.share === null ? "Kommunen har ingen Tröskel vi känner till." : `${k.reached} av ${k.closed.length} avslutade Förslag fick minst ${tre(k)}. Medianen bland Kommunerna är ${pct(nat.medianShare, 1)}.`}</p></div>
-  <div class="answer"><h2>Förslag per år sedan ${k.first || "–"}</h2>${yearBars(k, 120)}</div>
-  <div class="answer"><h2>${k.g.ja} godkända, ${k.g.oklart} oklara</h2><p class="sub">${outcomeLede(k.g, k.closed.length)}</p>${legend()}${stack(k.g, k.closed.length, k.name)}
+  <div class="answer"><h2>${k.t ? `${fmt(k.rg.ja)} av ${fmt(k.reached)} som nådde Tröskeln är tydligt godkända` : "Ingen känd Tröskel"}</h2>
+    ${k.t ? `<p class="sub">Tröskel: ${tre(k)}</p>${funnel({ closed: k.closed.length, reached: k.reached, rg: k.rg })}` : '<p class="sub">Utan Tröskel går det inte att se vilka som gick vidare på röster.</p>'}</div>
+  <div class="answer"><h2>Förslag per år sedan ${k.first || "–"}</h2>${lineChart(k, 940, 190, true)}</div>
+  <div class="answer"><h2>Vad Etiketterna säger</h2><p class="sub">Alla ${fmt(k.closed.length)} avslutade Förslag, efter grupp.</p>${legend()}${stack(k.g, k.closed.length, k.name)}
     <p><button class="link" id="review-k">Se Etiketterna och Förslagen bakom →</button></p></div>`;
 }
 function wireB(app) {
@@ -227,15 +266,15 @@ function wireB(app) {
 let cOpen = null;
 function VariantC() {
   const bigs = [
-    ["troskel", "nådde Tröskeln, median per Kommun", pct(nat.medianShare, 1)],
+    ["tratt", `av dem som nådde Tröskeln är tydligt godkända`, pct(nat.rg.ja, nat.reached)],
+    ["etiketter", `olika Etikett-texter i ${kommuner.length} Kommuner`, nat.texts],
     ["tid", "Kommuner, med Förslag sedan " + Math.min(...kommuner.filter(k => k.first).map(k => k.first)), kommuner.length],
-    ["utfall", "tydligt godkända, " + fmt(nat.g.oklart) + " oklara", fmt(nat.g.ja)],
   ];
   let body = "";
-  if (cOpen === "troskel") body = shareRanking();
+  if (cOpen === "tratt") body = `${funnel(natFunnel())}<h3 style="margin-top:24px">Per Kommun</h3>${funnelTable()}`;
+  if (cOpen === "etiketter") body = `<p class="lede">${labelLede()}</p>${labelRows()}`;
   if (cOpen === "tid") body = timeMultiples();
-  if (cOpen === "utfall") body = `<p class="lede">${outcomeLede(nat.g, nat.closed)}</p>${outcomeRows()}`;
-  return `${note}<h1>${fmt(forslag.length)} medborgarförslag</h1><p class="sub">Välj en siffra för att se den per Kommun.</p>
+  return `${note}<h1>${fmt(forslag.length)} medborgarförslag</h1><p class="sub">Välj en siffra för att se mer.</p>
   <div class="bigs">${bigs.map(([k, q, v]) => `<button class="big ${cOpen === k ? "on" : ""}" data-big="${k}"><div class="v">${v}</div><div class="q">${q}</div></button>`).join("")}</div>${body}`;
 }
 function wireC(app) { app.querySelectorAll("[data-big]").forEach(b => b.onclick = () => { cOpen = cOpen === b.dataset.big ? null : b.dataset.big; render(); }); }
