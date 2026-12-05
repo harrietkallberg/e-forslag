@@ -204,6 +204,49 @@ def skal(states: frozenset[str]) -> str:
     return {"röster": "för få röster", "avvisat": "avvisat", "fel_kanal": "fel kanal"}.get(reason, "okänt skäl")
 
 
+def _votes_against_troskel(votes, troskel) -> str | None:
+    """'under' or 'nådde', or None when there is nothing to compare.
+
+    Zero votes say nothing: a Förslag avvisat or sent to the wrong channel is
+    stopped before anyone votes.
+    """
+    if votes is None or troskel is None or pd.isna(votes) or pd.isna(troskel) or votes == 0:
+        return None
+    return "under" if votes < troskel else "nådde"
+
+
+def narrow_by_votes(states: frozenset[str], votes, troskel) -> frozenset[str]:
+    """The Tillstånd the Etikett leaves open, narrowed by votes against the Tröskel.
+
+    Our judgement, applied after the Etikett's reading and kept apart from it:
+    the Tröskel is trusted. Below it (and above zero), a Förslag that may have
+    stopped for too few votes did. At or above it, it did not, unless that is
+    all the Etikett allows. Never narrows to nothing: where the votes and the
+    Etikett disagree, the Etikett stands (see `vote_conflict`).
+    """
+    side = _votes_against_troskel(votes, troskel)
+    if side == "under" and "stoppad:röster" in states:
+        return frozenset({"stoppad:röster"})
+    if side == "nådde" and len(states) > 1:
+        return states - {"stoppad:röster"}
+    return states
+
+
+def vote_conflict(states: frozenset[str], votes, troskel) -> str:
+    """Where the Etikett's reading and the votes disagree, which way; else ''.
+
+    'under, men inte för få röster': below the Tröskel, yet the Etikett rules
+    out stopping for too few votes (an Avslag at 12 votes, say). 'nådde, men
+    för få röster': at or above it, yet the Etikett says too few votes.
+    """
+    side = _votes_against_troskel(votes, troskel)
+    if side == "under" and states and "stoppad:röster" not in states and "röstning" not in states:
+        return "under, men inte för få röster"
+    if side == "nådde" and states == frozenset({"stoppad:röster"}):
+        return "nådde, men för få röster"
+    return ""
+
+
 def bounds(states, target) -> tuple[int, int]:
     """How many Förslag are in `target`, as a range.
 

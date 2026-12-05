@@ -21,7 +21,7 @@ Where a Förslag actually is in the process, one of eight: röstning; stoppad fo
 _Avoid_: Steg, fas; grupp (the earlier one-column grouping it replaced)
 
 **Möjliga Tillstånd**:
-The Tillstånd a Förslag's Etikett leaves open, read by this project, not stated by the Kommun. "Avslag" leaves one; "Vidare" leaves beredning and every beslut; an archive name leaves all after the vote. Not knowing is a larger set, never a value of its own, so every count over them is a range: at least those that are surely in, at most those that may be.
+The Tillstånd a Förslag's Etikett leaves open, read by this project, not stated by the Kommun. "Avslag" leaves one; "Vidare" leaves beredning and every beslut; an archive name leaves all after the vote. The votes then narrow it, trusting the Kommun's Tröskel: with votes above zero but below the Tröskel, a Förslag that may have stopped for too few votes did; at or above it, it did not. Where the votes and the Etikett disagree, the Etikett stands. Not knowing is a larger set, never a value of its own, so every count over them is a range: at least those that are surely in, at most those that may be.
 _Avoid_: Kategori, grupp; "okänd" as a Tillstånd
 
 **Status**:
