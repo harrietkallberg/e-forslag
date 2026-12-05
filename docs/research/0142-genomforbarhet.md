@@ -2,7 +2,7 @@
 
 # Genomförbarhet: grading Förslag on kostnad, tid and Rådighet
 
-Input to the statistics notebook (#136): how realistic each Förslag is to carry out, judged by this project. The grades are our judgement, not the Kommun's (ADR-0012), and live in [`0142-genomforbarhet/betyg.csv`](0142-genomforbarhet/) beside the run that makes them.
+Input to the statistics notebook (#136): how realistic each Förslag is to carry out, judged by this project. The same call also puts each Förslag under one Gäller and writes a short summary, since Claude is reading the Förslag anyway. The grades, Gäller and summaries are all our judgement, not the Kommun's (ADR-0012), and live in [`0142-genomforbarhet/betyg.csv`](0142-genomforbarhet/) beside the run that makes them.
 
 **Status:** the run is built and tested. Nothing is graded yet. The source list is empty until the documents are chosen. No figure may use the grades until the sample review below is done.
 
@@ -25,12 +25,17 @@ The first pass takes every Förslag at 80 % of its Kommun's Tröskel or more: **
 
 Every axis can also be `kan inte bedömas` when a Förslag is too vague to judge, never a forced grade. Each axis has a reason (motivering) and a source: a document id from the source list, or `ingen källa`.
 
+## Gäller and the summary
+
+- **Gäller:** exactly one label from `data/galler.json` (10 labels, `Övrigt/Annat` when none fits). The labels are sent in the system prompt, and an answer with any other label is refused.
+- **Sammanfattning:** 20–40 words, neutral, saying what the Förslag asks the Kommun to do. Göteborg's Förslag get none, because the text Göteborg publishes is already a summary. Their `sammanfattning` must be empty.
+
 ## The files
 
 All in [`0142-genomforbarhet/`](0142-genomforbarhet/):
 
 - `kallor.csv`: the source list, one row per document: `id`, `titel`, `utgivare`, `url`, `hamtad` (date fetched) and `sokvag` (path inside the documents folder). The documents stay outside the repo.
-- `prompt.md`: the grading prompt. Each row stores a short hash of the prompt and the source list (`prompt`) and the model that graded it (`modell`), so a rerun can be compared with the first.
+- `prompt.md`: the grading prompt. Each row stores a short hash of the prompt, the source list and `data/galler.json` (`prompt`) and the model that graded it (`modell`), so a rerun can be compared with the first.
 - `genomforbarhet.py`: the run, the sample and the agreement count. Standard library only.
 - `betyg.csv`: the grades table, one row per Förslag, written by the run.
 - `granskning.csv` and `overensstammelse.csv`: the sample review and its result.
@@ -43,8 +48,8 @@ From `docs/research/0142-genomforbarhet/`, with Claude Code logged in on the sub
 2. `python genomforbarhet.py betygsatt --dokument <folder>`. It sends the prompt and every document in full as the system prompt, plus 20 Förslag (title, text and Kommun) per call, to `claude -p` with no tools. It checks each returned row against the scales before appending it.
    - A row off the scales is not appended. That Förslag goes back in the queue, up to 3 tries per run (`--max-forsok`), and is tried again on the next run.
    - Hitting the usage limit stops the run and keeps every row already written. Run the same command again later to resume. Förslag that already have a row are skipped.
-3. `python genomforbarhet.py stickprov` picks 100 graded Förslag at random (seed 142) into `granskning.csv`. Mark `kostnad_ok`, `tid_ok` and `radighet_ok` with `ja` or `nej` for each.
-4. `python genomforbarhet.py overensstammelse` writes the agreement per axis to `overensstammelse.csv`. Record it under "Sample review" below.
+3. `python genomforbarhet.py stickprov` picks 100 graded Förslag at random (seed 142) into `granskning.csv`. Mark `kostnad_ok`, `tid_ok`, `radighet_ok`, `galler_ok` and `sammanfattning_ok` with `ja` or `nej` for each. Leave `sammanfattning_ok` blank for Göteborg; blanks are not counted.
+4. `python genomforbarhet.py overensstammelse` writes the agreement per axis, Gäller and summary included, to `overensstammelse.csv`. Record it under "Sample review" below.
 
 Tests: `python -m pytest` in the same folder.
 

@@ -1,4 +1,14 @@
-Du bedömer **Genomförbarhet** för medborgarförslag (Förslag) som invånare har lämnat till sin kommun. Bedömningen är vår egen, inte kommunens.
+Du bedömer **Genomförbarhet** för medborgarförslag (Förslag) som invånare har lämnat till sin kommun, sorterar varje Förslag under ett område (Gäller) och sammanfattar det. Allt detta är vår egen bedömning, inte kommunens.
+
+## Gäller
+
+Välj exakt ett område ur listan under rubriken "Gäller" längre ned, ordagrant, i fältet `galler`. Passar inget område, välj `Övrigt/Annat`. Hitta aldrig på ett nytt område.
+
+## Sammanfattning
+
+När ett Förslag har `"sammanfatta": true` skriver du i `sammanfattning` en neutral sammanfattning på svenska om **20–40 ord**: vad förslagsställaren vill att kommunen ska göra, och var om det framgår. Lägg inte till egna värderingar eller bedömningar. När `"sammanfatta": false` lämnar du `sammanfattning` tom (kommunen har redan publicerat en sammanfattning).
+
+## Genomförbarhet
 
 Varje Förslag bedöms på tre axlar. Välj exakt ett värde per axel, ordagrant från skalan:
 
@@ -30,7 +40,7 @@ Motiveringen är en eller två meningar på svenska som säger varför värdet v
 
 ## Svar
 
-Användaren skickar en JSON-lista med Förslag. Varje Förslag har `nyckel`, `kommun`, `titel` och `text`.
+Användaren skickar en JSON-lista med Förslag. Varje Förslag har `nyckel`, `kommun`, `titel`, `text` och `sammanfatta`.
 
 Svara **bara** med en JSON-lista, en rad per Förslag, i samma ordning, med exakt dessa fält:
 
@@ -38,6 +48,8 @@ Svara **bara** med en JSON-lista, en rad per Förslag, i samma ordning, med exak
 [
   {
     "nyckel": "<nyckel ordagrant>",
+    "galler": "...",
+    "sammanfattning": "...",
     "kostnad": "...",
     "kostnad_motivering": "...",
     "kostnad_kalla": "...",
