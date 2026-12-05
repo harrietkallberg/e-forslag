@@ -14,7 +14,27 @@ _Avoid_: Ansluten kommun, staged kommun (no such states here)
 
 **Etikett**:
 The text a Kommun puts on a Förslag after voting, shown verbatim. Not always a decision: some Etiketter only name the archive the Förslag sits in ("Tidigare inlämnade förslag", "Arkiverade e-förslag").
-_Avoid_: Status, Beslut, Utfall (reserved for a vocabulary not yet found); raw decision
+_Avoid_: Status, Utfall (our readings of it, below); Beslut; raw decision
+
+**Tillstånd**:
+Where a Förslag actually is in the process, one of eight: röstning; stoppad for för få röster, avvisat or fel kanal; beredning; beslut ja, delvis or nej. Every Förslag is in exactly one, whether or not its Etikett says which.
+_Avoid_: Steg, fas; grupp (the earlier one-column grouping it replaced)
+
+**Möjliga Tillstånd**:
+The Tillstånd a Förslag's Etikett leaves open, read by this project, not stated by the Kommun. "Avslag" leaves one; "Vidare" leaves beredning and every beslut; an archive name leaves all after the vote. Not knowing is a larger set, never a value of its own, so every count over them is a range: at least those that are surely in, at most those that may be.
+_Avoid_: Kategori, grupp; "okänd" as a Tillstånd
+
+**Status**:
+Where a Förslag is now, read off its Möjliga Tillstånd: röstning pågår, under beredning, avslutad, or okänd when they disagree. Our reading, not the Kommun's word; not the old system's national Status set.
+_Avoid_: Etikett (the Kommun's text it is read from)
+
+**Utfall**:
+What was decided, read off the Möjliga Tillstånd: ja, delvis, nej, beslutat men okänt utfall, ej beslutat, or okänt (not even whether there was a decision). Our reading, not the Kommun's word; not the old system's Utfall set.
+_Avoid_: Beslut; merging ej beslutat with okänt
+
+**Skäl**:
+Why a Förslag stopped without a decision: för få röster (below the Tröskel), avvisat (stopped by the rules before the vote, such as outside the Kommun's Rådighet), or fel kanal (handed to the förvaltning as a fråga, synpunkt or felanmälan instead). Only for a Förslag surely stopped.
+_Avoid_: calling avvisat or fel kanal a nej (no one decided against the idea)
 
 **Tröskel**:
 The number of votes a Förslag must reach for the Kommun to take it further. Belongs to the Kommun, not to a Förslag. Either verifierad (checked by hand against the Kommun's own rules) or uppskattad (estimated from the Kommun's past Förslag).
@@ -51,6 +71,7 @@ _Avoid_: Sammanfattning, summary (Göteborg's word for its own published text)
 ## Relationships
 
 - A **Kommun** has many **Förslag** and at most one **Tröskel**
+- A **Förslag** is in exactly one **Tillstånd**; its **Etikett** leaves one or more **Möjliga Tillstånd** open
 - A **Förslag** has at most one **Etikett**; many Förslag across Kommuner can share the same Etikett text without meaning the same thing
 - A **Kommun** has exactly one **Senast hämtad** date, once first fetched
 - A **Förslag** that is **Ej längre listad** keeps its last known **Etikett** and vote count
@@ -70,3 +91,4 @@ _Avoid_: Sammanfattning, summary (Göteborg's word for its own published text)
 
 - "sammanfattning" could mean Göteborg's published text or ours. Resolved: Göteborg's is its sammanfattning, the Förslag's own text; ours is the **Kortbeskrivning**.
 - "beslut" was used for every Etikett, including archive names that state no decision. Resolved: the verbatim text is the **Etikett**; "beslut" is not a term here.
+- "nej" covered a decision against, too few votes, and a Förslag sent to the wrong channel; "utreds" covered both "being investigated" and "passed on, never updated". Resolved: a Förslag has one **Tillstånd**, its Etikett leaves a set of **Möjliga Tillstånd** open, and **Status**, **Utfall** and **Skäl** are read off that set.
