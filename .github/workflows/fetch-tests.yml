@@ -1,0 +1,40 @@
+name: Fetch tests
+
+on:
+  pull_request:
+    paths:
+      - fetch/**
+      - data/**
+      - .github/workflows/fetch-tests.yml
+  push:
+    paths:
+      - fetch/**
+      - data/**
+      - .github/workflows/fetch-tests.yml
+
+permissions:
+  contents: read
+
+jobs:
+  fetch-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    defaults:
+      run:
+        working-directory: fetch
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install pytest
+        run: python -m pip install pytest
+
+      - name: Run fetch tests
+        run: python -m pytest

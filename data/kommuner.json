@@ -1,0 +1,579 @@
+[
+  {
+    "base_url": "https://e-tjanster.ange.se/forslag/",
+    "id": "ange-2260",
+    "name": "Ånge",
+    "provider": "standard",
+    "service_number": "428",
+    "troskel": {
+      "kind": "uppskattad",
+      "votes": 15
+    }
+  },
+  {
+    "base_url": "https://e-tjanster.are.se/forslag/",
+    "id": "are-2321",
+    "name": "Åre",
+    "provider": "standard",
+    "service_number": "301",
+    "troskel": {
+      "kind": "uppskattad",
+      "votes": 15
+    }
+  },
+  {
+    "base_url": "https://minasidor.arvidsjaur.se/forslag/",
+    "id": "arvidsjaur-2505",
+    "name": "Arvidsjaur",
+    "provider": "standard",
+    "service_number": "3677"
+  },
+  {
+    "base_url": "https://sjalvservice.atvidaberg.se/forslag/",
+    "id": "atvidaberg-561",
+    "name": "Åtvidaberg",
+    "provider": "standard",
+    "service_number": "12",
+    "troskel": {
+      "kind": "verifierad",
+      "votes": 40
+    }
+  },
+  {
+    "base_url": "https://boden.enamnd.se/forslag/",
+    "id": "boden-2582",
+    "name": "Boden",
+    "provider": "standard",
+    "service_number": "1083",
+    "troskel": {
+      "kind": "uppskattad",
+      "votes": 50
+    }
+  },
+  {
+    "base_url": "https://minasidor.bollnas.se/forslag/",
+    "id": "bollnas-2183",
+    "name": "Bollnäs",
+    "provider": "standard",
+    "service_number": "305",
+    "troskel": {
+      "kind": "uppskattad",
+      "votes": 25
+    }
+  },
+  {
+    "base_url": "https://etjanster.bromolla.se/forslag/",
+    "id": "bromolla-1272",
+    "name": "Bromölla",
+    "provider": "standard",
+    "service_number": "30",
+    "troskel": {
+      "kind": "uppskattad",
+      "votes": 70
+    }
+  },
+  {
+    "base_url": "https://service2.falun.se/forslag/",
+    "id": "falun-2080",
+    "name": "Falun",
+    "provider": "standard",
+    "service_number": "11",
+    "troskel": {
+      "kind": "uppskattad",
+      "votes": 40
+    }
+  },
+  {
+    "base_url": "https://minasidor.finspang.se/forslag/",
+    "id": "finspang-562",
+    "name": "Finspång",
+    "provider": "standard",
+    "service_number": "725",
+    "troskel": {
+      "kind": "verifierad",
+      "votes": 30
+    }
+  },
+  {
+    "base_url": "https://etjanster.flen.se/forslag/",
+    "id": "flen-482",
+    "name": "Flen",
+    "provider": "standard",
+    "service_number": "351",
+    "troskel": {
+      "kind": "uppskattad",
+      "votes": 10
+    }
+  },
+  {
+    "base_url": "https://sjalvservice.gavle.se/forslag/",
+    "id": "gavle-2180",
+    "name": "Gävle",
+    "provider": "standard",
+    "service_number": "1274",
+    "troskel": {
+      "kind": "uppskattad",
+      "votes": 50
+    }
+  },
+  {
+    "id": "goteborg-1480",
+    "name": "Göteborg",
+    "provider": "goteborg",
+    "troskel": {
+      "kind": "verifierad",
+      "votes": 200
+    }
+  },
+  {
+    "base_url": "https://etjanst.gotland.se/forslag/",
+    "id": "gotland-980",
+    "name": "Gotland",
+    "provider": "standard",
+    "service_number": "1474",
+    "troskel": {
+      "kind": "verifierad",
+      "votes": 30
+    }
+  },
+  {
+    "base_url": "https://e-tjanster.gullspang.se/forslag/",
+    "id": "gullspang-1447",
+    "name": "Gullspång",
+    "provider": "standard",
+    "service_number": "261",
+    "troskel": {
+      "kind": "uppskattad",
+      "votes": 40
+    }
+  },
+  {
+    "base_url": "https://etjanster.habo.se/forslag/",
+    "id": "habo-305",
+    "name": "Håbo",
+    "provider": "standard",
+    "service_number": "682",
+    "troskel": {
+      "kind": "uppskattad",
+      "votes": 30
+    }
+  },
+  {
+    "base_url": "https://e-tjanster.harjedalen.se/forslag/",
+    "id": "harjedalen-2361",
+    "name": "Härjedalen",
+    "provider": "standard",
+    "service_number": "388",
+    "troskel": {
+      "kind": "uppskattad",
+      "votes": 10
+    }
+  },
+  {
+    "base_url": "https://minasidor.hogsby.se/forslag/",
+    "id": "hogsby-821",
+    "name": "Högsby",
+    "provider": "standard",
+    "service_number": "327",
+    "troskel": {
+      "kind": "verifierad",
+      "votes": 20
+    }
+  },
+  {
+    "base_url": "https://etjanster.horby.se/forslag/",
+    "id": "horby-1266",
+    "name": "Hörby",
+    "provider": "standard",
+    "service_number": "58",
+    "troskel": {
+      "kind": "uppskattad",
+      "votes": 15
+    }
+  },
+  {
+    "base_url": "https://e-tjanster.hudiksvall.se/forslag/",
+    "id": "hudiksvall-2184",
+    "name": "Hudiksvall",
+    "provider": "standard",
+    "service_number": "359",
+    "troskel": {
+      "kind": "verifierad",
+      "votes": 37
+    }
+  },
+  {
+    "base_url": "https://digitalatjanster.karlshamn.se/forslag/",
+    "id": "karlshamn-1082",
+    "name": "Karlshamn",
+    "provider": "standard",
+    "service_number": "47",
+    "troskel": {
+      "kind": "uppskattad",
+      "votes": 70
+    }
+  },
+  {
+    "base_url": "https://minasidor.karlskoga.se/forslag/",
+    "id": "karlskoga-1883",
+    "name": "Karlskoga",
+    "provider": "standard",
+    "service_number": "508",
+    "troskel": {
+      "kind": "verifierad",
+      "votes": 50
+    }
+  },
+  {
+    "base_url": "https://e-tjanster.kavlinge.se/forslag/",
+    "id": "kavlinge-1261",
+    "name": "Kävlinge",
+    "provider": "standard",
+    "service_number": "663",
+    "troskel": {
+      "kind": "verifierad",
+      "votes": 50
+    }
+  },
+  {
+    "base_url": "https://e-tjanster.koping.se/forslag/",
+    "id": "koping-1983",
+    "name": "Köping",
+    "provider": "standard",
+    "service_number": "15",
+    "troskel": {
+      "kind": "uppskattad",
+      "votes": 50
+    }
+  },
+  {
+    "base_url": "https://sjalvservice.kristinehamn.se/forslag/",
+    "id": "kristinehamn-1781",
+    "name": "Kristinehamn",
+    "provider": "standard",
+    "service_number": "1053",
+    "troskel": {
+      "kind": "uppskattad",
+      "votes": 50
+    }
+  },
+  {
+    "base_url": "https://e-tjanster.kungsor.se/forslag/",
+    "id": "kungsor-1960",
+    "name": "Kungsör",
+    "provider": "standard",
+    "service_number": "14",
+    "troskel": {
+      "kind": "uppskattad",
+      "votes": 30
+    }
+  },
+  {
+    "base_url": "https://sjalvservice.lerum.se/forslag/",
+    "id": "lerum-1441",
+    "name": "Lerum",
+    "provider": "standard",
+    "service_number": "195",
+    "troskel": {
+      "kind": "verifierad",
+      "votes": 500
+    }
+  },
+  {
+    "base_url": "https://minasidor.lillaedet.se/forslag/",
+    "id": "lillaedet-1462",
+    "name": "Lilla Edet",
+    "provider": "standard",
+    "service_number": "45",
+    "troskel": {
+      "kind": "uppskattad",
+      "votes": 60
+    }
+  },
+  {
+    "base_url": "https://sjalvservice.ljusdal.se/forslag/",
+    "id": "ljusdal-2161",
+    "name": "Ljusdal",
+    "provider": "standard",
+    "service_number": "376",
+    "troskel": {
+      "kind": "uppskattad",
+      "votes": 15
+    }
+  },
+  {
+    "base_url": "https://sjalvservice.lycksele.se/forslag/",
+    "id": "lycksele-2481",
+    "name": "Lycksele",
+    "provider": "standard",
+    "service_number": "277",
+    "troskel": {
+      "kind": "verifierad",
+      "votes": 25
+    }
+  },
+  {
+    "base_url": "https://sjalvservice.lysekil.se/forslag/",
+    "id": "lysekil-1484",
+    "name": "Lysekil",
+    "provider": "standard",
+    "service_number": "15",
+    "troskel": {
+      "kind": "uppskattad",
+      "votes": 20
+    }
+  },
+  {
+    "base_url": "https://etjanster.mark.se/forslag/",
+    "id": "mark-1463",
+    "name": "Mark",
+    "provider": "standard",
+    "service_number": "210",
+    "troskel": {
+      "kind": "uppskattad",
+      "votes": 45
+    }
+  },
+  {
+    "base_url": "https://etjanst.motala.se/forslag/",
+    "id": "motala-583",
+    "name": "Motala",
+    "provider": "standard",
+    "service_number": "847",
+    "troskel": {
+      "kind": "uppskattad",
+      "votes": 190
+    }
+  },
+  {
+    "base_url": "https://e-tjanster.nordanstig.se/forslag/",
+    "id": "nordanstig-2132",
+    "name": "Nordanstig",
+    "provider": "standard",
+    "service_number": "279",
+    "troskel": {
+      "kind": "uppskattad",
+      "votes": 20
+    }
+  },
+  {
+    "base_url": "https://minasidor.norrkoping.se/forslag/",
+    "id": "norrkoping-581",
+    "name": "Norrköping",
+    "provider": "standard",
+    "service_number": "923",
+    "troskel": {
+      "kind": "verifierad",
+      "votes": 200
+    }
+  },
+  {
+    "base_url": "https://minasidor.nybro.se/forslag/",
+    "id": "nybro-881",
+    "name": "Nybro",
+    "provider": "standard",
+    "service_number": "159",
+    "troskel": {
+      "kind": "verifierad",
+      "votes": 50
+    }
+  },
+  {
+    "base_url": "https://e-tjanster.ornskoldsvik.se/forslag/",
+    "id": "ornskoldsvik-2284",
+    "name": "Örnsköldsvik",
+    "provider": "standard",
+    "service_number": "544",
+    "troskel": {
+      "kind": "uppskattad",
+      "votes": 50
+    }
+  },
+  {
+    "base_url": "https://sjalvservice.orust.se/forslag/",
+    "id": "orust-1421",
+    "name": "Orust",
+    "provider": "standard",
+    "service_number": "15",
+    "troskel": {
+      "kind": "uppskattad",
+      "votes": 25
+    }
+  },
+  {
+    "base_url": "https://minasidor.oskarshamn.se/forslag/",
+    "id": "oskarshamn-882",
+    "name": "Oskarshamn",
+    "provider": "standard",
+    "service_number": "370",
+    "troskel": {
+      "kind": "verifierad",
+      "votes": 30
+    }
+  },
+  {
+    "base_url": "https://eservice.ostersund.se/forslag/",
+    "id": "ostersund-2380",
+    "name": "Östersund",
+    "provider": "standard",
+    "service_number": "497",
+    "troskel": {
+      "kind": "uppskattad",
+      "votes": 25
+    }
+  },
+  {
+    "base_url": "https://minasidor.ovanaker.se/forslag/",
+    "id": "ovanaker-2121",
+    "name": "Ovanåker",
+    "provider": "standard",
+    "service_number": "246",
+    "troskel": {
+      "kind": "verifierad",
+      "votes": 30
+    }
+  },
+  {
+    "base_url": "https://pitea.enamnd.se/forslag/",
+    "id": "pitea-2581",
+    "name": "Piteå",
+    "provider": "standard",
+    "service_number": "976",
+    "troskel": {
+      "kind": "uppskattad",
+      "votes": 40
+    }
+  },
+  {
+    "base_url": "https://minasidor.robertsfors.se/forslag/",
+    "id": "robertsfors-2409",
+    "name": "Robertsfors",
+    "provider": "standard",
+    "service_number": "132",
+    "troskel": {
+      "kind": "verifierad",
+      "votes": 25
+    }
+  },
+  {
+    "base_url": "https://service.sala.se/forslag/",
+    "id": "sala-1981",
+    "name": "Sala",
+    "provider": "standard",
+    "service_number": "598",
+    "troskel": {
+      "kind": "verifierad",
+      "votes": 30
+    }
+  },
+  {
+    "base_url": "https://e-tjanster.soderhamn.se/forslag/",
+    "id": "soderhamn-2182",
+    "name": "Söderhamn",
+    "provider": "standard",
+    "service_number": "35",
+    "troskel": {
+      "kind": "verifierad",
+      "votes": 100
+    }
+  },
+  {
+    "base_url": "https://e-tjanster.solleftea.se/forslag/",
+    "id": "solleftea-2283",
+    "name": "Sollefteå",
+    "provider": "standard",
+    "service_number": "315",
+    "troskel": {
+      "kind": "verifierad",
+      "votes": 25
+    }
+  },
+  {
+    "base_url": "https://etjanster.solvesborg.se/forslag/",
+    "id": "solvesborg-1083",
+    "name": "Sölvesborg",
+    "provider": "standard",
+    "service_number": "5",
+    "troskel": {
+      "kind": "uppskattad",
+      "votes": 45
+    }
+  },
+  {
+    "base_url": "https://minasidor.sorsele.se/forslag/",
+    "id": "sorsele-2422",
+    "name": "Sorsele",
+    "provider": "standard",
+    "service_number": "287",
+    "troskel": {
+      "kind": "verifierad",
+      "votes": 20
+    }
+  },
+  {
+    "base_url": "https://service.sundbyberg.se/forslag/",
+    "id": "sundbyberg-183",
+    "name": "Sundbyberg",
+    "provider": "standard",
+    "service_number": "16",
+    "troskel": {
+      "kind": "verifierad",
+      "votes": 100
+    }
+  },
+  {
+    "base_url": "https://e-tjanster.sundsvall.se/forslag/",
+    "id": "sundsvall-2281",
+    "name": "Sundsvall",
+    "provider": "standard",
+    "service_number": "547",
+    "troskel": {
+      "kind": "verifierad",
+      "votes": 150
+    }
+  },
+  {
+    "base_url": "https://e-tjanster.tierp.se/forslag/",
+    "id": "tierp-360",
+    "name": "Tierp",
+    "provider": "standard",
+    "service_number": "169",
+    "troskel": {
+      "kind": "uppskattad",
+      "votes": 30
+    }
+  },
+  {
+    "base_url": "https://sjalvservice.vannas.se/forslag/",
+    "id": "vannas-2460",
+    "name": "Vännäs",
+    "provider": "standard",
+    "service_number": "365",
+    "troskel": {
+      "kind": "uppskattad",
+      "votes": 20
+    }
+  },
+  {
+    "base_url": "https://minasidor.vastervik.se/forslag/",
+    "id": "vastervik-883",
+    "name": "Västervik",
+    "provider": "standard",
+    "service_number": "598",
+    "troskel": {
+      "kind": "verifierad",
+      "votes": 20
+    }
+  },
+  {
+    "base_url": "https://minasidor.vingaker.se/forslag/",
+    "id": "vingaker-428",
+    "name": "Vingåker",
+    "provider": "standard",
+    "service_number": "508",
+    "troskel": {
+      "kind": "verifierad",
+      "votes": 15
+    }
+  }
+]
