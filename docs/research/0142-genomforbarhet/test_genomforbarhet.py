@@ -332,3 +332,17 @@ def test_agreement_refuses_marks_other_than_ja_or_nej(tmp_path):
     review.write_text("nyckel,kostnad_ok,tid_ok,radighet_ok\n1,kanske,,\n", encoding="utf-8")
     with pytest.raises(g.RunFailed):
         g.agreement(review)
+
+
+# --- refusing input that would waste calls or results --------------------
+
+
+@pytest.mark.parametrize("over", [{"batch_size": 0}, {"batch_size": -1}, {"max_attempts": 0}])
+def test_non_positive_batch_or_attempts_is_refused_before_any_call(repo, tmp_path, over):
+    with pytest.raises(g.RunFailed):
+        run_with(repo, tmp_path, [], **over)
+
+
+def test_agreement_refuses_a_missing_review(tmp_path):
+    with pytest.raises(g.RunFailed, match="granskning.csv"):
+        g.agreement(tmp_path / "granskning.csv")

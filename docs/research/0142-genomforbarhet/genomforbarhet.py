@@ -310,6 +310,8 @@ def run(
     the scales goes back in the queue, up to `max_attempts` tries in this run.
     A failed call stops the run; every row already written stays.
     """
+    if batch_size < 1 or max_attempts < 1:
+        raise RunFailed("--batch och --max-forsok måste vara minst 1")
     result = RunResult()
     queue = not_yet_graded(picked, grades)
     attempts: dict[str, int] = {}
@@ -431,6 +433,8 @@ def make_sample(grades: Path, review: Path, forslag: list[Forslag], size: int, s
 
 def agreement(review: Path) -> dict[str, tuple[int, int]]:
     """Per axis: (marked ja, marked at all). Blank marks are not counted."""
+    if not review.exists():
+        raise RunFailed(f"{review.name} finns inte; kör stickprov först")
     counts = {axis: [0, 0] for axis in AXES}
     for i, row in enumerate(read_rows(review), start=2):
         for axis in AXES:
