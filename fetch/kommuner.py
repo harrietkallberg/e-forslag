@@ -5,7 +5,8 @@ for the e-förslag feeds most Kommuner share, which also need a base_url and a
 service_number, or "goteborg" for Göteborg's statistics API, which needs
 neither. A Kommun whose Tröskel is known has a troskel with its vote count and
 whether it is "verifierad" or "uppskattad"; one whose Tröskel isn't known has
-no troskel at all.
+no troskel at all. A Kommun fetched successfully at least once has its
+senast_hamtad date (YYYY-MM-DD), set by the nightly fetch (ADR-0010).
 
 The file is always written through render(), sorted by id with sorted keys, so
 rewriting an unchanged list gives no diff (ADR-0001).
