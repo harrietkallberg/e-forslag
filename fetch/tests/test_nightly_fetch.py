@@ -3,8 +3,10 @@ import json
 import pytest
 
 import forslag as forslag_files
+import goteborg_api
 import kommuner as kommun_list
-from nightly_fetch import run
+import nightly_fetch
+from nightly_fetch import Provider, run
 
 
 def kommun(kommun_id, **extra):
@@ -62,22 +64,26 @@ def data(tmp_path):
         def raw(self, kommun_id):
             return forslag_files.path_for(kommun_id, self.forslag_dir).read_bytes()
 
-        def run(self, feeds, today="2026-12-05", details=None):
+        def run(self, feeds, today="2026-12-05", details=None, providers=None):
             def fetch_listed(k):
                 answer = feeds[k["id"]]
                 if isinstance(answer, Exception):
                     raise answer
                 return answer
 
-            def fetch_details(base_url, forslag_id):
+            def fetch_details(k, item):
                 if details is None:
                     return {"body": "Ny", "attachments": []}
-                return details(base_url, forslag_id)
+                return details(k["base_url"], item["id"])
 
-            return run(
-                today=today,
+            standard = Provider(
                 fetch_listed=fetch_listed,
                 fetch_details=fetch_details,
+                link_for=nightly_fetch.STANDARD.link_for,
+            )
+            return run(
+                today=today,
+                providers=providers or {"standard": standard},
                 kommuner_path=self.kommuner_path,
                 forslag_dir=self.forslag_dir,
             )
@@ -87,7 +93,7 @@ def data(tmp_path):
 
 def test_a_successful_kommun_is_merged_and_gets_todays_senast_hamtad(data):
     data.setup(
-        [kommun("a", senast_hamtad="2026-12-04"), GOTEBORG],
+        [kommun("a", senast_hamtad="2026-12-04")],
         {"a": [stored("1"), stored("2")]},
     )
 
@@ -95,7 +101,6 @@ def test_a_successful_kommun_is_merged_and_gets_todays_senast_hamtad(data):
 
     assert result.succeeded
     assert data.kommuner()["a"]["senast_hamtad"] == "2026-12-05"
-    assert "senast_hamtad" not in data.kommuner()["goteborg-1480"]
     by_id = {f["id"]: f for f in data.forslag("a")}
     assert by_id["1"]["votes"] == 7
     assert by_id["2"]["ej_langre_listad"] == {"last_seen": "2026-12-04"}
@@ -103,12 +108,150 @@ def test_a_successful_kommun_is_merged_and_gets_todays_senast_hamtad(data):
     assert by_id["3"]["link"] == "https://a.se/forslag/show/3"
 
 
-def test_goteborg_is_not_fetched(data):
-    data.setup([GOTEBORG], {})
+class GoteborgHttp:
+    """Göteborg's API and pages: answers by URL, with a body on the right feed only."""
+
+    def __init__(self, matters, pages=None):
+        self.matters = matters
+        self.pages = pages or {}
+        self.asked = []
+
+    def __call__(self, url, headers=None, timeout=None):
+        self.asked.append(url)
+        if url == goteborg_api.API_URL:
+            if isinstance(self.matters, Exception):
+                raise self.matters
+            return FakeResponse(json_data={"Matter": self.matters})
+        return FakeResponse(text=self.pages.get(url, "<h1>Ogiltigt ärende</h1>"))
+
+
+class FakeResponse:
+    def __init__(self, json_data=None, text=""):
+        self._json = json_data
+        self.text = text
+
+    def json(self):
+        return self._json
+
+    def raise_for_status(self):
+        pass
+
+
+def body_page(body):
+    return (
+        '<div class="field"><div class="title">Registrerat av</div>'
+        '<div class="value">Anna A</div></div>'
+        '<div class="field"><div class="title">Hela förslaget</div>'
+        f'<div class="value">{body}</div></div>'
+    )
+
+
+def matter(forslag_id, status="Godkänd arkiverad", **extra):
+    return {
+        "MatterId": int(forslag_id),
+        "Rubrik": f"Förslag {forslag_id}",
+        "Slutdatum": "2024-01-01T00:00:00",
+        "Röster": "5",
+        "Resultat": "Utreds",
+        "Status": status,
+        "Lämnas_till": "Trafiknämnden",
+        "Registrerat_av": "Anna A",
+        **extra,
+    }
+
+
+def goteborg_stored(forslag_id, **extra):
+    return stored(forslag_id, recipient="Trafiknämnden", link=None, **extra)
+
+
+def run_goteborg(data, http, api_key="key"):
+    provider = nightly_fetch.goteborg(api_key, http_get=http, sleep=lambda seconds: None)
+    return data.run({}, providers={"goteborg": provider})
+
+
+def test_goteborg_is_merged_from_its_api_and_detail_pages(data):
+    data.setup(
+        [{**GOTEBORG, "senast_hamtad": "2026-12-04"}],
+        {"goteborg-1480": [goteborg_stored("1"), goteborg_stored("2")]},
+    )
+    http = GoteborgHttp(
+        [matter("1", Röster="9"), matter("3", status="Samlar underskrifter")],
+        {goteborg_api.detail_url(1, "3"): body_page("Ny text")},
+    )
+
+    result = run_goteborg(data, http)
+
+    assert result.succeeded
+    assert data.kommuner()["goteborg-1480"]["senast_hamtad"] == "2026-12-05"
+    by_id = {f["id"]: f for f in data.forslag("goteborg-1480")}
+    assert by_id["1"]["votes"] == 9
+    assert by_id["2"]["ej_langre_listad"] == {"last_seen": "2026-12-04"}
+    assert by_id["3"] == {
+        "id": "3",
+        "title": "Förslag 3",
+        "body": "Ny text",
+        "recipient": "Trafiknämnden",
+        "end_date": "2024-01-01",
+        "votes": 5,
+        "etikett": "Utreds",
+        "voting_open": True,
+        "link": None,
+        "attachments": [],
+    }
+    # Only the open Förslag's page was asked for; the closed one keeps its body.
+    assert http.asked == [goteborg_api.API_URL, goteborg_api.detail_url(1, "3")]
+
+
+@pytest.mark.parametrize("api_key, matters", [(None, []), ("key", ConnectionError("down"))])
+def test_goteborg_without_its_key_or_api_keeps_its_file_and_senast_hamtad(
+    data, api_key, matters
+):
+    data.setup(
+        [{**GOTEBORG, "senast_hamtad": "2026-12-01"}],
+        {"goteborg-1480": [goteborg_stored("1")]},
+    )
+    before = data.raw("goteborg-1480")
+    http = GoteborgHttp(matters)
+
+    result = run_goteborg(data, http, api_key=api_key)
+
+    assert [o.kommun_id for o in result.failed] == ["goteborg-1480"]
+    assert data.raw("goteborg-1480") == before
+    assert data.kommuner()["goteborg-1480"]["senast_hamtad"] == "2026-12-01"
+
+
+def test_a_goteborg_page_without_its_body_label_keeps_the_stored_body(data):
+    data.setup([GOTEBORG], {"goteborg-1480": [goteborg_stored("1", voting_open=True)]})
+    http = GoteborgHttp(
+        [matter("1", status="Samlar underskrifter")],
+        {goteborg_api.detail_url(1, "1"): "<div class='field'>Ombyggd sida</div>"},
+    )
+
+    result = run_goteborg(data, http)
+
+    assert result.succeeded
+    assert result.outcomes[0].failed_details == ["1"]
+    assert data.forslag("goteborg-1480")[0]["body"] == "Text"
+    assert data.forslag("goteborg-1480")[0]["details_pending"] is True
+
+
+def test_unchanged_goteborg_api_leaves_its_file_unchanged(data):
+    data.setup([GOTEBORG], {"goteborg-1480": [goteborg_stored("1")]})
+    before = data.raw("goteborg-1480")
+    http = GoteborgHttp([matter("1")])
+
+    run_goteborg(data, http)
+
+    assert data.raw("goteborg-1480") == before
+    assert http.asked == [goteborg_api.API_URL]
+
+
+def test_a_kommun_with_an_unknown_provider_fails(data):
+    data.setup([kommun("a", provider="okand")], {})
 
     result = data.run({})
 
-    assert result.outcomes == []
+    assert result.failed[0].error == "unknown provider 'okand'"
 
 
 @pytest.mark.parametrize("feed", [ConnectionError("down"), []])
