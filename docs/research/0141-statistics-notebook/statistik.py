@@ -160,11 +160,21 @@ def funnel(df: pd.DataFrame) -> tuple[dict[str, int], dict[str, int]]:
 # --- stale Etiketter -----------------------------------------------------
 
 
-def stale(df: pd.DataFrame, as_of: date) -> tuple[pd.Series, dict[str, int]]:
-    """Days since the vote ended, for Förslag grouped utreds. Needs `grupp`."""
+def stale(df: pd.DataFrame, as_of: date) -> tuple[pd.DataFrame, dict[str, int]]:
+    """Förslag grouped utreds, with the days since their vote ended in `days`.
+
+    Needs `grupp`. Leaves out open votes, missing end dates, and end dates
+    after `as_of` (a few closed Förslag carry one), so no age is negative.
+    """
     utreds = df[df["grupp"] == "utreds"]
+    as_of = pd.Timestamp(as_of)
     open_ = utreds["voting_open"].astype(bool)
     no_end = ~open_ & utreds["end_date"].isna()
-    kept = utreds[~open_ & ~no_end]
-    days = (pd.Timestamp(as_of) - kept["end_date"]).dt.days.reset_index(drop=True)
-    return days, {"inget slutdatum": int(no_end.sum()), "röstning pågår": int(open_.sum())}
+    future = ~open_ & ~no_end & (utreds["end_date"] > as_of)
+    kept = utreds[~open_ & ~no_end & ~future].copy()
+    kept["days"] = (as_of - kept["end_date"]).dt.days
+    return kept, {
+        "inget slutdatum": int(no_end.sum()),
+        "röstning pågår": int(open_.sum()),
+        "slutdatum efter körningen": int(future.sum()),
+    }

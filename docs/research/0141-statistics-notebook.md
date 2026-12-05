@@ -18,7 +18,7 @@ The Etikett grouping is our judgement (ADR-0012) and lives in [`etikett-grupper.
 
 **3. Open, closed, Ej längre listad.** 364 Förslag are open for votes and 7,759 are closed. None are Ej längre listad yet: the mark is set by the nightly fetch (#129), which hasn't run on this data.
 
-**4. About a third of closed Förslag reach the Tröskel.** Of 7,008 closed Förslag with a Tröskel and known votes, 2,446 reached it: 27 % with a verifierad Tröskel (n = 3,561, 23 Kommuner) and 43 % with an uppskattad one (n = 3,447, 29 Kommuner). The shares differ a lot between Kommuner (from 4 % at Lerum, Tröskel 500, to 78 % at Flen, Tröskel 10), so a national share mostly reflects where the Tröskel is set.
+**4. About a third of closed Förslag reach the Tröskel.** Of 7,008 closed Förslag with a Tröskel and known votes, 2,446 reached it: 27 % with a verifierad Tröskel (n = 3,561, 23 Kommuner) and 43 % with an uppskattad one (n = 3,447, 29 Kommuner). The shares differ a lot between Kommuner. Among the 37 Kommuner with at least 30 such Förslag, they range from 4 % at Lerum (Tröskel 500) to 78 % at Flen (Tröskel 10), so a national share mostly reflects where the Tröskel is set. The 15 smaller Kommuner swing further (0 % to 100 %) on 1–29 Förslag each.
 *Figures:* the votes ÷ Tröskel histograms; the per-Kommun table.
 *Caveats:* left out are 364 open Förslag, 19 at Arvidsjaur (no Tröskel) and 732 with no vote count (mostly Nybro, Piteå, Söderhamn, Orust and Boden). Every Förslag is measured against today's Tröskel.
 
@@ -29,9 +29,9 @@ The Etikett grouping is our judgement (ADR-0012) and lives in [`etikett-grupper.
 *Figures:* the funnel and its split by Tröskel kind; the groups among those that reached the Tröskel.
 *Caveats:* unreviewed grouping. 16 Förslag grouped för få röster reached the Tröskel, which points to an Etikett meaning something else at that Kommun, or a wrong Tröskel. The same Etikett text can mean different things at different Kommuner.
 
-**7. Most utreds Etiketter look stale (draft).** For 1,017 closed Förslag grouped utreds, the median time since the vote ended is 19 months. 605 ended over 12 months ago and 436 over 24. A few Kommuner hold most of them: Östersund ("Förslag som gått vidare", 189), Hudiksvall, Bollnäs and Boden ("Utreds", 102–133 each).
+**7. Most utreds Etiketter look stale (draft).** For 1,012 closed Förslag grouped utreds, the median time since the vote ended is 19 months. 605 ended over 12 months ago and 436 over 24. A few Kommuner hold most of them: Östersund ("Förslag som gått vidare", 189), Hudiksvall, Bollnäs and Boden ("Utreds", 102–133 each).
 *Figures:* the months-since histogram and the per-Kommun table.
-*Caveats:* 50 Förslag without an end date are left out. An old utreds may be a decision the Kommun never wrote back to the feed, not slow work. Measured to the run date.
+*Caveats:* 50 Förslag without an end date are left out, and 5 closed ones whose end date is after the run date. An old utreds may be a decision the Kommun never wrote back to the feed, not slow work. Measured to the run date.
 
 ## Next steps
 

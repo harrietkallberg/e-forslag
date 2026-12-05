@@ -173,9 +173,10 @@ def test_stale_gives_days_since_the_vote_ended_for_closed_utreds():
         {"grupp": "utreds", "voting_open": False, "end_date": pd.NaT},
         {"grupp": "utreds", "voting_open": True, "end_date": pd.Timestamp("2026-12-01")},
         {"grupp": "ja", "voting_open": False, "end_date": pd.Timestamp("2020-01-01")},
+        {"grupp": "utreds", "voting_open": False, "end_date": pd.Timestamp("2027-01-31")},
     ])
 
-    days, left_out = statistik.stale(df, as_of=date(2026, 12, 1))
+    kept, left_out = statistik.stale(df, as_of=date(2026, 12, 1))
 
-    assert list(days) == [30]
-    assert left_out == {"inget slutdatum": 1, "röstning pågår": 1}
+    assert list(kept["days"]) == [30]
+    assert left_out == {"inget slutdatum": 1, "röstning pågår": 1, "slutdatum efter körningen": 1}
