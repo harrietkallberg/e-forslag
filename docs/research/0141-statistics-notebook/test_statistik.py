@@ -199,6 +199,47 @@ def test_bounds_count_the_sure_and_the_possible():
     assert statistik.bounds(states, statistik.STOPPAD) == (1, 1)
 
 
+# --- the votes narrow the Etikett's reading -------------------------------
+
+
+@pytest.mark.parametrize("text, votes, troskel, narrowed", [
+    ("*", 12, 50.0, "stoppad:röster"),                     # an archive name below the Tröskel
+    ("stoppad:*", 12, 50.0, "stoppad:röster"),             # "Ej vidare" below it
+    ("stoppad:*", 0, 50.0, "stoppad:*"),                   # zero votes say nothing
+    ("stoppad:*", None, 50.0, "stoppad:*"),                # unknown votes
+    ("stoppad:*", 12, None, "stoppad:*"),                  # no Tröskel
+    ("beredning|beslut:*", 12, 50.0, "beredning|beslut:*"),  # rules out för få röster: unchanged
+    ("*", 60, 50.0, "stoppad:avvisat|stoppad:fel_kanal|beredning|beslut:*"),
+    ("stoppad:*", 50, 50.0, "stoppad:avvisat|stoppad:fel_kanal"),  # reaching it counts
+    ("stoppad:röster", 60, 50.0, "stoppad:röster"),        # the Etikett stands
+])
+def test_narrow_by_votes(text, votes, troskel, narrowed):
+    assert statistik.format_states(statistik.narrow_by_votes(P(text), votes, troskel)) == narrowed
+
+
+def test_narrow_by_votes_leaves_an_open_vote_alone():
+    assert statistik.narrow_by_votes(S("röstning"), 12, 50.0) == S("röstning")
+
+
+def test_narrow_by_votes_takes_pandas_missing_values():
+    assert statistik.narrow_by_votes(P("stoppad:*"), pd.NA, 50.0) == P("stoppad:*")
+    assert statistik.narrow_by_votes(P("stoppad:*"), 12, float("nan")) == P("stoppad:*")
+
+
+@pytest.mark.parametrize("text, votes, troskel, conflict", [
+    ("beslut:nej", 12, 50.0, "under, men inte för få röster"),
+    ("beredning", 12, 50.0, "under, men inte för få röster"),
+    ("beslut:nej", 0, 50.0, ""),
+    ("stoppad:*", 12, 50.0, ""),
+    ("röstning", 12, 50.0, ""),
+    ("stoppad:röster", 60, 50.0, "nådde, men för få röster"),
+    ("stoppad:*", 60, 50.0, ""),
+    ("beslut:ja", 60, 50.0, ""),
+])
+def test_vote_conflict(text, votes, troskel, conflict):
+    assert statistik.vote_conflict(P(text), votes, troskel) == conflict
+
+
 # --- votes against the Tröskel -------------------------------------------
 
 
