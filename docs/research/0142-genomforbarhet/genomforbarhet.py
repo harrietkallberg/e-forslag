@@ -3,11 +3,15 @@
 The grades are our judgement, not the Kommun's (ADR-0012). They live in
 betyg.csv beside this file, never under data/.
 
-Three commands, run from this folder:
+The same call also puts each Förslag under one Gäller, gives it one to three
+Nyckelord and, outside Göteborg, writes a Kortbeskrivning. All of it is ours.
+
+Four commands, run from this folder:
 
     python genomforbarhet.py betygsatt --dokument <folder>   # grade, resumable
     python genomforbarhet.py stickprov                       # random sample to review
     python genomforbarhet.py overensstammelse                # agreement per axis
+    python genomforbarhet.py sla-ihop                        # propose Nyckelord merges
 
 `betygsatt` reads the committed Förslag, the source list (kallor.csv) and the
 documents it names, and asks Claude Code (`claude -p`, on the user's
@@ -41,10 +45,18 @@ GALLER_PATH = REPO_ROOT / "data" / "galler.json"
 GRADES_PATH = HERE / "betyg.csv"
 REVIEW_PATH = HERE / "granskning.csv"
 AGREEMENT_PATH = HERE / "overensstammelse.csv"
+MERGE_PROMPT_PATH = HERE / "sla-ihop-prompt.md"
+MERGE_PATH = HERE / "nyckelord-sammanslagning.csv"
 
-# Göteborg publishes a summary as each Förslag's text, so we write none of our own.
-SUMMARY_GIVEN = {"goteborg-1480"}
-SUMMARY_WORDS = (20, 40)
+# Göteborg publishes a sammanfattning as each Förslag's text, so we write no
+# Kortbeskrivning of our own for its Förslag.
+KORTBESKRIVNING_GIVEN = {"goteborg-1480"}
+KORTBESKRIVNING_WORDS = (20, 40)
+
+NYCKELORD_MAX = 3
+NYCKELORD_MAX_WORDS = 2
+NYCKELORD_SEP = "; "
+VOCABULARY_LIMIT = 300  # most used Nyckelord sent with each batch
 
 FIRST_PASS_SHARE = 0.8  # of the Kommun's Tröskel
 SAMPLE_SEED = 142
@@ -58,13 +70,14 @@ SCALES = {
     "radighet": ("inom", "delvis", "utanför", KAN_INTE),
 }
 AXES = tuple(SCALES)
-REVIEWED = AXES + ("galler", "sammanfattning")  # what the sample review marks
+REVIEWED = AXES + ("galler", "kortbeskrivning", "nyckelord")  # what the sample review marks
 NEEDS_OTHER_BODY = ("delvis", "utanför")
 
 ANSWER_FIELDS = (
     "nyckel",
     "galler",
-    "sammanfattning",
+    "kortbeskrivning",
+    "nyckelord",
     "kostnad", "kostnad_motivering", "kostnad_kalla",
     "tid", "tid_motivering", "tid_kalla",
     "radighet", "radighet_annan", "radighet_motivering", "radighet_kalla",
@@ -102,8 +115,8 @@ class Forslag:
         return f"{self.kommun_id}/{self.id}"
 
     @property
-    def needs_summary(self) -> bool:
-        return self.kommun_id not in SUMMARY_GIVEN
+    def needs_kortbeskrivning(self) -> bool:
+        return self.kommun_id not in KORTBESKRIVNING_GIVEN
 
 
 def load_forslag(repo_root: Path = REPO_ROOT) -> list[Forslag]:
@@ -169,6 +182,25 @@ def not_yet_graded(picked: Iterable[Forslag], grades: Path) -> list[Forslag]:
     return [f for f in picked if f.key not in done]
 
 
+def split_nyckelord(value: str) -> list[str]:
+    return [w.strip() for w in value.split(";")] if value.strip() else []
+
+
+def vocabulary(grades: Path, limit: int = VOCABULARY_LIMIT) -> list[str]:
+    """The Nyckelord used so far, most used first, then alphabetically."""
+    counts = nyckelord_counts(grades)
+    return sorted(counts, key=lambda w: (-counts[w], w))[:limit]
+
+
+def nyckelord_counts(grades: Path) -> dict[str, int]:
+    counts: dict[str, int] = {}
+    for row in read_rows(grades):
+        for word in split_nyckelord(row.get("nyckelord", "")):
+            if word:
+                counts[word] = counts.get(word, 0) + 1
+    return counts
+
+
 def complete(answer: dict[str, str], prompt_id: str, model: str) -> dict[str, str]:
     """A checked answer row as a row of the grades table."""
     kommun_id, forslag_id = answer["nyckel"].split("/", 1)
@@ -196,7 +228,10 @@ def append_rows(path: Path, rows: list[dict[str, str]]) -> None:
 
 
 def normalise(answer: dict) -> dict[str, str]:
-    """Strip text and accept a hyphen where the scales have an en dash."""
+    """Strip text, join a list of Nyckelord, and accept a hyphen where the scales have an en dash."""
+    answer = dict(answer)
+    if isinstance(answer.get("nyckelord"), list):
+        answer["nyckelord"] = NYCKELORD_SEP.join(str(w).strip() for w in answer["nyckelord"])
     row = {k: ("" if v is None else str(v).strip()) for k, v in answer.items()}
     for axis in ("kostnad", "tid"):
         if axis in row:
@@ -209,20 +244,21 @@ def check_row(
 ) -> list[str]:
     """What is wrong with one answer row; empty when it fits the scales.
 
-    `batch` maps each key in the batch to whether it needs a summary.
+    `batch` maps each key in the batch to whether it needs a Kortbeskrivning.
     """
     problems = []
     key = row.get("nyckel")
     if key not in batch:
         problems.append(f"okänd nyckel {key!r}")
-    words = len(row.get("sammanfattning", "").split())
-    low, high = SUMMARY_WORDS
+    words = len(row.get("kortbeskrivning", "").split())
+    low, high = KORTBESKRIVNING_WORDS
     if batch.get(key) and not low <= words <= high:
-        problems.append(f"sammanfattning: {words} ord, ska vara {low}–{high}")
+        problems.append(f"kortbeskrivning: {words} ord, ska vara {low}–{high}")
     if key in batch and not batch[key] and words:
-        problems.append("sammanfattning: ska vara tom, Kommunen har redan en")
+        problems.append("kortbeskrivning: ska vara tom, Kommunen har redan en sammanfattning")
     if row.get("galler") not in galler:
         problems.append(f"galler: {row.get('galler')!r} finns inte i galler.json")
+    problems += check_nyckelord(row.get("nyckelord", ""), galler)
     for axis, scale in SCALES.items():
         value = row.get(axis, "")
         if value not in scale:
@@ -237,6 +273,26 @@ def check_row(
         problems.append("radighet: den andra aktören saknas")
     if row.get("radighet") not in NEEDS_OTHER_BODY and other:
         problems.append("radighet: annan aktör bara vid delvis eller utanför")
+    return problems
+
+
+def check_nyckelord(value: str, galler: set[str]) -> list[str]:
+    words = split_nyckelord(value)
+    labels = {label.lower() for label in galler}
+    if not 1 <= len(words) <= NYCKELORD_MAX:
+        return [f"nyckelord: {len(words)} st, ska vara 1–{NYCKELORD_MAX}"]
+    problems = []
+    if len(set(words)) != len(words):
+        problems.append("nyckelord: samma ord två gånger")
+    for w in words:
+        if not w:
+            problems.append("nyckelord: tomt ord")
+        elif w != w.lower():
+            problems.append(f"nyckelord: {w!r} ska vara gemener")
+        elif len(w.split()) > NYCKELORD_MAX_WORDS:
+            problems.append(f"nyckelord: {w!r} har fler än {NYCKELORD_MAX_WORDS} ord")
+        elif w in labels:
+            problems.append(f"nyckelord: {w!r} är en Gäller")
     return problems
 
 
@@ -310,13 +366,17 @@ class RunResult:
     stopped: str = ""
 
 
-def batch_text(batch: list[Forslag]) -> str:
+def batch_text(batch: list[Forslag], words: list[str]) -> str:
+    """One batch, with the Nyckelord used so far for Claude to reuse."""
     return json.dumps(
-        [
-            {"nyckel": f.key, "kommun": f.kommun, "titel": f.title, "text": f.body,
-             "sammanfatta": f.needs_summary}
-            for f in batch
-        ],
+        {
+            "nyckelord_hittills": words,
+            "forslag": [
+                {"nyckel": f.key, "kommun": f.kommun, "titel": f.title, "text": f.body,
+                 "beskriv": f.needs_kortbeskrivning}
+                for f in batch
+            ],
+        },
         ensure_ascii=False,
         indent=1,
     )
@@ -349,9 +409,9 @@ def run(
     total = len(queue)
     while queue:
         batch, queue = queue[:batch_size], queue[batch_size:]
-        keys = {f.key: f.needs_summary for f in batch}
+        keys = {f.key: f.needs_kortbeskrivning for f in batch}
         try:
-            text, model = ask(system, batch_text(batch))
+            text, model = ask(system, batch_text(batch, vocabulary(grades)))
         except UsageLimit as e:
             result.stopped = "usage limit"
             log(f"Användningsgränsen nådd, körningen stoppas: {e}")
@@ -502,6 +562,54 @@ def write_agreement(result: dict[str, tuple[int, int]], path: Path) -> None:
             w.writerow([axis, marked, yes, f"{yes / marked:.2f}" if marked else ""])
 
 
+# --- merging Nyckelord ---------------------------------------------------
+
+
+MERGE_FIELDS = ("nyckelord", "antal", "sammanslagen", "granskad")
+
+
+def merge_nyckelord(
+    grades: Path, out: Path, *, system: str, ask: Callable[[str, str], tuple[str, str]],
+    log: Callable[[str], None] = lambda _: None,
+) -> int:
+    """Ask Claude which Nyckelord mean the same thing; write the proposal for review.
+
+    Every distinct Nyckelord gets a row. A word is only merged into another
+    word that is itself kept as it is; any other answer keeps the word.
+    The raw Nyckelord in betyg.csv are never changed.
+    """
+    if out.exists():
+        raise RunFailed(f"{out.name} finns redan; den skrivs aldrig över")
+    counts = nyckelord_counts(grades)
+    if not counts:
+        raise RunFailed(f"{grades.name} har inga Nyckelord ännu")
+    ordered = sorted(counts, key=lambda w: (-counts[w], w))
+    text, _ = ask(system, json.dumps(
+        [{"nyckelord": w, "antal": counts[w]} for w in ordered], ensure_ascii=False, indent=1,
+    ))
+    proposed: dict[str, str] = {}
+    for answer in parse_answer(text):
+        word = str(answer.get("nyckelord") or "").strip()
+        target = str(answer.get("sammanslagen") or "").strip()
+        if word in counts and word not in proposed:
+            proposed[word] = target
+    target_of: dict[str, str] = {}
+    for word in counts:
+        target = proposed.get(word, word)
+        kept = target in counts and proposed.get(target, target) == target
+        if target != word and not kept:
+            log(f"  {word} -> {target!r} avvisas")
+            target = word
+        target_of[word] = target
+    with out.open("w", encoding="utf-8", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=MERGE_FIELDS)
+        w.writeheader()
+        for word in sorted(counts):
+            w.writerow({"nyckelord": word, "antal": counts[word],
+                        "sammanslagen": target_of[word], "granskad": ""})
+    return sum(1 for word, target in target_of.items() if word != target)
+
+
 # --- command line --------------------------------------------------------
 
 
@@ -523,10 +631,22 @@ def main(argv: list[str] | None = None) -> int:
 
     sub.add_parser("overensstammelse", help="räkna andelen ja per axel i granskning.csv")
 
+    merge = sub.add_parser("sla-ihop", help="föreslå sammanslagningar av Nyckelord för granskning")
+    merge.add_argument("--modell", help="modell att be claude använda")
+
     args = parser.parse_args(argv)
     try:
         if args.cmd == "betygsatt":
             return grade_command(args)
+        if args.cmd == "sla-ihop":
+            n = merge_nyckelord(
+                GRADES_PATH, MERGE_PATH,
+                system=MERGE_PROMPT_PATH.read_text(encoding="utf-8"),
+                ask=lambda s, b: ask_claude(s, b, args.modell),
+                log=print,
+            )
+            print(f"{n} Nyckelord föreslås slås ihop. Granska {MERGE_PATH.name} och fyll i granskad.")
+            return 0
         if args.cmd == "stickprov":
             n = make_sample(GRADES_PATH, REVIEW_PATH, load_forslag(), args.antal, args.seed)
             print(f"{n} Förslag i {REVIEW_PATH.name} (seed {args.seed}). Fyll i ja/nej per axel.")
