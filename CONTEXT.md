@@ -28,12 +28,21 @@ _Avoid_: updated_at, senast uppdaterad (a Förslag can be unchanged though fetch
 A Förslag the Kommun's feeds no longer list. It is kept, with the date it was last seen.
 _Avoid_: Borttagen, raderad (the Kommun may still have it; it just stopped listing it)
 
+**Genomförbarhet**:
+Our judgement of how realistic a Förslag is to carry out, graded on three axes: kostnad, tid and Rådighet. Made by this project, not by the Kommun.
+_Avoid_: Bedömning (on its own), feasibility (in Swedish-facing text); presenting it as the Kommun's view
+
+**Rådighet**:
+Whether the Kommun has the power to decide and carry out what a Förslag asks: inom (alone), delvis (only together with another body), or utanför (it belongs to the state, the region or a company).
+_Avoid_: Ansvar (a Kommun can have Rådighet over something it isn't obliged to do)
+
 ## Relationships
 
 - A **Kommun** has many **Förslag** and at most one **Tröskel**
 - A **Förslag** has at most one **Etikett**; many Förslag across Kommuner can share the same Etikett text without meaning the same thing
 - A **Kommun** has exactly one **Senast hämtad** date, once first fetched
 - A **Förslag** that is **Ej längre listad** keeps its last known **Etikett** and vote count
+- A **Förslag** has at most one **Genomförbarhet**, and a **Genomförbarhet** has exactly one **Rådighet**
 
 ## Example dialogue
 
@@ -41,6 +50,8 @@ _Avoid_: Borttagen, raderad (the Kommun may still have it; it just stopped listi
 > **Domain expert:** "No. Show each **Etikett** as the **Kommun** wrote it. 'Arkiverat' only says where the **Förslag** went, not what was decided."
 > **Dev:** "And a **Förslag** that was in yesterday's feed but not today's?"
 > **Domain expert:** "It's **Ej längre listad** from today. Keep it and show when it was last seen."
+> **Dev:** "'Sänk hastigheten på väg 611 genom byn' got 900 votes. Is that outside the Kommun's **Rådighet**?"
+> **Domain expert:** "No, **delvis**. The road is the state's, but the Kommun can ask for the change. **Utanför** is for things it can't act on at all, like vaccinations."
 
 ## Flagged ambiguities
 
