@@ -1,5 +1,7 @@
 """Checks on the committed Kommun list, data/kommuner.json."""
 
+import re
+
 import pytest
 
 from kommuner import KOMMUNER_PATH, load, render
@@ -8,7 +10,7 @@ FIELDS_BY_PROVIDER = {
     "standard": {"id", "name", "provider", "base_url", "service_number"},
     "goteborg": {"id", "name", "provider"},
 }
-OPTIONAL_FIELDS = {"troskel"}
+OPTIONAL_FIELDS = {"troskel", "senast_hamtad"}
 
 KOMMUNER = load()
 
@@ -53,3 +55,10 @@ def test_a_troskel_has_a_positive_vote_count_and_a_kind(kommun):
     assert set(troskel) == {"votes", "kind"}
     assert isinstance(troskel["votes"], int) and troskel["votes"] > 0
     assert troskel["kind"] in {"verifierad", "uppskattad"}
+
+
+@pytest.mark.parametrize(
+    "kommun", [k for k in KOMMUNER if "senast_hamtad" in k], ids=lambda k: k["id"]
+)
+def test_senast_hamtad_is_a_date(kommun):
+    assert re.fullmatch(r"\d{4}-\d{2}-\d{2}", kommun["senast_hamtad"])
