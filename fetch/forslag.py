@@ -6,7 +6,9 @@ Kommun, title, body, recipient, end date (YYYY-MM-DD), votes, Etikett verbatim
 its attachments as links to the Kommun's own files (ADR-0006). A value the
 Kommun hasn't given is null. A Förslag the Kommun's feeds no longer list also
 has ej_langre_listad: {"last_seen": date or null}, the Kommun's last Senast
-hämtad that still listed it (ADR-0004, ADR-0010).
+hämtad that still listed it (ADR-0004, ADR-0010). A Förslag whose details
+(body, attachments) could not be fetched has details_pending: true until a
+later fetch of them succeeds.
 
 A file is always written through render(), sorted by id with sorted keys, so
 rewriting unchanged Förslag gives no diff (ADR-0001, ADR-0010).

@@ -120,7 +120,7 @@ def test_a_failed_detail_fetch_keeps_the_stored_details():
     )
 
     assert failed == ["1"]
-    assert merged == [stored_forslag(voting_open=True, votes=11)]
+    assert merged == [stored_forslag(voting_open=True, votes=11, details_pending=True)]
 
 
 def test_a_new_forslag_whose_details_fail_is_still_added():
@@ -130,6 +130,39 @@ def test_a_new_forslag_whose_details_fail_is_still_added():
     assert merged[0]["id"] == "2"
     assert merged[0]["body"] is None
     assert merged[0]["attachments"] == []
+    assert merged[0]["details_pending"] is True
+
+
+def test_a_closed_forslag_with_details_pending_is_fetched_again():
+    details = Details({"1": {"body": "Svar", "attachments": []}})
+
+    merged, failed = run_merge(
+        [stored_forslag(details_pending=True)], [listed()], details
+    )
+
+    assert details.asked == ["1"]
+    assert failed == []
+    assert merged == [stored_forslag(body="Svar", attachments=[])]
+
+
+def test_details_pending_stays_while_the_fetch_keeps_failing():
+    merged, _ = run_merge(
+        [stored_forslag(details_pending=True)], [listed()], Details(fail={"1"})
+    )
+
+    assert merged == [stored_forslag(details_pending=True)]
+
+
+def test_a_just_closed_forslag_whose_details_fail_is_retried_next_night():
+    first, _ = run_merge(
+        [stored_forslag(voting_open=True)], [listed()], Details(fail={"1"})
+    )
+    details = Details({"1": {"body": "Beslut", "attachments": []}})
+
+    second, _ = run_merge(first, [listed()], details)
+
+    assert details.asked == ["1"]
+    assert second == [stored_forslag(body="Beslut", attachments=[])]
 
 
 def test_a_forslag_no_longer_listed_is_kept_with_the_previous_senast_hamtad():
