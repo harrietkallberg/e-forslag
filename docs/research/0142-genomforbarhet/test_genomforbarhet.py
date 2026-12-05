@@ -544,3 +544,18 @@ def test_merge_never_overwrites_a_merge_file(tmp_path):
 def test_merge_needs_grades(tmp_path):
     with pytest.raises(g.RunFailed):
         g.merge_nyckelord(tmp_path / "betyg.csv", tmp_path / "ut.csv", system="S", ask=lambda s, t: ("[]", "m"))
+
+
+@pytest.mark.parametrize("text", ["inga sammanslagningar", "[{trasig", '{"nyckelord": "x"}'])
+def test_an_unreadable_merge_answer_stops_before_writing(tmp_path, text):
+    grades = graded_with(tmp_path, "rondell")
+    out = tmp_path / "nyckelord-sammanslagning.csv"
+    with pytest.raises(g.RunFailed):
+        g.merge_nyckelord(grades, out, system="S", ask=lambda s, t: (text, "m"))
+    assert not out.exists()
+
+
+def test_an_empty_merge_answer_keeps_every_word(tmp_path):
+    grades = graded_with(tmp_path, "rondell")
+    _, rows = merge_with(tmp_path, grades, [])
+    assert rows[0]["sammanslagen"] == "rondell"
