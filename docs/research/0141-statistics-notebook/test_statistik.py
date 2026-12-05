@@ -21,9 +21,9 @@ def forslag(id, votes=10, end_date="2024-05-01", etikett="Avslag", voting_open=F
             "etikett": etikett, "voting_open": voting_open, **extra}
 
 
-def write_grouping(tmp_path, rows):
-    path = tmp_path / "grupper.csv"
-    lines = ["etikett,grupp,anteckning,granskad"]
+def write_readings(tmp_path, rows):
+    path = tmp_path / "tillstand.csv"
+    lines = ["etikett,möjliga,anteckning,granskad"]
     lines += [",".join(row) for row in rows]
     path.write_text("\n".join(lines) + "\n", encoding="utf-8")
     return path
@@ -70,52 +70,133 @@ def test_load_gives_the_year_of_the_end_date_or_none(tmp_path):
     assert pd.isna(df.loc["2", "year"])
 
 
-# --- the Etikett grouping ------------------------------------------------
+# --- the Tillstånd an Etikett leaves open --------------------------------
 
 
-def test_grouping_reads_group_note_and_review_mark(tmp_path):
-    path = write_grouping(tmp_path, [["Avslag", "nej", "", "ja"], ["Beslut", "oklart", "Säger inte hur", ""]])
-
-    grouping = statistik.load_grouping(path)
-
-    assert grouping["Avslag"] == statistik.Group("nej", "", True)
-    assert grouping["Beslut"] == statistik.Group("oklart", "Säger inte hur", False)
+def S(*states):
+    return frozenset(states)
 
 
-def test_grouping_refuses_an_unknown_group(tmp_path):
-    path = write_grouping(tmp_path, [["Avslag", "kanske", "", ""]])
+@pytest.mark.parametrize("text, states", [
+    ("beslut:nej", S("beslut:nej")),
+    ("beredning|beslut:*", S("beredning", "beslut:ja", "beslut:delvis", "beslut:nej")),
+    ("stoppad:*", S("stoppad:röster", "stoppad:avvisat", "stoppad:fel_kanal")),
+    ("*", statistik.AFTER_VOTE),
+])
+def test_parse_states_expands_families_and_star(text, states):
+    assert statistik.parse_states(text) == states
 
-    with pytest.raises(ValueError, match="kanske"):
-        statistik.load_grouping(path)
+
+@pytest.mark.parametrize("text", ["kanske", "beslut:kanske", "foo:*", ""])
+def test_parse_states_refuses_an_unknown_tillstand(text):
+    with pytest.raises(ValueError):
+        statistik.parse_states(text)
 
 
-def test_grouping_refuses_an_etikett_listed_twice(tmp_path):
-    path = write_grouping(tmp_path, [["Avslag", "nej", "", ""], ["Avslag", "ja", "", ""]])
+@pytest.mark.parametrize("text", ["beslut:nej", "beredning|beslut:*", "stoppad:*", "*",
+                                  "stoppad:avvisat|stoppad:fel_kanal|beslut:ja"])
+def test_format_states_gives_back_the_short_form(text):
+    assert statistik.format_states(statistik.parse_states(text)) == text
+
+
+def test_readings_read_states_note_and_review_mark(tmp_path):
+    path = write_readings(tmp_path, [["Avslag", "beslut:nej", "", "ja"], ["Vidare", "beredning|beslut:*", "Säger inte", ""]])
+
+    readings = statistik.load_readings(path)
+
+    assert readings["Avslag"] == statistik.Reading(S("beslut:nej"), "", True)
+    assert readings["Vidare"].states == S("beredning", "beslut:ja", "beslut:delvis", "beslut:nej")
+    assert not readings["Vidare"].reviewed
+
+
+def test_readings_refuse_an_etikett_listed_twice(tmp_path):
+    path = write_readings(tmp_path, [["Avslag", "beslut:nej", "", ""], ["Avslag", "beslut:ja", "", ""]])
 
     with pytest.raises(ValueError, match="Avslag"):
-        statistik.load_grouping(path)
+        statistik.load_readings(path)
+
+
+def test_readings_refuse_an_etikett_read_as_an_open_vote(tmp_path):
+    path = write_readings(tmp_path, [["Röstning pågår", "röstning", "", ""]])
+
+    with pytest.raises(ValueError, match="Röstning pågår"):
+        statistik.load_readings(path)
+
+
+def test_the_committed_table_loads():
+    assert statistik.load_readings()
 
 
 @pytest.mark.parametrize("etikett", [None, "", float("nan")])
-def test_an_empty_etikett_is_its_own_group(etikett):
-    assert statistik.group_of(etikett, {}) == statistik.TOM
+def test_an_empty_etikett_is_tom(etikett):
+    assert statistik.source_of(etikett, {}) == statistik.TOM
 
 
-def test_an_etikett_missing_from_the_table_is_ogrupperad():
-    assert statistik.group_of("Något nytt", {}) == statistik.OGRUPPERAD
+def test_an_etikett_missing_from_the_table_is_ej_i_tabellen():
+    assert statistik.source_of("Något nytt", {}) == statistik.EJ_I_TABELLEN
 
 
-def test_an_etikett_in_the_table_gets_its_group():
-    grouping = {"Avslag": statistik.Group("nej", "", False)}
-    assert statistik.group_of("Avslag", grouping) == "nej"
+READINGS = {"Avslag": statistik.Reading(S("beslut:nej"), "", False)}
 
 
-def test_the_grouping_is_reviewed_only_when_every_etikett_in_use_is():
-    grouping = {"Avslag": statistik.Group("nej", "", True), "Beslut": statistik.Group("oklart", "", False)}
+def test_an_open_vote_is_rostning_and_an_unread_etikett_leaves_everything_after_it():
+    assert statistik.states_of(None, True, READINGS) == S("röstning")
+    assert statistik.states_of(None, False, READINGS) == statistik.AFTER_VOTE
+    assert statistik.states_of("Något nytt", False, READINGS) == statistik.AFTER_VOTE
 
-    assert statistik.is_reviewed(grouping, ["Avslag", None, "", float("nan")])
-    assert not statistik.is_reviewed(grouping, ["Avslag", "Beslut"])
-    assert not statistik.is_reviewed(grouping, ["Avslag", "Något nytt"])
+
+def test_an_etikett_in_the_table_narrows_the_states():
+    assert statistik.states_of("Avslag", False, READINGS) == S("beslut:nej")
+
+
+def test_an_open_vote_with_an_after_vote_etikett_is_a_contradiction():
+    assert statistik.states_of("Avslag", True, READINGS) == frozenset()
+
+
+def test_reviewed_only_when_every_etikett_in_use_is():
+    readings = {"Avslag": statistik.Reading(S("beslut:nej"), "", True),
+                "Beslut": statistik.Reading(statistik.BESLUT, "", False)}
+
+    assert statistik.is_reviewed(readings, ["Avslag", None, "", float("nan")])
+    assert not statistik.is_reviewed(readings, ["Avslag", "Beslut"])
+    assert not statistik.is_reviewed(readings, ["Avslag", "Något nytt"])
+
+
+P = statistik.parse_states
+
+
+@pytest.mark.parametrize("text, status, utfall, skal", [
+    ("beslut:ja", "avslutad", "ja", ""),
+    ("beslut:delvis|beslut:nej", "avslutad", "beslutat, okänt utfall", ""),
+    ("beslut:*", "avslutad", "beslutat, okänt utfall", ""),
+    ("beredning", "under beredning", "ej beslutat", ""),
+    ("beredning|beslut:*", "okänd", "okänt", ""),
+    ("stoppad:röster", "avslutad", "ej beslutat", "för få röster"),
+    ("stoppad:fel_kanal", "avslutad", "ej beslutat", "fel kanal"),
+    ("stoppad:*", "avslutad", "ej beslutat", "okänt skäl"),
+    ("stoppad:*|beslut:*", "avslutad", "okänt", ""),
+    ("*", "okänd", "okänt", ""),
+])
+def test_status_utfall_and_skal_are_read_off_the_states(text, status, utfall, skal):
+    states = P(text)
+    assert (statistik.status(states), statistik.utfall(states), statistik.skal(states)) == (status, utfall, skal)
+
+
+def test_an_open_vote_is_rostning_pagar_and_not_decided():
+    assert statistik.status(S("röstning")) == "röstning pågår"
+    assert statistik.utfall(S("röstning")) == "ej beslutat"
+
+
+def test_a_contradiction_is_unknown_everywhere():
+    assert (statistik.status(S()), statistik.utfall(S()), statistik.skal(S())) == ("okänd", "okänt", "")
+
+
+def test_bounds_count_the_sure_and_the_possible():
+    states = [P("beslut:ja"), P("beslut:*"), P("beredning|beslut:*"), P("stoppad:röster"), S()]
+
+    assert statistik.bounds(states, {"beslut:ja"}) == (1, 3)
+    assert statistik.bounds(states, statistik.BESLUT) == (2, 3)
+    assert statistik.bounds(states, statistik.STOPPAD) == (1, 1)
 
 
 # --- votes against the Tröskel -------------------------------------------
@@ -148,35 +229,38 @@ def test_bands_count_just_under_and_just_over_the_troskel():
 # --- the funnel ----------------------------------------------------------
 
 
-def test_funnel_counts_submitted_reached_outcome_and_ja():
+def test_funnel_counts_submitted_and_reached_and_ranges_decided_and_ja():
     df = frame([
-        {"votes": 10, "troskel": 50.0, "voting_open": False, "grupp": "för få röster"},
-        {"votes": 60, "troskel": 50.0, "voting_open": False, "grupp": "ja"},
-        {"votes": 60, "troskel": 50.0, "voting_open": False, "grupp": "nej"},
-        {"votes": 60, "troskel": 50.0, "voting_open": False, "grupp": "utreds"},
-        {"votes": 60, "troskel": 50.0, "voting_open": True, "grupp": "tom"},
-        {"votes": 60, "troskel": None, "voting_open": False, "grupp": "ja"},
+        {"votes": 10, "troskel": 50.0, "voting_open": False, "möjliga": P("stoppad:röster")},
+        {"votes": 60, "troskel": 50.0, "voting_open": False, "möjliga": P("beslut:ja")},
+        {"votes": 60, "troskel": 50.0, "voting_open": False, "möjliga": P("beslut:nej")},
+        {"votes": 60, "troskel": 50.0, "voting_open": False, "möjliga": P("beredning|beslut:*")},
+        {"votes": 60, "troskel": 50.0, "voting_open": True, "möjliga": P("röstning")},
+        {"votes": 60, "troskel": None, "voting_open": False, "möjliga": P("beslut:ja")},
     ])
 
     steps, left_out = statistik.funnel(df)
 
-    assert steps == {"inlämnade": 4, "nådde Tröskeln": 3, "Etiketten säger utfallet": 2, "ja": 1}
+    assert steps == {"inlämnade": 4, "nådde Tröskeln": 3, "beslutade": (2, 3), "ja eller delvis": (1, 2)}
     assert left_out == {"röstning pågår": 1, "ingen Tröskel": 1, "inga röster": 0}
 
 
-# --- stale Etiketter -----------------------------------------------------
+# --- Etiketter that may never have been updated ---------------------------
 
 
-def test_stale_gives_days_since_the_vote_ended_for_closed_utreds():
+def test_stale_gives_days_since_the_vote_ended_for_closed_beredning():
     df = frame([
-        {"grupp": "utreds", "voting_open": False, "end_date": pd.Timestamp("2026-11-01")},
-        {"grupp": "utreds", "voting_open": False, "end_date": pd.NaT},
-        {"grupp": "utreds", "voting_open": True, "end_date": pd.Timestamp("2026-12-01")},
-        {"grupp": "ja", "voting_open": False, "end_date": pd.Timestamp("2020-01-01")},
-        {"grupp": "utreds", "voting_open": False, "end_date": pd.Timestamp("2027-01-31")},
+        {"möjliga": P("beredning"), "voting_open": False, "end_date": pd.Timestamp("2026-11-01")},
+        {"möjliga": P("beredning"), "voting_open": False, "end_date": pd.NaT},
+        {"möjliga": P("beredning"), "voting_open": True, "end_date": pd.Timestamp("2026-12-01")},
+        {"möjliga": P("beslut:ja"), "voting_open": False, "end_date": pd.Timestamp("2020-01-01")},
+        {"möjliga": P("beredning|beslut:*"), "voting_open": False, "end_date": pd.Timestamp("2026-10-02")},
+        {"möjliga": P("beredning"), "voting_open": False, "end_date": pd.Timestamp("2027-01-31")},
     ])
 
     kept, left_out = statistik.stale(df, as_of=date(2026, 12, 1))
+    maybe, _ = statistik.stale(df, as_of=date(2026, 12, 1), certain=False)
 
     assert list(kept["days"]) == [30]
     assert left_out == {"inget slutdatum": 1, "röstning pågår": 1, "slutdatum efter körningen": 1}
+    assert list(maybe["days"]) == [60]
