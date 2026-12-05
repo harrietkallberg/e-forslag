@@ -71,23 +71,16 @@ def good_row(key, **over):
 # --- picking Förslag -----------------------------------------------------
 
 
-def test_first_pass_picks_forslag_at_80_percent_of_troskel_or_more(repo):
-    picked, left_out = g.pick(g.load_forslag(repo), alla=False)
-    assert [f.key for f in picked] == ["a-1/2", "a-1/3"]
-    assert left_out == {"utan Tröskel": 1, "under 80 % av Tröskeln": 2}
-
-
-def test_alla_picks_every_forslag(repo):
-    picked, left_out = g.pick(g.load_forslag(repo), alla=True)
-    assert [f.key for f in picked] == ["a-1/1", "a-1/2", "a-1/3", "a-1/4", "b-2/9"]
-    assert left_out == {}
+def test_every_forslag_is_graded_whatever_its_votes(repo):
+    forslag = g.load_forslag(repo)
+    assert [f.key for f in forslag] == ["a-1/1", "a-1/2", "a-1/3", "a-1/4", "b-2/9"]
 
 
 def test_forslag_that_already_have_a_row_are_skipped(repo, tmp_path):
     grades = tmp_path / "betyg.csv"
     g.append_rows(grades, [g.complete(good_row("a-1/2"), "abc", "m")])
-    picked, _ = g.pick(g.load_forslag(repo), alla=False)
-    assert [f.key for f in g.not_yet_graded(picked, grades)] == ["a-1/3"]
+    picked = g.load_forslag(repo)
+    assert [f.key for f in g.not_yet_graded(picked, grades)] == ["a-1/1", "a-1/3", "a-1/4", "b-2/9"]
 
 
 # --- checking rows against the scales ------------------------------------
@@ -179,7 +172,7 @@ def run_with(repo, tmp_path, answers, **kw):
         return json.dumps(answer(batch_text) if callable(answer) else answer), "fake-model"
 
     grades = tmp_path / "betyg.csv"
-    picked, _ = g.pick(g.load_forslag(repo), alla=False)
+    picked = [f for f in g.load_forslag(repo) if f.key in ("a-1/2", "a-1/3")]
     result = g.run(
         picked,
         grades=grades,

@@ -58,7 +58,6 @@ NYCKELORD_MAX_WORDS = 2
 NYCKELORD_SEP = "; "
 VOCABULARY_LIMIT = 300  # most used Nyckelord sent with each batch
 
-FIRST_PASS_SHARE = 0.8  # of the Kommun's Tröskel
 SAMPLE_SEED = 142
 
 KAN_INTE = "kan inte bedömas"
@@ -141,26 +140,6 @@ def load_forslag(repo_root: Path = REPO_ROOT) -> list[Forslag]:
                 link=f.get("link") or "",
             ))
     return out
-
-
-def pick(forslag: Iterable[Forslag], alla: bool) -> tuple[list[Forslag], dict[str, int]]:
-    """The Förslag to grade, and how many were left out and why.
-
-    The first pass takes every Förslag at 80 % of its Kommun's Tröskel or more.
-    With `alla`, every Förslag is taken.
-    """
-    picked: list[Forslag] = []
-    left_out: dict[str, int] = {}
-    for f in forslag:
-        if alla:
-            picked.append(f)
-        elif f.troskel is None:
-            left_out["utan Tröskel"] = left_out.get("utan Tröskel", 0) + 1
-        elif f.votes is None or f.votes < FIRST_PASS_SHARE * f.troskel:
-            left_out["under 80 % av Tröskeln"] = left_out.get("under 80 % av Tröskeln", 0) + 1
-        else:
-            picked.append(f)
-    return picked, left_out
 
 
 # --- the grades table ----------------------------------------------------
@@ -628,7 +607,6 @@ def main(argv: list[str] | None = None) -> int:
     grade = sub.add_parser("betygsatt", help="betygsätt Förslag som saknar rad i betyg.csv")
     grade.add_argument("--dokument", type=Path, default=os.environ.get("GENOMFORBARHET_DOKUMENT"),
                        help="mappen med dokumenten i kallor.csv (eller GENOMFORBARHET_DOKUMENT)")
-    grade.add_argument("--alla", action="store_true", help="betygsätt alla Förslag, inte bara första omgången")
     grade.add_argument("--batch", type=int, default=20, help="Förslag per anrop (20)")
     grade.add_argument("--max-forsok", type=int, default=3, help="försök per Förslag och körning (3)")
     grade.add_argument("--modell", help="modell att be claude använda")
@@ -680,10 +658,8 @@ def grade_command(args: argparse.Namespace) -> int:
     prompt = PROMPT_PATH.read_text(encoding="utf-8")
     galler = load_galler()
     system = build_system(prompt, sources, args.dokument, galler)
-    picked, left_out = pick(load_forslag(), alla=args.alla)
-    for reason, n in left_out.items():
-        print(f"Utanför den här omgången: {n} Förslag {reason}")
-    print(f"{len(picked)} Förslag valda, {len(not_yet_graded(picked, GRADES_PATH))} utan betyg")
+    picked = load_forslag()
+    print(f"{len(picked)} Förslag, {len(not_yet_graded(picked, GRADES_PATH))} utan betyg")
     result = run(
         picked,
         grades=GRADES_PATH,
