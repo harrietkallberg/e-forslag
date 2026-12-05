@@ -337,8 +337,10 @@ def stale(df: pd.DataFrame, as_of: date, certain: bool = True) -> tuple[pd.DataF
     """Förslag possibly still under beredning, with the days since their vote ended in `days`.
 
     certain=True: the Etikett says beredning and nothing else ("Utreds").
-    certain=False: beredning is one of several open Tillstånd ("Vidare"), so
-    the Förslag may as well be decided. Needs `möjliga`. Leaves out open
+    certain=False: the Etikett says it went further, not whether it has been
+    decided since ("Vidare"): beredning is open, so is some beslut, and no
+    stoppad is. An empty or archive-only Etikett (every Tillstånd open) is in
+    neither, since nothing says it reached beredning. Needs `möjliga`. Leaves out open
     votes, missing end dates, and end dates after `as_of` (a few closed
     Förslag carry one), so no age is negative.
     """
@@ -346,7 +348,7 @@ def stale(df: pd.DataFrame, as_of: date, certain: bool = True) -> tuple[pd.DataF
     if certain:
         picked = df[df["möjliga"].map(lambda s: s == only)]
     else:
-        picked = df[df["möjliga"].map(lambda s: "beredning" in s and s != only)]
+        picked = df[df["möjliga"].map(lambda s: "beredning" in s and s != only and not s & STOPPAD)]
     as_of = pd.Timestamp(as_of)
     open_ = picked["voting_open"].astype(bool)
     no_end = ~open_ & picked["end_date"].isna()
