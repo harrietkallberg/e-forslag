@@ -8,12 +8,9 @@ Input to the statistics notebook (#136): how realistic each Förslag is to carry
 
 ## What gets graded
 
-The first pass takes every Förslag at 80 % of its Kommun's Tröskel or more: **2,734 of 8,123** (data as of 2026-12-05). Left out:
+Every Förslag: **8,123** (data as of 2026-12-05), whatever its votes and whether or not its Kommun has a Tröskel. At 20 per batch that is about 400 calls, spread over several runs as the subscription's usage limit allows.
 
-- 5,363 under 80 % of the Tröskel, or with no vote count
-- 26 at Arvidsjaur, the one Kommun with no Tröskel
-
-`--alla` extends the run to every Förslag, with the same prompt and table.
+An earlier version took only Förslag at 80 % of their Tröskel or more (2,734) as a first pass. It was dropped on 2026-12-05: Gäller, Nyckelord, Kortbeskrivning and Rådighet are wanted for every Förslag, including the many that never came near the Tröskel.
 
 ## The scales
 
@@ -36,7 +33,7 @@ The Gäller labels are broad. Nyckelord name what a Förslag is about more speci
 
 **What Claude returns.** One to three per Förslag, the most central first. Each is the thing the Förslag is about: a Swedish noun in lowercase, singular base form, at most two words. Not allowed: place or Kommun names, actions, vague words, or a Gäller label. The script refuses rows with no Nyckelord, more than three, a repeated word, capitals, more than two words in one, or a Gäller label. Like any row off its scale, the Förslag is then retried.
 
-**Keeping one word for one thing.** Across about 140 separate calls, Claude would drift between variants such as hastighetsgräns, hastighetsbegränsning and fartgräns. Two steps keep the words together:
+**Keeping one word for one thing.** Across about 400 separate calls, Claude would drift between variants such as hastighetsgräns, hastighetsbegränsning and fartgräns. Two steps keep the words together:
 
 1. **Reuse during the run.** Each batch also carries the Nyckelord used so far, read from `betyg.csv`: the 300 most used, most used first. The prompt says to reuse one of them word for word when it fits and coin a new one only when none does. Because the list is read from `betyg.csv`, it survives a stopped run. It goes in the batch message, not the system prompt, so the cached documents stay cached. The cost is that early batches shape the vocabulary, so the words depend somewhat on the order of the run. Step 2 evens that out.
 2. **Merge afterwards.** `sammanslagning` sends every distinct Nyckelord with its count to Claude, with [`sammanslagning-prompt.md`](0142-genomforbarhet/sammanslagning-prompt.md). Claude proposes which words mean the same thing, such as fartgräns → hastighetsbegränsning. A word may only be merged into another word in the list that is itself kept as it is, so there are no new words and no chains. The proposal goes to `nyckelord-sammanslagning.csv` (`nyckelord`, `antal`, `sammanslagen`, `granskad`), which is never overwritten. You review it and set `granskad`. Figures use the merged word, and the raw Nyckelord stay in `betyg.csv`, so any merge can be undone.
