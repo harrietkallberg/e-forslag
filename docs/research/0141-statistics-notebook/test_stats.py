@@ -271,6 +271,15 @@ def test_the_footnote_names_only_the_kind_there_is_and_one_municipality():
         "Alla gäller en verifierad Tröskel. Där räknar vi med det Etiketten säger.")
 
 
+def test_the_footnote_names_the_municipalities_with_most_of_the_conflicts():
+    below = "under, men inte för få röster"
+    df = pd.DataFrame({"municipality_id": ["a"] * 6 + ["b"] * 3 + ["c"],
+                       "municipality": ["Östersund"] * 6 + ["Västervik"] * 3 + ["Nybro"],
+                       "threshold_kind": ["verifierad"] * 10, "vote_conflict": [below] * 10})
+
+    assert "6 av dem hos Östersund och 3 hos Västervik. " in stats.vote_conflict_footnote(df)
+
+
 def test_no_footnote_when_nothing_disagrees():
     assert stats.vote_conflict_footnote(pd.DataFrame({"municipality_id": ["a"], "vote_conflict": [""]})) == ""
 
