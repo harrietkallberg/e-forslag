@@ -270,7 +270,7 @@ def test_documents_are_read_in_full_from_the_documents_folder(tmp_path):
     docs.mkdir()
     (docs / "kl.txt").write_text("Hela lagen.", encoding="utf-8")
     sources = g.load_sources(write_sources(tmp_path, [source("kl", "kl.txt")]))
-    system = g.build_system("PROMPT", sources, docs, ["Kultur och fritid"])
+    system = g.build_system("PROMPT", sources, docs, ["Kultur och fritid"], tmp_path / "sources")
     assert "PROMPT" in system and "Hela lagen." in system and 'id="kl"' in system
     assert "- Kultur och fritid" in system
 
@@ -278,14 +278,39 @@ def test_documents_are_read_in_full_from_the_documents_folder(tmp_path):
 def test_a_missing_document_stops_before_any_call(tmp_path):
     sources = g.load_sources(write_sources(tmp_path, [source("kl", "saknas.txt")]))
     with pytest.raises(g.RunFailed, match="saknas.txt"):
-        g.build_system("PROMPT", sources, tmp_path, ["A"])
+        g.build_system("PROMPT", sources, tmp_path, ["A"], tmp_path / "sources")
+
+
+def test_a_document_missing_from_the_folder_is_read_from_the_committed_sources(tmp_path):
+    docs, committed = tmp_path / "docs", tmp_path / "sources"
+    docs.mkdir()
+    committed.mkdir()
+    (committed / "regler.md").write_text("Reglerna.", encoding="utf-8")
+    sources = g.load_sources(write_sources(tmp_path, [source("regler", "regler.md")]))
+    assert "Reglerna." in g.build_system("PROMPT", sources, docs, ["A"], committed)
+
+
+def test_the_committed_copy_wins_over_the_folder(tmp_path):
+    docs, committed = tmp_path / "docs", tmp_path / "sources"
+    docs.mkdir()
+    committed.mkdir()
+    (docs / "regler.md").write_text("Gammal kopia.", encoding="utf-8")
+    (committed / "regler.md").write_text("Reglerna.", encoding="utf-8")
+    sources = g.load_sources(write_sources(tmp_path, [source("regler", "regler.md")]))
+    system = g.build_system("PROMPT", sources, docs, ["A"], committed)
+    assert "Reglerna." in system and "Gammal kopia." not in system
+
+
+def test_the_source_list_lives_in_the_sources_folder():
+    assert g.SOURCES_PATH == g.SOURCES_DIR / "sources.csv"
+    assert g.SOURCES_PATH.exists()
 
 
 def test_a_document_that_is_not_text_is_refused(tmp_path):
     (tmp_path / "kl.pdf").write_bytes(b"%PDF")
     sources = g.load_sources(write_sources(tmp_path, [source("kl", "kl.pdf")]))
     with pytest.raises(g.RunFailed, match="text"):
-        g.build_system("PROMPT", sources, tmp_path, ["A"])
+        g.build_system("PROMPT", sources, tmp_path, ["A"], tmp_path / "sources")
 
 
 def test_ingen_source_cannot_be_a_source_id(tmp_path):
