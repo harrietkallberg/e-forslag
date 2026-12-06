@@ -33,6 +33,20 @@ def write_readings(tmp_path, rows):
 # --- loading -------------------------------------------------------------
 
 
+def test_load_gives_ostersund_its_earlier_threshold_before_2026(tmp_path):
+    repo = write_repo(tmp_path, [
+        {"id": "ostersund-2380", "name": "Östersund", "troskel": {"kind": "verifierad", "votes": 65}},
+    ], {"ostersund-2380": [proposal("old", end_date="2025-12-31"), proposal("new", end_date="2026-01-01"),
+                           proposal("none", end_date=None)]})
+
+    df = stats.load(repo).set_index("id")
+
+    assert df.loc["old", "threshold"] == 25
+    assert df.loc["new", "threshold"] == 65
+    assert df.loc["none", "threshold"] == 65
+    assert (df["threshold_kind"] == "verifierad").all()
+
+
 def test_load_reads_every_municipality_with_its_threshold(tmp_path):
     repo = write_repo(tmp_path, [
         {"id": "a-1", "name": "A", "troskel": {"kind": "verifierad", "votes": 50}},

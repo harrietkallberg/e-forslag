@@ -6,7 +6,7 @@ Input to choosing the statistics page's figures (#136). The figures are in the n
 
 How each Etikett is read is our judgement (ADR-0012). [`label-states.csv`](0141-statistics-notebook/label-states.csv) lists the Tillstånd each Etikett leaves open, and the votes against the Tröskel narrow them (CONTEXT.md: Tillstånd, Möjliga Tillstånd). Every reading in the table was reviewed by Harriet on 2026-12-06. A new Etikett from the nightly fetch shows up as missing from the table until it gets a row of its own.
 
-The Tröskel of twelve Kommuner in `data/kommuner.json` was corrected on 2026-12-06 from Harriet's summary of each Kommun's rules (`e-forslag-regler-per-kommun.md`): Ånge, Ljusdal, Östersund, Gotland, Bromölla, Västervik, Mark, Motala, Piteå, Vännäs, Hörby and Arvidsjaur. All twelve are now verifierad.
+The Tröskel of twelve Kommuner in `data/kommuner.json` was corrected on 2026-12-06 from Harriet's summary of each Kommun's rules (`e-forslag-regler-per-kommun.md`): Ånge, Ljusdal, Östersund, Gotland, Bromölla, Västervik, Mark, Motala, Piteå, Vännäs, Hörby and Arvidsjaur. All twelve are now verifierad. Östersund's Förslag from before 2026 are measured against its earlier 25, a stopgap in `stats.py` until #156.
 
 Each section of the notebook ends in an *Insikt*: a sentence in Swedish, generated from the data by `stats.py` and tested, written so it can go on the page as it is.
 
@@ -15,8 +15,8 @@ Each section of the notebook ends in an *Insikt*: a sentence in Swedish, generat
 **1. The material is young and uneven.** 31 of 53 Kommuner have their first Förslag in 2024 or later. Göteborg alone has 1,789 of the 8,177 (22 %), and it is the only Kommun with Förslag from 2017–2018. Förslag per year rise from 412 (2017) to 1,836 (2026), mostly because Kommuner join, so a national trend line would mislead unless it holds the set of Kommuner fixed.
 *Caveats:* this is when Förslag start in the data, not when the Kommun started taking them. 706 Förslag have no end date. The first nightly fetch marked 648 Förslag Ej längre listad (most at Gävle, Boden, Piteå and Sundsvall).
 
-**2. Förslag bunch just over the Tröskel, with a verifierad Tröskel too.** With a verifierad Tröskel, 113 Förslag land at 80–99 % of it and 500 at 100–124 %; with an uppskattad one, 89 and 228. Since a hand-checked Tröskel shows it as clearly, it is likely real: votes stop once the Tröskel is reached, or supporters push a Förslag over it. 24 % reach a verifierad Tröskel and 39 % an uppskattad one, and the share mostly reflects where the Tröskel is set (4 % at Lerum to 76 % at Flen, among Kommuner with at least 30 Förslag).
-*Caveats:* every Förslag is measured against today's Tröskel. Where it has changed (Östersund rose from 25 to 65 in 2026), older Förslag are measured against a rule that wasn't in force yet.
+**2. Förslag bunch just over the Tröskel, with a verifierad Tröskel too.** With a verifierad Tröskel, 103 Förslag land at 80–99 % of it and 529 at 100–124 %; with an uppskattad one, 89 and 228. Since a hand-checked Tröskel shows it as clearly, it is likely real: votes stop once the Tröskel is reached, or supporters push a Förslag over it. 27 % reach a verifierad Tröskel and 39 % an uppskattad one, and the share mostly reflects where the Tröskel is set (4 % at Lerum to 76 % at Flen, among Kommuner with at least 30 Förslag).
+*Caveats:* every Förslag is measured against today's Tröskel. Östersund's Förslag from before 2026 are the exception, measured against its earlier 25. Where a Tröskel changed at a time we don't know (Västervik, Lerum), older Förslag are measured against a rule that wasn't in force yet.
 
 **3. How far we can map the Förslag (section 3).** Of 8,177 Förslag today, 343 are aktiv. Of the 7,834 arkiverade, we can map 6,426 fully (82 %: one Tillstånd), 592 partly (8 %: we know whether the Förslag is done, but not everything) and 816 not even that far (10 %). That depends on how the Kommun writes: among Kommuner with at least 30 Förslag, the share mapped fully or partly goes from 6 % at Robertsfors to 100 % at 11 Kommuner. 99 Etikett texts are in use, 21 of them at more than one Kommun ("Utreds ej, för få röster" at 24), and nothing in the data says whether they mean the same thing there.
 *Figures:* the label table with each text's level; every Förslag by level; the same per Kommun.
@@ -33,9 +33,9 @@ The middle case assumes Kommuner with unclear Etiketter decide like those with c
 
 **6. The pågår ones look never updated.** The 705 Förslag whose Etikett can only mean beredning ("Utreds", "Inväntar beslut") ended their vote a median 17 months ago, and 399 of 701 more than a year ago (4 have no end date before today). The Etikett was most likely never updated after a beslut. On the page this belongs as a note on pågår, not a figure of its own.
 
-**7. Where the votes and the Etikett disagree, a changed Tröskel is what's wrong.** There are 172 such Förslag at 11 Kommuner, all below the Tröskel yet labelled as gone further. Before the Tröskel was corrected there were 25 at 14 Kommuner. The correction removed the estimates that were a few votes off (Hörby, Ljusdal, Ånge, Bromölla) and Gotland's, but it measures every Förslag against today's rule:
-- **Östersund (129):** 65 from 2026, 25 before. All 129 reached 25; until February 2026 Förslag at 35–57 votes still went further.
+**7. Where the votes and the Etikett disagree, a changed Tröskel is what's wrong.** There are 47 such Förslag at 11 Kommuner, all below the Tröskel yet labelled as gone further. Before the Tröskel was corrected there were 25 at 14 Kommuner. The correction removed the estimates that were a few votes off (Hörby, Ljusdal, Ånge, Bromölla) and Gotland's. Östersund (65 from 2026, 25 before) is measured against the rule of each Förslag's time. What is left:
 - **Västervik (30):** the page says 30, but its Etiketter follow 20, the value we had. These went further at 20–29 votes in 2022–2026.
+- **Östersund (4):** went further at 35–57 votes in January–February 2026, so the 65 likely took effect a little after New Year.
 - **Lerum (4):** beslut at 64–237 votes in 2020–2021, against today's 500.
 - A single Förslag here and there taken further anyway (one at Hörby, at 20 votes).
 
@@ -45,7 +45,7 @@ The Etikett stands in every case, so none of these moves a figure in sections 3�
 ## Next steps
 
 - **Read each new Etikett.** When the nightly fetch brings one in, add a row to `label-states.csv`, review it, and re-run the notebook. The Etikett figures are marked unreviewed until every Etikett in use is reviewed.
-- **A Tröskel with dates.** Östersund, Västervik and Lerum have changed their Tröskel (finding 7). Measuring each Förslag against the rule of its own time needs a Tröskel with dates in `data/kommuner.json`, and the date of Västervik's change.
+- **A Tröskel with dates** (#156, low priority). Östersund, Västervik and Lerum have changed their Tröskel (finding 7). Östersund is handled by a stopgap in `stats.py`; the fix is a Tröskel with dates in `data/kommuner.json`, and the dates of Västervik's and Lerum's changes.
 - **Choose the page's figures** in #136's closing grill. Rådighet, Gäller and Nyckelord join once the #142 run and its sample review are done, in the same form: a table, a figure and an Insikt.
 
 ## Running it
