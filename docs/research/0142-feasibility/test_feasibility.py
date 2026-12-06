@@ -301,6 +301,21 @@ def test_the_committed_copy_wins_over_the_folder(tmp_path):
     assert "Reglerna." in system and "Gammal kopia." not in system
 
 
+def test_without_a_documents_folder_only_the_committed_sources_are_read(tmp_path):
+    committed = tmp_path / "sources"
+    committed.mkdir()
+    (committed / "kl.txt").write_text("Hela lagen.", encoding="utf-8")
+    sources = g.load_sources(write_sources(tmp_path, [source("kl", "kl.txt"), source("pbl", "pbl.txt")]))
+    with pytest.raises(g.RunFailed, match="pbl.txt"):
+        g.build_system("PROMPT", sources, None, ["A"], committed)
+    assert "Hela lagen." in g.build_system("PROMPT", sources[:1], None, ["A"], committed)
+
+
+def test_every_listed_source_is_committed():
+    missing = [s["path"] for s in g.load_sources() if not (g.SOURCES_DIR / s["path"]).exists()]
+    assert missing == []
+
+
 def test_the_source_list_lives_in_the_sources_folder():
     assert g.SOURCES_PATH == g.SOURCES_DIR / "sources.csv"
     assert g.SOURCES_PATH.exists()
