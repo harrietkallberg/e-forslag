@@ -12,6 +12,6 @@ Svara **bara** med en JSON-lista, ingen text före eller efter:
 
 ```json
 [
-  {"nyckelord": "fartgräns", "sammanslagen": "hastighetsbegränsning"}
+  {"keyword": "fartgräns", "merged_into": "hastighetsbegränsning"}
 ]
 ```

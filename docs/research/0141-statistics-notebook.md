@@ -2,9 +2,9 @@
 
 # What every Kommun's Förslag say: material, Tröskel, Etiketter
 
-Input to choosing the statistics page's figures (#136). The figures are in the notebook [`0141-statistics-notebook/statistik.ipynb`](0141-statistics-notebook/statistik.ipynb), committed with its outputs. It reads only the committed `data/` as of 2026-12-05: 53 Kommuner, 8,123 Förslag.
+Input to choosing the statistics page's figures (#136). The figures are in the notebook [`0141-statistics-notebook/statistics.ipynb`](0141-statistics-notebook/statistics.ipynb), committed with its outputs. It reads only the committed `data/` as of 2026-12-05: 53 Kommuner, 8,123 Förslag.
 
-The Etikett grouping is our judgement (ADR-0012) and lives in [`etikett-grupper.csv`](0141-statistics-notebook/etikett-grupper.csv). It was seeded from the #126 prototype's sort (an LLM's reading of the Etikett text alone) and **nobody has reviewed it yet**. Findings 6 and 7 depend on it and are a draft until the table is reviewed.
+How each Etikett is read is our judgement (ADR-0012). [`label-states.csv`](0141-statistics-notebook/label-states.csv) lists the Tillstånd each Etikett leaves open; the votes against the Tröskel then narrow them (CONTEXT.md: Tillstånd, Möjliga Tillstånd). Every count over them is a range, from the Förslag surely in to those that may be. The table started from the #126 prototype's sort and **nobody has reviewed it yet**. Findings 6 and 7 depend on it and are a draft until it is reviewed.
 
 ## Findings
 
@@ -16,7 +16,7 @@ The Etikett grouping is our judgement (ADR-0012) and lives in [`etikett-grupper.
 *Figures:* Förslag per year (n = 7,418); the Kommun × year table.
 *Caveats:* 705 Förslag have no end date and are left out, mostly at Mark, Nybro, Söderhamn, Piteå and Orust. Years come from the end date; there is no start date. 2026 is partial, and 158 Förslag end in 2027 (open for votes).
 
-**3. Open, closed, Ej längre listad.** 364 Förslag are open for votes and 7,759 are closed. None are Ej längre listad yet: the mark is set by the nightly fetch (#129), which hasn't run on this data.
+**3. Aktiv, arkiverad, Ej längre listad.** 364 Förslag are aktiv (open for votes) and 7,759 arkiverade. None are Ej längre listad yet: the mark is set by the nightly fetch (#129), which hasn't run on this data.
 
 **4. About a third of closed Förslag reach the Tröskel.** Of 7,008 closed Förslag with a Tröskel and known votes, 2,446 reached it: 27 % with a verifierad Tröskel (n = 3,561, 23 Kommuner) and 43 % with an uppskattad one (n = 3,447, 29 Kommuner). The shares differ a lot between Kommuner. Among the 37 Kommuner with at least 30 such Förslag, they range from 4 % at Lerum (Tröskel 500) to 78 % at Flen (Tröskel 10), so a national share mostly reflects where the Tröskel is set. The 15 smaller Kommuner swing further (0 % to 100 %) on 1–29 Förslag each.
 *Figures:* the votes ÷ Tröskel histograms; the per-Kommun table.
@@ -25,19 +25,19 @@ The Etikett grouping is our judgement (ADR-0012) and lives in [`etikett-grupper.
 **5. Förslag bunch just over the Tröskel, not just under it, and verifierad Tröskel show it too.** With a verifierad Tröskel, 63 Förslag land at 80–99 % and 402 at 100–124 %. With an uppskattad one it's 119 and 294. The prototype explained the bunching as an uppskattad Tröskel checking itself. A verifierad Tröskel shows the jump just as clearly, so it is more likely real: votes stop once the Tröskel is reached, or supporters push a Förslag over it. Worth a figure on the page.
 *Figures:* the bands table and the histograms (bins of 10 %; the line marks the Tröskel).
 
-**6. Few Etiketter say how a Förslag went (draft).** Of the 2,446 Förslag that reached the Tröskel, only 538 have an Etikett grouped ja or nej, and 114 are ja. Most are utreds (1,047) or oklart (721). Only 9 Kommuner have any Etikett grouped ja, and Göteborg has 72 of the 120. A national "how many were approved" figure would really describe Göteborg and the Kommuner that write outcomes.
-*Figures:* the funnel and its split by Tröskel kind; the groups among those that reached the Tröskel.
-*Caveats:* unreviewed grouping. 16 Förslag grouped för få röster reached the Tröskel, which points to an Etikett meaning something else at that Kommun, or a wrong Tröskel. The same Etikett text can mean different things at different Kommuner.
+**6. Few Etiketter say how a Förslag went (draft).** Of the 2,446 Förslag that reached the Tröskel, between 1,041 and 1,748 were decided, and between 114 and 1,327 got a ja or delvis. The range is that wide because most Etiketter don't say: "Förslag som gått vidare", "Vidare", archive names. Across all 7,759 arkiverade Förslag, ja is between 70 and 1,424. Only a few Kommuner write outcomes, and Göteborg holds most of the ja. A national "how many were approved" figure would really describe them.
+*Figures:* the ranges table, the funnel and its split by Tröskel kind; Läge against Utfall among those that reached the Tröskel.
+*Caveats:* unreviewed readings. For 28 Förslag, at 17 Kommuner, the votes and the Etikett disagree, and the Etikett stands (the footnote under the ranges): 8 reached the Tröskel with an Etikett saying för få röster, which points to a wrong Tröskel or an Etikett meaning something else there.
 
-**7. Most utreds Etiketter look stale (draft).** For 1,012 closed Förslag grouped utreds, the median time since the vote ended is 19 months. 605 ended over 12 months ago and 436 over 24. A few Kommuner hold most of them: Östersund ("Förslag som gått vidare", 189), Hudiksvall, Bollnäs and Boden ("Utreds", 102–133 each).
-*Figures:* the months-since histogram and the per-Kommun table.
-*Caveats:* 50 Förslag without an end date are left out, and 5 closed ones whose end date is after the run date. An old utreds may be a decision the Kommun never wrote back to the feed, not slow work. Measured to the run date.
+**7. Many Etiketter look never updated (draft).** 693 Förslag have an Etikett that can only mean beredning ("Utreds", "Inväntar beslut"); the median time since their vote ended is 18 months, 399 ended over 12 months ago and 303 over 24. Another 463 have an Etikett that says only that they went further ("Vidare", "Förslag som gått vidare"), median 16 months; those may well be decided since. Hudiksvall, Bollnäs and Boden ("Utreds") hold most of the first; Östersund (189) and Gävle ("Utreds/beslutade", 125) most of the second.
+*Figures:* the two months-since histograms and the per-Kommun table.
+*Caveats:* Förslag without an end date, or with one after the run date, are left out. An old beredning may be a decision the Kommun never wrote back to the feed, not slow work. Measured to the run date.
 
 ## Next steps
 
-- **Review the grouping table.** Set `granskad` to `ja` on each row you agree with, change the rest, then re-run the notebook. The funnel and stale figures drop their unreviewed mark once every Etikett in use is reviewed.
+- **Review the grouping table.** In `label-states.csv`, set `reviewed` to `ja` on each row you agree with, change the rest, then re-run the notebook. The Etikett figures drop their unreviewed mark once every Etikett in use is reviewed.
 - **Choose the page's figures** in #136's closing grill.
 
 ## Running it
 
-From `docs/research/0141-statistics-notebook/`: `pip install -r requirements.txt` (in a virtualenv of its own, separate from the fetch), then `jupyter nbconvert --to notebook --execute --inplace statistik.ipynb`. Run `pytest` for the tests of `statistik.py`.
+From `docs/research/0141-statistics-notebook/`: `pip install -r requirements.txt` (in a virtualenv of its own, separate from the fetch), then `jupyter nbconvert --to notebook --execute --inplace statistics.ipynb`. Run `pytest` for the tests of `stats.py`.
