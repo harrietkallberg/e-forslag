@@ -324,7 +324,7 @@ def bands(shares: pd.Series) -> dict[str, int]:
 
 
 def funnel(df: pd.DataFrame) -> tuple[dict, dict[str, int]]:
-    """Submitted -> reached the threshold -> decided -> ja or delvis.
+    """Submitted -> reached the threshold -> decided -> ja or delvis (yes or partly).
 
     Population: arkiverade proposals whose municipality has a threshold and
     whose votes are known. Needs a `possible_states` column. The first two
@@ -340,10 +340,10 @@ def funnel(df: pd.DataFrame) -> tuple[dict, dict[str, int]]:
         "submitted": len(kept),
         "reached_threshold": len(reached),
         "decided": bounds(reached["possible_states"], DECIDED),
-        "ja_or_delvis": bounds(reached["possible_states"], {"beslut:ja", "beslut:delvis"}),
+        "yes_or_partly": bounds(reached["possible_states"], {"beslut:ja", "beslut:delvis"}),
     }
     left_out = {
-        "aktiv": int(open_.sum()),
+        "active": int(open_.sum()),
         "no threshold": int(no_threshold.sum()),
         "no votes": int(no_votes.sum()),
     }
@@ -378,6 +378,6 @@ def stale(df: pd.DataFrame, as_of: date, certain: bool = True) -> tuple[pd.DataF
     kept["days"] = (as_of - kept["end_date"]).dt.days
     return kept, {
         "no end date": int(no_end.sum()),
-        "aktiv": int(open_.sum()),
+        "active": int(open_.sum()),
         "end date after the run": int(future.sum()),
     }
