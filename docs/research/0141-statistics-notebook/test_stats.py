@@ -312,8 +312,8 @@ def test_funnel_counts_submitted_and_reached_and_ranges_decided_and_ja():
 
     steps, left_out = stats.funnel(df)
 
-    assert steps == {"submitted": 4, "reached_threshold": 3, "decided": (2, 3), "ja_or_delvis": (1, 2)}
-    assert left_out == {"aktiv": 1, "no threshold": 1, "no votes": 0}
+    assert steps == {"submitted": 4, "reached_threshold": 3, "decided": (2, 3), "yes_or_partly": (1, 2)}
+    assert left_out == {"active": 1, "no threshold": 1, "no votes": 0}
 
 
 # --- Etiketter that may never have been updated ---------------------------
@@ -333,7 +333,7 @@ def test_stale_gives_days_since_the_vote_ended_for_closed_beredning():
     maybe, _ = stats.stale(df, as_of=date(2026, 12, 1), certain=False)
 
     assert list(kept["days"]) == [30]
-    assert left_out == {"no end date": 1, "aktiv": 1, "end date after the run": 1}
+    assert left_out == {"no end date": 1, "active": 1, "end date after the run": 1}
     assert list(maybe["days"]) == [60]
 
 
