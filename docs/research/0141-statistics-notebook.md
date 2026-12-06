@@ -4,7 +4,7 @@
 
 Input to choosing the statistics page's figures (#136). The figures are in the notebook [`0141-statistics-notebook/statistics.ipynb`](0141-statistics-notebook/statistics.ipynb), committed with its outputs. It reads only the committed `data/` as of 2026-12-06, after the first nightly fetch: 53 Kommuner, 8,177 Förslag, 7,834 of them arkiverade.
 
-How each Etikett is read is our judgement (ADR-0012). [`label-states.csv`](0141-statistics-notebook/label-states.csv) lists the Tillstånd each Etikett leaves open, and the votes against the Tröskel narrow them (CONTEXT.md: Tillstånd, Möjliga Tillstånd). **Nobody has reviewed the table yet**, so findings 4–7 are a draft.
+How each Etikett is read is our judgement (ADR-0012). [`label-states.csv`](0141-statistics-notebook/label-states.csv) lists the Tillstånd each Etikett leaves open, and the votes against the Tröskel narrow them (CONTEXT.md: Tillstånd, Möjliga Tillstånd). **The table is not marked reviewed yet**, so findings 3–7 are a draft.
 
 Each section of the notebook ends in an *Insikt*: a sentence in Swedish, generated from the data by `stats.py` and tested, written so it can go on the page as it is.
 
@@ -16,11 +16,16 @@ Each section of the notebook ends in an *Insikt*: a sentence in Swedish, generat
 **2. Förslag bunch just over the Tröskel, with a verifierad Tröskel too.** With a verifierad Tröskel, 63 Förslag land at 80–99 % of it and 408 at 100–124 %; with an uppskattad one, 120 and 299. Since a hand-checked Tröskel shows it as clearly, it is likely real: votes stop once the Tröskel is reached, or supporters push a Förslag over it. 26 % reach a verifierad Tröskel and 38 % an uppskattad one, and the share mostly reflects where the Tröskel is set (4 % at Lerum to 76 % at Flen, among Kommuner with at least 30 Förslag).
 *Caveats:* every Förslag is measured against today's Tröskel.
 
-**3. The Etiketter, as read (table 1).** 99 Etikett texts are in use on arkiverade Förslag, plus 372 Förslag with none. Read on its own, the Etikett says both where a Förslag ended up and what was decided for 76 % of them; with the votes against the Tröskel, 82 %. That share depends on how the Kommun writes: from 6 % at Robertsfors to 100 % at five Kommuner. 21 texts are used by more than one Kommun ("Utreds ej, för få röster" by 24), and nothing in the data says whether they mean the same thing there.
-*Figures:* the label table; per Kommun, the share whose Läge and Utfall are clear.
+**3. How far we can map the Förslag (section 3).** Of 8,177 Förslag today, 343 are aktiv. Of the 7,834 arkiverade, we can map 6,418 fully (82 %: one Tillstånd), 600 partly (8 %: we know whether the Förslag is done, but not everything) and 816 not even that far (10 %). That depends on how the Kommun writes: among Kommuner with at least 30 Förslag, the share mapped fully or partly goes from 6 % at Robertsfors to 100 % at 11 Kommuner. 99 Etikett texts are in use, 21 of them at more than one Kommun ("Utreds ej, för få röster" at 24), and nothing in the data says whether they mean the same thing there.
+*Figures:* the label table with each text's level; every Förslag by level; the same per Kommun.
 
-**4. What the Etiketter leave open moves every figure (table 2).** How many got a ja: between 71 and 1,439 (1–18 %). Any beslut at all: between 1,120 and 1,957 (14–25 %). That spread doesn't come from an error in our reading. It comes from a few Etiketter that don't say the outcome: "Förslag som gått vidare" (202, Östersund), "Beslut" (161), Förslag with no Etikett (151), "Utreds/beslutade" (147), "Beslut fattat" (140). The only Tillstånd the data pins down is stoppad for för få röster: 4,742–4,886.
-*Figures:* the ranges per Tillstånd; the Etiketter that make the range for ja.
+**4. Three cases of what it could look like (section 4).** Each Förslag we can't map fully is put in one Tillstånd its Etikett allows, ranked by how it went for whoever proposed it (ja, delvis, beredning, nej, stoppad):
+- **Ja:** surely 71 (1 %). If every unclear Förslag went as badly as possible, there are no more than that. If they went as well as possible, 1,439 (18 %). Spread like the Förslag whose Etikett is clear, about 176 (2 %), or 210 (3 %) with Göteborg left out of that base.
+- **Stoppad without a beslut:** 66–70 % in every case. That part of the picture is solid.
+- **What leaves the ja open:** mostly "Förslag som gått vidare" (202, Östersund), "Beslut" (161) and Förslag with no Etikett (151). These are the Etiketter worth asking a Kommun about.
+
+The middle case assumes Kommuner with unclear Etiketter decide like those with clear ones; it gives expected counts, not whole Förslag. The ranges per Tillstånd are in the notebook's appendix A.
+*Figures:* the three cases beside what we know today; the Etiketter that leave the ja open.
 
 **5. Our vocabulary, readable (table 3).** Of 7,834 arkiverade Förslag, 6,313 are klart, 705 pågår and 816 okänt. Of those that got a beslut (1,120), the Etikett says which for 576: ja 71, delvis 51, nej 454. 5,172 stopped without a beslut, 4,742 of them for too few votes. Each bar sums to every arkiverad Förslag, with okänt as its own segment.
 

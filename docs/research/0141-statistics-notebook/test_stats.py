@@ -342,14 +342,15 @@ READINGS = {
 }
 
 
-@pytest.mark.parametrize("text, clear", [
-    ("beslut:nej", True), ("beredning", True), ("stoppad:röster", True), ("stoppad:*", True),
-    ("beslut:*", False),            # decided, but not what
-    ("beredning|beslut:*", False),  # not even whether decided
-    ("*", False),
+@pytest.mark.parametrize("text, level", [
+    ("beslut:nej", "fullt"), ("beredning", "fullt"), ("stoppad:röster", "fullt"),
+    ("stoppad:*", "delvis"),             # done, Skäl unknown
+    ("beslut:*", "delvis"),              # decided, Utfall unknown
+    ("beredning|beslut:*", "otillräckligt"),  # not even whether it is done
+    ("*", "otillräckligt"),
 ])
-def test_is_clear_needs_both_lage_and_utfall(text, clear):
-    assert stats.is_clear(P(text)) is clear
+def test_certainty_is_one_state_or_a_known_lage(text, level):
+    assert stats.certainty(P(text)) == level
 
 
 def test_the_label_table_has_one_row_per_text_with_our_reading():
@@ -365,42 +366,47 @@ def test_the_label_table_has_one_row_per_text_with_our_reading():
     table = stats.label_table(df, READINGS)
 
     assert list(table.index) == ["Avslag", stats.NO_LABEL, "Okänd text", "Vidare"]
-    assert table.loc["Avslag", ["proposals", "municipalities", "used_by", "clear"]].tolist() == [2, 2, "A, B", "ja"]
-    assert table.loc["Vidare", ["possible_states", "stage", "outcome", "clear", "reviewed"]].tolist() == [
-        "beredning|beslut:*", "okänt", "okänt", "", ""]
+    assert table.loc["Avslag", ["proposals", "municipalities", "used_by", "certainty"]].tolist() == [
+        2, 2, "A, B", "fullt"]
+    assert table.loc["Vidare", ["possible_states", "stage", "outcome", "certainty", "reviewed"]].tolist() == [
+        "beredning|beslut:*", "okänt", "okänt", "otillräckligt", ""]
     assert table.loc[stats.NO_LABEL, "possible_states"] == "*"
     assert table.loc["Okänd text", "possible_states"] == "ej i tabellen"
 
 
-def test_clarity_per_municipality_from_the_label_and_with_the_votes():
+def certainty_frame():
     df = closed_frame([
         ("A", "Avslag", "beslut:nej", "beslut:nej"),
         ("A", None, "*", "stoppad:röster"),
         ("B", "Vidare", "beredning|beslut:*", "beredning|beslut:*"),
+        ("B", "Beslut", "beslut:*", "beslut:*"),
         ("B", "Avslag", "beslut:nej", "beslut:nej"),
     ])
-
-    table = stats.clarity_by_municipality(df)
-
-    assert list(table.index) == ["B", "A"]
-    assert table.loc["A", ["proposals", "labels", "from_label", "with_votes"]].tolist() == [2, 2, 0.5, 1.0]
-    assert table.loc["B", ["from_label", "with_votes"]].tolist() == [0.5, 0.5]
+    df.loc[len(df)] = {**df.iloc[0].to_dict(), "id": "open", "voting_open": True, "possible_states": P("röstning")}
+    return df
 
 
-def test_the_clarity_footnote():
-    df = closed_frame([
-        ("A", "Avslag", "beslut:nej", "beslut:nej"),
-        ("A", None, "*", "stoppad:röster"),
-        ("B", "Vidare", "beredning|beslut:*", "beredning|beslut:*"),
-        ("B", "Avslag", "beslut:nej", "beslut:nej"),
-    ])
+def test_certainty_counts_every_proposal_today():
+    assert stats.certainty_counts(certainty_frame()).to_dict() == {
+        "aktiv": 1, "fullt": 3, "delvis": 1, "otillräckligt": 1}
 
-    assert stats.clarity_footnote(df, min_n=1) == (
-        "Etiketten ensam säger både var förslaget hamnade och vad som beslutades för 2 av 4 "
-        "arkiverade förslag (50 %); med rösterna mot Tröskeln 3 (75 %). Det beror på kommunens "
-        "sätt att skriva: bland kommuner med minst 1 förslag går det från 50 % i B till 100 % i 1 "
-        "av dem, och i 0 av 2 kommuner är mindre än hälften tydliga. 1 av 2 Etikett-texter används "
-        "av mer än en kommun ('Avslag' av 2), och ingenting i datan säger om samma text betyder "
+
+def test_certainty_per_municipality_best_mapped_first():
+    table = stats.certainty_by_municipality(certainty_frame())
+
+    assert list(table.index) == ["A", "B"]
+    assert table.loc["A", ["proposals", "labels", "fullt", "mapped"]].tolist() == [2, 2, 1.0, 1.0]
+    assert table.loc["B", "otillräckligt"] == pytest.approx(1 / 3)
+    assert table.loc["B", "mapped"] == pytest.approx(2 / 3)
+
+
+def test_the_certainty_footnote():
+    assert stats.certainty_footnote(certainty_frame(), min_n=1) == (
+        "Av 6 förslag i dag är 1 öppna för röstning. Av de 5 arkiverade kan vi kartlägga 3 helt (60 %) "
+        "och 1 delvis (20 %: vi vet om förslaget är klart, men inte allt). För 1 (20 %) säger Etiketten "
+        "inte ens det. Det beror på kommunens sätt att skriva: bland kommuner med minst 1 förslag går "
+        "andelen helt eller delvis kartlagda från 67 % i B till 100 % i 1 av dem. 1 av 3 Etikett-texter "
+        "används av mer än en kommun ('Avslag' av 2), och ingenting i datan säger om samma text betyder "
         "samma sak hos dem.")
 
 
@@ -419,20 +425,63 @@ def test_drift_ranges_each_state_and_names_the_labels_that_make_the_gap():
     assert table.loc["stoppad: för få röster", ["at_least", "at_most", "label_only"]].tolist() == [1, 1, "0–1"]
 
 
-def test_the_drift_footnote_names_the_labels_and_where_they_are_used():
-    df = closed_frame([
+@pytest.mark.parametrize("text, best, worst", [
+    ("beredning|beslut:*", "beslut:ja", "beslut:nej"),
+    ("*", "beslut:ja", "stoppad:röster"),
+    ("stoppad:*", "stoppad:avvisat", "stoppad:röster"),
+    ("beredning|beslut:nej", "beredning", "beslut:nej"),  # beredning ranks above nej
+    ("beslut:nej", "beslut:nej", "beslut:nej"),
+])
+def test_extreme_state_picks_the_best_or_worst_the_states_allow(text, best, worst):
+    assert stats.extreme_state(P(text), best=True) == best
+    assert stats.extreme_state(P(text), best=False) == worst
+
+
+def test_spread_follows_the_base_within_the_states_and_falls_back_to_even():
+    base = pd.Series({"beslut:ja": 1.0, "beslut:nej": 3.0, "stoppad:röster": 100.0})
+
+    assert stats.spread(P("beslut:ja|beslut:nej"), base) == {"beslut:ja": 0.25, "beslut:nej": 0.75}
+    assert stats.spread(P("beredning|beslut:delvis"), base) == {"beredning": 0.5, "beslut:delvis": 0.5}
+
+
+def scenario_frame():
+    return closed_frame([
         ("A", "Avslag", "beslut:nej", "beslut:nej"),
+        ("A", "Avslag", "beslut:nej", "beslut:nej"),
+        ("G", "Bifall", "beslut:ja", "beslut:ja"),
+        ("A", None, "*", "stoppad:röster"),
         ("A", "Vidare", "beredning|beslut:*", "beredning|beslut:*"),
-        ("B", "Vidare", "beredning|beslut:*", "beredning|beslut:*"),
-        ("A", "Vidare", "beredning|beslut:*", "beredning|beslut:*"),
-        ("B", None, "*", "*"),
+        ("A", "Beslut", "beslut:*", "beslut:*"),
     ])
 
-    assert stats.drift_footnote(df) == (
-        "Hur många förslag fick ja? Mellan 0 och 4 av 5 arkiverade (0 %–80 %). Hur många fick "
-        "något beslut alls? Mellan 1 och 5 (20 %–100 %). Skillnaden är förslag vars Etikett inte "
-        "säger utfallet, mest 'Vidare' (3, A m.fl.), förslag utan Etikett (1, B). Vilket tal som "
-        "är rätt beror på vad de texterna betyder hos kommunerna som skriver så.")
+
+def test_every_case_sums_to_every_arkiverad_proposal():
+    table = stats.scenarios(scenario_frame())
+
+    assert list(table.index) == list(stats.CASES)
+    assert table.sum(axis=1).tolist() == [6.0] * 4
+    assert table.loc["känt i dag"].to_dict() == {
+        "ja": 1, "delvis": 0, "nej": 2, "beredning": 0, "stoppad": 1, "oklart": 2}
+    assert table.loc["så bra som möjligt", "ja"] == 3
+    assert table.loc["så illa som möjligt", ["ja", "nej"]].tolist() == [1, 4]
+    # base: ja 1, nej 2, röster 1; Vidare and Beslut each spread 1/3 ja, 2/3 nej
+    assert table.loc["mittemellan", "ja"] == pytest.approx(1 + 2 / 3)
+    assert table.loc["mittemellan", "nej"] == pytest.approx(2 + 4 / 3)
+
+
+def test_the_middle_case_can_leave_a_municipality_out_of_its_base():
+    without = stats.scenarios(scenario_frame(), leave_out="G")
+
+    assert without.loc["mittemellan", "ja"] == pytest.approx(1.0)  # no ja left in the base
+
+
+def test_the_scenario_footnote():
+    assert stats.scenario_footnote(scenario_frame(), check="G") == (
+        "Hur många av de 6 arkiverade förslagen fick ja? Säkert 1 (17 %). Om alla oklara förslag gick "
+        "så illa som möjligt blir det inte fler än så; om de gick så bra som möjligt 3 (50 %). Fördelas "
+        "de som de förslag där Etiketten är tydlig blir det omkring 2 (33 %), eller 1 (17 %) om G lämnas "
+        "utanför den fördelningen. Mest öppet lämnar 'Beslut' (1, A), 'Vidare' (1, A). Det som står "
+        "fast i alla fall: 17 % stoppades utan beslut.")
 
 
 def test_every_vocabulary_bar_sums_to_every_arkiverad_proposal():
