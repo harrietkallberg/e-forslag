@@ -13,8 +13,8 @@ Four commands, run from this folder:
     python feasibility.py agreement                    # agreement per axis
     python feasibility.py merge-keywords               # propose Nyckelord merges
 
-`grade` reads the committed Förslag, the source list (sources.csv) and the
-documents it names, and asks Claude Code (`claude -p`, on the user's
+`grade` reads the committed Förslag, the source list (sources/sources.csv)
+and the documents it names, and asks Claude Code (`claude -p`, on the user's
 subscription) to grade the Förslag in batches. Each returned row is checked
 against the scales before it is appended, so a stopped run resumes where it
 stopped. Standard library only.
@@ -40,7 +40,8 @@ from typing import Callable, Iterable
 HERE = Path(__file__).resolve().parent
 REPO_ROOT = HERE.parents[2]
 PROMPT_PATH = HERE / "prompt.md"
-SOURCES_PATH = HERE / "sources.csv"
+SOURCES_DIR = HERE / "sources"
+SOURCES_PATH = SOURCES_DIR / "sources.csv"
 AREAS_PATH = REPO_ROOT / "data" / "galler.json"
 GRADES_PATH = HERE / "grades.csv"
 REVIEW_PATH = HERE / "review.csv"
@@ -462,18 +463,25 @@ def load_areas(path: Path = AREAS_PATH) -> list[str]:
 
 
 def build_system(
-    prompt: str, sources: list[dict[str, str]], docs_dir: Path, area: list[str]
+    prompt: str, sources: list[dict[str, str]], docs_dir: Path, area: list[str],
+    committed_dir: Path = SOURCES_DIR,
 ) -> str:
-    """The prompt, the Gäller labels, then every document in full."""
+    """The prompt, the Gäller labels, then every document in full.
+
+    A document committed in `committed_dir` (sources/) is read from there;
+    the rest from `docs_dir`, the folder outside the repo.
+    """
     parts = [prompt.rstrip(), "", "# Gäller", ""]
     parts += [f"- {label}" for label in area]
     parts += ["", "# Dokument", ""]
     for s in sources:
-        path = docs_dir / s["path"]
+        path = committed_dir / s["path"]
+        if not path.exists():
+            path = docs_dir / s["path"]
         if path.suffix.lower() not in TEXT_SUFFIXES:
             raise RunFailed(f"{s['path']}: bara text (.txt, .md) går att skicka; gör om den till text först")
         if not path.exists():
-            raise RunFailed(f"{s['path']} finns inte i {docs_dir}")
+            raise RunFailed(f"{s['path']} finns varken i {committed_dir} eller i {docs_dir}")
         parts.append(
             f'<dokument id="{s["id"]}" title="{s["title"]}" publisher="{s["publisher"]}" '
             f'url="{s["url"]}" fetched="{s["fetched"]}">'
@@ -611,7 +619,7 @@ def main(argv: list[str] | None = None) -> int:
 
     grade = sub.add_parser("grade", help="betygsätt Förslag som saknar rad i grades.csv")
     grade.add_argument("--documents", type=Path, default=os.environ.get("FEASIBILITY_DOCUMENTS"),
-                       help="mappen med dokumenten i sources.csv (eller FEASIBILITY_DOCUMENTS)")
+                       help="mappen med de dokument i sources/sources.csv som inte ligger i sources/ (eller FEASIBILITY_DOCUMENTS)")
     grade.add_argument("--batch", type=int, default=20, help="Förslag per anrop (20)")
     grade.add_argument("--max-attempts", type=int, default=3, help="försök per Förslag och körning (3)")
     grade.add_argument("--model", help="modell att be claude använda")

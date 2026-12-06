@@ -32,7 +32,7 @@ READINGS_PATH = Path(__file__).with_name("label-states.csv")
 # Until it can hold a Tröskel with dates, a Förslag whose vote ended before the date
 # here is measured against the earlier Tröskel instead. Only Kommuner whose own rules
 # state the change: Östersund's say 25 before 2026, 65 from 2026
-# (e-forslag-regler-per-kommun.md). Remove this once #156 is done.
+# (docs/research/0142-feasibility/sources/e-forslag-regler-per-kommun.md). Remove this once #156 is done.
 EARLIER_THRESHOLDS = {"Östersund": (pd.Timestamp("2026-01-01"), 25)}
 
 
