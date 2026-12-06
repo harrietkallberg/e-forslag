@@ -872,7 +872,7 @@
     "link": "https://sjalvservice.lysekil.se/forslag/show/1976",
     "recipient": null,
     "title": "Hundlatriner",
-    "votes": null,
+    "votes": 0,
     "voting_open": false
   },
   {
@@ -938,19 +938,45 @@
     "voting_open": false
   },
   {
-    "attachments": [],
+    "attachments": [
+      {
+        "name": "Kartbild.png",
+        "url": "https://sjalvservice.lysekil.se/forslag/file/2867/0"
+      },
+      {
+        "name": "Kartbild 1 till 750.pdf",
+        "url": "https://sjalvservice.lysekil.se/forslag/file/2867/1"
+      }
+    ],
     "body": "Åkerbräckan är en mycket trafikerad väg både vad gäller bilar men även både gående och cyklister. Gatubelysningen för bilvägen är inte tillräcklig för att nå gång- och cykelbanan ordentligt och det kommer inte ljus dit någon annanstans ifrån heller. Ökad belysning är bra för bilar för att se vad som händer på gångbanan, bra för fotgängare att se cyklar tydligt, och bra för cyklister att enklare och tidigare upptäcka fotgängare. Alltså är det bra säkerhetsmässigt, men gör också Åkerbräckan till en tryggare plats.",
     "end_date": "2026-12-01",
-    "etikett": null,
+    "etikett": "Vidare",
     "id": "2867",
     "link": "https://sjalvservice.lysekil.se/forslag/show/2867",
     "recipient": null,
     "title": "Belys Åkerbräckans gång och cykelväg",
-    "votes": 19,
-    "voting_open": true
+    "votes": 20,
+    "voting_open": false
   },
   {
-    "attachments": [],
+    "attachments": [
+      {
+        "name": "20261003_190736.jpg",
+        "url": "https://sjalvservice.lysekil.se/forslag/file/2893/0"
+      },
+      {
+        "name": "20261003_185731.jpg",
+        "url": "https://sjalvservice.lysekil.se/forslag/file/2893/1"
+      },
+      {
+        "name": "Kartbild.png",
+        "url": "https://sjalvservice.lysekil.se/forslag/file/2893/2"
+      },
+      {
+        "name": "Kartbild 1 till 750.pdf",
+        "url": "https://sjalvservice.lysekil.se/forslag/file/2893/3"
+      }
+    ],
     "body": "Hej!\nJag skulle vilja se en ljusslinga längs hela gamla strandgatan från konsulparken och till norra hammnen och inte en bara en lite del av prommenaden. Skulle bli så himmla mysigt för alla om det hela oromenadstråken kunde vara belyst året om.\nTack för mig!\nLukas Jansson",
     "end_date": "2026-12-06",
     "etikett": null,
@@ -958,7 +984,7 @@
     "link": "https://sjalvservice.lysekil.se/forslag/show/2893",
     "recipient": null,
     "title": "Ljusslinga - GAMLESTAN 2.0",
-    "votes": 24,
+    "votes": 25,
     "voting_open": true
   },
   {
@@ -970,7 +996,19 @@
     "link": "https://sjalvservice.lysekil.se/forslag/show/3080",
     "recipient": null,
     "title": "Förslag om avgiftsfri fritidsbiljett/sommarlovskort för skolungdomar i Lysekils kommun",
-    "votes": null,
+    "votes": 1,
+    "voting_open": true
+  },
+  {
+    "attachments": [],
+    "body": "Ett förslag att namnge fyrarna som finns Lysekil med ett fint målat namn på varje fyr som anknyter till Lysekil.\nKungsgatatan.\n,Rondellen dalskogen,\nFyren på Carlaberget ,med flera.",
+    "end_date": "2027-01-22",
+    "etikett": null,
+    "id": "3167",
+    "link": "https://sjalvservice.lysekil.se/forslag/show/3167",
+    "recipient": null,
+    "title": "Fyrarna",
+    "votes": 1,
     "voting_open": true
   }
 ]

@@ -115,6 +115,9 @@
   {
     "attachments": [],
     "body": "Kolonilott i Fränsta. Många bor i lägenhet och har ett odlingsintresse men inget utrymme för odling. En kolonilott vore en fantastisk möjlighet att odla. Borde finnas utrymme  i eller omkring Fränsta.",
+    "ej_langre_listad": {
+      "last_seen": null
+    },
     "end_date": "2025-06-11",
     "etikett": null,
     "id": "14734",
@@ -139,6 +142,9 @@
   {
     "attachments": [],
     "body": "Badplatsen Torsviken i Alby har varit stängd i något år pga att vattnet inte varit tjänligt. Ånge kommun har ingen officiell hundbadplats men väldigt många hundar. Och många hundägande turister som åker 83:an även sommartid. Torsviken skulle vara passa både kommuninvånare och turister som vill svalka hunden. Området är delvis inhägnat och det skulle kunna bättras på, samt ställa ut hundlatriner. Kanske något agilityhinder för skoj och lek. När jag reser i Sverige med hund söker jag alltid efter närmsta hundbad. Låt oss sätta Ånge kommun på kartan som en hundvänlig kommun!",
+    "ej_langre_listad": {
+      "last_seen": null
+    },
     "end_date": "2025-05-17",
     "etikett": null,
     "id": "14976",
@@ -151,6 +157,9 @@
   {
     "attachments": [],
     "body": "Vi går nu mot en sommar med allt vad det innebär.  Många människor är utomhus mycket mera och förhoppningsvis så får vi besök av turister som uppskattar vår kommun så mitt förslag är att även Ljungaverk,  som är min bostadsort,  får lite utsmyckning i form av blommor och till exempel  blomurnor och sittbänkar.  Mitt förslag är då att dessa placeras längs Folketshusvägen från tågstationen ner till centrum vid folkets hus. Skulle uppskattas även av de äldre som vill ta en skön morgonpromenad i solen.",
+    "ej_langre_listad": {
+      "last_seen": null
+    },
     "end_date": "2025-05-29",
     "etikett": null,
     "id": "15009",
@@ -163,6 +172,9 @@
   {
     "attachments": [],
     "body": "Jag föreslår att Ånge kommun börjar fasa ut sina bensindrivna trädgårds- och parkmaskiner, som orsakar buller och utsläpp i våra bostadsområden.Det höga ljudet från gräsklippare, trimmers och andra maskiner stör vardagen för många ? särskilt för oss pensionärer som vistas hemma dagtid. Buller påverkar hälsa och livskvalitet, och bensindriften är dessutom onödig när det finns tystare och miljövänligare eldrivna alternativ.Flera privatpersoner har redan gått över till eldrivna lösningar. Nu är det dags att kommunen följer efter och tar ansvar för både ljudmiljö och klimatpåverkan.",
+    "ej_langre_listad": {
+      "last_seen": null
+    },
     "end_date": "2025-08-06",
     "etikett": null,
     "id": "15411",
@@ -374,15 +386,24 @@
     "voting_open": false
   },
   {
-    "attachments": [],
+    "attachments": [
+      {
+        "name": "Medborgarförslag bilaga 1.pdf",
+        "url": "https://e-tjanster.ange.se/forslag/file/18659/0"
+      },
+      {
+        "name": "Medborgarförslag bilaga 2.pdf",
+        "url": "https://e-tjanster.ange.se/forslag/file/18659/1"
+      }
+    ],
     "body": "Medborgarförslag : Återta beslut från KF 28 oktober 2024 rörande tillstyrkan för Marktjärn Vindpark.\nDen 28 oktober 2024 tog KF beslut, med röstsiffrorna 19 för och 13 mot, om att\ntillstyrka ansökan från OX2 om att bygga en vindkraftpark i Marktjärn med 40 verk\n290 meter höga, tillika Sveriges högsta vindkraftverk. Miljöprövningsdelegationen inom Länsstyrelsen Västernorrland har nu gett tillstånd att uppföra och driva denna park.\nJag föreslår att kommunfullmäktige återtar sitt godkännande och villkorar uppförandet av vindkraftsparken.\nKommunens godkännande bör vara kopplat till en garanti. Som det är i dagsläget\nfinns ingen garanti för att vindkraftsbyggandet skapar en industri i Grönstaområdet.\nVi har i kommunen ett nyligt exempel på vad som händer utan en garanti.\nKommunfullmäktige godkände Storåsens vindkraft med lockbetet om en vätgasfabrik\ni Ljungaverk, vilket bolaget RES nu inte längre planerar för.\nVi vet vidare att Lhyfe, som är de som var teknikägare och som skulle stått för\nkompetensen för gödselfabriken i Grönsta, har dragit sig ur projektet. Ingen ny teknikägare är presenterad, vilket ger låg trovärdighet till projektet.\nJag föreslår därför att kommunfullmäktige återtar sitt tillstyrkande av Marktjärns\nvindkraftsområde. I stället bör kommunfullmäktige kräva att OX2 ihop med sina samarbetspartners SCA och Velarion Group, garanterar att en industri med minst 50 årsanställda (vindkraftsarbetare inräknas inte i dessa) placeras i Grönsta för att kunna få ett nytt tillstånd att bygga vindkraft i Marktjärn.\nDvs man villkorar sitt tillstånd.",
     "end_date": "2026-12-02",
-    "etikett": null,
+    "etikett": "Utreds",
     "id": "18659",
     "link": "https://e-tjanster.ange.se/forslag/show/18659",
     "recipient": null,
     "title": "Återta beslut från KF 28 oktober 2024 rörande tillstyrkan för Marktjärn Vindpark",
-    "votes": 163,
-    "voting_open": true
+    "votes": 168,
+    "voting_open": false
   }
 ]

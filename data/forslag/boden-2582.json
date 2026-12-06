@@ -14,6 +14,9 @@
   {
     "attachments": [],
     "body": "Det är idag 50km/h i hela Trångfors, en sänkt hastighet till 30km/h i hela området skulle öka trafiksäkerheten och bidra till ökad trivsel i området.",
+    "ej_langre_listad": {
+      "last_seen": null
+    },
     "end_date": "2021-01-06",
     "etikett": "Utreds",
     "id": "248239",
@@ -26,6 +29,9 @@
   {
     "attachments": [],
     "body": "Idag går mycket trafik på Instrumentvägen genom Hamptjärnmoran och gällande hastighet, 50 km/h, är förhållandevis hög med tanke på hur många barnfamiljer som bor längs vägen. Dessutom byggs det just nu fler hus där barnfamiljer kommer att flytta in. Forskningen är entydig när det gäller skador och dödsfall i trafiken och visar att dödsrisken vid kollision med fotgängare i 30 km/h är 10 %. Vid 50 km/h är dödsrisken 80 %. (Källa: Körkortonline.se, rekommenderas av Trafikverket).\nUpplevelsen hos oss som bor längs Instrumentvägen är också att en mängd bilar kör fortare än de tillåtna 50 km/h, detta trots uppsatta varningsskyltar om att barn finns i området. Ett ytterligare skäl till önskad hastighetssänkning är att där passerar en del tung trafik, vilka har ännu längre stoppsträcka än personbilar.\nInstrumentvägen är dessutom en populär gata för människor som promenerar, men också för hästekipage.\nMed ovanstående som grund önskar vi en hastighetssänkning till 30 km/h längs hela den delen av Instrumentvägen där boningshus finns.",
+    "ej_langre_listad": {
+      "last_seen": null
+    },
     "end_date": "2021-01-07",
     "etikett": "Utreds",
     "id": "248377",
@@ -110,6 +116,9 @@
   {
     "attachments": [],
     "body": "Under flertalet år har elljusspåret i Harads saknat omsorg och skötsel. Det är i behov av en totalupprustning. Då skötseln varit obefintlig har spåret vuxit igen på flera ställen, övergångar vid vatten fungerar bristfälligt samt att underlaget saknar bark eller annat lämpligt material (stenar och gropar är mer regel än undantag). Elljusspåret är placerad centralt i byn vilket gör att det är åtkomligt för såväl boende i bygden som det stora antal turister som årligen besöker de turistanläggningar som finns i byn.\nVår by Harads ligger vackert belägen vid Lule älv. Men även längs med Rv97 som dagligen trafikeras av tung trafik. Därför är det också viktigt ur trafiksäkerhetssynpunkt att det finns tillgång till bilfria vägar för säker promenad/joggning/skidåkning.\nMitt förslag är att elljusspåret i Harads ses över av några som har kunskaper kring detta och att:\n- Underlaget åtgärdas ordentligt.\n- Det röjs längs med spåret så framkomligheten förbättras.\n- De övergångar som finns vid blötområden åtgärdas.\nDet ska även tydligt framgå mellan vilka tider som belysningen är på.\nÄven påfarten till elljusspåret måste förtydligas (var börjar spåret, var kan jag parkera, hur långt är spåret?)\nVintertid ska skidspår dras.",
+    "ej_langre_listad": {
+      "last_seen": null
+    },
     "end_date": "2021-02-03",
     "etikett": "Utreds",
     "id": "259368",
@@ -122,6 +131,9 @@
   {
     "attachments": [],
     "body": "Vår önskan och vädjan är att Bodens kommun hjälper oss i Svartlå by att rusta upp den del av byavägen som kommunen äger. Den är fylld av stora gropar och knölar och det är guppigt genom hela byn. Det ger inte något bra första intryck för besökare. Bilar går sönder, barn kör omkull med cyklar och äldre bybor har varit nära att välta med permobil där groparna är djupa.\nVi har många barnfamiljer, skola, förskola, företagshotell, hyreshus, missionskyrka och pensionärslägenheter med daglig hemtjänst centralt i byn. Alla som färdas dit måste köra efter denna dåliga väg.\nVi önskar att våra skattepengar får komma tillbaka till vägar och infrastruktur även hos oss på landsbygden och att vi på riktigt ska kunna säga att Boden är en kommun som prioriterar även medborgarna utanför centralorten.\nFörslag:\nAnlägg ny asfalt på de delar av byavägen i Övre Svartlå som ägs av kommunen.",
+    "ej_langre_listad": {
+      "last_seen": null
+    },
     "end_date": "2021-02-09",
     "etikett": "Utreds",
     "id": "260791",
@@ -134,6 +146,9 @@
   {
     "attachments": [],
     "body": "Då detta är ett ganska välanvänt spår av dom boende på området så vill vi att det rustas upp så vi har nånstans att motionera också. En bra investering för kommunen i slutändan och även för miljön, Mindre biltrafik för att ta sig till dom andra anläggningarna",
+    "ej_langre_listad": {
+      "last_seen": null
+    },
     "end_date": "2021-02-13",
     "etikett": "Utreds",
     "id": "263409",
@@ -146,6 +161,9 @@
   {
     "attachments": [],
     "body": "Gruvberget är ett friluftsområde som många nyttjar dagligen. I närområdet bor många bodensare som använder spåret för motion. Under vintern brukar även skidspår dras upp där. När inga lampor fungerar så är det alldeles för mörkt att nyttja för flertalet av bodensarna.\nDärför föreslår jag att elljusspåret rustas upp för att främja bodensarnas hälsa.",
+    "ej_langre_listad": {
+      "last_seen": null
+    },
     "end_date": "2021-02-14",
     "etikett": "Utreds",
     "id": "263438",
@@ -164,12 +182,15 @@
     "link": "https://boden.enamnd.se/forslag/show/263457",
     "recipient": null,
     "title": "Gruvberget",
-    "votes": null,
+    "votes": 0,
     "voting_open": false
   },
   {
     "attachments": [],
     "body": "Sätta upp belysning vid utegymmet Kvarnängen så att det även kan nyttjas under den mörka årstiden",
+    "ej_langre_listad": {
+      "last_seen": null
+    },
     "end_date": "2021-02-14",
     "etikett": "Utreds",
     "id": "263461",
@@ -200,7 +221,7 @@
     "link": "https://boden.enamnd.se/forslag/show/263769",
     "recipient": null,
     "title": "Hundlatriner i byarna!",
-    "votes": null,
+    "votes": 0,
     "voting_open": false
   },
   {
@@ -218,6 +239,9 @@
   {
     "attachments": [],
     "body": "Lampor på rid/körslingorna runt åberget. Hade underlättat mycket för alla som nyttjar slingorna under vinterhalvåret då det är bäcksvart i skogen.",
+    "ej_langre_listad": {
+      "last_seen": null
+    },
     "end_date": "2021-02-28",
     "etikett": "Utreds",
     "id": "270479",
@@ -230,6 +254,9 @@
   {
     "attachments": [],
     "body": "Hej! Jag läser om förslaget att lägga ned fler skolor i Bodens kommun, har själv två små barn som jag vill ska få gå i skola nära där vi bor, och slippa gå i en jättestor skola inne i stan. Lyssna nu på vad medborgarna i kommunen vill om ni vill ha kvar några i Bodens kommun.",
+    "ej_langre_listad": {
+      "last_seen": null
+    },
     "end_date": "2021-03-03",
     "etikett": "Utreds",
     "id": "273082",
@@ -247,6 +274,9 @@
       }
     ],
     "body": "Jag vill med detta medborgarförslag (läs bifogad pdf-fil) att kommunfullmäktige i Bodens kommun tar beslut om att vattenprover från fastigheterna utefter Råneå älv tas innan beslut tas huruvida befintliga avloppkonstruktioner underkänds eller ej.",
+    "ej_langre_listad": {
+      "last_seen": null
+    },
     "end_date": "2021-03-04",
     "etikett": "Utreds",
     "id": "273729",
@@ -271,6 +301,9 @@
   {
     "attachments": [],
     "body": "Vi är många boende i området Bodsvedjan som nyttjar elljusspåret. Tyvärr lyser inte den del av eljuspåret närmast Bodsvedjan på Åberget. Vi vill ha möjlighet att nyttja spåret även vintertid.",
+    "ej_langre_listad": {
+      "last_seen": null
+    },
     "end_date": "2021-03-05",
     "etikett": "Utreds",
     "id": "274357",
@@ -295,6 +328,9 @@
   {
     "attachments": [],
     "body": "Hej!\nVi har bott i sävast i 2.5 år.\nDet enda vi saknar är en upplyst skridskobana/hockeyrink för allmänheten.\nNu vill vi gärna lämna förslag till en sån!",
+    "ej_langre_listad": {
+      "last_seen": null
+    },
     "end_date": "2021-03-06",
     "etikett": "Utreds",
     "id": "274398",
@@ -341,6 +377,9 @@
       }
     ],
     "body": "Vi har läst de tre förslagen om en eventuell omorganisering av skolstrukturen i Boden Alternativ 0,1 och 2. Utifrån dessa är våran åsikt att det enda rimliga alternativet för att bibehålla levande stadsdelar samt våra barns välbefinnande är följande:\n· Nej till skolnedläggningar\n· Nej till storskolor\n· Behåll befintliga upptagningsområden\nDetta alternativ frångår föreslagna alternativ och vi väljer vi att kalla det för Alternativ A. Mer info samt fördelar med Alternativ A finns i bifogat dokument.",
+    "ej_langre_listad": {
+      "last_seen": null
+    },
     "end_date": "2021-03-10",
     "etikett": "Utreds",
     "id": "276525",
@@ -440,6 +479,9 @@
   {
     "attachments": [],
     "body": "År 2021 borde vi kommit betydligt längre vad gäller arbetsmiljö och ergonomi. Personalen vid förskolan, oavsett om dom har en tillsvidaretjänst eller ett vikariat, gör ett otroligt viktigt arbete med att ta hand om och stimulera våra barn, för att vi andra ska kunna gå till våra jobb.\nI skolans läroplan framgår det ganska tydligt att \"Utbildningen ska ge utrymme för barnens egna initiativ, fantasi och kreativitet. Barnen ska kunna växla mellan olika aktiviteter under dagen, både utomhus och inomhus och i varierande miljöer.\nEn stor del av verksamheter vid förskolan sker just utomhus, i ur och skur, vinter som sommar, höst som vår. Ännu viktigare är det i pandemitider att stor del av verksamheten sker utomhus, då är det väl ännu viktigare att personalen har rätt förutsättningar för att kunna bedriva verksamheten utomhus.\nFörutsättningen för att göra ett bra arbete är att man har rätt förutsättningar och verktyg. Likväl som en snickare behöver sin hammare, eller en mekaniker behöver sina verktyg, så behöver även vår förskolepersonal rejäla arbetskläder som håller dom varma, något som är extra viktigt nu under pandemitider så förskolan förväntas ha större delen av verksamheten utomhus.\nFörslaget är därför att personalen skall ges en REJÄL och KOMPLETT uppsättning arbetskläder för såväl vinter som höst/vår inklusive tillhörande skor. Mitt förslag är även att man låter personalen själva vara med och påverka vilka kläder som skall införskaffas, detta för att vi alla har olika kroppar och olika behov.",
+    "ej_langre_listad": {
+      "last_seen": null
+    },
     "end_date": "2021-04-17",
     "etikett": "Utreds",
     "id": "293959",
@@ -452,6 +494,9 @@
   {
     "attachments": [],
     "body": "Hej! Det finns väldigt få hundlatriner/sopkorgar i Sävast och det ligger hundbajs överallt. Jag vet två latriner, det är alldeles för få. Skulle vara önskvärt med flera, är de större behöver man ju inte tömma dem lika ofta. På gångstigen vid Boden businesspark finns inte en enda.",
+    "ej_langre_listad": {
+      "last_seen": null
+    },
     "end_date": "2021-04-22",
     "etikett": "Utreds",
     "id": "297246",
@@ -505,6 +550,9 @@
   {
     "attachments": [],
     "body": "Nu i dessa tider tycker jag det är viktigt att is planerna spolas så våra barn får röra på sig i när området.\nVill att is planen på Fagernäs spolas så man kan utnyttja den på skoltid och fritid.\nMvh\nCarina Lindgren\n.",
+    "ej_langre_listad": {
+      "last_seen": null
+    },
     "end_date": "2021-04-26",
     "etikett": "Utreds",
     "id": "299224",
@@ -529,6 +577,9 @@
   {
     "attachments": [],
     "body": "Bodsvedjan är ett barntätt område med både hus, radhus samt lägenhetshus. Flertalet barnfamiljer flyttar in.\nDen kommunala lekparken Flottiljvägen är under all kritik. Den behöver rustas och kompletteras.\nSärskilt men tanke på att det varken finns skol eller dagisgård i området. Det behöver även sättas upp ett stängsel mellan lekpark och bussväg för att säkerställa barnens vistelse i lekparken.\nDen gamla hockeyplanen som nu är nerplöjd skulle till fördel kunna göras om till exempelvis en basketplan.\nDet är dags att Bodens kommun prioritera Bodsvedjan, om man ska kunna prata Närhetsliv.",
+    "ej_langre_listad": {
+      "last_seen": null
+    },
     "end_date": "2021-05-16",
     "etikett": "Utreds",
     "id": "315927",
@@ -594,6 +645,9 @@
   {
     "attachments": [],
     "body": "Idag måste man ansöka om att få ha höns i detaljplanerat område. Numera har både Jokkmokk och Gällivares kommun tagit bort ansökningskravet för ett visst antal hönor för privatpersoner.\nJag skulle vilja att Bodens kommun gör samma sak. Om man inte har ett större bestånd än 15 vuxna hönor borde inte det finnas behov av ett tillstånd från kommunen. Det finns redan regler från jordbruksverket som alla måste följa oavsett antal höns.\nAtt få plocka ägg hemma på gården är ju absolut i tiden och nyttigt för barn att kunna få följa med från \"jord till bord\".\nMvh Sofie Lundberg",
+    "ej_langre_listad": {
+      "last_seen": null
+    },
     "end_date": "2021-06-14",
     "etikett": "Utreds",
     "id": "332348",
@@ -664,6 +718,9 @@
       }
     ],
     "body": "Hedens IF och Trångfors IF nyttjar tillsammans Hedens Idrottsplats Olympia med tillhörande anläggning nere på Knottvallen. Totalt rör det sig om ca 350 ungdomar varav stor del av verksamheten är förlagd nere på Knottvallen. Dock finns ingen cykelväg ner till denna anläggning varför ungdomarna är tvungna att cykla på Älvsbyvägen där tung trafik pågår. En alternativ väg förbi en jordbruksanläggning finns men där pågår också mycket trafik med stora/tunga fordon.\nFörslaget är att göra en cykelbana motsvarande från Olympia, under Bredåkersvägen där en viadukt redan finns, parallellt med Älvsbyvägen uppe på sandslänten ca 400 meter ner till Knottvallen. Denna väg skulle kunna nyttjas som en del av ett elljusspår på vintern",
+    "ej_langre_listad": {
+      "last_seen": null
+    },
     "end_date": "2021-07-21",
     "etikett": "Utreds",
     "id": "350771",
@@ -676,6 +733,9 @@
   {
     "attachments": [],
     "body": "Nu när det är uppe i hetluften med atraktorena på Colorama parkeringen. Så känns det som att det är dags att ta tag i detta.\nBelysning på flygrakan vid boden Arena. Ungdomarna måste få ha nånstans att kunna vara o spela musik och umgås.",
+    "ej_langre_listad": {
+      "last_seen": null
+    },
     "end_date": "2021-07-22",
     "etikett": "Utreds",
     "id": "351088",
@@ -700,6 +760,9 @@
   {
     "attachments": [],
     "body": "Kanalsystemet som binder ihop bodens sjöar är i vissa partier blockerade.\nEn rensning av flödet borde höja vattenkvaliten och skapa möjligheter att nyttjas som paddlingsturer.\nHuvudsakligen är det fallna träd i kanalen mellan svartbyträsket och lill avan. Även igenslamning under broarna har gjort det grunt och växer därför igen under sommaren med vass och näckrosor.\nFörslaget är därför två:\n1. Ta bort ris och träd i kanalen mellan svartbyträsket och Lill avan.\n2. Muddra under broarna Lillavan förbi polisstationen till Bodån.",
+    "ej_langre_listad": {
+      "last_seen": null
+    },
     "end_date": "2021-08-02",
     "etikett": "Utreds",
     "id": "356816",
@@ -712,6 +775,9 @@
   {
     "attachments": [],
     "body": "Boden behöver en ordentlig, fräsch, välskött, och modern discgolfbana.\nDiscgolf är en växande sport som kan utövas av alla. En välskött och modern bana skulle få fler att röra på sig och öka det sociala livet i Boden.\nLuleå stad har två fina banor och en ny ska byggas på Bergnäset. Boden har en 9-håls-bana på Kvarnängen. Men den är föråldrad.\nVi behöver:\nen 18-håls-discgolfbana, med stor bankarta vid första hålet, utkastplatser i betong och nya moderna korgar. Vid varje utkast ska det finnas en karta över hålet med information om längd på hålet samt hur många kast som blir par. Banan bör vara på en plats där det både finns öppna ytor och träd så att det blir varierad svårighetsgrad. Gärna något vattenhål. Vid placering i skog bör man avverka vid varje bana så att bansträckningen syns tydligt. Förslagsvis bör banan ligga i närheten till campingen. Banan bör dock inte ligga helt i anslutning till vattnet eftersom många då skulle tappa sina discar i vattnet. Däremot kan gärna utkastplatser ligga så att man kasta bort från vattnet e.l. Vid varje korg bör det finnas en pil som visar vägen till nästa hål.\nDet kommer varje år många turister till Bodens camping. Många av dessa är från Norge där discgolf är en stor sport. Med en ny discgolfbana skulle fler turister vilja komma tillbaka till campingen. Detta ökar turistnäringen för kommunen.\nEn förutsättning för en bra upplevelse av området är att gräset klipps regelbundet och att banan rustas vid behov.\nGivetvis ska den vara gratis att spela på.\nInspiration:\nDisgolfparken i Skellefteå: https://www.laget.se/SDG/Page/115437\nUmeå discgolf: http://www.udgc.se/?page=course&subpage=map\nhttp://www.udgc.se/?page=i20&subpage=map\nLjungby kommun: https://www.ljungby.se/sv/uppleva-och-gora/sport--och-fritidsomraden/discgolf/",
+    "ej_langre_listad": {
+      "last_seen": null
+    },
     "end_date": "2021-08-02",
     "etikett": "Utreds",
     "id": "357031",
@@ -736,6 +802,9 @@
   {
     "attachments": [],
     "body": "Utomhusgym, beachvolleyboll plan, beachhandbollsplan finns, ja för de äldre finns det något!\nDags att ge våra yngre medborgare en modern äventyrlig lekplats på kvarnängen!\nDetta i ett steg att göra Boden centrum mer levande och tillgängligt! Tänk dig hela familjen samtidigt på kvarnängen, så stora ytor som inte används.",
+    "ej_langre_listad": {
+      "last_seen": null
+    },
     "end_date": "2021-08-13",
     "etikett": "Utreds",
     "id": "363624",
@@ -748,6 +817,9 @@
   {
     "attachments": [],
     "body": "Om man ska ta sig från norra svartbyn till stan till fots eller med cykel är det flarken eller svartbyleden som gäller om det inte ska vara närmare en mil. Svartbyleden är en oerhört mysig slinga, dock är det med livet som insats som man går eller cyklar efter vägen, samma gäller efter den stora vägen mot flarken. En gång och cykelväg som leder till svedjebacka vore något som skulle gynna den fina gamla byn!",
+    "ej_langre_listad": {
+      "last_seen": null
+    },
     "end_date": "2021-08-15",
     "etikett": "Utreds",
     "id": "363753",
@@ -777,6 +849,9 @@
       }
     ],
     "body": "Synliggöra Boden på ett unikt sätt. Stora bokstäver på berget, som i Hollywood, som syns för många personer, gående, bilister, turister på avstånd",
+    "ej_langre_listad": {
+      "last_seen": null
+    },
     "end_date": "2021-08-16",
     "etikett": "Utreds",
     "id": "365464",
@@ -789,6 +864,9 @@
   {
     "attachments": [],
     "body": "Hej!\nVi som bor efter Hermelinsgatan har märkt att det har blivit mer och tyngre trafik efter gatan de senaste åren.Det är inte heller alla som håller hastighetsbegränsningen, många kör alldeles för fort.Dessutom har vi Stureskolan alldeles i närheten och när eleverna har rast så är det många som korsar Hermelinsgatan och det är mer än en gång som det har varit nära att nån blivit påkörd.\nÅtgärd?\nKan man inte göra en avsmalnande väg,gupp eller nåt annat som dels dämpar trafiken och farten?Vi förstår heller inte var all trafik kommer ifrån.Man kanske kan ha en alternativ väg?",
+    "ej_langre_listad": {
+      "last_seen": null
+    },
     "end_date": "2021-08-17",
     "etikett": "Utreds",
     "id": "365912",
@@ -801,6 +879,9 @@
   {
     "attachments": [],
     "body": "Boden saknar och behöver en innebandyplan utomhus. I samband med pandemin, har flera kommuner byggt utomhusinnebandyplaner.\nNågra av få fördelar:\n* Innebandylagen kan komma igång tidigare med försäsongen.\n* Allmänheten kan nyttja den, vilket gynnar folkhälsan.\n* Möjligheter att anordna träningsläger på sommaren.\n* Möjlighet att anordna innebandyskola på sommaren för barn och ungdomar , likt fotbollsskola.\n* Öppnar upp sommarjobbstillfällen för gymnasieelever.\nEtt perfekt ställe för detta, hade givetvis varit bredvid Boden Arena. Där finns det både plats och närhet till material.",
+    "ej_langre_listad": {
+      "last_seen": null
+    },
     "end_date": "2021-08-18",
     "etikett": "Utreds",
     "id": "366759",
@@ -818,6 +899,9 @@
       }
     ],
     "body": "Ett farthinder bör anläggas på vägsträckan Örtvägen/Pepparvägen (se bifogad bild). Hastigheten bör även sänkas till 30 km/h i området.\nI området bor och rör sig drygt 20 barn under 12 år bland trafik utan skyddsåtgärder. Trafiken i området är delvis tung och vägsträckan bjuder in till höga hastigheter. Ett farthinder, sänkt hastighet samt en skylt som påminner om lekande barn i området skulle hjälpa förare att vara uppmärksamma och hålla ned hastigheten. Det har förekommit tillbud där fordon fått bromsa in kraftigt eller där fordon i hög hastighet passerat gångtrafikanter och cyklister.\nVi föreslår åtgärder som\n- farthinder vid korsning likt det som finns på Fruktvägen i Sävast eller liknande (se bild för önskat läge)\n- sänkt hastighet i området till 30km/h\n- skyltning med \"kör sakta, lekande barn\" i infarten till området Örtvägen/Pepparvägen.",
+    "ej_langre_listad": {
+      "last_seen": null
+    },
     "end_date": "2021-08-22",
     "etikett": "Utreds",
     "id": "367810",
@@ -830,6 +914,9 @@
   {
     "attachments": [],
     "body": "För att alla oberoende förutsättningar men på lika villkor kunna uppleva sol och bad i hemester tider så bör det finnas en ramp som är stadig att gå på, kunna gå med rullator, köra rullstol och permobil på. Från parkeringen ner till vattnet, gärna ut mot en brygga med bra stegar och handtag för att kunna ta sig ner i vattnet.\nHar en exempelbild men den är för stor för att lägga till i formuläret, men skickar den gärna som epost.",
+    "ej_langre_listad": {
+      "last_seen": null
+    },
     "end_date": "2021-08-23",
     "etikett": "Utreds",
     "id": "368596",
@@ -859,6 +946,9 @@
       }
     ],
     "body": "Det saknas ett naturligt passage för vuxna men framförallt alla skolbarn som ska ta sig över vägen vid infarten Agentgränd(och närområdet) eller den naturliga delen vid busshållplatserna vid musikantvägen, många barn behöver springa över vägen för att nå gång/cykelbanorna på andra sidan, då det körs för fort av bilisterna, för de som ska vidare mot norra svartbyn, detta är en stor risk för trafikolyckor och nu när områdena nertill har familjer vars barn under sommar som vinter, korsar gående eller cyklandes för att ta sig till cykelbanan för den närmaste vägen till torpgärdeskolan eller till kompisar på närliggande områden på andra sidan vägen, behövs det ordnas med säkerheten för våra barn samt vuxna.\nMitt förslag är då att det ska byggas ett avsmalnande, upplyst övergångsstället med fartgupp efter Svartbyleden kring i höjd med Agentgränd, vid den naturliga delen vid busshållplatserna där alla barn tar sig över och där gångbanan naturligt går till.",
+    "ej_langre_listad": {
+      "last_seen": null
+    },
     "end_date": "2021-08-29",
     "etikett": "Utreds",
     "id": "370836",
@@ -877,7 +967,7 @@
     "link": "https://boden.enamnd.se/forslag/show/372830",
     "recipient": null,
     "title": "Säker cykelväg",
-    "votes": null,
+    "votes": 0,
     "voting_open": false
   },
   {
@@ -895,6 +985,9 @@
   {
     "attachments": [],
     "body": "Skulle vilja se en översyn av förskoleplaceringarna. Är det verkligen riktigt ur perspektivet närhetsliv, cykelstad och miljöhänsyn att små barn skjutsas fram och tillbaka för att de inte får plats på förskolan i sitt upptagningsområde? vilka möjligheter ska föräldrar ha att själva välja förskola till sina barn och vilka blir effekterna av det? Hur stor är kapaciteten kontra behoven på kommunernas förskolor? Har hört talas om föräldrar som bor bredvid en förskola och har köat i flera år för att få en plats men istället får åka till den förskola i ett annat upptagningsområde med sina barn. Vad blir effekterna av en ökad inflyttning vid eventuella industrietableringar i kommunen?",
+    "ej_langre_listad": {
+      "last_seen": null
+    },
     "end_date": "2021-09-17",
     "etikett": "Utreds",
     "id": "373999",
@@ -937,7 +1030,7 @@
     "link": "https://boden.enamnd.se/forslag/show/377945",
     "recipient": null,
     "title": "Upphöjd övergång",
-    "votes": null,
+    "votes": 0,
     "voting_open": false
   },
   {
@@ -955,6 +1048,9 @@
   {
     "attachments": [],
     "body": "Mitt förslag är att öppna tilloppet till ån genom Sävast för att öka flödet och även höja nivån. Detta för att det ska bli en mer levande å istället för \"sump ån\" som det är nu. Då hade det blivit mer attraktivt för mer friluftsliv kring ån.",
+    "ej_langre_listad": {
+      "last_seen": null
+    },
     "end_date": "2021-09-06",
     "etikett": "Utreds",
     "id": "378539",
@@ -1032,6 +1128,9 @@
       }
     ],
     "body": "Grepvägen är en vältrafikerad gata i Svartbjörnsbyn där det råder 30 km/h. Tyvärr efterlevs inte detta och blomlådor får inte ställas ut på grund av busstrafik.\nEtt önskemål vore att anlägga rejäla, permanenta, vägbulor (som på Hedenbrovägen) så att bilar tvingas sakta ner! En sådan borde sättas precis innan korsningen Grepvägen/Saxvägen, samt en till (eller fler) längs Grepvägen och kanske på andra vägar som används som genomfartsled. (Se bifogad bild)\nDet bor barnfamiljer längs vägen och incidenter har redan inträffat. Finns det andra alternativ man kan göra för att få ner hastigheten på vägen innan en olycka sker? Saxvägen har vägbulor, men inte Grepvägen. Plogvägen har trottoar, men inte Grepvägen. Varför?",
+    "ej_langre_listad": {
+      "last_seen": null
+    },
     "end_date": "2021-10-02",
     "etikett": "Utreds",
     "id": "390042",
@@ -1050,12 +1149,15 @@
     "link": "https://boden.enamnd.se/forslag/show/393898",
     "recipient": null,
     "title": "Blomlådor",
-    "votes": null,
+    "votes": 0,
     "voting_open": false
   },
   {
     "attachments": [],
     "body": "Centrala badplatser i Boden saknas och när nu kommunen satsar på att förbättra vattenkvaliteten i svartbyträsket så vill jag att dom röjer bort sly/högt gräs och dom träden som är vid ?Larssons backe?. Och sen ordnar en brygga och en papperskorg så vi som bor på den här sidan staden kan ha en badplats det är gångavstånd till. /simon",
+    "ej_langre_listad": {
+      "last_seen": null
+    },
     "end_date": "2021-10-24",
     "etikett": "Utreds",
     "id": "397035",
@@ -1080,6 +1182,9 @@
   {
     "attachments": [],
     "body": "Föreslår att man muddrar sjöändan mot Holmfors innan den har växt igen helt.\nSkulle vara trevligt med en sjö istället för ett träsk när man tittar ut genom fönstret.",
+    "ej_langre_listad": {
+      "last_seen": null
+    },
     "end_date": "2021-10-25",
     "etikett": "Utreds",
     "id": "397578",
@@ -1109,6 +1214,9 @@
       }
     ],
     "body": "Vi föreslår att\n- att Bodens kommun inför en skogsbruksplan baserad på hyggesfritt kontinuitetsskogsbruk för hela sitt skogsinnehav i skogar utan höga naturvärden där även naturlig föryngring främjas och andelen löv- och blandskogar ökar\n- att när en sådan skogsbruksplan finns på plats göra en ny upphandling av förvaltningen av kommunens skogar",
+    "ej_langre_listad": {
+      "last_seen": null
+    },
     "end_date": "2021-11-16",
     "etikett": "Utreds",
     "id": "404152",
@@ -1130,6 +1238,9 @@
       }
     ],
     "body": "Ett av Bodens populära badplatser är bla Aldersjön. Ser att ett tidigare bidrag är inlämnat ang tillgänglighetsramp för rullstolsburna, men det finns även Rullstolar som är anpassade för att framföras på t e x Sand, och att man kan rulla ut dom i vattnet så att alla har en chans att få njuta av att bada. Det skulle ju kunna finnas någon av dessa rullstolar som man kan låna på badstranden. Finns många olika varianter. Kostnad har jag ingen aning om, men det är nog ovärderligt för dom som använder den.",
+    "ej_langre_listad": {
+      "last_seen": null
+    },
     "end_date": "2021-11-14",
     "etikett": "Utreds",
     "id": "404650",
@@ -1165,7 +1276,7 @@
     "link": "https://boden.enamnd.se/forslag/show/407575",
     "recipient": null,
     "title": "Amningsrum i gallerian",
-    "votes": null,
+    "votes": 0,
     "voting_open": false
   },
   {
@@ -1194,12 +1305,15 @@
     "link": "https://boden.enamnd.se/forslag/show/408259",
     "recipient": null,
     "title": "Skatepark",
-    "votes": null,
+    "votes": 0,
     "voting_open": false
   },
   {
     "attachments": [],
     "body": "I bodens kommun finns det vad jag vet ingen hundgård där hundar kan springa lös. En hund som springer lös i naturen för att busa och leka innebär tyvärr risker för den själv och för andra i omgivningen om den skulle få för sig att springa iväg, därför tycker jag att bodens kommun borde satsa på hundgårdar. Där kan hunden få springa lös utan att man behöver oroa sig över att det kommer bilar, cyklister eller annat som kan innebära fara för båda parterna. I de nybyggda områdena kring Maran på Sävastön finns det fina grönområden där en sådan gård hade varit perfekt och även runt centrala Boden finns det områden där detta hade uppskattats. Kanske två separata gårdar uppdelade för hundar mellan 0-15kg och en annan gård för hundar som väger över 15kg för att förebygga olyckor. Hade varit uppskattat av oss hundägare om det fanns områden där man kunde släppa loss hunden så de kan busa runt på stora områden utan att man som ägare hela tiden behöver vara på sin vakt.",
+    "ej_langre_listad": {
+      "last_seen": null
+    },
     "end_date": "2021-11-21",
     "etikett": "Utreds",
     "id": "408490",
@@ -1271,7 +1385,7 @@
     "link": "https://boden.enamnd.se/forslag/show/420055",
     "recipient": null,
     "title": "Hastighet i centrala Boden",
-    "votes": null,
+    "votes": 0,
     "voting_open": false
   },
   {
@@ -1294,6 +1408,9 @@
       }
     ],
     "body": "Genom att gräva ner ett rör eller pumpa över vatten ifrån kusån till gunnabäcken minska algblommning,försurning och övergödning av vattnet som står helt stilla i gunnabäcken som har börjat växa igen.\nGråvatten har gått ut i gunnabäcken under en lång tid som nu är påväg att kopplas bort i och med kommunalt avlopp i kusån\nAtt gräva ner ett rör eller pumpa över vatten någonstans vid kusån 65/67 där gunnabäcken börjar och dessutom ligger närmast kusån\nRing om ni har några frågor\nMvh Tomas Englund",
+    "ej_langre_listad": {
+      "last_seen": null
+    },
     "end_date": "2021-12-12",
     "etikett": "Utreds",
     "id": "421272",
@@ -1336,7 +1453,7 @@
     "link": "https://boden.enamnd.se/forslag/show/423801",
     "recipient": null,
     "title": "Ändring av namn skylt på tak",
-    "votes": null,
+    "votes": 0,
     "voting_open": false
   },
   {
@@ -1348,7 +1465,7 @@
     "link": "https://boden.enamnd.se/forslag/show/434839",
     "recipient": null,
     "title": "Extra fil för oss som ska svänga höger, Moråsleden - Bullerleden",
-    "votes": null,
+    "votes": 0,
     "voting_open": false
   },
   {
@@ -1366,6 +1483,9 @@
   {
     "attachments": [],
     "body": "Dåligt med nöjesaktiviteter för barn, ungdomar och vuxna.\nEn inomhus hall för skateboard, kickbike och bmx.\nDet finns i Luleå och verkar fungera riktigt bra. Utöver själva åkytan så finns aktiviteter som basket, pingis och film/musikrum.\nDetta skulle säkert uppskattas av många och aktivera samt skapa tillfällen där man kan träffas och ha kul under ordnade former.",
+    "ej_langre_listad": {
+      "last_seen": null
+    },
     "end_date": "2022-01-09",
     "etikett": "Utreds",
     "id": "437180",
@@ -1431,6 +1551,9 @@
       }
     ],
     "body": "Jag vill med mitt förslag lyfta frågan vad som skulle vara bäst för framtida idrottsliv inom Bodens kommun, men även vad gäller utvecklingen av stadskärnan och för Boden i stort, då våran kommun står inför en väldigt spännande framtid.\nIshallens vara eller icke vara? Kommande politiska beslut som skall fattas angående ishallens framtid är en fråga som kan komma få betydelse på så många olika plan. Det innefattar långt ifrån enbart Hockeyns verksamhet, frågan om Bodens utveckling av en levande stadskärnan är en superviktig del i denna fråga.\nHuvudspåret i mitt förslag är att bygga helt ny ishall ute på Bodearena & skapa ett idrottscentrum för ALLA .",
+    "ej_langre_listad": {
+      "last_seen": null
+    },
     "end_date": "2022-01-30",
     "etikett": "Utreds",
     "id": "447382",
@@ -1491,6 +1614,9 @@
   {
     "attachments": [],
     "body": "Mitt förslag är att alla som jobbar inom daglig verksamhet får samma uppvaktning som övriga som jobbar 25 år inom Bodens kommun.\nDet är för mig viktigt att vi inte ser skillnad på olika verksamheter, utan alla är lika viktiga för Kommunen.\nAtt varje arbetstagare visas likvärdig uppskattning för sitt arbete.",
+    "ej_langre_listad": {
+      "last_seen": null
+    },
     "end_date": "2022-02-17",
     "etikett": "Utreds",
     "id": "457039",
@@ -1527,6 +1653,9 @@
   {
     "attachments": [],
     "body": "Vi önskar en plats där allmänheten kan ta ett vinterbad. När det gäller utformning kan inspiration fås från andra städer som har vinterbad.",
+    "ej_langre_listad": {
+      "last_seen": null
+    },
     "end_date": "2022-03-30",
     "etikett": "Utreds",
     "id": "478110",
@@ -1557,7 +1686,7 @@
     "link": "https://boden.enamnd.se/forslag/show/486932",
     "recipient": null,
     "title": "Uppfräschning av discgolfbana",
-    "votes": null,
+    "votes": 0,
     "voting_open": false
   },
   {
@@ -1569,7 +1698,7 @@
     "link": "https://boden.enamnd.se/forslag/show/492903",
     "recipient": null,
     "title": "Kallbadhus",
-    "votes": null,
+    "votes": 0,
     "voting_open": false
   },
   {
@@ -1581,7 +1710,7 @@
     "link": "https://boden.enamnd.se/forslag/show/497168",
     "recipient": null,
     "title": "Grönområde för rekreation och fysisk aktivitet i Bodsvedjan.",
-    "votes": null,
+    "votes": 0,
     "voting_open": false
   },
   {
@@ -1616,6 +1745,9 @@
   {
     "attachments": [],
     "body": "Gör en översyn över trafiksituationen kring våra idrottsanläggningar där merparten av de som vistas är barn och ungdomar. Sänk hastigheten till 50 km/h för att möjliggöra övergångsställen och säkra in- och utfarter. Många anländer med buss, cykel och till fots och behöver säkra passager i form av övergångsställen. Skapa en trygg och säker miljö kring våra idrottsföreningar. Det finns ett flertal tillbud där fordon är inblandade utanför Bodens Ridklubb. Ta lärdom av den tragiska olyckan som skedde utanför Boden Arena så att inget liknande händer igen.",
+    "ej_langre_listad": {
+      "last_seen": null
+    },
     "end_date": "2022-05-30",
     "etikett": "Utreds",
     "id": "508776",
@@ -1646,7 +1778,7 @@
     "link": "https://boden.enamnd.se/forslag/show/513936",
     "recipient": null,
     "title": "Namnbyte gågatan",
-    "votes": null,
+    "votes": 0,
     "voting_open": false
   },
   {
@@ -1691,7 +1823,7 @@
     "link": "https://boden.enamnd.se/forslag/show/527058",
     "recipient": null,
     "title": "Hundrastgård",
-    "votes": null,
+    "votes": 0,
     "voting_open": false
   },
   {
@@ -1732,7 +1864,7 @@
     "link": "https://boden.enamnd.se/forslag/show/539526",
     "recipient": null,
     "title": "Borttagning av stenar på väg 97/Garnisionsgatan",
-    "votes": null,
+    "votes": 0,
     "voting_open": false
   },
   {
@@ -1776,6 +1908,9 @@
       }
     ],
     "body": "Mitt förslag är att asfaltera, upprätta gång-och cykelbana samt belysa Sundbrovägen till och med Holmens väg då denna väg att ett aktivt promenadstråk. Många turister och bodensare promenerar och cyklar runt Bodträsket. Det har byggts många nya hus på Holmens väg som har små barn. Dessa barn kommer att promenera/cykla till skolan i Svartbjörnsbyn under grundskolans tid. För att trafiksäkra vägen för turister, bodensare samt barn i området bör vägen utökas med gång- och cykelbana, belysas samt asfalteras.",
+    "ej_langre_listad": {
+      "last_seen": null
+    },
     "end_date": "2022-08-14",
     "etikett": "Utreds",
     "id": "552210",
@@ -1800,6 +1935,9 @@
   {
     "attachments": [],
     "body": "Det behövs bänkar på lämpliga avstånd efter gång/cykelvägarna i Sävast och på Sävastön. En promenad till och från affären är upp till 3 km beroende på var man bor och fler än jag behöver sätta mig en stund och vila, liksom vid en långpromenad.\nMed vänlig hälsning.",
+    "ej_langre_listad": {
+      "last_seen": null
+    },
     "end_date": "2022-09-06",
     "etikett": "Utreds",
     "id": "567090",
@@ -1830,7 +1968,7 @@
     "link": "https://boden.enamnd.se/forslag/show/572094",
     "recipient": null,
     "title": "Skatepark för alla åldrar men främst barn.",
-    "votes": null,
+    "votes": 0,
     "voting_open": false
   },
   {
@@ -1865,6 +2003,9 @@
   {
     "attachments": [],
     "body": "Vi saknar en naturlig mötesplats för barnfamiljer i centrala Harads. Jag tror att det skulle gynna bygden på flera plan att få en ny och inspirerande lekpark.\nVi vill alla locka våra barn och ungdomar till mer lek och rörelse.\nJag har frågat mina och andras barn vad de skulle önska fanns i en ny lekpark och några förslag jag fick var: högt spindelnät, linbana, koja, karusellgunga, klätterställning, tunnlar, rutschkana, bil, studsmatta & balansbrädor.\nDet bör finnas något för både stora och små i en ny lekpark, även någon sak anpassad för rullstol eftersom vi vill välkomna och inkludera alla i vår by.\nNågra bord och bänkar att sitta ner och umgås vid skulle också uppskattas. Lekparken skulle bli en plats där man får chans att träffa och lära känna andra bybor, en extra viktigt plats för nyinflyttade Haradsbor.\nMitt förslag är att bygga en ny lekpark mittemot \"bergmansparken\" och inhängna den eftersom det är nära vägen. Om det inte fungerar finns det säkerligen en annan plats som skulle passa.\nOm vi får en ny attraktiv lekplats centralt tror jag att det kan locka fler barnfamiljer att vilja flytta hit, första intrycket gör mycket! Även de som passerar och turister som besöker Harads skulle säkerligen uppskatta en trevlig mötesplats.",
+    "ej_langre_listad": {
+      "last_seen": null
+    },
     "end_date": "2022-09-30",
     "etikett": "Utreds",
     "id": "582709",
@@ -1889,6 +2030,9 @@
   {
     "attachments": [],
     "body": "Det är dags att det blir en cykel- och gångväg runt Svartbyträsket! En lagom sträcka nära vattnet runt träsket som skulle uppmuntra människor i Boden att röra på sig. Alla vet att rörelse främjar både individen, närmaste familjen men oxå hela samhället.",
+    "ej_langre_listad": {
+      "last_seen": null
+    },
     "end_date": "2022-10-04",
     "etikett": "Utreds",
     "id": "583270",
@@ -1984,7 +2128,7 @@
     "link": "https://boden.enamnd.se/forslag/show/591270",
     "recipient": null,
     "title": "Skytte",
-    "votes": null,
+    "votes": 0,
     "voting_open": false
   },
   {
@@ -1999,6 +2143,9 @@
       }
     ],
     "body": "Efter att ha sett otaliga videos på sociala medier runt om i Sverige där mindre barn åker kickbike och cykel på avsedda banor så känner jag att Boden behöver ha en egen bana!\nDet är en ramp eller asfalterad bana med väldigt många \"gupp\" och roliga kurvor.\nSom förälder lär man bli sittandes en bra stund medans barnen åker runt!\nDet kommer främja både utevistelser och umgänge, samt att det verfantastiskt roligt!",
+    "ej_langre_listad": {
+      "last_seen": null
+    },
     "end_date": "2022-11-02",
     "etikett": "Utreds",
     "id": "592985",
@@ -2023,6 +2170,9 @@
   {
     "attachments": [],
     "body": "Hej!\nDet är många av barnen på Mårängsskolan som inte får åka skolbuss men inte heller kan åka lokaltrafik. Linje 1 går tyvärr inte förbi skolan utan vänder istället i Gamla Sävast.\nFörläng sträckningen på linje 1 så bussen inte vänder i gamla Sävast utan istället fortsätter genom Gamla Sävast, via den nya bron över Sävastån, korsningen väg 97 och tillbaka över Sävastön. Då knyter ni ihop linje 1 med Sävastön på ett enkelt sätt och gamla sävast får bättre tillgång till lokaltrafik.",
+    "ej_langre_listad": {
+      "last_seen": null
+    },
     "end_date": "2022-11-15",
     "etikett": "Utreds",
     "id": "598078",
@@ -2059,6 +2209,9 @@
   {
     "attachments": [],
     "body": "Lekplatsen i Norra Svartbyn behöver rustas upp och förnyas! Kommunen sa att det skulle göras för flera år sedan men ännu har inget hänt! Det är många barnfamiljer i området och lekparken besöks flitigt av många barn! Om det blir som det är tänkt och H2 green steel kommer etableras i Norra Svartbyn kommer det antagligen locka ännu fler barnfamiljer och behovet av en fungerande och fräsch lekpark kommer öka ytterligare!",
+    "ej_langre_listad": {
+      "last_seen": null
+    },
     "end_date": "2022-12-04",
     "etikett": "Utreds",
     "id": "615538",
@@ -2077,7 +2230,7 @@
     "link": "https://boden.enamnd.se/forslag/show/630423",
     "recipient": null,
     "title": "Elbesparing",
-    "votes": null,
+    "votes": 0,
     "voting_open": false
   },
   {
@@ -2101,7 +2254,7 @@
     "link": "https://boden.enamnd.se/forslag/show/640573",
     "recipient": null,
     "title": "Cykel/gångbana brännkläppsvägen",
-    "votes": null,
+    "votes": 0,
     "voting_open": false
   },
   {
@@ -2113,12 +2266,15 @@
     "link": "https://boden.enamnd.se/forslag/show/641398",
     "recipient": null,
     "title": "Hundrastgård i Sävast",
-    "votes": null,
+    "votes": 0,
     "voting_open": false
   },
   {
     "attachments": [],
     "body": "Problem:\nLokaltrafiken i Bodens kommun når inte Kusån/Kusön trots att dessa byar ligger relativt nära Boden centrum och trots att det är byar som är under utveckling och föryngring.\nDetta gör att medborgarna i dessa byar är väldigt bilberoende och ungdomarna i sin tur väldigt beroende av sina föräldrar för skjuts och hämtning.\nFörslag på lösning:\nSjälvklart hade den bästa lösningen helt enkelt varit att utöka linje 4 till att regelmässigt köra genom Kusån. Om detta inte är möjligt så finns det en annan möjlighet som används av andra kommuner, bland annat Borgholms kommun.\nDär är upplägget att man kan beställa bussen vid tre fasta tider varje dag till glesbygdsområden. Då kommer bussen och stannar vid huset.\nNu är ju inte Kusån/Kusön något glesbygdsområde per definition så man borde kunna göra såhär:\nFem gånger/dygn kan linje 4 utöka sin rutt genom Kusån på beställning. Företrädesvis två på förmiddagen, exempelvis 0710 och 0910, en på eftermiddagen 1510 samt på kvällen 17.40 och 1840.\nDå extraturen tar ca 10min får bussen vid dessa tider helt enkelt pausa denna tid i Vittjärv om ingen beställt extrakörning.\nExtrakörning bokas senast 24h innan avgång.\nMartin Waltare\nKusön",
+    "ej_langre_listad": {
+      "last_seen": null
+    },
     "end_date": "2023-02-06",
     "etikett": "Utreds",
     "id": "651335",
@@ -2131,6 +2287,9 @@
   {
     "attachments": [],
     "body": "Vi vill att vård och omsorgen ska bli en mer hälsosam arbetsplats för alla och där alla ska få ha ett medbestämmande i sin arbetssituation som tex. scheman. Detta vill vi ska leda till en mer attraktiv arbetsplats som anpassar sig till samhällsomvandlingen.\nVi önskar då att alla beslutstagare kommer ut och praktiserar minst en full arbets vecka med helg för att kunna se och förstå våran arbetssituation.\nSocialnämndens ordförande\nVerksamhetschef\nEnhetschefer\nSchemacontroller\nPersonalplanerare\nDetta kan då leda till att våra beslutstagare kan göra mycket bättre beslut om hur vi ska jobba inom vård och omsorg och driva verksamheten framåt till en attraktiv arbetsplats.",
+    "ej_langre_listad": {
+      "last_seen": null
+    },
     "end_date": "2023-02-13",
     "etikett": "Utreds",
     "id": "659990",
@@ -2189,6 +2348,9 @@
   {
     "attachments": [],
     "body": "Hej! Jag och några andra i min närhet önskar en graffitivägg någon stans inom kommunen. I Luleå är det väldigt uppskattat och det vore så roligt att kunna dela med sig av lite konst även här i Bodens Kommun.",
+    "ej_langre_listad": {
+      "last_seen": null
+    },
     "end_date": "2023-02-24",
     "etikett": "Utreds",
     "id": "666767",
@@ -2266,6 +2428,9 @@
   {
     "attachments": [],
     "body": "Elever som väljer att gå ett gymnasium tex idrottsgymnasium på en annan ort för att den inriktningen inte finns i Bodenskommun får högst ca 1600 kr i inackorderingsbidrag per mån, Max 9 månader per år. Vilket är lågt då hyror, mat och bränsle har blivit väldigt dyrt. Inackorderingsbidraget har inte höjts på ca 25 år. Det innebär att det finns många elever som inte har ekonomiska möjligheter att få gå det gymnasium som dom önskar. På tiden att bidraget skulle höjas så att det finns flera unga medborgare som skulle kunna välja att gå det gymnasium med den inriktning som dom verkligen vill och kunna följa sina drömmar.",
+    "ej_langre_listad": {
+      "last_seen": null
+    },
     "end_date": "2023-05-14",
     "etikett": "Utreds",
     "id": "712964",
@@ -2320,7 +2485,7 @@
     "link": "https://boden.enamnd.se/forslag/show/721752",
     "recipient": null,
     "title": "Isbana",
-    "votes": null,
+    "votes": 0,
     "voting_open": false
   },
   {
@@ -2332,7 +2497,7 @@
     "link": "https://boden.enamnd.se/forslag/show/727205",
     "recipient": null,
     "title": "Fordonsparkering utanfö Å- center",
-    "votes": null,
+    "votes": 0,
     "voting_open": false
   },
   {
@@ -2344,7 +2509,7 @@
     "link": "https://boden.enamnd.se/forslag/show/729245",
     "recipient": null,
     "title": "Hundrastgård",
-    "votes": null,
+    "votes": 0,
     "voting_open": false
   },
   {
@@ -2372,6 +2537,9 @@
       }
     ],
     "body": "I kommunen finns många grönområden som sällan klipps. Jag tänker tex på den lilla gräsplätten \"rondellen\" vid busshållplatsen Fruktvägen/Citronvägen. Liknande ytor finns i hela kommunen. Om marken planeras ut och blommande ängsfrön planteras in blir dessa ytor både vackrare och bidrar till mångfald av insekter. Minimalt underhåll under sommaren krävs.",
+    "ej_langre_listad": {
+      "last_seen": null
+    },
     "end_date": "2023-06-29",
     "etikett": "Utreds",
     "id": "742842",
@@ -2390,7 +2558,7 @@
     "link": "https://boden.enamnd.se/forslag/show/743366",
     "recipient": null,
     "title": "Förlängd cykelbana/ trottoar mellan infarten till bodentravet- travbaneleden",
-    "votes": null,
+    "votes": 0,
     "voting_open": false
   },
   {
@@ -2402,7 +2570,7 @@
     "link": "https://boden.enamnd.se/forslag/show/746932",
     "recipient": null,
     "title": "Gruvberget",
-    "votes": null,
+    "votes": 0,
     "voting_open": false
   },
   {
@@ -2420,6 +2588,9 @@
   {
     "attachments": [],
     "body": "För att göra Boden till en mer attraktiv plats för barnfamiljer så kommer här ett förslag på en alternativ lekplats. Min idé är att kommunen skulle kunna bygga en lekplats i form av Bodens alla fort. En fästning i miniatyr. Kanske Rödergsfortet dessutom skulle kunna ha en inbyggd ruschkana eller klättervägg? På högtidsdagar kanske fästningen besöks av militärer, en prinsessa eller till och med en kung?\nJag tror att den här lekplatsen skulle bli en trevlig mötesplats, och dessutom ett roligt utflyktsmål för våra turister.",
+    "ej_langre_listad": {
+      "last_seen": null
+    },
     "end_date": "2023-07-16",
     "etikett": "Utreds",
     "id": "751863",
@@ -2438,7 +2609,7 @@
     "link": "https://boden.enamnd.se/forslag/show/754117",
     "recipient": null,
     "title": "Bad Nordpoolen",
-    "votes": null,
+    "votes": 0,
     "voting_open": false
   },
   {
@@ -2486,7 +2657,7 @@
     "link": "https://boden.enamnd.se/forslag/show/769165",
     "recipient": null,
     "title": "Sopkorgar kring centrum i sävast",
-    "votes": null,
+    "votes": 0,
     "voting_open": false
   },
   {
@@ -2498,7 +2669,7 @@
     "link": "https://boden.enamnd.se/forslag/show/769773",
     "recipient": null,
     "title": "Stor hundrastgård",
-    "votes": null,
+    "votes": 0,
     "voting_open": false
   },
   {
@@ -2538,6 +2709,9 @@
       }
     ],
     "body": "Kommunen inrättar tjänsten kommunekolog och anställer lämplig person.\nFör utförlig motivering se bifogad pdf-fil.",
+    "ej_langre_listad": {
+      "last_seen": null
+    },
     "end_date": "2023-09-07",
     "etikett": "Utreds",
     "id": "789520",
@@ -2555,6 +2729,9 @@
       }
     ],
     "body": "Ett förankrat hopptorn/brygga i mitten av Aldersjön.\n1meter med trampolin.\n3 och 5 meter torn.\nByggt i underhållsfritt material.\nStege, bojer/säkerhetszon\nPlaceras där det är som djupast mellan stora och lilla stranden på andra sidan.",
+    "ej_langre_listad": {
+      "last_seen": null
+    },
     "end_date": "2023-09-12",
     "etikett": "Utreds",
     "id": "793760",
@@ -2573,7 +2750,7 @@
     "link": "https://boden.enamnd.se/forslag/show/793958",
     "recipient": null,
     "title": "Ett övergångsställe mellan Svartbjörnsbyns skola och Perbackagården.",
-    "votes": null,
+    "votes": 0,
     "voting_open": false
   },
   {
@@ -2585,7 +2762,7 @@
     "link": "https://boden.enamnd.se/forslag/show/796566",
     "recipient": null,
     "title": "En till cykelväg mellan Boden och Sävast",
-    "votes": null,
+    "votes": 0,
     "voting_open": false
   },
   {
@@ -2621,7 +2798,7 @@
     "link": "https://boden.enamnd.se/forslag/show/800729",
     "recipient": null,
     "title": "glassmaskin",
-    "votes": null,
+    "votes": 0,
     "voting_open": false
   },
   {
@@ -2657,7 +2834,7 @@
     "link": "https://boden.enamnd.se/forslag/show/805007",
     "recipient": null,
     "title": "Hundlatrin Sanden",
-    "votes": null,
+    "votes": 0,
     "voting_open": false
   },
   {
@@ -2669,7 +2846,7 @@
     "link": "https://boden.enamnd.se/forslag/show/806398",
     "recipient": null,
     "title": "Övergångsställe mellan Perbackagården och Svartbjörnsbynsskola",
-    "votes": null,
+    "votes": 0,
     "voting_open": false
   },
   {
@@ -2705,7 +2882,7 @@
     "link": "https://boden.enamnd.se/forslag/show/809911",
     "recipient": null,
     "title": "Skatepark",
-    "votes": null,
+    "votes": 0,
     "voting_open": false
   },
   {
@@ -2729,7 +2906,7 @@
     "link": "https://boden.enamnd.se/forslag/show/812939",
     "recipient": null,
     "title": "Farthinder/ kamera på Brogatan",
-    "votes": null,
+    "votes": 0,
     "voting_open": false
   },
   {
@@ -2740,6 +2917,9 @@
       }
     ],
     "body": "På ishallen HIVE Arenas betongläktare är det rätt höga trappsteg. Detta försvårar, ja ibland t o m omöjliggör, för en del hockeyintresserade som har mindre rörelsebegränsningar att komma till hallen och se matcherna på plats då de helt enkelt inte tar sig upp på läktarna. En enkel lösning, som inte borde vara allt för kostsam, skulle vara att bulta fast extra trappsteg av trä i gångarna. Detta skulle öka tillgängligheten avsevärt.\nI ett tillgängligt samhälle kan människor delta på likvärdiga villkor oavsett funktionsförmåga. Funktionsnedsättningsperspektivet bör således beaktas så att tillgänglighet och delaktighet tillgodoses för HIVE Arenas besökare.\nEn annan sak som borde åtgärdas snarast, det är uppsättande av skyddsräcken på ståplatssektionen. Detta skulle avsevärt öka säkerheten på läktaren då risken för fallolyckor skulle minska.\n#tillgänglighet #anpassningar #säkerhetsåtgärder",
+    "ej_langre_listad": {
+      "last_seen": null
+    },
     "end_date": "2023-11-19",
     "etikett": "Utreds",
     "id": "816769",
@@ -2782,12 +2962,15 @@
     "link": "https://boden.enamnd.se/forslag/show/824456",
     "recipient": null,
     "title": "Rusta upp lekplatsen på Torsgatan",
-    "votes": null,
+    "votes": 0,
     "voting_open": false
   },
   {
     "attachments": [],
     "body": "En ny hockeyrink i området torpgärdan/södra svartbyn hade varit väldigt uppskattat av både barn och vuxna.",
+    "ej_langre_listad": {
+      "last_seen": null
+    },
     "end_date": "2023-11-19",
     "etikett": "Utreds",
     "id": "827058",
@@ -2811,12 +2994,15 @@
     "link": "https://boden.enamnd.se/forslag/show/830966",
     "recipient": null,
     "title": "Nytt övergångställe vid Ugglegatan/Hermelinsgatan (södra sidan)",
-    "votes": null,
+    "votes": 0,
     "voting_open": false
   },
   {
     "attachments": [],
     "body": "Det behövs hastighetsbegränsande åtgärder längs Gamla Lulevägen, främst vid skola och förskola. Till exempel är övergångsställena livsfarliga för barn då bilar, bussar och lastbilar passerar i långt över 50 km/h utan att stanna. Den långa raksträckan verkar locka till högre hastigheter än just 50 km/h. Kommunen kan ju knappast förlita sig på att polisen ska stå där med hastighetskontroller varje dag för att folk ska hålla hastigheten!!",
+    "ej_langre_listad": {
+      "last_seen": null
+    },
     "end_date": "2023-11-21",
     "etikett": "Utreds",
     "id": "830977",
@@ -2853,6 +3039,9 @@
   {
     "attachments": [],
     "body": "Det har öppnats en ny förskoleavdelning på Perbackagården med ungefär 20 barn i åldern mellan 4-5 år.\nBarnen och personalen på den nya avdelningen måste äta lunch i skolansmatsal och är tvungen att passera två övergångställen (eftersom det befintliga övergångställen är i en kurva) samt passera två stycken parkeringar. Det har även varit en trafikolycka med ett barn och en buss i denna kurva, vilket personalen på förskolan tycker är en stor risk.\nDärför anser jag att det hade varit bra att sätta upp ett övergångsställe mellan Perbackagården och svartbjörnsbyns skolan, på denna väg är det inte lika trafikerat och det blir endast ett övergångsställe och en parkering som barnen måste gå över med personal till och från matsalen.",
+    "ej_langre_listad": {
+      "last_seen": null
+    },
     "end_date": "2023-12-12",
     "etikett": "Utreds",
     "id": "849418",
@@ -2871,7 +3060,7 @@
     "link": "https://boden.enamnd.se/forslag/show/852335",
     "recipient": null,
     "title": "Hund rastgård",
-    "votes": null,
+    "votes": 0,
     "voting_open": false
   },
   {
@@ -2889,6 +3078,9 @@
   {
     "attachments": [],
     "body": "Vi är många som anser att även mellanstadieelever ska ha möjlighet till skolskjuts, även om de bor inom 3 km från skolan.\nSom det är nu måste eleverna gå, cykla eller åka lokalbuss till skolan trots att skolbussen kör förbi halvtom.\nSå ibland måste syskon ta olika bussar då dom yngre får åka med skolbussen men inte dom äldre vilket gör att dom yngre känner sig otrygga utan sina syskon.\nBodens kommun som ska framstå som en \"grön\" kommun borde vara intresserad av att eleven tar sig säkert och miljövänligt till skolan.\nNuvarande regler kring skolskjuts leder inte till att fler cyklar eller promenerar till skolan under kalla mörka eller snöiga dagar, utan endast till att fler föräldrar startar sina bilar och kör en och en till skolan.\nÄven om man skulle få betala för skolbusskortet från och med årskurs 4 är detta inget problem.\nAtt skicka en 10-åring gående i mörkret till närmsta lokalbusshållplats, som kan ligga en bra bit bort, för att stå och vänta med andra kan kännas otryggt för föräldrar och elever.\nAtt köra eleven i bil är omiljövänligt och inte genomförbart för många.\nAtt cykla eller promenera gör många elever redan när vädret tillåter, men när mörkret och kylan kommer kan vägen till skolan kännas otrygg och lång.\nJag och många med mig ifrågasätter kriterierna då mellanstadieelever ska ha minst 3 km till skolan för att få tillgång till skolskjuts.",
+    "ej_langre_listad": {
+      "last_seen": null
+    },
     "end_date": "2023-12-21",
     "etikett": "Utreds",
     "id": "856871",
@@ -2919,7 +3111,7 @@
     "link": "https://boden.enamnd.se/forslag/show/865276",
     "recipient": null,
     "title": "Gång- och cykelbana vid Lulevägen mellan Travbanegatan och Travbaneleden",
-    "votes": null,
+    "votes": 0,
     "voting_open": false
   },
   {
@@ -2943,7 +3135,7 @@
     "link": "https://boden.enamnd.se/forslag/show/869199",
     "recipient": null,
     "title": "Hundbajspapperskorg",
-    "votes": null,
+    "votes": 0,
     "voting_open": false
   },
   {
@@ -3015,7 +3207,7 @@
     "link": "https://boden.enamnd.se/forslag/show/901495",
     "recipient": null,
     "title": "Hundrastgård",
-    "votes": null,
+    "votes": 0,
     "voting_open": false
   },
   {
@@ -3098,6 +3290,9 @@
       }
     ],
     "body": "På vintertid går ett spår över på isen men under andra årstider kan man inte ta genvägen.\nBla boende i lägenheterna får gå en lång omväg för att komma till Kvarnängen och stan.\nDet är även populärt rasta hundar eller tex motionera vid vattnet på båda sidorna.\nMitt förslag är en bro för gående och cyklister Prästholmen-Kvarnängen, så att det går nyttja genvägen året runt.",
+    "ej_langre_listad": {
+      "last_seen": null
+    },
     "end_date": "2024-05-05",
     "etikett": "Utreds",
     "id": "946503",
@@ -3127,6 +3322,9 @@
   {
     "attachments": [],
     "body": "Med anledning av det beslutade bygglovet och H2GS inriktning att bygga tillfälliga bostäder på området Slipvägen så vill jag föreslå att kommunen upprustar det tidigare elljusspåret som löpt från tidigare A 8s parkering till Åberget.\nMitt förslag är även att det anläggs en parallell gång och cykelbana längs elljusspåret i syfte att förbättra trafiksäkerheten i området då ett stort antal fler boende till området kan innebära att trafiksäkerheten försämras kraftigt längs Åbergsleden, såväl på grund av ökad mängd biltrafik som ökad mängd cyklister/gångtrafikater längs Åbergsleden.\nEftersom tillgängligheten till träning/rekreation har identifierats som en framgångsfaktor för boende vid de tillfälliga bostäderna så ser jag det som en god möjlighet att kunna erbjuda bra löpar-/skidpår som ansluter i direkt närhet till boendet. och för att då öka såväl tillgänglighet som säkerheten så ser jag det som en god möjlighet att kunna erbjuda bra löpar-/skidpår som ansluter i direkt närhet till boendet. Belysningen av spåret och gång/cykelbana är en aspekt av såväl tillgänglighet som att det bidrar till en ökad säkerhet i området.\nOm gångbanan anläggs så finns även möjlighet att i samband med detta förbättra och ansluta busshållplatser längs Åbergsleden till gång och cykelbanan.\nFörslaget sammanfattat;\n- Anlägg cykelbana från korsningen Dammvägen - Åbergsleden längs Åbergsleden intill Flottiljvägen.\n- Upprusta elljusspår från korsningen Dammvägen - Åbergsleden så att det ansluter till befintligt elljusspår på Åberget. (Sävast spårsystem)\n- Upprusta barkspår från parkeringen Gamla A 8 intill befintligt spårsystem på Åberget.\n- Utred anslutning av busshållplatser längs Åbergsleden till enligt förslaget anlagd gång och cykelbana.",
+    "ej_langre_listad": {
+      "last_seen": null
+    },
     "end_date": "2024-05-05",
     "etikett": "Utreds",
     "id": "946648",
@@ -3151,6 +3349,9 @@
   {
     "attachments": [],
     "body": "Det är många som önskar sig en busshållplats på Kårbacken, är en lång väg att gå från Kyrkogårdsgatan eller Kårbron. Det blir linje 1 som går förbi, ett alternativ är att bussen gör ett stopp vid Pontonjärvägen, mitt emot tankstationen Skogqvist?! Då kan vi få mer tillgänglighet till detta område.",
+    "ej_langre_listad": {
+      "last_seen": null
+    },
     "end_date": "2024-05-06",
     "etikett": "Utreds",
     "id": "948546",
@@ -3168,6 +3369,9 @@
       }
     ],
     "body": "En bilolycka där en ung tonåring avled och två tonåringar blev mycket svårt skadade inträffade vid Boden Arena på Travbaneleden 2022.\nDärefter sänktes hastigheten på sträckan till 40 km/h.\nBodens ridklubb ligger en liten bit längre bort längs med en vältrafikerad väg där hastigheten är 70 km/h.\nRidklubben har elever från 5 år och uppåt. Det går en ridväg parallellt med bilvägen och på tre platser finns möjlighet för närliggande stall med unga ryttare att ta sig över vägen till och från ridklubben. Även ridklubbens elever använder dessa övergångar.\nDetta medför en stor risk då hastigheten på de bilar som passerar är minst 70 km/h, hästar är flyktdjur som i detta fall främst rids av barn och ungdomar och det är även en svacka i vägbanan som medför att sikten är skymd för bilförarna när de närmar sig ridklubben.\nDet vore lämpligt att sänka hastigheten till 40 km/h på Torpgärdsleden mellan korsningen Lejonbacksvägen-Bränslanvägen och minst fram till Kopplingsvägen för att minska risken för ytterligare olyckor i anslutning till barn- och ungdomsverksamhet.",
+    "ej_langre_listad": {
+      "last_seen": null
+    },
     "end_date": "2024-05-09",
     "etikett": "Utreds",
     "id": "949744",
@@ -3192,6 +3396,9 @@
   {
     "attachments": [],
     "body": "I bodens kommun har vi väldigt bra förmåner i lokal trafiken där barn åker gratis med en vuxen eller att man åker gratis med barn i barnvagn. Detta förslag är en önskan där också barngrupper i förskolan skulle få möjlighet till billigare bussturer. Där vi har våra barn använder förskolan bussen ofta, i perioder varje vecka, 2 ggr i veckan för att åka med de äldre barnen på förskolan på idrott i centrum, detta kostar väldigt mycket pengar. Förslaget är att barngrupper i förskolan får möjlighet till reducerade priser för lokaltrafiken för att få möjlighet att få göra mer utanför förskolans närhet.",
+    "ej_langre_listad": {
+      "last_seen": null
+    },
     "end_date": "2024-05-27",
     "etikett": "Utreds",
     "id": "962256",
@@ -3227,12 +3434,15 @@
     "link": "https://boden.enamnd.se/forslag/show/967038",
     "recipient": null,
     "title": "Trygghetskameror",
-    "votes": null,
+    "votes": 0,
     "voting_open": false
   },
   {
     "attachments": [],
     "body": "I samband med byggandet av Hedforsens förskola har inte den befintliga skyltningen och anpassningen av Trångforsvägen genomförts. De fordon som passerar håller generellt en högre hastighet än vad vägbestämmelserna föreskriver. Det har väckt oro för att säkerheten vid exempelvis hämtning och lämning av inte upplevs tillräckligt trygg. Dessutom finns en bekymran för barn som leker utomhus nära vägen under dagtid.\nDe önskade åtgärderna inkluderar:\n? Utvidga och komplettera den befintliga skyltningen längs Trångforsvägen (från korsningen Trångforsvägen/356 till västra infartsvägen till Vattenfallsvägen).\n? Installera farthinder eller chikaner (permanenta året runt) före och efter infarten till förskolan.\n? Bygga ett eller flera övergångsställen med tillhörande skyltning längs Trångforsvägen i anslutning till förskolan",
+    "ej_langre_listad": {
+      "last_seen": null
+    },
     "end_date": "2024-06-11",
     "etikett": "Utreds",
     "id": "972420",
@@ -3269,6 +3479,9 @@
   {
     "attachments": [],
     "body": "Korsningen i Norra svartbyn där väg 605 samt väg 603 (den nordliga infarten till byn) är olycksdrabbad. Svårt tung trafik men långa bromssträckor och för hög fart dundrar fram, snövallarna och slyn stör sikten i korsningen.\nSänk hastigheten till 30km i timmen redan i korsningen så\nBlir trafiken mycket säkrare.\nEnligt tidigare presenterade uppgifter så skulle det inte gå så mycket tung trafik där men det stämmer inte. Det har redan skett två olyckor, det kommer att bli fler.",
+    "ej_langre_listad": {
+      "last_seen": null
+    },
     "end_date": "2024-07-09",
     "etikett": "Utreds",
     "id": "990671",
@@ -3281,6 +3494,9 @@
   {
     "attachments": [],
     "body": "Uppenbarligen så är det svårt för vissa?\nHundbajs efter gång och cykelvägar är otrevligt. Det är nästan så att man får akta dig var man sätter fötterna på vissa ställen, glidminor.. Speciellt nu när våren kommer så vågar man knappt låta barnen leka i snöhögar eftersom det kommer fram fryst (och ibland inte..) hundbajs. Det är även så att man till och med ser hundbajspåsar som är kastade.\nDet innebär sannerligen att det finns för få hundbajspåselådor?\nMitt förslag är helt enkelt att kommunen trycker upp klistermärken med ?hundbajspåsar - Ja Tack? klistermärken och delar ut till alla hushåll i Boden. Då kan fastighetsägare som vill klistra dessa på sina sopkärl och visa att vi hellre ser att man kastar hundbajspåsen där än att lämna den alt ej plocka upp.",
+    "ej_langre_listad": {
+      "last_seen": null
+    },
     "end_date": "2024-07-11",
     "etikett": "Utreds",
     "id": "993068",
@@ -3305,6 +3521,9 @@
   {
     "attachments": [],
     "body": "Jag vill framföra ett förslag till kommunen angående etablering av en hundrastgård i vår stad.\nNedan följer fem anledningar till varför detta initiativ skulle gynna både hundägare och övriga invånare i Boden:\n1. Främjar gemenskap: En hundrastgård skulle fungera som en samlingsplats för hundägare, vilket främjar gemenskap och social interaktion i vår stad.\n2. Främjar hundars välbefinnande: Genom att erbjuda en avgränsad plats där hundar kan röra sig fritt och leka, främjas deras fysiska och mentala välbefinnande.\n3. Minskar problem med lösa hundar: En etablerad hundrastgård kan bidra till att minska problemet med lösa hundar i området, vilket ökar säkerheten för alla invånare.\n4. Skapar en attraktiv miljö: En hundrastgård skulle vara ett positivt tillskott till Boden och bidra till att skapa en trevlig och aktiv stadsmiljö.\n5. Främjar ansvarsfullt hundägande: Genom att erbjuda en dedikerad plats för hundträning och lek kan kommunen uppmuntra till ansvarsfullt hundägande och efterlevnad av lokala regler.\nJag önskar härmed att kommunen överväger mitt förslag och ser positivt på att etablera en hundrastgård på lämplig plats centralt i Boden (tex Kvarnängen). Detta initiativ skulle vara till nytta för hundägare, deras hundar och övriga invånare i vårt område.\nTack för att ni tar er tid att överväga detta förslag.\nMed vänliga hälsningar,\nSol",
+    "ej_langre_listad": {
+      "last_seen": null
+    },
     "end_date": "2024-07-18",
     "etikett": "Utreds",
     "id": "1000023",
@@ -3323,7 +3542,7 @@
     "link": "https://boden.enamnd.se/forslag/show/1000062",
     "recipient": null,
     "title": "Prestholmen",
-    "votes": null,
+    "votes": 0,
     "voting_open": false
   },
   {
@@ -3398,6 +3617,9 @@
   {
     "attachments": [],
     "body": "Önskar en cykelväg från Degerbäcken till Heden. Det är många barn som cyklar i byn och många som är ute och promenerar med- och utan hund efter den smala vägen. Det är ofta man får hoppa ner i diket då det kommer bilar från båda håll. Även om fordonen saktar ner är det olustigt när en timmerbil kör förbi då det är så nära. Det kör mycket tung trafik efter vägen som lastbilar och militärfordon vilket kommer öka med tiden med militär närvaro. Att kunna cykla till skolan i Heden eller cykelpendla till Boden hade varit både miljö- och hälsofrämjande för de som har möjlighet. Det finns idag cykelvägar i Vittjärv och fina vägar från Heden så att koppla på Degerbäcken hade varit en otroligt god investering för både bilister och boende. Det är inte en orimlig tanke att militären är med och bekostar detta då de frekvent använder vägen.",
+    "ej_langre_listad": {
+      "last_seen": null
+    },
     "end_date": "2024-07-31",
     "etikett": "Utreds",
     "id": "1010585",
@@ -3416,7 +3638,7 @@
     "link": "https://boden.enamnd.se/forslag/show/1011723",
     "recipient": null,
     "title": "Hundlatrin",
-    "votes": null,
+    "votes": 0,
     "voting_open": false
   },
   {
@@ -3440,7 +3662,7 @@
     "link": "https://boden.enamnd.se/forslag/show/1022328",
     "recipient": null,
     "title": "Fler soptunnor för sopsortering och kameraövervakning vid busskurer",
-    "votes": null,
+    "votes": 0,
     "voting_open": false
   },
   {
@@ -3467,6 +3689,9 @@
       }
     ],
     "body": "Alla lekparkerna behöver ses över och endel uppdateras ordentligt. Tyvärr ser många av lekparkerna likadana ut. Hade varit roligt med lite olika för varje lekpark precis som namnen som finns idag. Tex Smörblomman, hade kunna ha stora blommor man kan klättra på.\nBilderna visar olika förslag man kan bygga. När jag och min son besökt malmö och alla deras lekparker såg de ut så här.",
+    "ej_langre_listad": {
+      "last_seen": null
+    },
     "end_date": "2024-09-05",
     "etikett": "Utreds",
     "id": "1041482",
@@ -3485,12 +3710,15 @@
     "link": "https://boden.enamnd.se/forslag/show/1041530",
     "recipient": null,
     "title": "Bussar till Aldersjön",
-    "votes": null,
+    "votes": 0,
     "voting_open": false
   },
   {
     "attachments": [],
     "body": "Vi bor i Bredåker som har på senaste åren blivit vädligt populärt och det bor idag flera hundra barn här! Vi har ingen lekplats av något slag förutom två gungor vid våran badplats. Alla här i byn skulle verkligen uppskatta om det kom en lekplats som barnen kunde leka i!",
+    "ej_langre_listad": {
+      "last_seen": null
+    },
     "end_date": "2024-09-08",
     "etikett": "Utreds",
     "id": "1044221",
@@ -3541,6 +3769,9 @@
       }
     ],
     "body": "Under hösten 2023 påbörjade jag mina studier till socialpedagog via Kalix folkhögskola. Under de senaste åren har jag arbetat med ungdomar främst i högstadieåldern, deras tankar omkring bemötande från vuxenvärlden blev grunden till mitt fördjupningsarbete under vårterminen -24 som finns bifogat. Observera att texten hamnat lite galet då bilder är borttagna ur denna version för att skydda ungdomarnas identitet genom den forskningsetiska sekretessen.\nResultatet av forskningen blev att ungdomarna har önskemål av att se fler fältarbetare (trygga vuxna) på stan, men särskilt en önskan av utökade öppettider av ungdomsgården Hörnet som i dagsläget har öppet 3 dagar i veckan samt stängt under loven. Ungdomarna menar, att genom att utöka öppettiderna kan detta motverka \"hänget\" på stan som kan upplevas upprörande, men också pekar de på socioekonomiska frågor som att alla unga inte har möjligheten att ta semester utanför stadens gränser. Genom utökade öppettider på ungdomsgården skulle fler ges möjligheten till en meningsfull fritid, men ungdomsgården med dess personal kan även ha ett brottsförebyggande syfte genom att fånga upp de unga tidigt och hjälpa dem till lämpliga insatser. Mer ingående om brottsförebyggande socialt arbete går att läsa i bilagan.\nDärför föreslår jag att ungdomsgården Hörnets öppettider utökas tisdag - lördag samt under samtliga lov med undantag för röda dagar.\nMvh Martina",
+    "ej_langre_listad": {
+      "last_seen": null
+    },
     "end_date": "2024-09-17",
     "etikett": "Utreds",
     "id": "1053952",
@@ -3565,6 +3796,9 @@
   {
     "attachments": [],
     "body": "Under sommarlovstider skulle det väl vara lämpligt med en shuttle buss som trafikerar ett par tillfälliga turer Resecentrum-Medborgarplatsen-Garnis-Aldersjön ToR ett par gånger på dagen så att det möjliggör för alla att ta sig ut till kommunens badplats på ett bra sätt. Lägg även till kvällstur er vissa dagar för att möjliggöra kvällsaktiviteter.",
+    "ej_langre_listad": {
+      "last_seen": null
+    },
     "end_date": "2024-10-05",
     "etikett": "Utreds",
     "id": "1061915",
@@ -3583,7 +3817,7 @@
     "link": "https://boden.enamnd.se/forslag/show/1064359",
     "recipient": null,
     "title": "Buss till Aldersjön på sommaren",
-    "votes": null,
+    "votes": 0,
     "voting_open": false
   },
   {
@@ -3607,7 +3841,7 @@
     "link": "https://boden.enamnd.se/forslag/show/1070334",
     "recipient": null,
     "title": "Farthinder på Erikslundsgatan",
-    "votes": null,
+    "votes": 0,
     "voting_open": false
   },
   {
@@ -3663,6 +3897,9 @@
       }
     ],
     "body": "I dagsläget gäller fortfarande bashastighet i majoriteten av villaområdena på Torpgärdan, jag yrkar på sänkt hastighet till 30 km/h området Renvägen/Vargvägen/Humlevägen där Björnvägen går längs järnvägen (bifogar bild). Då allt fler barnfamiljer flyttat in och fortsätter flytta in är 50 km/h rent livsfarligt och oavsett demografi ologiskt för ett tättbebyggt villaområde, gatorna är smala och blir än värre på vintern samt det är många högerreglar att ha beredskap för.",
+    "ej_langre_listad": {
+      "last_seen": null
+    },
     "end_date": "2024-11-12",
     "etikett": "Utreds",
     "id": "1079024",
@@ -3675,6 +3912,9 @@
   {
     "attachments": [],
     "body": "Under 2023 blev lekparken på Svampvägen nedtagen och ersatt med en gräsplätt. Som boende med barn i lekparksålder tycker vi att det är väldigt tråkigt att detta inträffade. Svampvägen har under de senaste åren fått flera barnfamiljer samt att det pågår ett generationsskifte som mest troligt kommer att resultera i ännu flera barnfamiljer.\nEfter att lekparken blev nedtagen är den kortaste vägen till en lekpark, den som finns på smultronstigen, över en trafikerad väg, alternativt att gå över bron för att komma till lekparken på lillgärdsvägen. Vi som bor på Svampvägen tycker att det finns ett behov för en lekpark på vår gata då vi är mer isolerade geografiskt.\nSom föräldrar som växte upp på 90-talet vet vi av egen erfarenhet hur viktigt det är med en lekpark i närmiljö där barnen kan samlas och vänskap byggas. Vi kommer själv ihåg hur många goda stunder och minnen som skapades på en lekpark under våran uppväxt.\nVårt medborgarförlsag är att återställa en lekpark för åldrarna 2-10år på Svampvägen, som då även är anpassad för barn med funktionshinder.",
+    "ej_langre_listad": {
+      "last_seen": null
+    },
     "end_date": "2024-11-12",
     "etikett": "Utreds",
     "id": "1079374",
@@ -3734,7 +3974,7 @@
     "link": "https://boden.enamnd.se/forslag/show/1092296",
     "recipient": null,
     "title": "Gångväg till Svedjan/Unbyn",
-    "votes": null,
+    "votes": 0,
     "voting_open": false
   },
   {
@@ -3764,6 +4004,9 @@
   {
     "attachments": [],
     "body": "En äldre gångväg finns redan nedanför kyrkogården, den behöver en upprustning. Vidare fordras att en gång/cykelbro hängs under befintlig väg och järnvägsbro. Rätt utfört kan gående och cyklister fortsätta eller växla sida av ån utan att komma upp bland bilarna eller behöva passera branta upp och nedfarter. Boende på sveafältet i området kring kyrkogården och i ett senare skede de som bosätter sig i det projekterade tjärnbackenområdet får en bilfri gång/cykelväg i samma plan in mot Kungsbron och centrala stan. Boende på sandenområdet mellan lillskogen och ån får ytterligare möjligheter till planskilda cykel/gångalternativ. Det blir ett bra komplement och Boden får ytterligare en chans att dra nytta av området längs ån som är en populär och underutnyttjad del, det gynnar både Bodensare och turister. Båttrafiken längs ån från broarna mot tjärnbacken är försumbar och lär inte för den skull kullkasta förslaget. Innan tjärnbacken exploaterats kan uppfart ske i anslutning till kyrkogården/tjärnbacken.",
+    "ej_langre_listad": {
+      "last_seen": null
+    },
     "end_date": "2024-12-16",
     "etikett": "Utreds",
     "id": "1113360",
@@ -3806,7 +4049,7 @@
     "link": "https://boden.enamnd.se/forslag/show/1126329",
     "recipient": null,
     "title": "Gång/cykelväg m belysning mellan Sävast -Bodsvedjan",
-    "votes": null,
+    "votes": 0,
     "voting_open": false
   },
   {
@@ -3872,6 +4115,9 @@
   {
     "attachments": [],
     "body": "Bodens kommun är under stor utveckling.Flygtransporterna har ökat och kommer att öka.!!! Vi har ett försvar som gör många resor med taxi här kan vi (minska samhällskostnaderna) och vi medborgare som bor i Boden är hänvisade att ta delad taxi eller egen bil som ska parkeras på Kallax området eller vänner som skjutsa oss.Kostnaden för delad taxi är idag 699 kr per person, kostnaden tur och retur blir alltså 1398 kr Parkeringen är dyr på Kallax området.\nVi som är boende i Bodens kommun samt besökare till kommunen måste få ett alternativ att resa med.Jag anser att det är dags att titta på Direkt buss till och från Kallax i Bodens Kommunen.Det ska vara enkelt att resa till Boden från Kallax flygplats.\nVill man ta buss idag så är vi hänvisade att åka Buss / Tåg från Bodens resecentrum in till Luleå därefter ska denna synkas med Luleås lokaltrafik ut till Kallax området. Detsamma blir det på återresan.\nFörslaget från mig är att vi återupprättar en direktbuss ( S.K flygbuss ) från Bodens resecentrum till Kallax flygplats med ett vettigt pris.",
+    "ej_langre_listad": {
+      "last_seen": null
+    },
     "end_date": "2025-02-02",
     "etikett": "Utreds",
     "id": "1143010",
@@ -3935,6 +4181,9 @@
       }
     ],
     "body": "Vi föreslår en bro med anslutande gångväg anpassad för gående, cyklande och ridande över Flarkån som gränsar av Svartlå.\nSom det nu ser ut så är byn Svartlå delad av Flarkån för gående, cyklande och ridande. Hård trafik på olycksdrabbade väg 97 genom Svartlå hindrar boende på norra sidan ån att ta sig till södra sidan av ån och vice versa.\nVintertid är gående, cyklande och ridande tvingade att gå alldeles intill trafiken. Under barmarkstid kan dessa klara sig genom att gå på andra sidan diket fram till bron men där är det smalt med trafik som kör fort. Vi vill tryggt kunna ta oss fram och tillbaka alla tider under året.\nSvartlå inhyser bland annat flera aktiva föreningar, en skola och en förskola, gymnastiksal, bagarstuga, skridskobana, badplats, skidspår, många möteslokaler och en fin fotbollsplan. Dessa nyttjas året om för olika aktiviteter anordnade av byns föreningar och dessa mötesplatser är spridda på norra och södra sidan ån.\nI dagsläget finns, om jag inte missat någon, 11 stycken bofasta barn och ungdomar på norra sidan flarkån och många fler på södra.\nBarn och ungdomar tar sig inte till en väldigt närliggande skola, förskola, aktiviteter eller kompisar utan att ta buss (som passerar sällan) eller bil.\nDetsamma gäller alla de vuxna som vill utöva aktiviteter/umgås med vänner.\nBodens kommun marknadsför sig som en stad för aktiva medborgare med en meningsfull fritid, en miljövänlig stad och en häststad. Detta syns tyvärr inte i Svartlå nu men är lätt ordnat med en bro och anslutande gångväg.\nEtt förslag är att bredda befintlig bro med avsedd plats för gående, cyklande och ridande och en gångväg längst med väg 97 medan ett annat förslag är en till bro med gångväg någon annanstans längst med ån.\nMark och hjälp att hålla gångväg öppen är byns invånare behjälpliga med och förslag finns på placering av bro och gångväg.\nDetta behöver inte bli ett särskilt kostsamt projekt och gör stor skillnad för oss medborgare.",
+    "ej_langre_listad": {
+      "last_seen": null
+    },
     "end_date": "2025-02-02",
     "etikett": "Utreds",
     "id": "1147241",
@@ -3947,6 +4196,9 @@
   {
     "attachments": [],
     "body": "I Sverige idag finns inga krav på att bygga nya skyddsrum. Nya skyddsrum behöver bara byggas om gamla skyddsrum rivs och kallas då för ersättningsskyddsrum.\nDetta innebär att nybyggda skolor och förskolor i Boden byggs utan skyddsrum.\nExempelvis så byggdes Hedforsens förskola utan skyddsrum på grund av att de nedlagda förskolorna (Trångfors,Heden, Hamptjärnmoran) med tillhörande skyddsrum inte revs.\nRent ekonomiskt är nya skyddsrum givetvis en belastning.\nOch rent regelmässigt så är Boden kommun inte tvingade att bygga nya skyddsrum för att skydda barnen i exempelvis Hedforsens förskola. Just för att de gamla skyddsrummen i de gamla förskolorna\nfaktiskt fortfarande finns kvar.\nMen trotts ekonomiska fördelar och skyddsrumsregler som efterlevts så kvarstår faktum att barnen och anställda numera finns i nya byggnader som ligger alldeles för långt bort från närmsta gamla skyddsrum.\nVid krigsutbrott kan detta i andra delar av Sverige vara acceptabelt då risken för att första attackens kryssningsrobotar och vapenbärande drönare slår ned där är mindre stor.\nBoden som tillhör en av Sveriges militära städer och dessutom med god marginal befinner sig inom räckvidd för både kryssningsrobotar och vapenbärande drönare bör ha en annan inställning till risktagande avseende skyddsrums byggande och placering.\nMed en enkel googling och en kalkylator kan både anställda vid kommunen och vi föräldrar räkna ut hur lång tid det tar för dessa vapen att flyga från ryska gränsen till Boden.\nSen är det ännu enklare att räkna ut svaret på om för-/skolornas anställda när flyglarmet börjar ljuda kommer hinna förflytta sig själva och barnen de flera hundratals meter som de ofta innebär för att nå närmaste idag befintliga skyddsrum.\nSkyddsrum är dyra att bygga.\nFrågan är hur mycket barnens och de anställdas liv anses vara värda?\nFörslaget är att Boden kommun går mot strömmen och visar sina innevånare och resten av Sverige att barnens säkerhet tas på allvar. Detta genom att bygga nya skyddsrum vid alla skolor och förskolor som idag saknar dessa.",
+    "ej_langre_listad": {
+      "last_seen": null
+    },
     "end_date": "2025-02-07",
     "etikett": "Utreds",
     "id": "1152024",
@@ -3965,12 +4217,15 @@
     "link": "https://boden.enamnd.se/forslag/show/1153737",
     "recipient": null,
     "title": "Inkludera alla inom hästsporten och gör den kommunala ridanläggningen öppen för alla!",
-    "votes": null,
+    "votes": 0,
     "voting_open": false
   },
   {
     "attachments": [],
     "body": "Bakgrund,\nBodens Kommun har byggt en ny ridanläggning för drygt 100 miljoner. Bodens Kommun har ett avtal med Bodens Ridklubb att drifta anläggningen för att bedriva ridskole- och handikappverksamhet. Det framgår även i avtalet att lediga tider ska upplåtas för hästägare som löst anläggningskort samt andra föreningar. Det finns ingen möjlighet för mig som är medlem i annan hästförening i kommunen att hyra ridhus för träningar/föreningsverksamhet då lediga tider för de som föreningar och de som löst anläggningskort är nästintill obefintliga. I tjänstens skrivning vid mötet i Kultur-fritid- och unganämden senast skulle också alla aktiviteter vara i samarbete med Bodens Ridklubb, vilket hindrar kurser och tävlingar i de föreningar jag är aktiv att nyttja ridhuset. Alternativet för de föreningarna är då att hyra ridhus i grannkommunerna för att kunna bedriva förenings - och träningsverksamhet, ssom privat hästägare i kommunen måste då jag och mina vänner transportera hästarna till grannkommuner för att få möjlighet att rida inomhus.\nI en kommun som profilerar sig som hästkommun är det viktigt att alla får möjlighet att nyttja en kommunal anläggning, inte bara en enda förening. Vi kan jämföra med t ex fotbollen, där finns flera föreningar, alla har möjlighet att träna och välja sin egen tränare i föreningen. Det finns ingen annan idrottshall i kommunen där endast en förening har tillträde och bestämmanderätt om vem som får vara där och vem man ska träna för. Vi tar en jämförelse som exempel för att tydliggöra hur det ser ut idag, Ponera att det byggdes en kommunal idrottshall åt en fotbollsförening, dom betalar ingen hyra och får bidrag på 1 miljon/år. Sedan finns det lägenheter som de kan hyra ut till sina medlemmar för 100 kr/mån. Ingen annan förening får träna där, men dom kan få vara med i deras lag, hur skulle det se ut om det bara fanns ett enda fotbollslag, vem skulle de spela matcher mot? Det skulle vara ok om de betalar för det själva, men det finansieras av oss kommunmedborgare, detta kan jämföras med hur den kommunala ridanläggningen används idag. Nu står det nya ridhuset klart och det finns åter två ridhus i kommunen, det har visat sig att Bodens Ridklubb har klarat sig med ett ridhus under den långa byggtiden och det borde kunna fortsätta så.\nFörslag, Bodens Kommun måste bidra till att utveckla och öka intresset för ridsporten genom att inkludera alla med hästintresse i kommunen, oavsett inriktning eller föreningstillhörighet. Friställ det gamla ridhuset till oss med egna hästar och övriga hästföreningar i Bodens Kommun. Det ska vara valfritt att själv välja vem man ska träna för, både för mig som privatryttare och vem min förening anlitar för ett föreningsarrangemang. Bodens Kommun säljer anläggningskorten och hyr ut ridhuset, och tar förstås intäkterna också. Se över priser, så att de är lika för alla oavsett vilken form av ridsport som utövas och vilken förening jag tillhör.",
+    "ej_langre_listad": {
+      "last_seen": null
+    },
     "end_date": "2025-02-12",
     "etikett": "Utreds",
     "id": "1155843",
@@ -4019,6 +4274,9 @@
   {
     "attachments": [],
     "body": "Kulturskolan har haft ett Bild-projekt över två terminer - våren -24 samt hösten -24. Intresset var stort, så när höstterminen började utökades det till två grupper - både måndagar och tisdagar. Det har varit, och är barn och ungdomar från grundskolans olika åldrar som tillsammans under 1½ timme, under ledning av Pablo Castilla utvecklat sina talanger och färdigheter med olika tekniker och material. De har även fått möjlighet att ställa ut sina alster ? både offentligt på elskåpen i stan samt vid Kulturskolans konsert till förmån för Världens barn.\n\"Det är jätteroligt! Man får nya vänner. Man behöver inte kunna samma språk för att tycka om samma sak och det kan man göra genom bilder. Man får chansen att uttrycka sig själv på olika unika sätt, som man kanske inte hade fått göra i vardagen om man inte har rätt material\" Flicka 13 år.\n?Pablo är en jättebra lärare som faktiskt försöker och lyckas få oss intresserade av den uppgift som han ger oss och av bild generellt. Att varenda gång, ser jag en ny person där och som sen väljer att kommer tillbaka ? det är ett väldigt välkomnande ställe. Ett fantastiskt ställe att komma till.? Pojke 15 år\nBild-skapandet förenar människor, oavsett ålder, bakgrund och ekonomiska förutsättningar samt utvecklar de enskilda individerna i en process - på samma sätt som individerna i en orkester. Bild är ett gränsöverskridande fenomen, som korsar åldersgränser, språkgränser, könsgränser samt bakgrundsgränser och som formar en gemenskap och tillhörighet mellan människor.\nJag vädjar att Bild-projektet blir en permanent verksamhet inom Kulturskolan i Bodens kommun. Jag är övertygad om att det på lång sikt är en billig samhällsekonomisk investering i våra barn och ungas välmående. Att permanenta Bild-projektet inom Kulturskolan är dels att vidga utbudet inom Kulturskolan och på samma gång bekräfta att konst är kultur och bör därför vara en given verksamhet inom Kulturskolan i Boden.\nDet jag framför allt vill trycka på, är att det även handlar om att ge många barn och ungdomar möjlighet att fortsätta utveckla sitt bildskapande i en trygg miljö, med kompetenta ledare som sporrar. Att få tillgång till material som få har råd med eller har möjlighet att ha hemma. Särskilt när de estetiska ämnena minskas i skolan och Elevens Val har tagits bort. Därför har Kulturskolan en viktig samhällsfunktion att fylla ? som bärare av de estetiska ämnena.",
+    "ej_langre_listad": {
+      "last_seen": null
+    },
     "end_date": "2025-03-02",
     "etikett": "Utreds",
     "id": "1163611",
@@ -4037,7 +4295,7 @@
     "link": "https://boden.enamnd.se/forslag/show/1175962",
     "recipient": null,
     "title": "Barnfamiljer",
-    "votes": null,
+    "votes": 0,
     "voting_open": false
   },
   {
@@ -4049,12 +4307,15 @@
     "link": "https://boden.enamnd.se/forslag/show/1182097",
     "recipient": null,
     "title": "Eldupphör nu! Att Bodens kommun gör det som är möjligt för att stödja folket i Palestina",
-    "votes": null,
+    "votes": 0,
     "voting_open": false
   },
   {
     "attachments": [],
     "body": "Att få upp sarger eller dylikt på fagernässkolans hockeybana. Nya mål/nät till befintliga.\nAlla andra ?byar? har hockeyrinkar och tycker verkligen att det ska en självklarhet på vårat område också!\nAllt skulle bli bättre, roligare för barn och vuxna. Lättare att spola planen!",
+    "ej_langre_listad": {
+      "last_seen": null
+    },
     "end_date": "2025-03-27",
     "etikett": "Utreds",
     "id": "1182230",
@@ -4141,6 +4402,9 @@
       }
     ],
     "body": "I Bodens kommun är 45 procent av de åldersindelade barngrupperna i förskolan större än vad Skolverket rekommenderar. På vissa förskolor är barngrupperna så mycket som 40 % större än de rekommenderade nivåerna.\nDet råder en bred enighet inom forskningen om att storleken på barngrupper i förskolan har en direkt påverkan på kvaliteten i verksamheten. De fem bifogade rapporterna visar tydligt att storleken på barngrupper är avgörande för barns utveckling, lärande och välmående samt för arbetsmiljön för pedagoger. Rapporterna efterlyser åtgärder för att säkerställa att barngrupper hålls små, med maxgränser som prioriterar barns välbefinnande och lärande. Detta skulle även avsevärt förbättra arbetsmiljön för pedagogerna och bidra till en mer hållbar förskoleverksamhet.\n1. Mindre barngrupper gynnar barns utveckling och trygghet: Samtliga rapporter understryker vikten av små barngrupper för att möta varje barns behov och stärka deras känsla av trygghet och inkludering. Detta lyfts särskilt fram i \"Barn och personal i förskola\" (Skolverket, 2023) och \"Forskning i korthet: Förskolans roll för att främja psykisk hälsa\" (Forte, 2023).\n2. Stora grupper leder till negativa effekter för barn och pedagoger: Större barngrupper gör det svårt för pedagoger att ge individuellt stöd, vilket resulterar i sämre lärande och högre stressnivåer hos både barn och vuxna. Detta problem belyses i \"Barngruppens storlek och dess inverkan i förskolan\" (Mälardalens universitet, 2022).\n3. Behov av tydliga riktlinjer: Flera av rapporterna föreslår nationella riktlinjer för att säkerställa att barngrupper inte blir för stora, med rekommendationer om maxgränser mellan 12 och 15 barn.\n4. Barngruppens storlek är en nyckelfaktor för hälsa och lärande: Små grupper kopplas till bättre psykisk och fysisk hälsa samt ökad pedagogisk kvalitet, enligt \"Förskolans påverkan på barns hälsa\" (Folkhälsomyndigheten, 2017).\nFör att säkerställa en god och hållbar arbetsmiljö för alla som arbetar inom förskolan samt en trygg och kvalitativ utveckling av barnen, föreslår detta medborgarförslag att Bodens kommun föregår regeringen och inför nya riktlinjer för personaltäthet och storlek på barngrupper. Förslaget innebär att Bodens kommun bör inkludera följande i sin \"Riktlinje för förskola\":\n* Ett maxtak på 12 barn i barngruppen för barn i åldern 1-3 år, med högst tre barn per förskolepedagog.\n* Ett maxtak på 15 barn i barngruppen för barn i åldern 4-5 år, med högst fem barn per förskolepedagog.",
+    "ej_langre_listad": {
+      "last_seen": null
+    },
     "end_date": "2025-04-16",
     "etikett": "Utreds",
     "id": "1194441",
@@ -4183,7 +4447,7 @@
     "link": "https://boden.enamnd.se/forslag/show/1217331",
     "recipient": null,
     "title": "rastgård för hundar renovera lekpark",
-    "votes": null,
+    "votes": 0,
     "voting_open": false
   },
   {
@@ -4195,12 +4459,15 @@
     "link": "https://boden.enamnd.se/forslag/show/1230384",
     "recipient": null,
     "title": "Ett levande centrum",
-    "votes": null,
+    "votes": 0,
     "voting_open": false
   },
   {
     "attachments": [],
     "body": "\"Sommarhänget\" som arrangerades under förra sommaren gjorde en stor succé bland bodensare och turister och det är en glad att det även kommer att arrangeras detta år. Centrum fick verkligen ett lyft och fylldes med liv och lekande barn och vuxna då det fanns aktiviteter för alla åldrar.\nEn önskan är att Boden kommun tog ett steg längre för att ytterligare ge plats i centrum för liv och rörelse genom att stänga av gångfartområdena som finns för persontrafik: Korsningen Kyrkogatan och Kungsgatan samt den lilla delen av Drottninggatan jämte med Röda Korset och D11.\nGenom att stänga av dessa områden från persontrafik (lokal- och länstrafik samt varutransport är undantagen) kan vi få ett säkrare och trevligare centrum. Barn har möjlighet att leka mer fritt samt att café- och restauranggäster och alla som vistas i staden får en trevligare miljö.\nAvstängningar av dessa områden är inget som kommer att störa biltrafikens flöde och framkomlighet då stadens alla bostadsområden och parkeringsplatser är tillgängliga. Det kan snarare underlätta för lokal- och länstrafiken som trafikerar vid Medborgarplatsen samt ett säkrare centrum för gångtrafikanter och cyklister.",
+    "ej_langre_listad": {
+      "last_seen": null
+    },
     "end_date": "2025-05-26",
     "etikett": "Utreds",
     "id": "1230540",
@@ -4213,6 +4480,9 @@
   {
     "attachments": [],
     "body": "Grunden till mitt förslag är att jag tycker att ist är ett väldigt tjorvigt system med otydliga genvägar och funktioner. På förskolan jag arbetar använder vi appen Tyra.\nTyra är en smidig app med alla funktioner på ett och samma ställe. Den är utformad för förskola och fritids och har många fördelar.\nFör det första checkar personalen in alla barn och har koll på vilka som är på fritids. Oavsett vart pedagogerna är kan dom se vilka barn som är där och alla vistelsetider bara dom har en mobiltelefon eller surfplatta med sig.\nMan får en snabb överblick och kan använda funktionen \"räkna in barn\" vid tillfällen när det är nödvändigt. När barnen går hem checkas dom ut och vårdnadshavarna får en notis om detta.\nDet är väldigt smidigt att föra in barnensvistelsetider och även frånvaroanmäla barn vid sjukdom.\nDessutom finns anteckningar som fungerar som sms där man kan skicka meddelanden till enskilda vårdnadshavare.\nDet finns \"händelser\" där fritids kan skicka viktiga meddelanden till alla berörda vårdnadshavare direkt.\nDessutom kan man välja att använda andra funktioner i appen så som blogg, viktiga dokument, upphittade saker, extrakläder osv.\nOm man vill kan man även lägga till klasslistor. Detta behöver såklart godkännas av vårdnadshavare först och pedagogerna kan välja vilka barn som får synas där.\nDet skulle verkligen underlätta för både personal och vårdnadshavare att använda detta i fritidsverksamheten. Tycker du också det? Rösta isåfall på detta förslag!",
+    "ej_langre_listad": {
+      "last_seen": null
+    },
     "end_date": "2025-08-05",
     "etikett": "Utreds",
     "id": "1294809",
@@ -4324,6 +4594,9 @@
       }
     ],
     "body": "Jag jobbar på kyrkogården i Harads och försöker se älven och bron till Bodträskfors.\nMan inte ser kyrkan från älven viket man kunde förr.\nSom jag har förstått det äger Bodens kommun marken på andra sidan 97an\noch vid vägen ner mot bron. Det vore önskvärt att röja upp nedanför kyrkan\ndå den syns bättre.Detta är något boende i Harads önskat länge.\nMvh Lasse Berg",
+    "ej_langre_listad": {
+      "last_seen": null
+    },
     "end_date": "2025-09-24",
     "etikett": "Utreds",
     "id": "1341645",
@@ -4336,6 +4609,9 @@
   {
     "attachments": [],
     "body": "Hela avsnittet från Bodträskforsvägen 1 till nedanför Treehotel behöver röjas mellan bebyggelsen och stranden Lule älv.\nFörslagsvis kan lokala entreprenörer nyttjas och virkesfångsten flisas till värmeverket i Harads.\nBåde boende och besökare behöver få bättre utsikt.",
+    "ej_langre_listad": {
+      "last_seen": null
+    },
     "end_date": "2025-09-24",
     "etikett": "Utreds",
     "id": "1342150",
@@ -4366,7 +4642,7 @@
     "link": "https://boden.enamnd.se/forslag/show/1350781",
     "recipient": null,
     "title": "Komposterbart hushållsavfall",
-    "votes": null,
+    "votes": 0,
     "voting_open": false
   },
   {
@@ -4377,6 +4653,9 @@
       }
     ],
     "body": "Jag vill gärna framföra ett förslag som jag tror skulle göra Aldersjön till en ännu mer attraktiv plats för både boende och besökare: ett hopptorn vid badplatsen.\nJust nu finns det bara en vanlig brygga att bada ifrån, vilket kan kännas ganska tråkigt och begränsande, särskilt för barn, ungdomar och unga vuxna som söker mer aktivitet och variation när de badar. Ett hopptorn skulle inte bara öka nöjet vid badplatsen utan även uppmuntra fler att komma till Aldersjön för att bada, leka och umgås.",
+    "ej_langre_listad": {
+      "last_seen": null
+    },
     "end_date": "2025-10-14",
     "etikett": "Utreds",
     "id": "1351524",
@@ -4413,6 +4692,9 @@
   {
     "attachments": [],
     "body": "Behovet av möjlighet att spela fotboll på vintern i Boden är stort men idag är det väldigt svårt. Flera föreningar behöver detta för att behålla och utveckla deras ungdomsverksamhet. Sävast Aif är största klubben i Boden med ett stort antal spelare. I och med det skulle en ballonghall i Sävast på Örtavallen vara perfekt eftersom det redan finns en färdig konstgräsplan att sätta den över.\nEtt annat område skulle även vara bredvid Beab arena där det finns bra med parkeringar, samt att hallen skulle kunna användas vid mässor, mm\nPiteå kommun har gjort denna investering och där utvecklas alla lagen på ett positivt sätt och dom ser tydligt flera fortsätter spela längre och det är bra för ungdomshälsan. Detta går att läsa om på deras hemsida.\nMöjlighet av leasing av ballonghall är möjligt om kommunen vill sprida kostnader på längre sikt.",
+    "ej_langre_listad": {
+      "last_seen": null
+    },
     "end_date": "2025-11-02",
     "etikett": "Utreds",
     "id": "1359835",
@@ -4449,6 +4731,9 @@
   {
     "attachments": [],
     "body": "I dagsläget finns det inga nationella bestämmelser när det kommer till hastighetsbegränsningar på vägar kring tex skolor och förskolor utan det är allmänna regler som gäller, kommunen beslutar om detta. I Boden kommun gäller olika hastighetsbegränsningar vid olika skolor, många har 30 km/h som begränsning medan andra har 50 km/h. Vägen som går nära förbi Örtavallens förskola i Sävast är ett exempel där hastighetsbegränsningen är 50 km/h. Ett försök att minska hastigheten där gjordes med ett farthinder men det togs olyckligtvis bort och många kör på tok för fort.\nInom många bostadsområden och villakvarter i Boden kommun gäller 50 km/h som hastighetsbegränsning och vårens olycka där ett barn blev påkört av en bil i ett villakvarter är ett bevis på att hastighetsbegränsningarna behöver ses över och sänkas.\nFörslag:\n- Samma regler vid alla skolor och förskolor med 30 km/h som hastighetsbegränsning\n- Farthinder för att säkerställa att hastigheten hålls\n- Sänkt hastighet i bostadsområden, villakvarter",
+    "ej_langre_listad": {
+      "last_seen": null
+    },
     "end_date": "2025-11-05",
     "etikett": "Utreds",
     "id": "1363069",
@@ -4466,6 +4751,9 @@
       }
     ],
     "body": "Bakgrund\nI Bodens kommun bor asylsökande i anläggningsboenden på Kanslihusvägen och Rotorvägen. Dessa boenden ligger långt från centrum och från många av de fritidsaktiviteter som kommunen erbjuder. Denna geografiska isolering innebär att barn i asylprocessen har begränsade möjligheter att delta i föreningslivet, trots att fritidsaktiviteter är viktiga för barns utveckling, välmående och integration i samhället.\nEtt stort hinder för deltagande är den begränsade ekonomin. Asylsökande lever på låg dagersättning enligt LMA (Lagen om mottagande av asylsökande), vilket innebär att det sällan finns utrymme i ekonomin för kostnader för lokaltrafik. Asylsökande står utanför socialförsäkringssystemet samt har inte heller rätt till ekonomiskt bistånd via socialtjänsten. För att barn ska kunna delta i aktiviteter och för att deras föräldrar ska kunna stödja dem i en meningsfull fritid, är det viktigt att även vuxna omfattas av möjligheten till kostnadsfria resor.\nFörslag\nI mitt arbete med Rädda barnen och mot bakgrund av ovanstående föreslår jag att Bodens kommun beslutar om kostnadsfria resor med lokaltrafiken för asylsökande som kan uppvisa ett giltigt LMA-kort. Detta skulle vara ett viktigt steg för att minska social isolering, främja barns rätt till fritid och stärka integrationen i kommunen.",
+    "ej_langre_listad": {
+      "last_seen": null
+    },
     "end_date": "2025-11-06",
     "etikett": "Utreds",
     "id": "1364026",
@@ -4496,7 +4784,7 @@
     "link": "https://boden.enamnd.se/forslag/show/1424056",
     "recipient": null,
     "title": "Övergångsställe vaktvägen",
-    "votes": null,
+    "votes": 0,
     "voting_open": false
   },
   {
@@ -4508,7 +4796,7 @@
     "link": "https://boden.enamnd.se/forslag/show/1429142",
     "recipient": null,
     "title": "Inomhushall för fotboll i boden.",
-    "votes": null,
+    "votes": 0,
     "voting_open": false
   },
   {
@@ -4568,7 +4856,7 @@
     "link": "https://boden.enamnd.se/forslag/show/1452247",
     "recipient": null,
     "title": "Närarbetsplatser i byarna för en levande landsbygd",
-    "votes": null,
+    "votes": 0,
     "voting_open": false
   },
   {
@@ -4580,7 +4868,7 @@
     "link": "https://boden.enamnd.se/forslag/show/1453689",
     "recipient": null,
     "title": "Hastigheter genom bostadsområden och parkering inom bostadsområden.",
-    "votes": null,
+    "votes": 0,
     "voting_open": false
   },
   {
@@ -4627,6 +4915,9 @@
       }
     ],
     "body": "en plats för barn att få leka av sig inomhus i gallerian\nOlika roliga speglar, springplats för alla åldrar, kunna krypa under osv.\nPlatser för föräldrar att sitta och titta på",
+    "ej_langre_listad": {
+      "last_seen": null
+    },
     "end_date": "2026-03-01",
     "etikett": "Utreds",
     "id": "1469727",
@@ -4645,7 +4936,7 @@
     "link": "https://boden.enamnd.se/forslag/show/1479986",
     "recipient": null,
     "title": "Lokalbuss till Återvinningen/Kårbacken",
-    "votes": null,
+    "votes": 0,
     "voting_open": false
   },
   {
@@ -4674,7 +4965,7 @@
     "link": "https://boden.enamnd.se/forslag/show/1500284",
     "recipient": null,
     "title": "Busskur",
-    "votes": null,
+    "votes": 0,
     "voting_open": false
   },
   {
@@ -4744,7 +5035,7 @@
     "link": "https://boden.enamnd.se/forslag/show/1523015",
     "recipient": null,
     "title": "Cykelförmån",
-    "votes": null,
+    "votes": 0,
     "voting_open": false
   },
   {
@@ -4756,7 +5047,7 @@
     "link": "https://boden.enamnd.se/forslag/show/1544934",
     "recipient": null,
     "title": "Buss till Aldersjön",
-    "votes": null,
+    "votes": 0,
     "voting_open": false
   },
   {
@@ -4809,7 +5100,7 @@
     "link": "https://boden.enamnd.se/forslag/show/1566611",
     "recipient": null,
     "title": "Sätta upp  skylt lämna företräde",
-    "votes": null,
+    "votes": 0,
     "voting_open": false
   },
   {
@@ -4869,7 +5160,7 @@
     "link": "https://boden.enamnd.se/forslag/show/1581494",
     "recipient": null,
     "title": "Gång/cykelbana",
-    "votes": null,
+    "votes": 0,
     "voting_open": false
   },
   {
@@ -4893,7 +5184,7 @@
     "link": "https://boden.enamnd.se/forslag/show/1588618",
     "recipient": null,
     "title": "Gång/cykelväg mellan Harads och Bodträskfors",
-    "votes": null,
+    "votes": 0,
     "voting_open": false
   },
   {
@@ -4943,7 +5234,7 @@
     "link": "https://boden.enamnd.se/forslag/show/1611479",
     "recipient": null,
     "title": "Farthinder efterlyses före övergångsställena på väg 97 (Lulevägen) vid sanden, Boden.",
-    "votes": null,
+    "votes": 0,
     "voting_open": false
   },
   {
@@ -4960,7 +5251,7 @@
     "link": "https://boden.enamnd.se/forslag/show/1614397",
     "recipient": null,
     "title": "Cykelbana från Heden till Knottvallen",
-    "votes": null,
+    "votes": 0,
     "voting_open": false
   },
   {
@@ -4984,7 +5275,7 @@
     "link": "https://boden.enamnd.se/forslag/show/1623291",
     "recipient": null,
     "title": "Hastighetsbegränsning torpgärdan & södra svartbyn",
-    "votes": null,
+    "votes": 0,
     "voting_open": false
   },
   {
@@ -5145,7 +5436,7 @@
     "link": "https://boden.enamnd.se/forslag/show/1653548",
     "recipient": null,
     "title": "Tänd belysningar på kommunens gång- och cykelvägar när det är mörkt",
-    "votes": null,
+    "votes": 0,
     "voting_open": false
   },
   {
@@ -5190,76 +5481,81 @@
     "voting_open": false
   },
   {
-    "attachments": [],
+    "attachments": [
+      {
+        "name": "Förstudie Multihall Boden ? slutversion.pdf",
+        "url": "https://boden.enamnd.se/forslag/file/1670684/0"
+      }
+    ],
     "body": "Jag föreslår att Bodens kommun genomför en fördjupad utredning av möjligheten att bygga en multihall i Boden.\nBoden har i dag ett tydligt behov av bättre inomhusytor för idrott och fysisk aktivitet, framför allt under vinterhalvåret. Behovet gäller inte bara fotbollen. En flexibel multihall skulle även kunna användas av bland annat friidrotten, pistolskyttet, skolorna, parasporten, seniorverksamheten, föreningar och andra motionsgrupper.\nOm kommunen planerar nya investeringar inom idrottsområdet anser jag att en multihall bör vara högst prioriterad. Kommunens resurser bör i första hand användas till en anläggning som möter flera idrotters och målgruppers behov, i stället för en hall som främst är anpassad för en enskild verksamhet.\nEn multihall skulle kunna skapa nytta för en stor del av Boden och användas av föreningar, skolor, barn, ungdomar, seniorer och andra invånare. Hallen skulle också kunna användas för cuper, tävlingar, träningsläger, utbildningar, mässor och andra arrangemang. På så sätt kan den bli både en idrottsanläggning och en mötesplats för hela kommunen.\nOmrådet vid Bodens Energi Arena bör utredas som ett möjligt alternativ eftersom det redan är ett etablerat idrottsområde. Kommunen bör samtidigt kunna pröva andra placeringar om det behövs.\nJag föreslår inte att kommunen redan nu ska besluta att bygga hallen. Nästa steg bör vara att kommunen utreder behov, innehåll, storlek, placering, investeringskostnad, drift, finansiering och möjligheten att genomföra projektet i etapper.\nSom underlag bifogas förstudien Multihall Boden. Den beskriver bakgrunden till förslaget, vilka verksamheter som kan använda hallen och vilka frågor kommunen behöver utreda innan ett framtida beslut kan fattas.",
     "end_date": "2026-11-22",
-    "etikett": null,
+    "etikett": "Utreds",
     "id": "1670684",
     "link": "https://boden.enamnd.se/forslag/show/1670684",
     "recipient": null,
     "title": "Utred möjligheten att bygga en multihall i Boden",
     "votes": 283,
-    "voting_open": true
+    "voting_open": false
   },
   {
     "attachments": [],
     "body": "Vidta åtgärder som gör det möjligt att när så krävs öka utflödet av vatten från Bodens sjöar via Bodån. Syftet är att övertid kunna hålla en stabil och acceptabel vattennivå i sjöarna. Exempel på åtgärder: Muddring i Bodån, förbättra möjligheten till vattenutflöde från Svartbyträsket till Bodån m.m. Motivet är att det i framtiden kommer bli allt vanligare med stora regnperioder. Översvämningarna som varit nu i augusti 2026 visar på ett akut behov av förebyggande åtgärder.",
     "end_date": "2026-11-23",
-    "etikett": null,
+    "etikett": "Utreds ej, för få röster",
     "id": "1671856",
     "link": "https://boden.enamnd.se/forslag/show/1671856",
     "recipient": null,
     "title": "Förbättrad möjlighet att öka utflödet av vatten från Bodensjöarna via Bodån.",
     "votes": 13,
-    "voting_open": true
+    "voting_open": false
   },
   {
     "attachments": [],
     "body": "Mitt förslag:Jag föreslår att Bodens kommun skyndsamt prioriterar om i investeringsbudgeten för att finansiera och genomföra konkreta åtgärder som ökar avrinningskapaciteten i centrala Boden samt återställer markens naturliga förmåga att ta hand om extrema regnmängder.Jag vill att det nya kommunfullmäktige beslutar om följande tre punkter:Åtgärda flaskhalsen Bodån: Att kommunen i samarbete med Bodens Energi, Trafikverket och Länsstyrelsen tar fram en snabbspårig handlingsplan för att rensa, muddra eller på annat sätt öka flödeskapaciteten i Bodån, så att vatten från Bodträsket kan ledas ut i Luleälven utan att dämmas upp i centrum.Satsa på naturbaserade lösningar (Svampstäder): Att kommunen vid all framtida stadsplanering och renovering minskar andelen hårdgjorda ytor (som asfalt och gatsten) i centrum och istället investerar i gröna ytor och strategisk trädplantering, då vuxna träd och öppna jordytor fungerar som naturliga, effektiva dräneringspumpar under skyfall.Skärpta hydrologiska konsekvensutredningar: Att varje ny exploatering och skogsavverkning som sker i kommunens regi (inklusive industriområden och vägbyggen) måste föregås av en omfattande analys av hur vattenflödena i hela det sammanhängande sjö- och skogssystemet påverkas, för att förhindra att nya sårbarheter byggs in.Motivering:De senaste historiska översvämningarna i augusti 2026 har med all önskvärd tydlighet visat att Bodens nuvarande infrastruktur inte är dimensionerad för det nya normala med extrema skyfall. När stora skogsarealer försvinner runt staden och ersätts med hårdgjorda ytor förlorar landskapet sin naturliga förmåga att suga upp vatten. Trycket på våra sjösystem blir för stort, och då centrala stadsdelar är byggda runt en smal och grund naturformation som Bodån blir konsekvenserna katastrofala för drabbade fastighetsägare.Kommunen har under en längre tid fokuserat på stora industriella framtidssatsningar, men grundläggande trygghet och krisberedskap för invånarna måste vara basen i allt kommunalt arbete. Att enbart \"vänta och se\" inför nästa hundraårsflöde är inte ansvarsfullt. Vi kan inte vänta till nästa mandatperiod; arbetet med att klimatsäkra Boden med både tekniska och naturbaserade metoder måste påbörjas nu.",
     "end_date": "2026-11-25",
-    "etikett": null,
+    "etikett": "Utreds ej, för få röster",
     "id": "1673347",
     "link": "https://boden.enamnd.se/forslag/show/1673347",
     "recipient": null,
     "title": "Att utveckla strategi för vattenavflödet I Bodån",
     "votes": 9,
-    "voting_open": true
+    "voting_open": false
   },
   {
     "attachments": [],
     "body": "Till Buddbyn går ett fåtal bussar under dagen.\nMitt förslag är att utöka antal turer till Buddbyn så att det åtminstone går en buss varje timme eller att förlänga linje buss 3 så att den alltid går till vändplats Buddbyn",
     "end_date": "2026-11-24",
-    "etikett": null,
+    "etikett": "Utreds",
     "id": "1674577",
     "link": "https://boden.enamnd.se/forslag/show/1674577",
     "recipient": null,
     "title": "Förslag för utökad lokaltrafik till vändplats Buddbyn",
-    "votes": 48,
-    "voting_open": true
+    "votes": 50,
+    "voting_open": false
   },
   {
     "attachments": [],
     "body": "Jag föreslår att kommunen ser över matsedeln inom förskolan och skolans yngre årskurser, med särskilt fokus på att maten ska vara anpassad efter barnens ålder.\nDet är inte rimligt att små barn återkommande serveras maträtter som många av dem har svårt att äta på grund av smak, konsistens eller innehåll. Maten kan vara näringsriktig på papperet, men om barnen inte äter den får de ändå inte i sig den energi och näring de behöver för att orka hela dagen.\nSjälvklart behöver barn få möjlighet att prova nya smaker och maträtter. Samtidigt måste det finnas en rimlig balans mellan nya rätter och mat som barnen faktiskt känner igen och klarar av att äta. Förskolebarn och yngre skolelever bör inte alltid förväntas äta samma typ av mat som äldre elever och vuxna.\nDet måste dessutom finnas en stor miljömässig och ekonomisk kostnad när mat som barnen inte äter slängs från skolors och förskolors matsalar. Att köpa in, tillaga, transportera och sedan kasta stora mängder mat är ett onödigt slöseri med både livsmedel, pengar och andra resurser. Matsvinnet bör därför kartläggas särskilt på förskolor och skolor med yngre barn och användas som underlag när matsedeln planeras.\nJag föreslår därför att kommunen:\n* ser över om matsedeln är tillräckligt anpassad efter barnens ålder,\n* mäter och följer upp hur mycket mat som slängs på förskolor och i skolans yngre årskurser,\n* tar in synpunkter från barn, vårdnadshavare och personal,\n* anpassar framtida matsedlar efter vad uppföljningen visar,\n* säkerställer att det alltid finns ett enkelt och barnvänligt alternativ,\n* väger in både barnperspektivet, miljöpåverkan och kommunens kostnader.\nMålet måste vara att maten inte bara är näringsberäknad och ekonomiskt planerad, utan också uppskattad och möjlig för barnen att äta. Mat som hamnar i soporna ger ingen näring till barnen. Hungriga barn får dessutom sämre förutsättningar att koncentrera sig, leka, lära och må bra under dagen.\nJag önskar därför att kommunen genomför en ordentlig översyn av matsedeln och tar fram tydligare riktlinjer för hur måltiderna ska anpassas efter barnens olika åldrar.",
     "end_date": "2026-11-25",
-    "etikett": null,
+    "etikett": "Utreds ej, för få röster",
     "id": "1675677",
     "link": "https://boden.enamnd.se/forslag/show/1675677",
     "recipient": null,
     "title": "Åldersanpassa matsedeln i förskolan och skolans yngre årskurser",
     "votes": 10,
-    "voting_open": true
+    "voting_open": false
   },
   {
     "attachments": [],
     "body": "Vi har märkt att nedre stadsdelen saknar offentlig lekpark vilket är väldigt tråkigt för alla barnfamiljer i den nedre stadsdelen. Därför skulle en lekpark längs strandpromenaden vara så trevligt. Inte minst för att där finns redan en gräsyta som ej brukas och det är lätt att nå med barnvagn. I städer som Uppsala finns Pelle Svanslös parken då sagan utspelar sig där. Det hade varit väldigt kul om Boden då hade kunnat skapa en ?pojken och tigern? som reser hela vägen upp till Boden och som många minns från skolboken runt om i Sverige. Det är en del vatten i nära anslutning så att göra en form av ? låtsas ? å/älv kring parken kanske hade kunnat lösa problemet samt skapa en trevlig miljö.\nKanske kan skapandet ha ett samarbete med gymnasiet? I ett samarbete av skapande och projektering.",
     "end_date": "2026-11-29",
-    "etikett": null,
+    "etikett": "Utreds",
     "id": "1676858",
     "link": "https://boden.enamnd.se/forslag/show/1676858",
     "recipient": null,
     "title": "Lekpark strandpromenaden nedre stadsdelen",
-    "votes": 59,
-    "voting_open": true
+    "votes": 61,
+    "voting_open": false
   },
   {
     "attachments": [],
@@ -5270,7 +5566,7 @@
     "link": "https://boden.enamnd.se/forslag/show/1676861",
     "recipient": null,
     "title": "Skördemarknaden sittplatser",
-    "votes": null,
+    "votes": 0,
     "voting_open": false
   },
   {
@@ -5282,56 +5578,56 @@
     "link": "https://boden.enamnd.se/forslag/show/1680072",
     "recipient": null,
     "title": "Gång och cykelbana längs med Åbergsleden och Sävastvägen",
-    "votes": null,
+    "votes": 0,
     "voting_open": false
   },
   {
     "attachments": [],
     "body": "Underlätta tillgängligheten för promenader i området. Med likadan typ av \"Monet-bro\", (som den Björknäs byggt, nedanför Överluleå kyrka), att placeras över diket, nedanför vägen, bakom tågbron/viadukten närmast gruvberget, på väg upp mot elljusspåret. En likadan bro, kan även ersätta den uttjänta. befintliga, på stig in mot lillskogen/tjärn (bakom läkarvägen 24 ungefär), den bron slogs sned och sönder vid senaste trädfällningen i skogen och är därtill för brant för äldre (och hal då det regnat) har själv sett människor gå i diket vid sidan av bron p.g.a. detta och då förlorar ju bron sin tänkta funktion.\nSedan är stigen runt tjärn bitvis väldigt lerig och hal, om man kunde förbättra med att ex. barka de bitarna av stigen.\nEn hundlatrin skulle behövas i korsningen av cykelbanan mot Gruvberget och den nya cykelvägen bakom läkarvägen.",
     "end_date": "2026-12-01",
-    "etikett": null,
+    "etikett": "Utreds ej, för få röster",
     "id": "1680241",
     "link": "https://boden.enamnd.se/forslag/show/1680241",
     "recipient": null,
     "title": "Förbättra miljön Södra Svartbyn/Gruvberget.",
-    "votes": null,
-    "voting_open": true
+    "votes": 0,
+    "voting_open": false
   },
   {
     "attachments": [],
     "body": "Bakgrund och konsekvenser\nAtt införa parkeringsavgifter i centrala Boden sänder helt fel signal och riskerar att skada både stadskärnan och det lokala näringslivet.\nHotar det lokala näringslivet: Butiker och restauranger i centrum kämpar redan i hård konkurrens. Avgifter gör det mindre lockande att svänga förbi på stan, vilket drabbar omsättningen hårt.\nRisk för tappad köpkraft till Luleå: När tröskeln höjs för att besöka Boden väljer konsumenter enklare Luleå eller e-handeln, vilket gör att vi tappar både pengar och besökare.\nSämre social gemenskap: En levande stad bygger på spontana möten. Om det kostar pengar att parkera för att ta en fika eller träffa vänner tappar vi viktiga mötesplatser för bodensarna.\nFri parkering är en av Bodens starkaste konkurrensfördelar för att hålla centrum levande och tillgängligt för alla.\nYrkande\nMot bakgrund av detta föreslår jag kommunfullmäktige att besluta:\n1. Att avstå från att införa parkeringsavgifter i centrala Boden.\n2. Att värna fri parkering som ett strategiskt verktyg för lokal handel och tillgänglighet.",
     "end_date": "2026-12-01",
-    "etikett": null,
+    "etikett": "Utreds ej, för få röster",
     "id": "1680305",
     "link": "https://boden.enamnd.se/forslag/show/1680305",
     "recipient": null,
     "title": "Parkeringsavgift centrala Boden",
-    "votes": 30,
-    "voting_open": true
+    "votes": 31,
+    "voting_open": false
   },
   {
     "attachments": [],
     "body": "En trappa som alla medborgare i kommunen (barn, vuxna, seniorer) kan använda i hälso/träningssyfte se Ex från Degerfors",
     "end_date": "2026-12-01",
-    "etikett": null,
+    "etikett": "Utreds ej, för få röster",
     "id": "1680879",
     "link": "https://boden.enamnd.se/forslag/show/1680879",
     "recipient": null,
     "title": "Hälsotrappa",
-    "votes": 1,
-    "voting_open": true
+    "votes": 2,
+    "voting_open": false
   },
   {
     "attachments": [],
     "body": "Jag önskar mer flexibla öppettider för motionssim på morgonen under vardagarna. Förslagsvis att de som löst årskort eller motsvarade kan få access till ytterdörren genom att scanna sitt kort från kl. 06. Detta skulle innebära att trycket i bassängen blir mindre. Som det ser ut i dagsläget är det svårt att få plats på tisdag och torsdag mellan kl. 07-08. Många börjar sin arbetsdag kl. 7 och skulle därmed få tid för fysisk aktivitet innan arbetsdagens början.",
     "end_date": "2026-12-01",
-    "etikett": null,
+    "etikett": "Utreds ej, för få röster",
     "id": "1681315",
     "link": "https://boden.enamnd.se/forslag/show/1681315",
     "recipient": null,
     "title": "Öppettider Nordpoolen",
     "votes": 5,
-    "voting_open": true
+    "voting_open": false
   },
   {
     "attachments": [],
@@ -5342,7 +5638,7 @@
     "link": "https://boden.enamnd.se/forslag/show/1685634",
     "recipient": null,
     "title": "Parkeringsavgift COOP parkering",
-    "votes": null,
+    "votes": 0,
     "voting_open": false
   },
   {
@@ -5354,11 +5650,16 @@
     "link": "https://boden.enamnd.se/forslag/show/1694889",
     "recipient": null,
     "title": "Ta vara p bokskatten i Boden",
-    "votes": null,
+    "votes": 0,
     "voting_open": false
   },
   {
-    "attachments": [],
+    "attachments": [
+      {
+        "name": "Belysning Pagla.png",
+        "url": "https://boden.enamnd.se/forslag/file/1695453/0"
+      }
+    ],
     "body": "Jag föreslår en komplettering av belysningen runt Vittjärvsberget med backen markerad i bifogad bild. Det handlar om en sträcka på ca 150 m. och skulle underlätta betydligt att ansluta till spåret från parkeringen under höstmörkret när vi i BSK har löpträning för barnen.",
     "end_date": "2026-12-17",
     "etikett": null,
@@ -5366,7 +5667,7 @@
     "link": "https://boden.enamnd.se/forslag/show/1695453",
     "recipient": null,
     "title": "Belysning Pagla",
-    "votes": 2,
+    "votes": 3,
     "voting_open": true
   },
   {
@@ -5390,7 +5691,7 @@
     "link": "https://boden.enamnd.se/forslag/show/1698388",
     "recipient": null,
     "title": "Utegym morotsparken Sävast",
-    "votes": 52,
+    "votes": 54,
     "voting_open": true
   },
   {
@@ -5402,7 +5703,7 @@
     "link": "https://boden.enamnd.se/forslag/show/1699971",
     "recipient": null,
     "title": "Hjärtstartare på Björken.",
-    "votes": 3,
+    "votes": 36,
     "voting_open": true
   },
   {
@@ -5414,7 +5715,7 @@
     "link": "https://boden.enamnd.se/forslag/show/1700545",
     "recipient": null,
     "title": "En timmes fri parkering med p-skiva i centrala Boden",
-    "votes": 364,
+    "votes": 369,
     "voting_open": true
   },
   {
@@ -5426,7 +5727,7 @@
     "link": "https://boden.enamnd.se/forslag/show/1703304",
     "recipient": null,
     "title": "GC-väg nedanför travet",
-    "votes": null,
+    "votes": 0,
     "voting_open": false
   },
   {
@@ -5438,7 +5739,7 @@
     "link": "https://boden.enamnd.se/forslag/show/1703384",
     "recipient": null,
     "title": "Förhindra fler olyckor genom att sänka hastigheten från 50 till 30 km/h genom Norra Svartbyn",
-    "votes": 91,
+    "votes": 92,
     "voting_open": true
   },
   {
@@ -5450,7 +5751,7 @@
     "link": "https://boden.enamnd.se/forslag/show/1705559",
     "recipient": null,
     "title": "Miniracing asfaltbana utomhus",
-    "votes": 63,
+    "votes": 65,
     "voting_open": true
   },
   {
@@ -5466,7 +5767,12 @@
     "voting_open": true
   },
   {
-    "attachments": [],
+    "attachments": [
+      {
+        "name": "Bodenförslag.pdf",
+        "url": "https://boden.enamnd.se/forslag/file/1709028/0"
+      }
+    ],
     "body": "Förslag om att återinföra en busslinje till Prästholmen (Snorresgränd)",
     "end_date": "2027-01-05",
     "etikett": null,
@@ -5486,7 +5792,7 @@
     "link": "https://boden.enamnd.se/forslag/show/1715292",
     "recipient": null,
     "title": "Gång och cykelbana",
-    "votes": 93,
+    "votes": 98,
     "voting_open": true
   },
   {
@@ -5510,7 +5816,7 @@
     "link": "https://boden.enamnd.se/forslag/show/1719082",
     "recipient": null,
     "title": "Låt busslinje 1 gå förbi Fria Emilia i Boden",
-    "votes": 64,
+    "votes": 65,
     "voting_open": true
   },
   {
@@ -5534,7 +5840,7 @@
     "link": "https://boden.enamnd.se/forslag/show/1721003",
     "recipient": null,
     "title": "Bättre tillgång till idrottshallar",
-    "votes": 4,
+    "votes": 5,
     "voting_open": true
   },
   {
@@ -5562,7 +5868,24 @@
     "voting_open": true
   },
   {
-    "attachments": [],
+    "attachments": [
+      {
+        "name": "20260318_104103.jpg",
+        "url": "https://boden.enamnd.se/forslag/file/1737840/0"
+      },
+      {
+        "name": "20260318_104108.jpg",
+        "url": "https://boden.enamnd.se/forslag/file/1737840/1"
+      },
+      {
+        "name": "20260318_104121.jpg",
+        "url": "https://boden.enamnd.se/forslag/file/1737840/2"
+      },
+      {
+        "name": "IMG-20260318-WA0000.jpg",
+        "url": "https://boden.enamnd.se/forslag/file/1737840/3"
+      }
+    ],
     "body": "Medborgarförslag\nBygg en utomhusboulder i Boden!\nI Boden har intresset för klättring vuxit och vi har för några år sedan fått en klätterhall.\nNu är det kanske dags att ta nästa steg och skapa möjligheter för utomhusklättring.\nJag föreslår därför att kommunen anlägger en utomhusboulder.\nen fristående klättersten där både barn, ungdomar och vuxna kan träna bouldering utomhus.\nEn utomhusboulder skulle uppmuntra till spontan rörelse, fysisk aktivitet och gemenskap, samtidigt som den gör klättring mer tillgänglig för fler.\nDet skulle också skapa en naturlig mötesplats där både nybörjare och erfarna klättrare kan träffas inspirera andra till rörelse.\nSe bifogade bilder från när jag var till Lund.",
     "end_date": "2027-02-11",
     "etikett": null,
@@ -5570,7 +5893,7 @@
     "link": "https://boden.enamnd.se/forslag/show/1737840",
     "recipient": null,
     "title": "Bouldring på kvarnängen",
-    "votes": 51,
+    "votes": 52,
     "voting_open": true
   },
   {
@@ -5582,7 +5905,43 @@
     "link": "https://boden.enamnd.se/forslag/show/1741729",
     "recipient": null,
     "title": "Inför lunchkort för gymnasieelever i Bodens kommun",
-    "votes": null,
+    "votes": 0,
+    "voting_open": true
+  },
+  {
+    "attachments": [],
+    "body": "Hej, jag heter Signe och är 11 år. Jag är en av några andra unga som åker i lokaltrafiken under veckorna och jag har märkt ett stort problem i bussarna. Det finns inga säkerhetsbälten, alla vårdnadshavare går ju alltid omkring och säger att det är så himla viktigt med säkerhetsbälten i bilar och bussar. Men ändå väljer ni att inte ha det även i bussarna. Ifall säkerheten i bussarna skulle vara bättre skulle det nog även locka till nya resenärer. Jag skulle även vilja påpeka att i vissa busslinjer kan bussarna nå en hastighet där runt ca. 70km/h vilket skulle vara farligt vid en kollision eller att bussen voltar.\nJag vet att det kostar pengar att fixa men ta gärna lite hänsyn åt oss bussresenärer. Tack",
+    "end_date": "2027-02-24",
+    "etikett": null,
+    "id": "1748081",
+    "link": "https://boden.enamnd.se/forslag/show/1748081",
+    "recipient": null,
+    "title": "Lokaltrafiken i boden",
+    "votes": 8,
+    "voting_open": true
+  },
+  {
+    "attachments": [],
+    "body": "Jag upplever att när man ska sortera återvinning som plast, kartong och dylikt att det är väldigt mörkt på våra olika återvinningsstationer. Det är svårt att se så att man kan sortera rätt. Det är även svårt att se om containrarna är fulla. Man vill ju göra rätt men det är svårt att se på kvällstid då det helt saknas belysning i de flesta fall. En belysning skulle möjligen också kunna förhindra att folk bara dumpar saker på marken som de inte sorterar. Särskilt gäller detta stationen vid Lidl. Många av oss jobbar ju dagtid och kan inte återvinna då. Vinterkvällar är det som bekant väldigt mörkt.Jag är medveten om att kommunen har många andra ekonomiska åtaganden men någon belysning skulle göra återvinningsstationerna både trevligare och det skulle bli lättare att slänga sin återvinning.",
+    "end_date": "2027-03-03",
+    "etikett": null,
+    "id": "1752634",
+    "link": "https://boden.enamnd.se/forslag/show/1752634",
+    "recipient": null,
+    "title": "Belysning på återvinningsstationer",
+    "votes": 0,
+    "voting_open": true
+  },
+  {
+    "attachments": [],
+    "body": "Hej\nBor i hamptjärnsmoran och grusning av gångbanor har alltid funkat bra.\nNär jag växte upp så grusades halva bredden av gångbanor så att spark och bob/snowracer skulle kunna dras el sparkas där.\nJag tyckte det var jättebra skulle gärna se att vi gör så igen.",
+    "end_date": "2027-03-03",
+    "etikett": null,
+    "id": "1753168",
+    "link": "https://boden.enamnd.se/forslag/show/1753168",
+    "recipient": null,
+    "title": "Grusning på gångvägar",
+    "votes": 0,
     "voting_open": true
   }
 ]

@@ -251,7 +251,7 @@
     "link": "https://minasidor.bollnas.se/forslag/show/7004",
     "recipient": null,
     "title": "Kunna köpa fågelmat vid Vågen med swish/kod ?",
-    "votes": null,
+    "votes": 0,
     "voting_open": false
   },
   {
@@ -621,7 +621,7 @@
     "link": "https://minasidor.bollnas.se/forslag/show/11178",
     "recipient": null,
     "title": "P-skivor som goodwill-ambassadör",
-    "votes": null,
+    "votes": 0,
     "voting_open": false
   },
   {
@@ -633,7 +633,7 @@
     "link": "https://minasidor.bollnas.se/forslag/show/11180",
     "recipient": null,
     "title": "service offentlig toalett - handel och besöksnäring",
-    "votes": null,
+    "votes": 0,
     "voting_open": false
   },
   {
@@ -813,7 +813,7 @@
     "link": "https://minasidor.bollnas.se/forslag/show/13674",
     "recipient": null,
     "title": "Lekplats Utomherten",
-    "votes": null,
+    "votes": 0,
     "voting_open": false
   },
   {
@@ -894,7 +894,7 @@
     "link": "https://minasidor.bollnas.se/forslag/show/15292",
     "recipient": null,
     "title": "Förslag till förbättring av outnyttjad Allmänning på Björktjära.",
-    "votes": null,
+    "votes": 0,
     "voting_open": false
   },
   {
@@ -942,7 +942,7 @@
     "link": "https://minasidor.bollnas.se/forslag/show/16187",
     "recipient": null,
     "title": "SJ Tillägg",
-    "votes": null,
+    "votes": 0,
     "voting_open": false
   },
   {
@@ -959,7 +959,7 @@
     "link": "https://minasidor.bollnas.se/forslag/show/16246",
     "recipient": null,
     "title": "Förbättrande av promenadmöjligheter i Arbrå",
-    "votes": null,
+    "votes": 0,
     "voting_open": false
   },
   {
@@ -1323,7 +1323,7 @@
     "link": "https://minasidor.bollnas.se/forslag/show/26526",
     "recipient": null,
     "title": "Hundhall",
-    "votes": null,
+    "votes": 0,
     "voting_open": false
   },
   {
@@ -1412,7 +1412,7 @@
     "link": "https://minasidor.bollnas.se/forslag/show/27671",
     "recipient": null,
     "title": "senarelägga skolslut",
-    "votes": null,
+    "votes": 0,
     "voting_open": false
   },
   {
@@ -1493,7 +1493,7 @@
     "link": "https://minasidor.bollnas.se/forslag/show/32688",
     "recipient": null,
     "title": "Eftervård, en självklarhet!",
-    "votes": null,
+    "votes": 0,
     "voting_open": false
   },
   {
@@ -1599,7 +1599,7 @@
     "link": "https://minasidor.bollnas.se/forslag/show/37452",
     "recipient": null,
     "title": "Utomhuspool Arbrå badhus",
-    "votes": null,
+    "votes": 0,
     "voting_open": false
   },
   {
@@ -1770,7 +1770,7 @@
     "link": "https://minasidor.bollnas.se/forslag/show/45578",
     "recipient": null,
     "title": "Övergångsställe vid Växbovägen",
-    "votes": null,
+    "votes": 0,
     "voting_open": false
   },
   {
@@ -2782,25 +2782,25 @@
     "attachments": [],
     "body": "Tydligare regler och information vad som gäller kring evenemangskalender och den digitala informationstavlan.\nKommunens evenemangskalender och den digitala informationstavlan vid riksvägen vid Cirkel K är värdefulla platser att använda kring vad som händer i Bollnäs.\nDen digitala tavlan skulle kunna användas mer till lokala evenemang. De lokala föreningarna borde få synas där, både idrottsföreningar och kulturföreningar.\nDet skulle kunna vara i form av information, t. ex. en sammanfattning av vad som händer under varje vecka. Även information om föreningarna i Kommunen.\nDet känns just nu som slöseri med en bra informationsplats att bara visa en bild som gör reklam för Bollnäs samt ett stort evenemang.\nMitt förslag är att utveckla evenemangskalender och ta fram en strategi och arbetssätt för att hjälpa föreningar att synas på digitala tavlan vid riksvägen mitt emot Cirkel K.",
     "end_date": "2026-11-29",
-    "etikett": null,
+    "etikett": "Utreds",
     "id": "77968",
     "link": "https://minasidor.bollnas.se/forslag/show/77968",
     "recipient": null,
     "title": "Evenemangskalender och Digitala informationstavlan",
-    "votes": 35,
-    "voting_open": true
+    "votes": 45,
+    "voting_open": false
   },
   {
     "attachments": [],
     "body": "Jag tycker att man borde riva Brotorget i Bollnäs eftersom det känns gammalt och tråkigt. Istället skulle man kunna bygga något nytt och modernare som fler människor vill besöka. Man skulle till exempel kunna bygga fler butiker, caféer och trevliga platser där ungdomar kan umgås. Det skulle kunna göra centrum finare och få fler människor att komma dit. Jag tycker att Bollnäs behöver förnyas och att ett nytt Brotorget skulle kunna göra staden bättre.",
     "end_date": "2026-11-25",
-    "etikett": null,
+    "etikett": "Utreds ej, för få röster",
     "id": "78007",
     "link": "https://minasidor.bollnas.se/forslag/show/78007",
     "recipient": null,
     "title": "Riva brotorget",
     "votes": 6,
-    "voting_open": true
+    "voting_open": false
   },
   {
     "attachments": [],
@@ -2811,7 +2811,19 @@
     "link": "https://minasidor.bollnas.se/forslag/show/78343",
     "recipient": null,
     "title": "Utomhusgym",
-    "votes": 1,
+    "votes": 12,
+    "voting_open": true
+  },
+  {
+    "attachments": [],
+    "body": "Hej,\nJag är en aktiv och energifylld tjej på 10 år. Mitt största intresse är gymnastik. Jag saknar ett ställe i Bollnäs där jag kan utöva det. Jag tror att det finns många fler som också skulle bli glada om det fanns en riktig gymnastikhall i Bollnäs.",
+    "end_date": "2026-12-30",
+    "etikett": null,
+    "id": "78421",
+    "link": "https://minasidor.bollnas.se/forslag/show/78421",
+    "recipient": null,
+    "title": "Gymnastikhall",
+    "votes": 0,
     "voting_open": true
   },
   {
@@ -2823,7 +2835,7 @@
     "link": "https://minasidor.bollnas.se/forslag/show/78723",
     "recipient": null,
     "title": "Bygga om Höghammarskolan till ett senior- eller trygghetsboende",
-    "votes": null,
+    "votes": 71,
     "voting_open": true
   },
   {
@@ -2835,7 +2847,19 @@
     "link": "https://minasidor.bollnas.se/forslag/show/78789",
     "recipient": null,
     "title": "Upprustning av Bollebacken",
-    "votes": null,
+    "votes": 296,
+    "voting_open": true
+  },
+  {
+    "attachments": [],
+    "body": "Anlägg ett längdskidspår på Långnäs\nJag föreslår att Bollnäs kommun anlägger en kortare längdskidslinga på Långnäs för att öka tillgängligheten till motion, fysisk aktivitet och friluftsliv under vinterhalvåret.\nLångnäs är ett centralt och uppskattat rekreationsområde med goda förutsättningar att erbjuda möjligheter till längdskidåkning för både barn, ungdomar, vuxna och äldre.\nEn kortare, preparerad skidslinga skulle:\n? Göra det möjligt för fler att åka längdskidor utan att vara beroende av bil för att ta sig till skidspår.\n? Uppmuntra till rörelse, motion och bättre folkhälsa.\n? Ge barn och nybörjare möjlighet att prova på längdskidåkning i en lättillgänglig miljö.\n? Öka tillgängligheten för äldre och personer som har svårt att ta sig till andra skidspår.\n? Bidra till att Långnäs blir ett attraktivt rekreationsområde året runt.",
+    "end_date": "2026-12-24",
+    "etikett": null,
+    "id": "79048",
+    "link": "https://minasidor.bollnas.se/forslag/show/79048",
+    "recipient": null,
+    "title": "Längdskidspår på Långnäs",
+    "votes": 25,
     "voting_open": true
   }
 ]

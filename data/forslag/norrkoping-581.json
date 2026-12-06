@@ -1199,7 +1199,7 @@
     "link": "https://minasidor.norrkoping.se/forslag/show/239336",
     "recipient": null,
     "title": "Förenklat bygglov under 2024 för skyddstak avsedda för ytterligare sopkärl i Norrköpings stad",
-    "votes": null,
+    "votes": 0,
     "voting_open": false
   },
   {
@@ -1773,7 +1773,7 @@
     "link": "https://minasidor.norrkoping.se/forslag/show/261655",
     "recipient": null,
     "title": "Fartgupp utanför förskola/skola klingberg",
-    "votes": null,
+    "votes": 0,
     "voting_open": false
   },
   {
@@ -1850,7 +1850,7 @@
     "link": "https://minasidor.norrkoping.se/forslag/show/264412",
     "recipient": null,
     "title": "Syblighet vid övergångsställe",
-    "votes": null,
+    "votes": 0,
     "voting_open": false
   },
   {
@@ -1867,7 +1867,7 @@
     "link": "https://minasidor.norrkoping.se/forslag/show/264416",
     "recipient": null,
     "title": "Parkering Lindö strand",
-    "votes": null,
+    "votes": 0,
     "voting_open": false
   },
   {
@@ -4459,6 +4459,9 @@
   {
     "attachments": [],
     "body": "Jag kommer skriva massa udda ord här för att se om fältet blir sökbart i handläggarvyn.\nSomrig ostsås womba womba rolf Shanti Rooney",
+    "ej_langre_listad": {
+      "last_seen": null
+    },
     "end_date": null,
     "etikett": "Röstning avslutad",
     "id": "326285",
@@ -4876,7 +4879,7 @@
     "link": "https://minasidor.norrkoping.se/forslag/show/341021",
     "recipient": null,
     "title": "Hundrastgårdar - kompostbehållare",
-    "votes": null,
+    "votes": 0,
     "voting_open": false
   },
   {
@@ -5413,7 +5416,7 @@
     "link": "https://minasidor.norrkoping.se/forslag/show/362774",
     "recipient": null,
     "title": "Säkerhetsåtgärd korsningen Kungsängsleden - Ånestadsgatan/Lidaleden",
-    "votes": null,
+    "votes": 0,
     "voting_open": false
   },
   {
@@ -5574,16 +5577,21 @@
     "voting_open": false
   },
   {
-    "attachments": [],
+    "attachments": [
+      {
+        "name": "IMG_7607.jpeg",
+        "url": "https://minasidor.norrkoping.se/forslag/file/368254/0"
+      }
+    ],
     "body": "I rambodal finns en grusplan där det spelas fotboll ibland. Oftast står den tom. Det finns många barn i området som vill spela fotboll och om denna plan skulle vara konstgräs eller gräs skulle fler utnyttja den. Norrköping är nu en pep-kommun och borde satsa på mer rörelse i alla områden. Rörelse bidrar till mindre skärm och högre skolresultat. Samt glädje där områdets barn kan mötas.",
     "end_date": "2026-11-24",
-    "etikett": null,
+    "etikett": "Diarieförd, väntar på beslut",
     "id": "368254",
     "link": "https://minasidor.norrkoping.se/forslag/show/368254",
     "recipient": null,
     "title": "Konstgräsplan rambodal",
-    "votes": 188,
-    "voting_open": true
+    "votes": 218,
+    "voting_open": false
   },
   {
     "attachments": [],
@@ -5601,37 +5609,37 @@
     "attachments": [],
     "body": "Just nu delar Kungsgårdsgymnasiet och De Geergymnasiet matsal. Vi önskar att den halvan av Annexet på DeGeer som tillhör Kungsgård byggs om till en matsal, så det finns mer plats för De Geer elever att sitta i matsalen. Eftersom elever på degeer ibland har korta raster på bara 25 minuter, så har de ibland inte möjlighet att äta lunch eftersom kungsgårdselever skapar långa köer. Genom att ge kungsgård sin egna matsal skulle det bidra till att dämpa ljudnivåer, förbättra stämningen och mindre köer i matsalen.",
     "end_date": "2026-11-22",
-    "etikett": null,
+    "etikett": "Diarieförd, har ej gått vidare till beslut",
     "id": "369115",
     "link": "https://minasidor.norrkoping.se/forslag/show/369115",
     "recipient": null,
     "title": "Egen matsal år kungsgårdsgymnasiet",
     "votes": 7,
-    "voting_open": true
+    "voting_open": false
   },
   {
     "attachments": [],
     "body": "Att förlänga öppettiden på Himmelstalundsbadet, dvs att öppna redan i maj och fortsatt öppet september månad ut. För att främja ett aktivare liv för fler.",
     "end_date": "2026-11-29",
-    "etikett": null,
+    "etikett": "Diarieförd, har ej gått vidare till beslut",
     "id": "369855",
     "link": "https://minasidor.norrkoping.se/forslag/show/369855",
     "recipient": null,
     "title": "Förlänga säsongen på Himmelstalundsbadet",
     "votes": 20,
-    "voting_open": true
+    "voting_open": false
   },
   {
     "attachments": [],
     "body": "Vi är många barn från Svärtinge som vill ha en gokartbana som man kan åka till på fritiden och köra. Vi undrar om kommunen kan hjälpa till att bygga den.\nDet finns gott om plats för att bygga en gokartbana (mellan kraftvägen och bonäsvägen).\nDet finns ingen gokartbana i närheten av Svärtinge. Det finns flera personer som kan ta hand om gokartbanan på vardagar och helger. Det finns många företag som kan sponsra gokartbanan. Det är även många som vill ha en gokartbana i Svärtinge.",
     "end_date": "2026-11-29",
-    "etikett": null,
+    "etikett": "Diarieförd, har ej gått vidare till beslut",
     "id": "370235",
     "link": "https://minasidor.norrkoping.se/forslag/show/370235",
     "recipient": null,
     "title": "Gokart-bana i Svärtinge",
     "votes": 6,
-    "voting_open": true
+    "voting_open": false
   },
   {
     "attachments": [],
@@ -5642,7 +5650,7 @@
     "link": "https://minasidor.norrkoping.se/forslag/show/370716",
     "recipient": null,
     "title": "Ge Krokek en kommunal utflyktslekplats",
-    "votes": 252,
+    "votes": 272,
     "voting_open": true
   },
   {
@@ -5654,7 +5662,7 @@
     "link": "https://minasidor.norrkoping.se/forslag/show/370803",
     "recipient": null,
     "title": "Öppna dalviksgatan för biltrafik",
-    "votes": 249,
+    "votes": 253,
     "voting_open": true
   },
   {
@@ -5666,7 +5674,7 @@
     "link": "https://minasidor.norrkoping.se/forslag/show/371300",
     "recipient": null,
     "title": "Frigör parkeringar Korsgatan/ Sankt persgatan",
-    "votes": 1,
+    "votes": 2,
     "voting_open": true
   },
   {
@@ -5690,7 +5698,7 @@
     "link": "https://minasidor.norrkoping.se/forslag/show/372496",
     "recipient": null,
     "title": "Belysning saknas på gång/cykelbanan Ståthögaleden Lagerlundasidan.",
-    "votes": 83,
+    "votes": 89,
     "voting_open": true
   },
   {
@@ -5702,7 +5710,7 @@
     "link": "https://minasidor.norrkoping.se/forslag/show/372947",
     "recipient": null,
     "title": "Minska bestånden av skadedjur och störande fåglar i Norrköping",
-    "votes": 7,
+    "votes": 10,
     "voting_open": true
   },
   {
@@ -5714,7 +5722,7 @@
     "link": "https://minasidor.norrkoping.se/forslag/show/372971",
     "recipient": null,
     "title": "Belysning Norrköpings skatepark",
-    "votes": 41,
+    "votes": 43,
     "voting_open": true
   },
   {
@@ -5738,11 +5746,16 @@
     "link": "https://minasidor.norrkoping.se/forslag/show/375115",
     "recipient": null,
     "title": "Förslag om sänkta felparkeringsavgifter vid mindre överträdelse",
-    "votes": 1,
+    "votes": 3,
     "voting_open": true
   },
   {
-    "attachments": [],
+    "attachments": [
+      {
+        "name": "Namnge den blivande delen av Varvsgatan i etapp 2 till Hertig Johans gränd.pdf",
+        "url": "https://minasidor.norrkoping.se/forslag/file/375133/0"
+      }
+    ],
     "body": "Namnge den blivande delen av Varvsgatan i etapp 2 till ?Hertig Johans gränd?\nJag föreslår att den mindre gatustump av Varvsgatan i etapp 2 av Inre hamnen, som löper mellan kvarteret Knipan 4 (HSB Östra) och den intilliggande kommunalägda marken och mynnar ut i Norra Promenaden (snett mittemot nuvarande PostNord), ges namnet Hertig Johans gränd.\nMotivering\nOmrådet kring Inre hamnen och Saltängen har en oskiljaktig historisk koppling till Hertig Johan av Östergötland. Det var han som under tidigt 1600-tal inte bara lät uppföra Johannisborgs slott alldeles i närområdet, utan det var även han som anlade hela Saltängen (då kallad ?Nya staden?).\nDen aktuella gatustumpen är geografiskt och visuellt idealisk för att bära hans namn. När PostNords nuvarande verksamhet på sikt avvecklas och området förändras, kommer det att öppna upp för en ännu tydligare och helt fri siktlinje från den här gränden rakt mot parkområdet och Johannisborgs slottsruin.\nEftersom gatumarken är allmän platsmark och gränsar direkt till kommunägda tomter har kommunen full rådighet över namngivningen. Att döpa just denna specifika passage efter stadsdelens och slottets grundare knyter samman den moderna stadsutvecklingen med Norrköpings historia på ett logiskt, framtidsinriktat och vackert sätt.",
     "end_date": "2026-12-28",
     "etikett": null,
@@ -5750,7 +5763,7 @@
     "link": "https://minasidor.norrkoping.se/forslag/show/375133",
     "recipient": null,
     "title": "Namnge den blivande delen av Varvsgatan i etapp 2 till ?Hertig Johans gränd?",
-    "votes": 17,
+    "votes": 18,
     "voting_open": true
   },
   {
@@ -5774,7 +5787,77 @@
     "link": "https://minasidor.norrkoping.se/forslag/show/375948",
     "recipient": null,
     "title": "Fler cykelparkeringar vid Hultet",
-    "votes": 6,
+    "votes": 7,
+    "voting_open": true
+  },
+  {
+    "attachments": [],
+    "body": "Jag vill att ni som bestämmer förbjuder uthyrning av elsparkcyklar i Norrköpings innerstad.\nDet har blivit väldigt osäkert att röra sig i staden då de flesta inte sköter sig i trafiken som kör elsparken, dessutom har dessa inget trafikvett.\nKör fortare än tillåtet.\nFlera på cyklarna än tillåtet.\nKör ut framför bilar och gångtrafikanter trots inte företräde för dessa.\nDe flesta åker på gångbanor trots att det finns cykelvägar. Allt detta orsakar\nolyckor med elsparkcyklar inblandade.",
+    "end_date": "2027-01-25",
+    "etikett": null,
+    "id": "378054",
+    "link": "https://minasidor.norrkoping.se/forslag/show/378054",
+    "recipient": null,
+    "title": "Förbjud uthyrare av elsparkcyklar i Norrköpings innerstad.",
+    "votes": 2,
+    "voting_open": true
+  },
+  {
+    "attachments": [],
+    "body": "Sätt upp skyltar med väjningsplikt på cykelbanor, så blir det tydligt för cyklisten vem som skall lämna företräde.\nSom det är nu, lämnar nästan alla bilister företräde, vilket gjort att många cyklister tar för givet\natt bilisten skall lämna företräde och åker bara rakt ut.\nDetta är en anledning till att så många olyckor sker på cykelpassager.\nTror inte att bilisterna skulle bli oförsiktigare, för vem vill riskera att köra på en oskyddad trafikant.\nDäremot skulle det betyda att cyklister m.m. skulle bli lite försiktigare och inte så ofta bara köra ut framför bilar.",
+    "end_date": "2027-01-25",
+    "etikett": null,
+    "id": "378059",
+    "link": "https://minasidor.norrkoping.se/forslag/show/378059",
+    "recipient": null,
+    "title": "Tydligare skyltning för säkrare cykelpassager.",
+    "votes": 0,
+    "voting_open": true
+  },
+  {
+    "attachments": [
+      {
+        "name": "Eförslag 61 pdf.pdf",
+        "url": "https://minasidor.norrkoping.se/forslag/file/378750/0"
+      }
+    ],
+    "body": "Oberoende kunskapsmätningar i Norrköpings skolor\nJag föreslår att Norrköpings kommun utreder möjligheten att införa regelbundna, standardiserade och oberoende kunskapsmätningar i kommunens skolor.\nSyftet är att skapa bättre underlag för skolutveckling, stärka likvärdigheten mellan skolor och ge ökad kunskap om vilka arbetssätt som leder till goda resultat.",
+    "end_date": "2027-01-25",
+    "etikett": null,
+    "id": "378750",
+    "link": "https://minasidor.norrkoping.se/forslag/show/378750",
+    "recipient": null,
+    "title": "E-förslag nr 61. Oberoende kunskapsmätningar i Norrköpings skolor",
+    "votes": 1,
+    "voting_open": true
+  },
+  {
+    "attachments": [],
+    "body": "Önskar att det kan iordningsställas en hundrastgård i Ektorp. Det finns flertal fotbollsplaner i närheten av fritidsgården varav den närmast fritidsgården används sparsamt. I området runt Ektorp/Skarphagen bor många hundägare och många rör sig i och runt Ektorpsparken. Vore bra både för hundägare och övriga medborgare om det fanns en yta där hundarna som möts kan träffas fritt utan att riskera springa upp på cykelbana eller störa andra.",
+    "end_date": "2027-01-25",
+    "etikett": null,
+    "id": "378801",
+    "link": "https://minasidor.norrkoping.se/forslag/show/378801",
+    "recipient": null,
+    "title": "Ny hundrastgård i Ektorp",
+    "votes": 15,
+    "voting_open": true
+  },
+  {
+    "attachments": [
+      {
+        "name": "eforslag-nytt-torg-gamla-torget.pdf",
+        "url": "https://minasidor.norrkoping.se/forslag/file/379769/0"
+      }
+    ],
+    "body": "Norrköpings stadskärna saknar i dag en större, attraktiv och sammanhängande\ntorgyta. Jämfört med exempelvis grannstaden Linköping, eller städer som Köpenhamn\ndär ett överflöd av levande torg och öppna platser skapar puls och trivsel, är ytorna i\ncentrala Norrköping alldeles för begränsade. Jag föreslår att ytan bakom\nEschelsonska och Waseska husen bevaras öppen och utvecklas till en ny torgyta mot\nMotala ström.",
+    "end_date": "2027-02-01",
+    "etikett": null,
+    "id": "379769",
+    "link": "https://minasidor.norrkoping.se/forslag/show/379769",
+    "recipient": null,
+    "title": "Skapa ett nytt torg med utsikt mot Strömmen bakom Gamla torget",
+    "votes": 33,
     "voting_open": true
   }
 ]

@@ -56,7 +56,7 @@
     "link": "https://e-tjanster.harjedalen.se/forslag/show/15423",
     "recipient": null,
     "title": "Låt Lillhärdals skola vara motorn i byns framtid",
-    "votes": null,
+    "votes": 0,
     "voting_open": false
   },
   {
@@ -80,7 +80,7 @@
     "link": "https://e-tjanster.harjedalen.se/forslag/show/15555",
     "recipient": null,
     "title": "Test",
-    "votes": null,
+    "votes": 0,
     "voting_open": false
   },
   {
@@ -248,7 +248,7 @@
     "link": "https://e-tjanster.harjedalen.se/forslag/show/18314",
     "recipient": null,
     "title": "Gång-/cykelväg via Tännäs-Funäsdalen",
-    "votes": null,
+    "votes": 0,
     "voting_open": false
   },
   {
@@ -339,13 +339,13 @@
     "attachments": [],
     "body": "Vi på dagverksamheten i Funäsdalen har ett förslag/önskan att anhöriga i Funäsdalen ska få taxi 2ggr/veckan för besök till sina anhöriga på boendet i sveg, då många inte har tillgång till bil/chaufför, samt inte har bestämt denna flytten av sina anhöriga själva. Med vänliga hälsningar dagverksamheten Funäsdalen",
     "end_date": "2026-12-05",
-    "etikett": null,
+    "etikett": "Utreds/beslutade",
     "id": "20974",
     "link": "https://e-tjanster.harjedalen.se/forslag/show/20974",
     "recipient": null,
     "title": "resa för anhöriga till anhöriga boende på boende till sveg",
     "votes": 20,
-    "voting_open": true
+    "voting_open": false
   },
   {
     "attachments": [],
@@ -356,7 +356,19 @@
     "link": "https://e-tjanster.harjedalen.se/forslag/show/21454",
     "recipient": null,
     "title": "Lekpark och utegym",
-    "votes": null,
+    "votes": 0,
+    "voting_open": true
+  },
+  {
+    "attachments": [],
+    "body": "I dagsläget finns hastighetsbegränsningar på 30 km/h vid andra skolor och förskolor i området, samt vid Systembolaget och över tågbron. Jag anser att det är rimligt att även sträckan utanför vår förskola omfattas av samma hastighetsbegränsning.\nVid förskolan vistas dagligen många små barn, både på förskolans gård och i samband med lämning och hämtning. Barn är en särskilt utsatt grupp i trafiken och kan inte förväntas ha samma förmåga som vuxna att bedöma avstånd, hastighet eller risker i trafiken.\nEn förlängning av 30-sträckan från båda hållen skulle bidra till en mer sammanhängande och tydlig trafiksäkerhet, minska risken för höga hastigheter i anslutning till förskolan och skapa en tryggare miljö för barn, vårdnadshavare och personal.",
+    "end_date": "2027-01-23",
+    "etikett": null,
+    "id": "21994",
+    "link": "https://e-tjanster.harjedalen.se/forslag/show/21994",
+    "recipient": null,
+    "title": "Förlängning av hastighetsbegränsning till 30 km/h utanför Förskolan Fjällvägen",
+    "votes": 0,
     "voting_open": true
   }
 ]

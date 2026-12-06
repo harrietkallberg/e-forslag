@@ -105,7 +105,7 @@
     "link": "https://e-tjanster.solleftea.se/forslag/show/6176",
     "recipient": null,
     "title": "Test om detta kommer fram till registrator",
-    "votes": null,
+    "votes": 0,
     "voting_open": false
   },
   {
@@ -218,7 +218,7 @@
     "link": "https://e-tjanster.solleftea.se/forslag/show/15538",
     "recipient": null,
     "title": "Kostnadsfri anmälningsavgift av Bokashi- och trädgårdskompost för privatpersoner",
-    "votes": null,
+    "votes": 0,
     "voting_open": false
   },
   {
@@ -355,7 +355,7 @@
     "link": "https://e-tjanster.solleftea.se/forslag/show/22241",
     "recipient": null,
     "title": "Buss Ramsele-Edsele kvällstid",
-    "votes": null,
+    "votes": 0,
     "voting_open": false
   },
   {
@@ -778,7 +778,7 @@
     "link": "https://e-tjanster.solleftea.se/forslag/show/80540",
     "recipient": null,
     "title": "Medborgarförslag: Anlägg en offentlig mattvättplats i Sollefteå",
-    "votes": 11,
+    "votes": 13,
     "voting_open": true
   }
 ]

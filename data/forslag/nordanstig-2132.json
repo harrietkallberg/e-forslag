@@ -74,7 +74,7 @@
     "link": "https://e-tjanster.nordanstig.se/forslag/show/8394",
     "recipient": null,
     "title": "Namnbyte på gata i Stocka",
-    "votes": null,
+    "votes": 0,
     "voting_open": false
   },
   {
@@ -170,7 +170,7 @@
     "link": "https://e-tjanster.nordanstig.se/forslag/show/12762",
     "recipient": null,
     "title": "Vallstigen i Nordanstig från Hassela till kusten",
-    "votes": null,
+    "votes": 0,
     "voting_open": false
   },
   {
@@ -312,7 +312,12 @@
     "voting_open": true
   },
   {
-    "attachments": [],
+    "attachments": [
+      {
+        "name": "IMG_1131.png",
+        "url": "https://e-tjanster.nordanstig.se/forslag/file/17316/0"
+      }
+    ],
     "body": "Hej!\nJag har en önskan om ett utegym för oss bergsjöbor vid isbrinken, där sorteringen är idag. Har hört att sopsorteringen ska försvinna där och för att det ska bli en trivsam plats istället för hög musik och häng. Så skulle ett utegym gagna hela byn. Det skulle uppmuntra till hälsa och aktivitet. Passar även bra då det ligger centralt och nära isbrinken.",
     "end_date": "2026-11-13",
     "etikett": null,
@@ -365,7 +370,16 @@
     "voting_open": true
   },
   {
-    "attachments": [],
+    "attachments": [
+      {
+        "name": "inbound2325036654386805795.jpg",
+        "url": "https://e-tjanster.nordanstig.se/forslag/file/18390/0"
+      },
+      {
+        "name": "inbound9172210207762523259.jpg",
+        "url": "https://e-tjanster.nordanstig.se/forslag/file/18390/1"
+      }
+    ],
     "body": "Miljön kring skolan där hämtning och lämning av skolbarn sker, har blivit en plats där Epa och mopedungdomar gärna håller till på kvällar, nätter, helger, vilket resulterar i förstörd nattsömn för oss boende i området samt oro. Men även en otrolig nedskräpning, samt ibland sönderslagna glasflaskor. Vi är några grannar som genom mig på grund av det, har förslag på åtgärder för det.\nVi tycker skyltar med \"ej obehörig trafik 22-06\" behöver sättas upp på gatorna kring villaområden i centrala Bergsjö.\nÄven bommar (tidsinställda) kring skolområdet, främst där tillhåll för fordon med störande ordning är en risk på nätterna.\nÄven kameraövervakning på platsen tycker vi är ett alternativ, eftersom det inte finns poliser i området i händelsernas stund. Skickar förslag på hur miljön vi skolans upphämtningsområde skulle kunna se ut.",
     "end_date": "2027-01-27",
     "etikett": null,
@@ -397,7 +411,7 @@
     "link": "https://e-tjanster.nordanstig.se/forslag/show/18506",
     "recipient": null,
     "title": "Tidsbegränsat kommunalt bidrag för avstyckning av bostadstomter i Jättendal.",
-    "votes": null,
+    "votes": 0,
     "voting_open": true
   }
 ]

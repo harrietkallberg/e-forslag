@@ -346,7 +346,7 @@
     "link": "https://etjanster.habo.se/forslag/show/25722",
     "recipient": null,
     "title": "Hjärtstartare tillgänglig dygnet runt",
-    "votes": null,
+    "votes": 0,
     "voting_open": false
   },
   {
@@ -534,31 +534,49 @@
     "voting_open": false
   },
   {
-    "attachments": [],
+    "attachments": [
+      {
+        "name": "Kartbild.png",
+        "url": "https://etjanster.habo.se/forslag/file/29411/0"
+      },
+      {
+        "name": "Kartbild.pdf",
+        "url": "https://etjanster.habo.se/forslag/file/29411/1"
+      }
+    ],
     "body": "Skulle behöva utveckla parken till dem lite större barnen för att ha en större gemenskap och även dem lite större barnen ska ha nått kul att göra .\nDessutom saknar Bålsta någon form av pumptrack cykel bana likt den i Upplands Väsby som är otroligt populär samt bidrar till att barnen rör på sig mer . Ett lämpligt ställe skulle vara skeppsparken då den delen av Bålsta saknar något sånt.\nLänkar ett exempel på en pumptrack .\nhttps://www.mitti.se/nyheter/nu-kan-du-namnge-vasbys-nya-aktivitetspark-6.27.135386.efa9131178",
     "end_date": "2026-11-22",
-    "etikett": null,
+    "etikett": "Förslag går inte till beredning, fått för få röster",
     "id": "29411",
     "link": "https://etjanster.habo.se/forslag/show/29411",
     "recipient": null,
     "title": "Pumptrack skeppsparken",
     "votes": 18,
-    "voting_open": true
+    "voting_open": false
   },
   {
     "attachments": [],
     "body": "SAO-jobb ger högstadieelever sitt första steg in i arbetslivet ? med lön, handledning och struktur. De får stärkt självkänsla, insikt i arbetslivet och ett intyg som gör skillnad inför framtiden. SAO-jobben ersätter den traditionella praon för årskurs 8 och 9.\nSom partnerkommun gör Håbo det möjligt för elever att få sitt första jobb. Genom att ni samordnar skolor, företag och resurser skapar ni en modell för inkludering och framtidstro, i hela kommunen. Bidrar även till minskad risk för rekrytering till kriminella miljöer och ökar möjligheten till ökad anställningsbarhet.\nhttps://saojobb.se/home",
     "end_date": "2026-11-22",
-    "etikett": null,
+    "etikett": "Förslag går inte till beredning, fått för få röster",
     "id": "29426",
     "link": "https://etjanster.habo.se/forslag/show/29426",
     "recipient": null,
     "title": "SAO-jobb i Håbo kommun",
     "votes": 7,
-    "voting_open": true
+    "voting_open": false
   },
   {
-    "attachments": [],
+    "attachments": [
+      {
+        "name": "Kartbild.png",
+        "url": "https://etjanster.habo.se/forslag/file/29669/0"
+      },
+      {
+        "name": "Kartbild.pdf",
+        "url": "https://etjanster.habo.se/forslag/file/29669/1"
+      }
+    ],
     "body": "Jag som många andra använder frekvent vägen upp mot Knarrbacken under årets alla dagar. Men under höst och vinter är det totalt mörklagt hela vägen från Kalmarleden och vidare upp till gångvägen vid Fridhemsvägen. Det är en naturlig slinga att ta sig runt som motionär och för att öka tryggheten så vore det toppen om jag och andra medborgare kunde använda vägen året runt utan medhavd ficklampa.",
     "end_date": "2026-12-18",
     "etikett": null,
@@ -570,7 +588,16 @@
     "voting_open": true
   },
   {
-    "attachments": [],
+    "attachments": [
+      {
+        "name": "Kartbild.png",
+        "url": "https://etjanster.habo.se/forslag/file/29910/0"
+      },
+      {
+        "name": "Kartbild.pdf",
+        "url": "https://etjanster.habo.se/forslag/file/29910/1"
+      }
+    ],
     "body": "Jag vill lämna ett medborgarförslag om att kommunen hjälper till att utveckla en mountainbikebana (MTB-bana) för barn, ungdomar och vuxna.\nJag och en kompis har redan påbörjat arbetet med att bygga en MTB-bana i ett skogsområde. Vi har lagt ner mycket tid och engagemang för att skapa en rolig och säker plats där fler kan cykla och vara aktiva utomhus.\nFör att kunna färdigställa banan på ett säkert och hållbart sätt behöver vi kommunens hjälp. Vi önskar stöd i form av:\n* Virke till broar, ramper och andra träkonstruktioner.\n* Grus för att förstärka och förbättra delar av banan.\n* Hjälp med maskiner, till exempel en grävmaskin eller annan utrustning, för att forma banan och göra arbetet säkert och hållbart.\n* Råd om hur banan kan byggas på ett sätt som tar hänsyn till naturen och gällande regler.\nEn färdig MTB-bana skulle ge kommunen en attraktiv aktivitetsplats där barn, ungdomar och vuxna kan motionera, träffas och utveckla sitt intresse för cykling. Den kan bidra till bättre folkhälsa, fler meningsfulla fritidsaktiviteter och göra området mer attraktivt.\nJag hoppas därför att kommunen vill samarbeta med oss och undersöka möjligheten att bidra med material, maskiner och vägledning så att projektet kan färdigställas på ett säkert och hållbart sätt.\nTack för att ni behandlar mitt medborgarförslag.",
     "end_date": "2026-12-18",
     "etikett": null,
@@ -590,11 +617,20 @@
     "link": "https://etjanster.habo.se/forslag/show/30005",
     "recipient": null,
     "title": "Busshållplats Råbyleden",
-    "votes": 4,
+    "votes": 5,
     "voting_open": true
   },
   {
-    "attachments": [],
+    "attachments": [
+      {
+        "name": "Kartbild.png",
+        "url": "https://etjanster.habo.se/forslag/file/30030/0"
+      },
+      {
+        "name": "Kartbild.pdf",
+        "url": "https://etjanster.habo.se/forslag/file/30030/1"
+      }
+    ],
     "body": "Jag skulle vilja lämna ett medborgarförslag om att utveckla Bålsta Alpin till ett område för mountainbike (MTB) under den varma delen av året, när skidbacken inte används.\nMitt förslag är att kommunen undersöker möjligheten att bygga en MTB-anläggning med exempelvis:\n* Dirt jumps: Jordbyggda hopp i olika storlekar för både nybörjare och mer erfarna cyklister.\n* MTB-trails: Skogsstigar med kurvor, svängar och naturliga hinder.\n* Downhillbanor: Banor där man cyklar nedför skidbacken.\n* Flowtrail: Cykelleder med doserade kurvor och mindre hopp.\n* Olika svårighetsgrader: Så att både yngre och äldre cyklister kan använda banan.\nMöjlighet att använda liftarna på sommaren\nJag undrar också om det skulle vara möjligt att använda de befintliga liftarna vid Bålsta Alpin under sommaren för att transportera upp cyklar och cyklister till toppen av backen.\nPå så sätt skulle man kunna cykla downhill nedför backen utan att behöva cykla eller gå hela vägen upp varje gång.\nJag förstår att detta skulle behöva undersökas närmare, bland annat när det gäller säkerhet, liftarnas funktion och om de går att anpassa för cyklar. Om det inte är möjligt att använda liftarna skulle man kunna börja med vanliga downhillbanor där man själv tar sig upp.\nVarför tycker jag att detta är en bra idé?\nBålsta behöver fler aktiviteter för ungdomar och personer som gillar cykling och friluftsliv. Det finns många som tycker om mountainbike, men det skulle vara roligt att ha en särskild plats där man kan träna på hopp, teknik och downhillcykling.\nBålsta Alpin används främst under vintern. Genom att använda området även under sommaren skulle anläggningen kunna användas under en större del av året.\nEn MTB-anläggning skulle kunna:\n* Ge ungdomar en rolig och aktiv fritid.\n* Uppmuntra fler att röra på sig och vara ute.\n* Skapa en mötesplats för cykelintresserade.\n* Locka fler besökare till Bålsta.\n* Ge möjlighet att arrangera MTB-evenemang och tävlingar.\nMitt förslag\nJag föreslår att Håbo kommun tillsammans med Bålsta Alpin, lokala cykelklubbar och intresserade ungdomar undersöker möjligheten att anlägga en MTB-anläggning vid Bålsta Alpin som kan användas under sommarhalvåret.\nMan skulle kunna börja med några dirt jumps och kortare trails och sedan utveckla anläggningen med downhillbanor och eventuellt sommarlift om intresset är stort och det är tekniskt och ekonomiskt möjligt.\nJag tror att detta skulle bli en väldigt uppskattad aktivitet i Bålsta och något som både ungdomar och vuxna skulle kunna ha glädje av.\nJag hoppas att kommunen vill undersöka möjligheten att göra detta till verklighet!",
     "end_date": "2026-12-20",
     "etikett": null,
@@ -602,7 +638,7 @@
     "link": "https://etjanster.habo.se/forslag/show/30030",
     "recipient": null,
     "title": "Bygg en MTB-bana vid Bålsta Alpin under sommarhalvåret",
-    "votes": 27,
+    "votes": 32,
     "voting_open": true
   }
 ]

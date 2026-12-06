@@ -560,7 +560,7 @@
     "link": "https://e-tjanster.koping.se/forslag/show/2221",
     "recipient": null,
     "title": "Omvandling av Karlbergsbadet till en modern arena för gymnastik, cheerleading och basket",
-    "votes": null,
+    "votes": 0,
     "voting_open": false
   },
   {
@@ -1039,7 +1039,7 @@
     "link": "https://e-tjanster.koping.se/forslag/show/2898",
     "recipient": null,
     "title": "Sänka hastigheten mellan Norsa industri och Järnvägsgatan/Central station",
-    "votes": null,
+    "votes": 0,
     "voting_open": false
   },
   {
@@ -1174,7 +1174,7 @@
     "link": "https://e-tjanster.koping.se/forslag/show/3362",
     "recipient": null,
     "title": "Boulebana",
-    "votes": null,
+    "votes": 0,
     "voting_open": false
   },
   {
@@ -1442,7 +1442,7 @@
     "link": "https://e-tjanster.koping.se/forslag/show/4390",
     "recipient": null,
     "title": "Ta bort stenar vid fontän Karlsdals torg",
-    "votes": null,
+    "votes": 0,
     "voting_open": false
   },
   {
@@ -1661,7 +1661,12 @@
     "voting_open": false
   },
   {
-    "attachments": [],
+    "attachments": [
+      {
+        "name": "Screenshot_20260809_211954_Lite.jpg",
+        "url": "https://e-tjanster.koping.se/forslag/file/5185/0"
+      }
+    ],
     "body": "För en tid sen sedan skrev jag ett inlägg i gruppen Allt om Köping med anledning av Linda Hammars bortgång.(Har bifogat inlägget)\nHon har gjort så mycket för att belysa alla med olika funktionsvariationer och satt Köping på kartan. Finns väl få i Sverige som inte känner igen hennes leende och tummen upp? Linda var och är älskad och kommer att vara saknad av så många. Aldrig glömd!\nDärför föreslår jag att det uppförs någon form av minnesmonument, kanske en staty där hon fortsätter att dela med sig av sitt leende och tummen upp.\nBästa ambassadören för Köping! Vart den skulle stå vet jag inte? Kanske vid Rådhustorget någonstans, längs Stora gatan eller Hökartorget.\nMånga har gillat inlägget så här långt över 1500 personer och tycker likadant. Så nu gör jag ett e-förslag av det.\n(Givetvis ska Lindas anhöriga stödja idén också om det skulle bli verklighet)",
     "end_date": "2026-12-25",
     "etikett": null,
@@ -1835,28 +1840,41 @@
     "voting_open": false
   },
   {
-    "attachments": [],
+    "attachments": [
+      {
+        "name": "Kartbild.png",
+        "url": "https://e-tjanster.koping.se/forslag/file/5731/0"
+      },
+      {
+        "name": "Kartbild 1 till 750.pdf",
+        "url": "https://e-tjanster.koping.se/forslag/file/5731/1"
+      },
+      {
+        "name": "20260923_113521.jpg",
+        "url": "https://e-tjanster.koping.se/forslag/file/5731/2"
+      }
+    ],
     "body": "Cykelservicestation med luft, tryck, vatten och cykel karta på baksidan. Se bild.\nVart cyckel banor och mountain biking finns tillgängliga för Köpingsborna",
     "end_date": "2026-11-30",
-    "etikett": null,
+    "etikett": "Utreds ej, för få röster",
     "id": "5731",
     "link": "https://e-tjanster.koping.se/forslag/show/5731",
     "recipient": null,
     "title": "Cykelservicestation i Köping",
     "votes": 35,
-    "voting_open": true
+    "voting_open": false
   },
   {
     "attachments": [],
     "body": "Jag vill lämna ett medborgarförslag om att bygga en ny, modern ishall i Köping.\nKöpings Hockey och kommunens övriga föreningsliv behöver bra och ändamålsenliga idrottsanläggningar. En modern ishall skulle skapa bättre möjligheter för:\nbarn och ungdomar att spela hockey och åka skridskor\nföreningslivet att utvecklas\nskolor och andra verksamheter att använda anläggningen\ncuper, matcher och andra evenemang\nfler människor att vara aktiva inom idrotten\nKöping att behålla och utveckla sitt hockeyintresse\nEn ny ishall skulle därför inte enbart vara en investering i hockeyn, utan i hela kommunens föreningsliv och framtid.\nLåt oss ta vara på möjligheten och investera i framtidens Köping!\nVar kan en sådan ligga?\nMarkområdet bredvid brandstationen skulle kunna vara en mycket intressant plats för en ny ishall. Området har, såvitt jag förstått, redan genomgått olika former av markarbete och det kan finnas förberedelser såsom dränering och andra arbeten som skulle kunna vara värdefulla vid en framtida byggnation.\nOm delar av marken redan är förberedd kan det innebära att kommunen får bättre förutsättningar att genomföra projektet på ett kostnadseffektivt sätt.\nEn investering i Köpings framtid. Kan denna plats vara ett alternativ?\nDet kan vara ett gyllene tillfälle att ta vara på redan utförda markarbeten och samtidigt skapa en modern idrottsanläggning som kan användas av Köpings barn, ungdomar, föreningar, skolor och invånare under många år framöver.",
     "end_date": "2026-12-04",
-    "etikett": null,
+    "etikett": "Utreds",
     "id": "5747",
     "link": "https://e-tjanster.koping.se/forslag/show/5747",
     "recipient": null,
     "title": "Dags att bygga ny ishall i Köping",
-    "votes": 199,
-    "voting_open": true
+    "votes": 203,
+    "voting_open": false
   },
   {
     "attachments": [],
@@ -1891,7 +1909,7 @@
     "link": "https://e-tjanster.koping.se/forslag/show/5889",
     "recipient": null,
     "title": "Motionsspår Kolsva",
-    "votes": 10,
+    "votes": 11,
     "voting_open": true
   },
   {
@@ -1903,7 +1921,7 @@
     "link": "https://e-tjanster.koping.se/forslag/show/5900",
     "recipient": null,
     "title": "Gatubelysning Skoftesta",
-    "votes": null,
+    "votes": 0,
     "voting_open": true
   },
   {
@@ -1915,7 +1933,7 @@
     "link": "https://e-tjanster.koping.se/forslag/show/5915",
     "recipient": null,
     "title": "Papperskorg åter, utanför Stora gatan 1B",
-    "votes": null,
+    "votes": 0,
     "voting_open": true
   },
   {
@@ -1927,7 +1945,7 @@
     "link": "https://e-tjanster.koping.se/forslag/show/5935",
     "recipient": null,
     "title": "Pumptrack-bana i Munktorp",
-    "votes": null,
+    "votes": 1,
     "voting_open": true
   },
   {
@@ -1951,7 +1969,7 @@
     "link": "https://e-tjanster.koping.se/forslag/show/5970",
     "recipient": null,
     "title": "Hummelbäcken - namnet var tidigare Humlebäcken",
-    "votes": null,
+    "votes": 0,
     "voting_open": true
   },
   {
@@ -1963,7 +1981,36 @@
     "link": "https://e-tjanster.koping.se/forslag/show/5994",
     "recipient": null,
     "title": "Tätortsnära tomtmark till små enplanshus för äldre",
-    "votes": null,
+    "votes": 0,
+    "voting_open": true
+  },
+  {
+    "attachments": [
+      {
+        "name": "Adobe Scan 27 nov. 2026 (1).pdf",
+        "url": "https://e-tjanster.koping.se/forslag/file/6034/0"
+      }
+    ],
+    "body": "Ett kärlekens träd som en årlig juldekoration i centrum. Mer kärlek, värme o omtanke till alla som bor i eller besöker vår stad.\nFörslagsvis på det lilla torget med sittbänkar intill den Grekiska restaurangen.",
+    "end_date": "2027-02-01",
+    "etikett": null,
+    "id": "6034",
+    "link": "https://e-tjanster.koping.se/forslag/show/6034",
+    "recipient": null,
+    "title": "Juldekoration- ett kärlekens träd i centrum",
+    "votes": 0,
+    "voting_open": true
+  },
+  {
+    "attachments": [],
+    "body": "Hej sitter och tittar på Landet Runt och blir inspirerad av att en man som nyligen flyttat till er stad och tar upp en resa bland era statyer men jag kan bara hålla med honom att det saknas verkligen skyltar på alla statyer &#128580; detta tycker jag att ni kan förändra så att alla kan få veta vem eller vad statyn står för.\nMed vänlig hälsning, Gunilla Hiiri i Borås",
+    "end_date": "2027-02-01",
+    "etikett": null,
+    "id": "6040",
+    "link": "https://e-tjanster.koping.se/forslag/show/6040",
+    "recipient": null,
+    "title": "Informationsskyltar till statyerna",
+    "votes": 1,
     "voting_open": true
   }
 ]

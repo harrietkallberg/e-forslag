@@ -2,6 +2,9 @@
   {
     "attachments": [],
     "body": "För att uppmuntra användande av kollektivtrafik och smart resande hela vägen bör upphängningen på bussarna byggas om så att den kan ta tyngre cyklar. På så vis möjliggör vi att elcyklar ska kunna tas med.\nDet bör förslagsvis vara så att resenären ska kunna hänga upp cykeln på egen hand för att inte belasta busschauffören.",
+    "ej_langre_listad": {
+      "last_seen": null
+    },
     "end_date": "2025-11-06",
     "etikett": "Inte vidare efter röstning",
     "id": "180915",
@@ -14,6 +17,9 @@
   {
     "attachments": [],
     "body": "Känner mig arg på regionen och deras digitala system med parkering på Korpen. Idag hade jag lovat min svåger att hjälpa honom med parkeringen på Korpen. Han har varit taxichaufför under många år, men har ingen aning om det här med det digitala. När jag höll på med honom kom en annan olycklig man fram och bad mig hjälpa honom också. Har inte regionen förstått att många av oss som är över 80 år och är från landet, vi har ingen aning om det här med Parkster och vägrar ha att göra med allt som är digitalt. Kan inte regionen ordna med en myntautomat för parkering på Korpen. Det skulle underlätta mycket för oss gamlingar.\nSune Österdahl",
+    "ej_langre_listad": {
+      "last_seen": null
+    },
     "end_date": "2025-11-16",
     "etikett": "Inte vidare efter röstning",
     "id": "182101",
@@ -26,6 +32,9 @@
   {
     "attachments": [],
     "body": "Många äldre kan inte betala via ex Parkster eftersom de inte vet hur man gör/har inte Bank Id. Många har inte smarta telefoner. Jag vet MÅNGA äldre människor som måste släppa av sin partner/bekant vid ex Lasarettet, Korpen (och Öster- & Söder Centrum på sommaren). Vad händer sedan? Jo, den som kör bilen åker runt, runt, runt och ännu mera runt för att invänta mobilsamtalet om när dennes partner/vän är färdiga och kan hämtas.",
+    "ej_langre_listad": {
+      "last_seen": null
+    },
     "end_date": "2025-11-16",
     "etikett": "Inte vidare efter röstning",
     "id": "182241",
@@ -38,6 +47,9 @@
   {
     "attachments": [],
     "body": "Bredda Skarphällsgatan och gör den enkelriktad åt varsitt håll med räcke i mitten. Med en rondell till så tar man sig enkelt runt med bilen. Rondellen kan ex anläggas vid nedfarten till Swedol.",
+    "ej_langre_listad": {
+      "last_seen": null
+    },
     "end_date": "2025-11-16",
     "etikett": "Inte vidare efter röstning",
     "id": "182244",
@@ -50,6 +62,9 @@
   {
     "attachments": [],
     "body": "Busstur 10 med kollektivtrafiken på Gotland är en av de mer frekventerade på ön. I stort sett har linjen också täta avgångar vilket nog många från Burgsvik över Hemse, Klintehamn, Tofta och Vibble är glada över. Det finns dock ett undantag. Det gäller lördag och söndag kväll.Vill man ta sig till Visby för att gå på bio, musik, teater, äta mat på restaurang/hos vänner eller delta i någon kvällsaktivitet är alternativen att åka hem antingen 17.35 eller 24.00. Den ena turen är alldeles för tidig för en middag eller annan kvällsaktivitet och den andra är ju för sen för de flesta.\nFörslag 1: En extra tur som avgår någonstans 20.00-2200\nFörslag 2: Om förslag 1 inte är möjligt: Tidigarelägg 2400-bussen eller senarelägg 17.35 -bussen till ca 20.00-22.00",
+    "ej_langre_listad": {
+      "last_seen": null
+    },
     "end_date": "2025-11-27",
     "etikett": "Vidare för beslut",
     "id": "183014",
@@ -62,6 +77,9 @@
   {
     "attachments": [],
     "body": "Kan man förbjuda dubbdäck i något län i Norrland så kan väl vi på Gotland",
+    "ej_langre_listad": {
+      "last_seen": null
+    },
     "end_date": "2025-11-28",
     "etikett": "Inte vidare efter röstning",
     "id": "183067",
@@ -74,6 +92,9 @@
   {
     "attachments": [],
     "body": "Bygg en våning till på åtminstone en av parkeringarna vid gallerian (Domusparkeringen). Sommartid är det stundtals en plåga att hitta parkering.\nDet skulle även erbjuda skugga på sommaren och snöfritt på vintern.",
+    "ej_langre_listad": {
+      "last_seen": null
+    },
     "end_date": "2025-12-03",
     "etikett": "Inte vidare efter röstning",
     "id": "183213",
@@ -86,6 +107,9 @@
   {
     "attachments": [],
     "body": "Det är svårt att inte lägga märke till hur vägarna och cykelvägarna i Visby och säkert runt om på Gotland ser ut idag.\nGropar, lappade lagningar, avgrävnimgaroch slitna beläggningar som gör körningen både farlig och dyr för bilägare.\nDet här är inte värdigt en region som vill vara hållbar och attraktiv för både boende och turister. Å inte heller Gotlands befolkning.\nMitt förslag är att Region Gotland tar fram en ?Laga Gotland-plan? ? en översyn av alla lokala vägar med tydliga prioriteringar och tidsplaner. Så att medborgarna kan få inblick i vart kraft och fokus ligger. I dag vet ingen något, bara att vägarna är otroligt dåliga.\nSärskilt vägar i tätorter och skolnära områden bör åtgärdas först.\nDet handlar inte om lyx, det handlar om grundläggande säkerhet, ansvar och respekt för oss som bor här.",
+    "ej_langre_listad": {
+      "last_seen": null
+    },
     "end_date": "2025-12-03",
     "etikett": "Inte vidare efter röstning",
     "id": "183214",
@@ -1027,16 +1051,21 @@
     "voting_open": false
   },
   {
-    "attachments": [],
+    "attachments": [
+      {
+        "name": "dot_57513_DS1.pdf",
+        "url": "https://etjanst.gotland.se/forslag/file/218486/0"
+      }
+    ],
     "body": "Jag föreslår att Region Gotland köper in en mobil hastighetsdisplay, en så kallad \"Din fart\"-skylt, som kan flyttas mellan olika platser där många kör för fort genom tätorter. Skylten skulle exempelvis kunna användas i Slite, Hemse, Klintehamn, Fårösund och Tingstäde, eller på andra vägsträckor där Region Gotland beslutar om hastighetsbegränsningen och boende upplever problem med höga hastigheter.\nNär hastigheten sänks inför en tätort är det tyvärr många som kör för fort. Det skapar otrygghet för oss som bor där och innebär en risk för fotgängare, cyklister och djur som behöver ta sig över vägen.\nForskning visar att skyltar som visar föraren den faktiska hastigheten kan få fler att lätta på gasen. Det är ingen garanti för att alla håller hastigheten, men det är en enkel åtgärd som kan göra skillnad.\nEn mobil skylt skulle dessutom kunna användas på flera platser och samla in data om hur fort trafiken faktiskt kör. Det ger Region Gotland ett bättre underlag för att se var problemen är störst och var det behövs fler åtgärder.\nJag tycker därför att Region Gotland bör köpa in en mobil hastighetsdisplay och prova den på några utsatta vägsträckor. Därefter kan man utvärdera resultatet och använda det som underlag för framtida trafiksäkerhetsåtgärder.",
     "end_date": "2026-11-25",
-    "etikett": null,
+    "etikett": "Inte vidare efter röstning",
     "id": "218486",
     "link": "https://etjanst.gotland.se/forslag/show/218486",
     "recipient": null,
     "title": "Mobil hastighetsdisplay i gotländska tätorter",
-    "votes": 44,
-    "voting_open": true
+    "votes": 45,
+    "voting_open": false
   },
   {
     "attachments": [],
@@ -1047,20 +1076,20 @@
     "link": "https://etjanst.gotland.se/forslag/show/218845",
     "recipient": null,
     "title": "Gör Visby lasarett till en attraktiv arbetsplats!",
-    "votes": 62,
+    "votes": 117,
     "voting_open": true
   },
   {
     "attachments": [],
     "body": "Ett övergångsställe behövs vid korsningen Halsjärnsgatan/Söderväg i Visby. På förskolan Bullerbyn (Signalgatan) går barngrupperna på promenad flera gånger i veckan och rör sig ofta till naturområdet bakom hotell Kokoloko. Att ta sig över Söderväg är riskabelt då det är vältrafikerat av både personbilar men även tyngre fordon. De närmaste övergångsställena ligger flera hundra meter därifrån och för de yngsta barnen blir det en rejäl omväg om man ska använda dessa övergångsställen vilken också tar energi och tid från självaste skogspromenaden. Tyvärr finns inga andra skogsalternativ för förskolan då det är långt till naturområden med skog. För barnens säkerhet och trygghet behövs därför ett övergångsställe vid denna korsning.",
     "end_date": "2026-11-26",
-    "etikett": null,
+    "etikett": "Vidare för beslut",
     "id": "218859",
     "link": "https://etjanst.gotland.se/forslag/show/218859",
     "recipient": null,
     "title": "Övergångsställe Halsjärnsgatan/Söderväg",
-    "votes": 46,
-    "voting_open": true
+    "votes": 63,
+    "voting_open": false
   },
   {
     "attachments": [],
@@ -1071,7 +1100,7 @@
     "link": "https://etjanst.gotland.se/forslag/show/218938",
     "recipient": null,
     "title": "Förbjud AI-bilder i Region Gotlands kommunikation",
-    "votes": 146,
+    "votes": 163,
     "voting_open": true
   },
   {
@@ -1083,7 +1112,7 @@
     "link": "https://etjanst.gotland.se/forslag/show/220095",
     "recipient": null,
     "title": "Vården på Gotland behöver förändras",
-    "votes": 117,
+    "votes": 126,
     "voting_open": true
   },
   {
@@ -1095,7 +1124,61 @@
     "link": "https://etjanst.gotland.se/forslag/show/220223",
     "recipient": null,
     "title": "Minska risken för trafikolyckor i Smittenslund.",
-    "votes": 16,
+    "votes": 18,
+    "voting_open": true
+  },
+  {
+    "attachments": [
+      {
+        "name": "Vänge skola och förskola_ förslag om att skjuta upp avvecklingen.pdf",
+        "url": "https://etjanst.gotland.se/forslag/file/220849/0"
+      }
+    ],
+    "body": "Vi föreslår att Region Gotland omprövar beslutet att avveckla Vänge skola och förskola utifrån dagens förutsättningar och aktuella underlag.\nVi vill att barn- och utbildningsnämnden:\n1. Gör en ny och uppdaterad bedömning av Vänges framtida elevunderlag. Den prognos som låg till grund för avvecklingsbeslutet ger enligt vår bedömning inte en rättvisande bild av det framtida elevantalet. Vänge föräldraförenings beräkningar visar på ett större möjligt elevunderlag än det som tidigare presenterats. Det behöver därför göras en aktuell och transparent prognos innan beslutet genomförs.\n2. Senarelägger avvecklingen av Vänge skola med minst ett läsår. Låt eleverna i årskurs 5 och 6 flytta till Romaskolan hösten 2027 enligt tidigare plan, medan övriga elever får gå kvar i Vänge under läsåret 2027/2028. En avveckling bör därmed tidigast ske inför läsåret 2028/2029.\n3. Säkerställer att Romaskolan har en stabil organisation innan fler elever tas emot. Den mottagande skolan måste först kunna tillgodose behoven hos de barn som redan går där. Den nya rektorn behöver få rimliga förutsättningar och tid att bygga upp en stabil verksamhet med fungerande personalgrupper, kontinuitet, trygghet och studiero.\n4. Säkerställer att nödvändiga lokaler och funktioner är färdigställda innan en överflyttning genomförs. Det handlar inte enbart om elevplatser, utan om fungerande undervisningslokaler, matsal, idrott, fritidshem, elevhälsa och en god arbetsmiljö för både elever och personal.\n5. Bevarar Vänge förskola. Förskolan är en viktig grund för skolans framtida elevunderlag och för att barnfamiljer ska kunna bo och verka i bygden. De små barngrupperna ger goda förutsättningar för trygghet, nära relationer och att varje barns behov blir sedda och tillgodosedda.\nBakgrund och motivering\nBeslutet att avveckla Vänge skola och förskola fattades utifrån bland annat prognoser om ett minskande elevunderlag och bedömningar av mottagarkapaciteten i Roma. Vi anser att det finns anledning att ifrågasätta om dessa underlag fortfarande ger en rättvisande bild av situationen.\nVänge föräldraförening har gjort egna beräkningar av det möjliga framtida elevunderlaget. Under förutsättning att samtliga barn från Vänge förskola väljer Vänge skola visar beräkningarna att elevantalet ökar (se bifogad fil)\nDetta är ett scenario och inte en garanti för framtida elevantal. Beräkningen omfattar dessutom inte familjer som kan ha avstått från att välja Vänge till följd av nedläggningsbeslutet eller nya familjer som flyttar till bygden. Vi anser därför att elevunderlaget behöver ses över med aktuella uppgifter och tydliga antaganden innan en så omfattande förändring genomförs.\nSamtidigt behöver Romaskolans förutsättningar tas på allvar. Den har ett ansvar för de elever som redan går där och måste kunna erbjuda dem en trygg och fungerande skolgång. En ny rektor behöver få tid och stöd att skapa stabilitet i organisationen, bygga fungerande arbetslag och etablera en hållbar verksamhet. Det är inte rimligt att lägga ytterligare ansvar på en organisation innan den har fått möjlighet att skapa en stabil grund.\nÄven lokalfrågan är avgörande. Planerade byggnationer och ombyggnationer behöver vara färdigställda och fungera i praktiken. Kapacitet handlar inte enbart om hur många elevplatser som kan rymmas, utan om att det finns ändamålsenliga lokaler, tillräcklig bemanning och förutsättningar för undervisning med kvalitet, trygghet och studiero.\nEn framflyttad övergång skulle ge båda skolorna tid att förbereda sig inför det nya skolsystemet 2028. Det skulle möjliggöra en bättre planering av klasser, personal och organisation, så att barnen från Vänge får en trygg och genomtänkt övergång.\nVänge skola och förskola är viktiga för barnen, familjerna och hela bygden. De små grupperna ger goda förutsättningar för nära relationer, trygghet och att varje barn blir sett. Förskolan är dessutom en viktig förutsättning för skolans långsiktiga överlevnad och för ett fortsatt levande Vänge.\nVi vill inte ställa Vänges barn mot Romas barn. Alla barn har rätt till en trygg, stabil och kvalitativ utbildning. Men en överflyttning får inte genomföras på bekostnad av vare sig de barn som redan går i Roma eller de barn som ska flytta dit.\nVi vill att Region Gotland tar ansvar för att beslutet genomförs först när förutsättningarna faktiskt finns och att Vänge skola och förskola får möjlighet att fortsätta vara en viktig del av Gotlands landsbygd.",
+    "end_date": "2027-01-02",
+    "etikett": null,
+    "id": "220849",
+    "link": "https://etjanst.gotland.se/forslag/show/220849",
+    "recipient": null,
+    "title": "Skjut upp avveckling av Vänge skola och förskola",
+    "votes": 167,
+    "voting_open": true
+  },
+  {
+    "attachments": [
+      {
+        "name": "Karta Visby med cykelfil.pdf",
+        "url": "https://etjanst.gotland.se/forslag/file/220856/0"
+      },
+      {
+        "name": "Principskiss.pdf",
+        "url": "https://etjanst.gotland.se/forslag/file/220856/1"
+      },
+      {
+        "name": "Gotlandsförslag cykelfält Visby.pdf",
+        "url": "https://etjanst.gotland.se/forslag/file/220856/2"
+      }
+    ],
+    "body": "Målade cykelfält på Visbys huvudgator\nBättre förutsättningar för cykling genom att använda befintligt vägutrymme\nJag föreslår att Region Gotland utreder och inför målade cykelfält på utvalda huvudgator i Visby. Utgångspunkten är att befintligt vägutrymme används på ett mer effektivt sätt genom att ungefär 1,0 meter på vardera sidan av körbanan, där gatans bredd och förutsättningar medger det, anvisas för cykeltrafik. Cykelfälten markeras med tydliga linjer och cykelsymboler.\nFörslaget innebär i första hand en relativt enkel och kostnadseffektiv åtgärd på befintliga gator, inte att samtliga sträckor ska byggas om till separerade cykelvägar. Biltrafiken ska fortsatt kunna använda två körfält där gatans bredd tillåter det. Körfältsbredder och utformning behöver anpassas efter respektive gata, trafikmängd, hastighet, busstrafik, parkering, korsningar och förutsättningar för drift och vinterväghållning.\nBakgrund och motiv\nI Visby är många av GC-banorna smala och används av både cyklister och många gående. Ibland är det dessutom oklart om det är en GC-bana eller en trottoar. I flera korsningar ligger övergångsstället eller cykelöverfarten ett par meter in i korsningen, och vid vissa överfarter finns det en kant att cykla ner från eller upp på. Det gör cyklingen mindre bekväm och bidrar till en negativ cykelupplevelse. På gator med mycket trafik kan det därför upplevas otryggt att cykla, särskilt för barn, ovana cyklister och personer som skulle kunna välja cykeln för kortare vardagsresor.\nDessutom har hastighetsgränsen på flera av gatorna i Visby sänkts från 50 till 40 km/h. Eftersom motorstödet på de flesta elcyklar upphör vid 25 km/h är skillnaden i hastighet mellan cyklister och bilister inte lika stor som tidigare. Det borde göra det både tryggare och säkrare att dela gatuutrymmet och ger goda förutsättningar för målade cykelfält.\nGenom att tydligt markera cykelfält på befintliga gator kan cyklisternas plats i trafikmiljön bli mer förutsägbar. Det kan förbättra framkomligheten och upplevelsen av trygghet, samtidigt som åtgärden kan genomföras snabbare och till lägre kostnad än en omfattande ombyggnad med helt separerade cykelbanor. Förslaget handlar om att pröva en praktisk förbättring där det finns utrymme och där trafiksäkerheten kan säkerställas.\nGator som bör utredas i första hand\nJag vill särskilt att Region Gotland tittar på möjligheten att införa cykelfält längs följande gator:\n? Norra Hansegatan\n? Solbergaleden\n? Endreväg\n? Follingboväg\n? Stenkumlaväg\n? Söderväg\n? Allégatan\n? Östra Hansegatan\n? Tjelvarvägen\n? Bingebygatan\nGatorna ovan är förslag på prioriterade huvudstråk. Den exakta utformningen och vilka delsträckor som är lämpliga bör avgöras efter en mer utförlig trafikteknisk genomgång. Jag kommer även att bifoga en karta som visar de gator och sträckor jag anser bör prioriteras.\nPrincip för utformningen\nPrincipen är ett enkelriktat cykelfält på vardera sidan av vägen, så att cyklister färdas i samma riktning som intilliggande biltrafik. Som utgångspunkt föreslås en bredd på cirka 1,0 meter per cykelfält. Fälten målas på befintlig körbana och förses med tydliga cykelsymboler och linjemarkeringar.\nDen bifogade principskissen visar ett exempel på hur gaturummet skulle kunna disponeras: trottoar, cykelfält, körfält för biltrafik i båda riktningarna, cykelfält och trottoar. Skissen är schematisk och ska inte ses som en färdig bygghandling eller som att samma mått passar på samtliga gator.\nErfarenheter från forskning\nDet finns också forskningsstöd för att bättre cykelinfrastruktur kan leda till att fler väljer att cykla. En studie av Sebastian Kraus och Nicolas Koch, publicerad i den vetenskapliga tidskriften Proceedings of the National Academy of Sciences (PNAS) år 2021, undersökte införandet av tillfälliga cykelbanor i 106 europeiska städer. Forskarna använde uppgifter från 736 cykelräknare och fann att cyklingen ökade med i genomsnitt 11?48 procent i städer som infört dessa cykelbanor.\nStudien genomfördes under covid-19-pandemin och avsåg tillfälliga cykelbanor i ett särskilt läge. Resultatet ska därför inte tolkas som en garanti för att en likadan ökning skulle uppstå i Visby eller med enbart målade cykelfält. Studien visar däremot att när gatuutrymme omfördelas och cyklister får tydligare infrastruktur kan det bidra till en påtaglig ökning av cyklandet.\nReferens: Kraus, S. & Koch, N. (2021). ?Provisional COVID-19 infrastructure induces large, rapid increases in cycling.? Proceedings of the National Academy of Sciences, 118(15), e2024399118. DOI: 10.1073/pnas.2024399118.\nUppföljning och utvärdering\nFör att få ett tydligt underlag föreslår jag att Region Gotland genomför cykelräkningar på de aktuella sträckorna före åtgärden och följer upp antalet cyklister efter införandet, exempelvis efter sex och tolv månader. Det vore även värdefullt att följa upp cyklisternas upplevda trygghet och eventuella trafiksäkerhetsproblem.\nPå så sätt kan Region Gotland utvärdera om åtgärden ger önskad effekt och få ett faktabaserat underlag för att avgöra om fler gator i Visby eller på andra orter på Gotland bör få motsvarande cykelfält.\nFörväntade nyttor\n? Tydligare och mer förutsägbart utrymme för cyklister på viktiga huvudgator.\n? Bättre upplevd trygghet och framkomlighet för personer som cyklar.\n? Ökad möjlighet att välja cykeln för kortare resor i vardagen.\n? Ett mer sammanhängande cykelnät mellan olika delar av Visby.\n? En åtgärd som kan vara snabbare och mindre kostsam än att bygga helt separerade cykelbanor, där förutsättningarna tillåter.",
+    "end_date": "2026-12-31",
+    "etikett": null,
+    "id": "220856",
+    "link": "https://etjanst.gotland.se/forslag/show/220856",
+    "recipient": null,
+    "title": "Målade cykelfält på Visbys huvudgator",
+    "votes": 49,
+    "voting_open": true
+  },
+  {
+    "attachments": [],
+    "body": "Ungdomsgården i Fårösund har endast öppet en dag i veckan, tisdagar mellan kl.15.00-20.00. Tidigare var det öppet tre kvällar veckan, men på grund av ett mycket lågt deltagande av ungdomarna så har gården i Slite som fortfarande har ungdomar på plats prioriterats. Allt det här är förstås rimligt.\nVi är dock flera föräldrar och andra vuxna som reagerar på åldersgränsen för att besöka ungdomsgårdarna. Över hela Gotland så är det samma gräns, från årskurs 7 (i Fårösund från årskurs 6) upp till 19 år.\nSom vi har förstått det så är det för att inte konkurrera med fritidshemmen.\nTyvärr så går det i stort sett inga mellanstadiebarn på fritidshemmen på norra Gotland.\nDäremot så har vi en oroväckande problematik med barn i åldern 11-14 år som saboterar, stökar och i vissa fall även trakasserar i sin bygd. Det här händer inte bara i Fårösund utan även i Lärbro.\nMöten har arrangerats i Fårösund där möjliga åtgärder har diskuterats och en som lyfts återkommande är att ha en öppen och tillgänglig mötesplats för barn och unga där de får vara kreativa och ta ansvar själva.\nInnan vi uppfinner hjulet på nytt så behöver vi börja med de resurser som redan finns idag men som i det här fallet med ungdomsgården inte är tillräckliga eller anpassade efter behovet.\nVi efterfrågar ett pilotprojekt i Fårösund där ungdomsgårdens utbud och åldersgräns anpassas efter den efterfrågan som finns på platsen.\nVi behöver även säkra att det kommer finnas aktiviteter och mötesplatser på norra Gotland för barn och unga även i framtiden.\nUpplägget som det ser ut nu behöver ses över innan det försvinner helt.\nTre förslag på förbättringsåtgärder:\n1. Låt ungdomsgården ta emot ungdomar från 11 år från Fårösund med omnejd. Enligt föräldrar och personal så är intresset för att besöka ungdomsgården högre hos de yngre men svalnar fort i takt med att de blir äldre och får andra intressen. Eventuellt kan högsta åldern behöva sänkas, men det verkar som att det redan sköts naturligt av sig självt.\n2. Utöka öppettiderna till minst tre dagar i veckan.\nEn ungdomsgård som endast har öppet en dag i veckan har svårt att bli den naturliga mötesplats som behövs. För att satsningen ska få en rimlig chans bör ungdomsgården i Fårösund hålla öppet minst tre dagar i veckan, åtminstone under pilotperioden.\n3. Undersök möjlig förflyttning av ungdomsgården. Lokalen som används idag är inte ändamålsenlig eller tillräckligt attraktiv för att locka ungdomarna. Frivilliga och engagerade krafter finns i bygden för att göra mer för våra barn och ungdomar. Det här är inget som behöver kosta Regionen mer, det som behövs är politisk vilja.",
+    "end_date": "2026-12-31",
+    "etikett": null,
+    "id": "221200",
+    "link": "https://etjanst.gotland.se/forslag/show/221200",
+    "recipient": null,
+    "title": "Pilotprojekt för barn och unga på norr",
+    "votes": 62,
     "voting_open": true
   }
 ]

@@ -324,7 +324,7 @@
     "attachments": [],
     "body": "Har vid flertall tillfällen råkat ut för att det kommer bollar och barn som springer rakt ut ivägen nedanför pigggelinhallen vid gräsytan när man kommer körande där. Även om det är 30km/h så finns det stor risk att man kan köra på barn som springer rakt ut ivägen för att hämta sin boll eller att dom jagar varandra.\nDet bör sättas upp ett staket eller nån typ av avspärrning som en häck eller liknande som gör att barnen inte kan springa rakt ut i trafiken .",
     "end_date": "2024-12-01",
-    "etikett": "Förslaget ska utredas",
+    "etikett": "Beslutat",
     "id": "4496",
     "link": "https://etjanster.flen.se/forslag/show/4496",
     "recipient": null,
@@ -1116,13 +1116,13 @@
     "attachments": [],
     "body": "Mitt förslag är att erbjuda högstadiet en möjlighet att ha hand om halloween firande i kommunen. En kan gör som en labyrint av hö eller av lakan, en klass kan sälja lotter, en kan sälja hemma gjort fika, en annan klass popcorn osv. Man kan fråga brandkåren om att visa upp brandbil . dom olika klasserna kan dela på intäkterna. Musikklasserna kan uppträda. Detta bidrar till sammanhållning i kommunen och ger unga ett bra lärande i företagsverksamhet.",
     "end_date": "2026-12-01",
-    "etikett": null,
+    "etikett": "Förslaget gick inte vidare",
     "id": "13379",
     "link": "https://etjanster.flen.se/forslag/show/13379",
     "recipient": null,
     "title": "Halloween",
-    "votes": 3,
-    "voting_open": true
+    "votes": 4,
+    "voting_open": false
   },
   {
     "attachments": [],
@@ -1133,7 +1133,7 @@
     "link": "https://etjanster.flen.se/forslag/show/13690",
     "recipient": null,
     "title": "Äldre vården",
-    "votes": 3,
+    "votes": 6,
     "voting_open": true
   },
   {
@@ -1152,13 +1152,13 @@
     "attachments": [],
     "body": "vindskydd för våran bouelbana på brogetorp som vi sköter genom pro",
     "end_date": "2027-01-04",
-    "etikett": null,
+    "etikett": "Förslaget ska utredas",
     "id": "14105",
     "link": "https://etjanster.flen.se/forslag/show/14105",
     "recipient": null,
     "title": "vindskydd",
     "votes": 24,
-    "voting_open": true
+    "voting_open": false
   },
   {
     "attachments": [],
@@ -1169,7 +1169,7 @@
     "link": "https://etjanster.flen.se/forslag/show/14136",
     "recipient": null,
     "title": "Slopa personlig dator till skolelever",
-    "votes": 5,
+    "votes": 6,
     "voting_open": true
   },
   {
@@ -1181,23 +1181,33 @@
     "link": "https://etjanster.flen.se/forslag/show/14175",
     "recipient": null,
     "title": "Önskvärd bilparkering vid Gårdsjöstrand",
-    "votes": null,
+    "votes": 0,
     "voting_open": false
   },
   {
-    "attachments": [],
+    "attachments": [
+      {
+        "name": "Kartbild.png",
+        "url": "https://etjanster.flen.se/forslag/file/14447/0"
+      }
+    ],
     "body": "En befintlig inhägnad grusplan vid Ektorpsvägen- Östmarksvägen , skulle bli en bra boulebana likt den i Brogetorp i Flen . Underhåll o skötsel skulle troligen kunna skötas av pro Hälleforsnäs .",
     "end_date": "2027-02-03",
-    "etikett": null,
+    "etikett": "Förslaget ska utredas",
     "id": "14447",
     "link": "https://etjanster.flen.se/forslag/show/14447",
     "recipient": null,
     "title": "Boulebana inhängnad vid Ektorpsv.-Östmarksv. H-näs",
     "votes": 11,
-    "voting_open": true
+    "voting_open": false
   },
   {
-    "attachments": [],
+    "attachments": [
+      {
+        "name": "Mall-Odling-skola-eller-forskola.pdf",
+        "url": "https://etjanster.flen.se/forslag/file/14577/0"
+      }
+    ],
     "body": "Se bifogad fil",
     "end_date": "2027-02-11",
     "etikett": null,
@@ -1205,6 +1215,30 @@
     "link": "https://etjanster.flen.se/forslag/show/14577",
     "recipient": null,
     "title": "Skolträdgårdar",
+    "votes": 5,
+    "voting_open": true
+  },
+  {
+    "attachments": [],
+    "body": "Snart är det advent. Minns tillbaka till tiden då Drottninggatan var pyntad med stjärnor hängandes tvärs över gatan. Idag finns bara pynt på Kungsgatan och borta vid macken. Drottninggatan och Götgatan är bortglömda. Tomma. Ser riktigt trist ut. Även dessa gator är centrala och har verksamheter och det rör sig folk där och det behöver pyntas. Så förlaget är alltså att även Drottninggatan och Götgatan ska ha någon form av pynt till advent varje år.",
+    "end_date": "2027-02-22",
+    "etikett": null,
+    "id": "14715",
+    "link": "https://etjanster.flen.se/forslag/show/14715",
+    "recipient": null,
+    "title": "Adventspynta centrum mer",
+    "votes": 4,
+    "voting_open": true
+  },
+  {
+    "attachments": [],
+    "body": "Hej jag har ett förslag där om att det borde finnas fordon tillgänglig på plats på varje SÄBO för personal på Flens olika SÄBO så att personalen inte behöver använda sina privata bilar för inköp till verksamheten under arbetstid ,och ur arbetmiljösynpunkt och dels ur miljösynpunkt då dom privata fordon är till stor del fossila fordon/bilar som startas kalla och enbart går korta sträckor för olika inköp till verksamheterna inom Flen.\nFörslaget är att varje SÄBO ska ha en miljöbil/elbil tillgänglig och lätt bokningsbar på varje verksamheten.",
+    "end_date": "2027-03-02",
+    "etikett": null,
+    "id": "14783",
+    "link": "https://etjanster.flen.se/forslag/show/14783",
+    "recipient": null,
+    "title": "Fordon för att göra tjänsteärenden på Flens SÄBO",
     "votes": 1,
     "voting_open": true
   }

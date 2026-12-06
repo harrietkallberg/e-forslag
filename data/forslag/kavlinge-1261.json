@@ -136,7 +136,7 @@
     "link": "https://e-tjanster.kavlinge.se/forslag/show/131709",
     "recipient": null,
     "title": "sänkt hastighet, väggupp",
-    "votes": null,
+    "votes": 0,
     "voting_open": false
   },
   {
@@ -165,7 +165,7 @@
     "link": "https://e-tjanster.kavlinge.se/forslag/show/132950",
     "recipient": null,
     "title": "Sänkt hastighet på Dagstorpsvägen",
-    "votes": null,
+    "votes": 0,
     "voting_open": false
   },
   {
@@ -311,7 +311,7 @@
     "link": "https://e-tjanster.kavlinge.se/forslag/show/141482",
     "recipient": null,
     "title": "Ny grillplats vid dammarna i Furulund",
-    "votes": null,
+    "votes": 0,
     "voting_open": false
   },
   {
@@ -407,7 +407,7 @@
     "link": "https://e-tjanster.kavlinge.se/forslag/show/144589",
     "recipient": null,
     "title": "Bygg en inomhus boulebana i Löddeköpinge",
-    "votes": null,
+    "votes": 0,
     "voting_open": false
   },
   {
@@ -717,11 +717,16 @@
     "link": "https://e-tjanster.kavlinge.se/forslag/show/157839",
     "recipient": null,
     "title": "Anlägg en hundrastgård på Måsängens övre del (Kävlinge)",
-    "votes": 41,
+    "votes": 44,
     "voting_open": true
   },
   {
-    "attachments": [],
+    "attachments": [
+      {
+        "name": "IMG_3227.jpeg",
+        "url": "https://e-tjanster.kavlinge.se/forslag/file/158021/0"
+      }
+    ],
     "body": "Det finns många barnfamiljer i området som ligger bredvid eller i nära anslutning till Tornvägen - samtidigt så finns det bara ett säkert övergångsstället som är tunneln.\nAllt för vanligt att folk kör som galningar med sina bilar när de ska hem/till arbete, samtidigt har det även blivit en raksträcka i skymundan vilket gör att många tar tillfället i akt att köra på allt vad det kan för att testa sina fordon.\nVarken barn, djur eller bilisterna har möjligheten att hinna undan om de mot förmodan korsar vägen när någon väljer att köra de snabbaste de kan.\nSimpla lösningen är att bygga mer än 1 farthinder längst med vägen för att tvinga folk att hålla ned hastigheten.",
     "end_date": "2026-12-22",
     "etikett": null,
@@ -729,7 +734,7 @@
     "link": "https://e-tjanster.kavlinge.se/forslag/show/158021",
     "recipient": null,
     "title": "Tornvägen behöver farthinder / gupp",
-    "votes": null,
+    "votes": 1,
     "voting_open": true
   },
   {
@@ -765,7 +770,7 @@
     "link": "https://e-tjanster.kavlinge.se/forslag/show/158228",
     "recipient": null,
     "title": "Trafiksituationen Karabyvägen",
-    "votes": 1,
+    "votes": 2,
     "voting_open": true
   },
   {
@@ -777,7 +782,7 @@
     "link": "https://e-tjanster.kavlinge.se/forslag/show/158743",
     "recipient": null,
     "title": "Större hund rastgård Kävlinge",
-    "votes": 22,
+    "votes": 51,
     "voting_open": true
   },
   {
@@ -789,7 +794,7 @@
     "link": "https://e-tjanster.kavlinge.se/forslag/show/159444",
     "recipient": null,
     "title": "Låt öresundstågen stanna i Kävlinge!",
-    "votes": 39,
+    "votes": 45,
     "voting_open": true
   },
   {
@@ -801,7 +806,7 @@
     "link": "https://e-tjanster.kavlinge.se/forslag/show/160424",
     "recipient": null,
     "title": "Flytt av återvinningscentralen i Kävlinge",
-    "votes": null,
+    "votes": 0,
     "voting_open": true
   },
   {
@@ -813,7 +818,7 @@
     "link": "https://e-tjanster.kavlinge.se/forslag/show/160649",
     "recipient": null,
     "title": "Fritidsbanken i Kävlinge",
-    "votes": 27,
+    "votes": 32,
     "voting_open": true
   }
 ]

@@ -1020,7 +1020,20 @@
     "voting_open": false
   },
   {
-    "attachments": [],
+    "attachments": [
+      {
+        "name": "1955-1967.JPG",
+        "url": "https://minasidor.oskarshamn.se/forslag/file/46916/0"
+      },
+      {
+        "name": "Lantmäteriet.JPG",
+        "url": "https://minasidor.oskarshamn.se/forslag/file/46916/1"
+      },
+      {
+        "name": "Nutid.JPG",
+        "url": "https://minasidor.oskarshamn.se/forslag/file/46916/2"
+      }
+    ],
     "body": "Beskrivning av problemet: Våtmarken vid Stångehamnsudd har sannolikt haft god förbindelse med Östersjön och kan historiskt varit en god produktiv vik för fisk och djurliv. Det föregångna århundradet lades förmodligen det norra sundet igen för att göra en väg till båthamnen, den s.k \"Södra hamnen\". Som förändrade vattenflöden, sedimentation och igenväxning som följd. Varefter viken förlorat sin öppna vattenyta. I dagens läge får viken endast kontakt med östersjön genom att bilda en bäck till Gubbesundet vid hög nivå. Viken har i dagsläget alltså ingen god omsättning av vatten. Se bifogade filer som enkelt visar hur det såg ut för 70år sedan och hur det ser ut idag.\nFörslag till åtgärd: Jag föreslår att Oskarshamns kommun initierar en förstudie för att restaurera och återställa våtmarken som lek och uppväxtplats för fisk.\nDen kommande restaureringen skulle komma behöva:\nÖppna upp det norra sundet mot ?Södra Hamnen.\nDika ut det södra inloppet där viken nu endast breddar över. För att säkerställa vattenutbytet.\nÅterställa delar av den öppna vattenytan genom vassröjning.\nSkapa variation av djup för att gynna lek och uppväxt för fisk\nMotivering:\nGrunda och skyddade kustmiljöer kan vara viktiga lek och uppväxtområden för bland annat den viktiga gäddan. Om våtmarken tidigare haft en god kontakt med Östersjön kan en välplanerad restaurering bidra till att återskapa livsmiljöer som har gått förlorade genom igenväxning och förändrad vattenomsättning.\nProjektet kan därmed bidra till att stärka fiskbestånden, gynna den biologiska mångfalden och förbättra förutsättningarna för ett hållbart sportfiske längs Oskarshamns kust.\nEn restaurering skulle också kunna bli ett konkret exempel på hur Oskarshamns kommun arbetar aktivt med kustnära naturvård. Projektet kan skapa lokalt engagemang och uppmärksamhet genom exempelvis reportage och informationsinsatser om kommunens arbete för en levande kustmiljö.\nJag föreslår därför att kommunen utreder våtmarkens restaureringspotential och, om resultaten visar att förutsättningarna är goda, arbetar vidare med berörda markägare, Länsstyrelsen och andra relevanta aktörer för att möjliggöra ett genomförande.",
     "end_date": "2027-01-10",
     "etikett": null,
@@ -1028,7 +1041,7 @@
     "link": "https://minasidor.oskarshamn.se/forslag/show/46916",
     "recipient": null,
     "title": "Utred möjligheten att restaurera våtmark för fisk och biologisk mångfald.",
-    "votes": 2,
+    "votes": 10,
     "voting_open": true
   },
   {
@@ -1040,7 +1053,7 @@
     "link": "https://minasidor.oskarshamn.se/forslag/show/47410",
     "recipient": null,
     "title": "Återställande av våtmarker",
-    "votes": 1,
+    "votes": 3,
     "voting_open": true
   },
   {
@@ -1052,11 +1065,20 @@
     "link": "https://minasidor.oskarshamn.se/forslag/show/47490",
     "recipient": null,
     "title": "Modern sjökartering av Oskarshamns skärgård",
-    "votes": 29,
+    "votes": 30,
     "voting_open": true
   },
   {
-    "attachments": [],
+    "attachments": [
+      {
+        "name": "IMG_0210.png",
+        "url": "https://minasidor.oskarshamn.se/forslag/file/47638/0"
+      },
+      {
+        "name": "IMG_0208.jpeg",
+        "url": "https://minasidor.oskarshamn.se/forslag/file/47638/1"
+      }
+    ],
     "body": "1) Mellan gång/cykelbana och Arkitektvägen vid parkeringsplatsen för skolpersonalen, anlägga parkeringsplatser mellan lyktstolparna.\n2) Vändplanen utanför Kristinebergs gymnastiksal utökas och kanske med parkeringsplatser mot norr.\nMotiveringen är att personal och parkeringsplatser räcker inte till och därmed parkerar på gräsytor och förstör dessa.\nEn helhetsbild bör göras för att erhålla fler parkeringsplatser.",
     "end_date": "2027-01-10",
     "etikett": null,
@@ -1064,7 +1086,7 @@
     "link": "https://minasidor.oskarshamn.se/forslag/show/47638",
     "recipient": null,
     "title": "Förbättra parkering vid Kristinebergsskolan.",
-    "votes": null,
+    "votes": 1,
     "voting_open": true
   }
 ]

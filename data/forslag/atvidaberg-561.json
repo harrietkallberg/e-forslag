@@ -307,7 +307,7 @@
     "link": "https://sjalvservice.atvidaberg.se/forslag/show/4843",
     "recipient": null,
     "title": "Övergå till Sophämtningstaxa utifrån vikt/volym",
-    "votes": null,
+    "votes": 0,
     "voting_open": false
   },
   {
@@ -343,7 +343,7 @@
     "link": "https://sjalvservice.atvidaberg.se/forslag/show/5813",
     "recipient": null,
     "title": "Snabbladdare elbilar",
-    "votes": null,
+    "votes": 0,
     "voting_open": false
   },
   {
@@ -417,7 +417,7 @@
     "link": "https://sjalvservice.atvidaberg.se/forslag/show/6677",
     "recipient": null,
     "title": "Flytta högstadiet till centralskolan",
-    "votes": null,
+    "votes": 0,
     "voting_open": false
   },
   {
@@ -429,7 +429,7 @@
     "link": "https://sjalvservice.atvidaberg.se/forslag/show/6970",
     "recipient": null,
     "title": "Simhall behövs",
-    "votes": null,
+    "votes": 0,
     "voting_open": false
   },
   {
@@ -607,7 +607,7 @@
     "link": "https://sjalvservice.atvidaberg.se/forslag/show/10505",
     "recipient": null,
     "title": "Hund vid Bysjöns Badplats",
-    "votes": null,
+    "votes": 0,
     "voting_open": false
   },
   {
@@ -637,6 +637,9 @@
   {
     "attachments": [],
     "body": "Våra stora arbetsplatser som exempel Kopparsvanen och facetten (hemtjänsten, funktionsstöd) som har många medarbetare skulle behöva ha en hjärtstartare för att finnas tillgänglig för våra medarbetare och anhöriga som rör sig i lokal.På kopparsvanen kan den finnas tillgänglig dygnet runt med får våra medborgare i samhället.",
+    "ej_langre_listad": {
+      "last_seen": null
+    },
     "end_date": "2025-09-02",
     "etikett": null,
     "id": "10748",
@@ -655,7 +658,7 @@
     "link": "https://sjalvservice.atvidaberg.se/forslag/show/11089",
     "recipient": null,
     "title": "Simhall",
-    "votes": null,
+    "votes": 0,
     "voting_open": false
   },
   {
@@ -679,7 +682,7 @@
     "link": "https://sjalvservice.atvidaberg.se/forslag/show/11149",
     "recipient": null,
     "title": "Hundar vid bysjöbadet",
-    "votes": null,
+    "votes": 0,
     "voting_open": false
   },
   {
@@ -716,7 +719,7 @@
     "link": "https://sjalvservice.atvidaberg.se/forslag/show/11378",
     "recipient": null,
     "title": "Simhall",
-    "votes": null,
+    "votes": 0,
     "voting_open": false
   },
   {
@@ -752,7 +755,7 @@
     "link": "https://sjalvservice.atvidaberg.se/forslag/show/11439",
     "recipient": null,
     "title": "Utedusch Bysjön",
-    "votes": null,
+    "votes": 0,
     "voting_open": false
   },
   {
@@ -764,7 +767,7 @@
     "link": "https://sjalvservice.atvidaberg.se/forslag/show/11512",
     "recipient": null,
     "title": "Sänkt hastighet på Stenhusgatan",
-    "votes": null,
+    "votes": 0,
     "voting_open": false
   },
   {
@@ -1045,7 +1048,12 @@
     "voting_open": true
   },
   {
-    "attachments": [],
+    "attachments": [
+      {
+        "name": "IMG_4508.jpg",
+        "url": "https://sjalvservice.atvidaberg.se/forslag/file/18545/0"
+      }
+    ],
     "body": "Efter många besök på olika lekplatser under min föräldraledighet har verkligen upplevt hur mycket en välplanerad lekplats kan betyda för barns lek, rörelse och fantasi. Därför vill jag lämna ett förslag om att rusta upp och utveckla lekplatsen i Folkparken, eller ?Stora lekparken? som min dotter säger.\nLekplatsen har fina förutsättningar och är redan idag välbesökt. Den skulle dock kunna bli ännu mer attraktiv och stimulerande för barn i olika åldrar, och en plats att samlas vid.\nEtt första steg vore att ge de befintliga lekredskapen lite omsorg, exempelvis genom att måla om lekstugan och reparera trampcykeln. Därefter skulle lekplatsen kunna kompletteras med låga klätter- och balansinslag främst för de yngsta barnen vilket fattas idag.\nEtt förslag är att skapa en skogsstig med en enkel hinderbana i området ovanför gungorna. Där skulle man exempelvis kunna använda stockar att balansera på, stubbar att hoppa mellan, rep eller andra naturliga material som låter barnen utforska och ta sig fram på olika sätt. En sådan stig skulle kunna smälta fint in i parkens naturliga miljö och samtidigt ge barnen möjlighet till både fysisk aktivitet och fri lek.\nÄnnu ett förslag är att placera ut figurer eller djur exempelvis räv, ekorre, uggla eller varför inte en häger som ju lever i närheten, skulle kunna placeras ut i miljön och bli en del av barnens lek. Hospitaltorget i Linköping kan också vara en inspirationskälla\nÄven musik skulle kunna bli en del av lekplatsen genom enkla utomhusinstrument som trummor, xylofon eller klockspel.\nMed lite åtgärder till skulle Folkparkens lekplats kunna bli en ännu roligare och mer inspirerande plats för barn och familjer. En där man gärna stannar lite längre och där barnens fantasi får ta plats. Tanken är inte nödvändigtvis att göra lekplatsen större utan att ta vara på den miljö som redan finns och komplettera den.\nJag föreslår därför att kommunen ser över möjligheten att rusta upp befintliga lekredskap och utveckla lekplatsen i Folkparken med fler lek-, natur- och fantasibaserade inslag.",
     "end_date": "2027-01-19",
     "etikett": null,
@@ -1053,7 +1061,7 @@
     "link": "https://sjalvservice.atvidaberg.se/forslag/show/18545",
     "recipient": null,
     "title": "Utveckla lekplatsen i Folkparken",
-    "votes": 77,
+    "votes": 78,
     "voting_open": true
   },
   {

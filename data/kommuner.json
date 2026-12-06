@@ -4,6 +4,7 @@
     "id": "ange-2260",
     "name": "Ånge",
     "provider": "standard",
+    "senast_hamtad": "2026-12-06",
     "service_number": "428",
     "troskel": {
       "kind": "uppskattad",
@@ -15,6 +16,7 @@
     "id": "are-2321",
     "name": "Åre",
     "provider": "standard",
+    "senast_hamtad": "2026-12-06",
     "service_number": "301",
     "troskel": {
       "kind": "uppskattad",
@@ -26,6 +28,7 @@
     "id": "arvidsjaur-2505",
     "name": "Arvidsjaur",
     "provider": "standard",
+    "senast_hamtad": "2026-12-06",
     "service_number": "3677"
   },
   {
@@ -33,6 +36,7 @@
     "id": "atvidaberg-561",
     "name": "Åtvidaberg",
     "provider": "standard",
+    "senast_hamtad": "2026-12-06",
     "service_number": "12",
     "troskel": {
       "kind": "verifierad",
@@ -44,6 +48,7 @@
     "id": "boden-2582",
     "name": "Boden",
     "provider": "standard",
+    "senast_hamtad": "2026-12-06",
     "service_number": "1083",
     "troskel": {
       "kind": "uppskattad",
@@ -55,6 +60,7 @@
     "id": "bollnas-2183",
     "name": "Bollnäs",
     "provider": "standard",
+    "senast_hamtad": "2026-12-06",
     "service_number": "305",
     "troskel": {
       "kind": "uppskattad",
@@ -66,6 +72,7 @@
     "id": "bromolla-1272",
     "name": "Bromölla",
     "provider": "standard",
+    "senast_hamtad": "2026-12-06",
     "service_number": "30",
     "troskel": {
       "kind": "uppskattad",
@@ -77,6 +84,7 @@
     "id": "falun-2080",
     "name": "Falun",
     "provider": "standard",
+    "senast_hamtad": "2026-12-06",
     "service_number": "11",
     "troskel": {
       "kind": "uppskattad",
@@ -88,6 +96,7 @@
     "id": "finspang-562",
     "name": "Finspång",
     "provider": "standard",
+    "senast_hamtad": "2026-12-06",
     "service_number": "725",
     "troskel": {
       "kind": "verifierad",
@@ -99,6 +108,7 @@
     "id": "flen-482",
     "name": "Flen",
     "provider": "standard",
+    "senast_hamtad": "2026-12-06",
     "service_number": "351",
     "troskel": {
       "kind": "uppskattad",
@@ -110,6 +120,7 @@
     "id": "gavle-2180",
     "name": "Gävle",
     "provider": "standard",
+    "senast_hamtad": "2026-12-06",
     "service_number": "1274",
     "troskel": {
       "kind": "uppskattad",
@@ -120,6 +131,7 @@
     "id": "goteborg-1480",
     "name": "Göteborg",
     "provider": "goteborg",
+    "senast_hamtad": "2026-12-06",
     "troskel": {
       "kind": "verifierad",
       "votes": 200
@@ -130,6 +142,7 @@
     "id": "gotland-980",
     "name": "Gotland",
     "provider": "standard",
+    "senast_hamtad": "2026-12-06",
     "service_number": "1474",
     "troskel": {
       "kind": "verifierad",
@@ -141,6 +154,7 @@
     "id": "gullspang-1447",
     "name": "Gullspång",
     "provider": "standard",
+    "senast_hamtad": "2026-12-06",
     "service_number": "261",
     "troskel": {
       "kind": "uppskattad",
@@ -152,6 +166,7 @@
     "id": "habo-305",
     "name": "Håbo",
     "provider": "standard",
+    "senast_hamtad": "2026-12-06",
     "service_number": "682",
     "troskel": {
       "kind": "uppskattad",
@@ -163,6 +178,7 @@
     "id": "harjedalen-2361",
     "name": "Härjedalen",
     "provider": "standard",
+    "senast_hamtad": "2026-12-06",
     "service_number": "388",
     "troskel": {
       "kind": "uppskattad",
@@ -185,6 +201,7 @@
     "id": "horby-1266",
     "name": "Hörby",
     "provider": "standard",
+    "senast_hamtad": "2026-12-06",
     "service_number": "58",
     "troskel": {
       "kind": "uppskattad",
@@ -196,6 +213,7 @@
     "id": "hudiksvall-2184",
     "name": "Hudiksvall",
     "provider": "standard",
+    "senast_hamtad": "2026-12-06",
     "service_number": "359",
     "troskel": {
       "kind": "verifierad",
@@ -207,6 +225,7 @@
     "id": "karlshamn-1082",
     "name": "Karlshamn",
     "provider": "standard",
+    "senast_hamtad": "2026-12-06",
     "service_number": "47",
     "troskel": {
       "kind": "uppskattad",
@@ -218,6 +237,7 @@
     "id": "karlskoga-1883",
     "name": "Karlskoga",
     "provider": "standard",
+    "senast_hamtad": "2026-12-06",
     "service_number": "508",
     "troskel": {
       "kind": "verifierad",
@@ -229,6 +249,7 @@
     "id": "kavlinge-1261",
     "name": "Kävlinge",
     "provider": "standard",
+    "senast_hamtad": "2026-12-06",
     "service_number": "663",
     "troskel": {
       "kind": "verifierad",
@@ -240,6 +261,7 @@
     "id": "koping-1983",
     "name": "Köping",
     "provider": "standard",
+    "senast_hamtad": "2026-12-06",
     "service_number": "15",
     "troskel": {
       "kind": "uppskattad",
@@ -251,6 +273,7 @@
     "id": "kristinehamn-1781",
     "name": "Kristinehamn",
     "provider": "standard",
+    "senast_hamtad": "2026-12-06",
     "service_number": "1053",
     "troskel": {
       "kind": "uppskattad",
@@ -262,6 +285,7 @@
     "id": "kungsor-1960",
     "name": "Kungsör",
     "provider": "standard",
+    "senast_hamtad": "2026-12-06",
     "service_number": "14",
     "troskel": {
       "kind": "uppskattad",
@@ -273,6 +297,7 @@
     "id": "lerum-1441",
     "name": "Lerum",
     "provider": "standard",
+    "senast_hamtad": "2026-12-06",
     "service_number": "195",
     "troskel": {
       "kind": "verifierad",
@@ -284,6 +309,7 @@
     "id": "lillaedet-1462",
     "name": "Lilla Edet",
     "provider": "standard",
+    "senast_hamtad": "2026-12-06",
     "service_number": "45",
     "troskel": {
       "kind": "uppskattad",
@@ -295,6 +321,7 @@
     "id": "ljusdal-2161",
     "name": "Ljusdal",
     "provider": "standard",
+    "senast_hamtad": "2026-12-06",
     "service_number": "376",
     "troskel": {
       "kind": "uppskattad",
@@ -306,6 +333,7 @@
     "id": "lycksele-2481",
     "name": "Lycksele",
     "provider": "standard",
+    "senast_hamtad": "2026-12-06",
     "service_number": "277",
     "troskel": {
       "kind": "verifierad",
@@ -317,6 +345,7 @@
     "id": "lysekil-1484",
     "name": "Lysekil",
     "provider": "standard",
+    "senast_hamtad": "2026-12-06",
     "service_number": "15",
     "troskel": {
       "kind": "uppskattad",
@@ -328,6 +357,7 @@
     "id": "mark-1463",
     "name": "Mark",
     "provider": "standard",
+    "senast_hamtad": "2026-12-06",
     "service_number": "210",
     "troskel": {
       "kind": "uppskattad",
@@ -339,6 +369,7 @@
     "id": "motala-583",
     "name": "Motala",
     "provider": "standard",
+    "senast_hamtad": "2026-12-06",
     "service_number": "847",
     "troskel": {
       "kind": "uppskattad",
@@ -350,6 +381,7 @@
     "id": "nordanstig-2132",
     "name": "Nordanstig",
     "provider": "standard",
+    "senast_hamtad": "2026-12-06",
     "service_number": "279",
     "troskel": {
       "kind": "uppskattad",
@@ -361,6 +393,7 @@
     "id": "norrkoping-581",
     "name": "Norrköping",
     "provider": "standard",
+    "senast_hamtad": "2026-12-06",
     "service_number": "923",
     "troskel": {
       "kind": "verifierad",
@@ -372,6 +405,7 @@
     "id": "nybro-881",
     "name": "Nybro",
     "provider": "standard",
+    "senast_hamtad": "2026-12-06",
     "service_number": "159",
     "troskel": {
       "kind": "verifierad",
@@ -383,6 +417,7 @@
     "id": "ornskoldsvik-2284",
     "name": "Örnsköldsvik",
     "provider": "standard",
+    "senast_hamtad": "2026-12-06",
     "service_number": "544",
     "troskel": {
       "kind": "uppskattad",
@@ -394,6 +429,7 @@
     "id": "orust-1421",
     "name": "Orust",
     "provider": "standard",
+    "senast_hamtad": "2026-12-06",
     "service_number": "15",
     "troskel": {
       "kind": "uppskattad",
@@ -405,6 +441,7 @@
     "id": "oskarshamn-882",
     "name": "Oskarshamn",
     "provider": "standard",
+    "senast_hamtad": "2026-12-06",
     "service_number": "370",
     "troskel": {
       "kind": "verifierad",
@@ -416,6 +453,7 @@
     "id": "ostersund-2380",
     "name": "Östersund",
     "provider": "standard",
+    "senast_hamtad": "2026-12-06",
     "service_number": "497",
     "troskel": {
       "kind": "uppskattad",
@@ -427,6 +465,7 @@
     "id": "ovanaker-2121",
     "name": "Ovanåker",
     "provider": "standard",
+    "senast_hamtad": "2026-12-06",
     "service_number": "246",
     "troskel": {
       "kind": "verifierad",
@@ -438,6 +477,7 @@
     "id": "pitea-2581",
     "name": "Piteå",
     "provider": "standard",
+    "senast_hamtad": "2026-12-06",
     "service_number": "976",
     "troskel": {
       "kind": "uppskattad",
@@ -449,6 +489,7 @@
     "id": "robertsfors-2409",
     "name": "Robertsfors",
     "provider": "standard",
+    "senast_hamtad": "2026-12-06",
     "service_number": "132",
     "troskel": {
       "kind": "verifierad",
@@ -460,6 +501,7 @@
     "id": "sala-1981",
     "name": "Sala",
     "provider": "standard",
+    "senast_hamtad": "2026-12-06",
     "service_number": "598",
     "troskel": {
       "kind": "verifierad",
@@ -471,6 +513,7 @@
     "id": "soderhamn-2182",
     "name": "Söderhamn",
     "provider": "standard",
+    "senast_hamtad": "2026-12-06",
     "service_number": "35",
     "troskel": {
       "kind": "verifierad",
@@ -482,6 +525,7 @@
     "id": "solleftea-2283",
     "name": "Sollefteå",
     "provider": "standard",
+    "senast_hamtad": "2026-12-06",
     "service_number": "315",
     "troskel": {
       "kind": "verifierad",
@@ -493,6 +537,7 @@
     "id": "solvesborg-1083",
     "name": "Sölvesborg",
     "provider": "standard",
+    "senast_hamtad": "2026-12-06",
     "service_number": "5",
     "troskel": {
       "kind": "uppskattad",
@@ -504,6 +549,7 @@
     "id": "sorsele-2422",
     "name": "Sorsele",
     "provider": "standard",
+    "senast_hamtad": "2026-12-06",
     "service_number": "287",
     "troskel": {
       "kind": "verifierad",
@@ -515,6 +561,7 @@
     "id": "sundbyberg-183",
     "name": "Sundbyberg",
     "provider": "standard",
+    "senast_hamtad": "2026-12-06",
     "service_number": "16",
     "troskel": {
       "kind": "verifierad",
@@ -526,6 +573,7 @@
     "id": "sundsvall-2281",
     "name": "Sundsvall",
     "provider": "standard",
+    "senast_hamtad": "2026-12-06",
     "service_number": "547",
     "troskel": {
       "kind": "verifierad",
@@ -537,6 +585,7 @@
     "id": "tierp-360",
     "name": "Tierp",
     "provider": "standard",
+    "senast_hamtad": "2026-12-06",
     "service_number": "169",
     "troskel": {
       "kind": "uppskattad",
@@ -548,6 +597,7 @@
     "id": "vannas-2460",
     "name": "Vännäs",
     "provider": "standard",
+    "senast_hamtad": "2026-12-06",
     "service_number": "365",
     "troskel": {
       "kind": "uppskattad",
@@ -559,6 +609,7 @@
     "id": "vastervik-883",
     "name": "Västervik",
     "provider": "standard",
+    "senast_hamtad": "2026-12-06",
     "service_number": "598",
     "troskel": {
       "kind": "verifierad",

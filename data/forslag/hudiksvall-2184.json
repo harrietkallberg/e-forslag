@@ -383,7 +383,7 @@
     "link": "https://e-tjanster.hudiksvall.se/forslag/show/9420",
     "recipient": null,
     "title": "Företagsinformation",
-    "votes": null,
+    "votes": 0,
     "voting_open": false
   },
   {
@@ -1102,7 +1102,7 @@
     "link": "https://e-tjanster.hudiksvall.se/forslag/show/23747",
     "recipient": null,
     "title": "Fiske i Lillfjärden",
-    "votes": null,
+    "votes": 0,
     "voting_open": false
   },
   {
@@ -1251,7 +1251,7 @@
     "link": "https://e-tjanster.hudiksvall.se/forslag/show/25095",
     "recipient": null,
     "title": "Parkering för Hudiksvallsbostäders hyresgäster",
-    "votes": null,
+    "votes": 0,
     "voting_open": false
   },
   {
@@ -1263,7 +1263,7 @@
     "link": "https://e-tjanster.hudiksvall.se/forslag/show/25190",
     "recipient": null,
     "title": "Vägbom",
-    "votes": null,
+    "votes": 0,
     "voting_open": false
   },
   {
@@ -2265,7 +2265,7 @@
     "link": "https://e-tjanster.hudiksvall.se/forslag/show/41420",
     "recipient": null,
     "title": "Förberedande skola",
-    "votes": null,
+    "votes": 0,
     "voting_open": false
   },
   {
@@ -4156,7 +4156,7 @@
     "link": "https://e-tjanster.hudiksvall.se/forslag/show/89507",
     "recipient": null,
     "title": "Gå med i AI Sweden",
-    "votes": null,
+    "votes": 0,
     "voting_open": false
   },
   {
@@ -5134,76 +5134,81 @@
     "voting_open": false
   },
   {
-    "attachments": [],
+    "attachments": [
+      {
+        "name": "Bänk.pdf",
+        "url": "https://e-tjanster.hudiksvall.se/forslag/file/122889/0"
+      }
+    ],
     "body": "En plats att träffa andra och en symbol som påminner om att vi tillsammans vågar prata.\nAtt ta en paus på en Glad Vänskapsbänk visar att Du vill vara med en stund.\nBänkarna placeras ut vid kommenens tätorter vid vanliga gångstråk.\nVarför Vänskapsbänkar?\nMedmänskliga samtal bryter ensamhet, främjar hälsa och morverkar tom självmord.\nAlla människor har i alla tider på olika sätt och på alla språk delat sina känslor.\nEnsamhet är ett folkhälsoproblem som ökar risken för psykisk ch fysisk ohälsa och för tidig död.\nEtt HEJ och gärna ett samtal gör skillnad!",
     "end_date": "2026-11-26",
-    "etikett": null,
+    "etikett": "Utreds",
     "id": "122889",
     "link": "https://e-tjanster.hudiksvall.se/forslag/show/122889",
     "recipient": null,
     "title": "Glada vänskapsbänkar",
-    "votes": 44,
-    "voting_open": true
+    "votes": 49,
+    "voting_open": false
   },
   {
     "attachments": [],
     "body": "Jag vill lämna ett medborgarförslag om att kommunen ser över behovet av fler och säkrare övergångsställen i Delsbo, med särskilt fokus på skolområden och platser där gående och cyklister behöver korsa riksväg 84.\nDelsbo är en ort där många barn och ungdomar tar sig till och från skolan till fots eller med cykel. På flera platser kan trafiksituationen upplevas som otrygg, särskilt där barn behöver korsa mer trafikerade vägar. Riksväg 84 innebär dessutom en betydande trafikmängd och hastighet, vilket gör säkra passager extra viktiga samtidigt som den är viktig för byns överlevnad.\nJag föreslår därför att Hudiksvalls kommun:\ngenomför en trafiksäkerhetsöversyn av Delsbo med särskilt fokus på skolvägar och barns möjlighet att gå och cykla säkert,\nutreder behovet av fler övergångsställen och säkra gång- och cykelpassager, särskilt ser över möjligheterna att skapa säkra passager över riksväg 84,\nser över trafiksäkerheten vid och omkring skolorna i Delsbo,\növerväger åtgärder som hastighetssäkring, bättre belysning, tydligare skyltning och upphöjda eller på annat sätt säkrare övergångsställen där det behövs,\noch samverkar med Trafikverket där åtgärder berör riksväg 84.\nMotivering\nBarn ska kunna ta sig till och från skolan på ett tryggt och säkert sätt. Att behöva korsa en trafikerad väg ska inte innebära en onödig risk. Genom bättre och tydligare övergångsställen samt säkrare gång- och cykelpassager kan kommunen bidra till ökad trafiksäkerhet och samtidigt göra det enklare för fler att gå och cykla.\nJag anser att en samlad översyn av trafiksäkerheten i Delsbo är motiverad och att särskild hänsyn bör tas till barn, äldre och personer med funktionsnedsättning.\nJag föreslår därför att Hudiksvalls kommun utreder och genomför lämpliga åtgärder.",
     "end_date": "2026-11-24",
-    "etikett": null,
+    "etikett": "Utreds",
     "id": "123012",
     "link": "https://e-tjanster.hudiksvall.se/forslag/show/123012",
     "recipient": null,
     "title": "Fler och säkrare övergångsställen i Delsbo",
-    "votes": 121,
-    "voting_open": true
+    "votes": 129,
+    "voting_open": false
   },
   {
     "attachments": [],
     "body": "Tunavägen i Hudiksvall har en högerregel där den möter gymnasiebacken. Under sommarhalvåret syns fordon från gymnasiehållet sent, pga växtligheten på höger sida när man åker från Kungsgatan. Det är dock rätt problemfritt att stanna i Tunavägens backe och släppa fram dem. Värre är det vintertid, då man stannar i backen för att släppa fram dem och upptäcker sent omsider att de stannar (om de ska vänster in mot Kungsgatan) för att i sin tur vänta in trafik från sin högra sida. Trafiken skulle flyta bättre och en enkel lösning är om Gymnasiebackens trafikanter istället får lämna företräde.",
     "end_date": "2026-11-26",
-    "etikett": null,
+    "etikett": "Utreds ej, för få röster",
     "id": "123071",
     "link": "https://e-tjanster.hudiksvall.se/forslag/show/123071",
     "recipient": null,
     "title": "Väjningsplikt i korsningen Tunavägen-Gymnasievägen",
-    "votes": 22,
-    "voting_open": true
+    "votes": 26,
+    "voting_open": false
   },
   {
     "attachments": [],
     "body": "Jag föreslår att Hudiksvalls kommun anlägger en rullstolsgunga på en lämplig och välsökt lekplats i kommunen, förslagsvis Borgarparken.\nLek och rörelse är viktigt för alla barn och ungdomar. I dag finns det lekplatser där barn med rullstol kan ha svårt att delta på samma villkor som andra barn. En rullstolsgunga skulle skapa en möjlighet för barn och ungdomar som använder rullstol att också kunna gunga och vara en del av leken.\nEn sådan gunga skulle inte bara vara en lekutrustning, utan också ett konkret sätt för kommunen att göra sina lekplatser mer tillgängliga och inkluderande.\nEn rullstolsgunga skulle göra det möjligt för fler barn att delta i leken tillsammans med sina kompisar och syskon, på mer jämlika villkor. Det skulle också vara ett konkret sätt för Hudiksvalls kommun att omsätta sitt arbete som MR-kommun (människorättskommun) i praktiken. Alla barn har rätt till delaktighet, inkludering och möjlighet att delta i samhället på lika villkor. Att skapa tillgängliga och inkluderande lekplatser är därför ett viktigt steg i arbetet för ett jämlikt och tillgängligt Hudiksvall.",
     "end_date": "2026-12-03",
-    "etikett": null,
+    "etikett": "Utreds",
     "id": "123586",
     "link": "https://e-tjanster.hudiksvall.se/forslag/show/123586",
     "recipient": null,
     "title": "Rullstolsgunga i Hudiksvalls kommun",
-    "votes": 68,
-    "voting_open": true
+    "votes": 69,
+    "voting_open": false
   },
   {
     "attachments": [],
     "body": "Låt alla barn få möjlighet att bada ? inför månadsbetalning på Hudiksvalls badhus\nJag vill att Hudiksvalls kommun på nytt ser över möjligheten att införa månadsbetalning via autogiro för badhusets kort och abonnemang.\nDet tidigare e-förslaget fick tyvärr för få röster för att utredas. Men att ett förslag får få röster betyder inte att problemet saknar betydelse.\nFör en familj med god ekonomi är en termins- eller årsavgift kanske inte något större problem. För en ensamstående förälder, en familj som lever på små marginaler eller någon som har försörjningsstöd kan däremot en större engångsbetalning vara det som gör att man måste säga nej.\nOch det är barnen som riskerar att drabbas.\nBadhuset är inte bara en nöjesaktivitet. Det handlar om motion, hälsa, simkunnighet, gemenskap och möjligheten för barn att delta i samma aktiviteter som andra barn.\nDärför borde kommunen göra det möjligt att betala månadsvis via autogiro. Om exempelvis ett årskort kostar en större summa kan kostnaden delas upp i mindre månadsbetalningar. För många hushåll skulle det göra en mycket stor skillnad.\nDet skulle dessutom kunna vara positivt för kommunen. Månadsbetalning innebär återkommande intäkter och kan göra att fler faktiskt väljer att köpa ett kort och använda badhuset regelbundet.\nJag vill därför att Hudiksvalls kommun utreder:\nmöjligheten till månadsbetalning via autogiro,\nmöjligheten att dela upp årskort och terminskort på flera betalningar,\nfamiljelösningar som gör det billigare att bada tillsammans,\noch hur andra kommuner har löst detta i praktiken.\nIngen ska behöva känna att deras barn inte kan följa med till badhuset för att familjen inte klarar att betala hela avgiften på en gång.\nVi pratar ofta om att barn ska röra på sig, må bra och inte hamna i utanförskap. Då måste vi också se till att aktiviteterna faktiskt är ekonomiskt tillgängliga.\nJag hoppas därför att Hudiksvalls kommun tar upp frågan igen och gör en ordentlig utredning.\nLåt oss göra badhuset tillgängligt för fler ? inte bara för dem som har råd att betala allt på en gång.\nDen här versionen är betydligt starkare eftersom den inte bara handlar om betalningssättet, utan om barnens möjlighet att delta, folkhälsa och ekonomisk tillgänglighet.",
     "end_date": "2026-12-03",
-    "etikett": null,
+    "etikett": "Utreds",
     "id": "123620",
     "link": "https://e-tjanster.hudiksvall.se/forslag/show/123620",
     "recipient": null,
     "title": "Månadsbetalning via autogiro på badhusen",
-    "votes": 36,
-    "voting_open": true
+    "votes": 42,
+    "voting_open": false
   },
   {
     "attachments": [],
     "body": "Hej,\nJag vill börja med att säga att jag tycker det nya systemet med närsorterat är mycket bra.\nMen när man beställer extra kärl för en ganska hög extrakostnad, exempelvis för vuxenblöjor, bör det ingå tömning av just dessa extra restavfallstunnor varannan vecka - inte var fjärde vecka som det är nu.\nAtt förutom de vanliga tunnorna dessutom ha en extra 140-370L tunna, ibland t o m ännu fler extrakärl, slår ned både ekonomiskt och kan upplevas besvärande (inte bara ur hygienisk synpunkt) för dessa hushåll som ofta redan innan kan ha en ansträngd ekonomi.\nMed vänlig hälsning",
     "end_date": "2026-12-03",
-    "etikett": null,
+    "etikett": "Utreds",
     "id": "123650",
     "link": "https://e-tjanster.hudiksvall.se/forslag/show/123650",
     "recipient": null,
     "title": "Tömningsfrekvens extra restavfallskärl",
-    "votes": 53,
-    "voting_open": true
+    "votes": 57,
+    "voting_open": false
   },
   {
     "attachments": [],
@@ -5214,7 +5219,7 @@
     "link": "https://e-tjanster.hudiksvall.se/forslag/show/124766",
     "recipient": null,
     "title": "Erbjud flera språk i grundskolans språktillval",
-    "votes": 10,
+    "votes": 11,
     "voting_open": true
   },
   {
@@ -5226,7 +5231,7 @@
     "link": "https://e-tjanster.hudiksvall.se/forslag/show/124866",
     "recipient": null,
     "title": "Rastvakter på skolorna",
-    "votes": 34,
+    "votes": 49,
     "voting_open": true
   },
   {
@@ -5238,7 +5243,7 @@
     "link": "https://e-tjanster.hudiksvall.se/forslag/show/124927",
     "recipient": null,
     "title": "GPS i pistmaskinerna - bättre koll på skidspåren",
-    "votes": 24,
+    "votes": 28,
     "voting_open": true
   },
   {
@@ -5250,7 +5255,7 @@
     "link": "https://e-tjanster.hudiksvall.se/forslag/show/124956",
     "recipient": null,
     "title": "Trygg samlingsplats för motorburen ungdom i Hudiksvall",
-    "votes": 127,
+    "votes": 135,
     "voting_open": true
   },
   {
@@ -5262,7 +5267,7 @@
     "link": "https://e-tjanster.hudiksvall.se/forslag/show/125069",
     "recipient": null,
     "title": "Öppna en ny fritidsgård i hudiksvall",
-    "votes": 7,
+    "votes": 11,
     "voting_open": true
   },
   {
@@ -5274,7 +5279,7 @@
     "link": "https://e-tjanster.hudiksvall.se/forslag/show/125295",
     "recipient": null,
     "title": "Förbättrade kollektivtrafikmöjligheter för Bobygden",
-    "votes": 77,
+    "votes": 80,
     "voting_open": true
   },
   {
@@ -5286,7 +5291,7 @@
     "link": "https://e-tjanster.hudiksvall.se/forslag/show/126498",
     "recipient": null,
     "title": "Vinterpark - Borgarparken",
-    "votes": 48,
+    "votes": 55,
     "voting_open": true
   },
   {
@@ -5298,7 +5303,7 @@
     "link": "https://e-tjanster.hudiksvall.se/forslag/show/126582",
     "recipient": null,
     "title": "Ungdomsbudget för ökad delaktighet och meningsfull fritid",
-    "votes": 3,
+    "votes": 10,
     "voting_open": true
   },
   {
@@ -5322,7 +5327,7 @@
     "link": "https://e-tjanster.hudiksvall.se/forslag/show/127119",
     "recipient": null,
     "title": "Höjt friskvårdsbidrag för anställda vid Hudiksvalls kommun",
-    "votes": 63,
+    "votes": 274,
     "voting_open": true
   },
   {
@@ -5334,7 +5339,7 @@
     "link": "https://e-tjanster.hudiksvall.se/forslag/show/127223",
     "recipient": null,
     "title": "Justering av tider och startdatum för datumparkering i Hudiksvall.",
-    "votes": 2,
+    "votes": 8,
     "voting_open": true
   },
   {
@@ -5346,7 +5351,19 @@
     "link": "https://e-tjanster.hudiksvall.se/forslag/show/127564",
     "recipient": null,
     "title": "Upprustning av Vesslans förskolas lokaler",
-    "votes": 116,
+    "votes": 119,
+    "voting_open": true
+  },
+  {
+    "attachments": [],
+    "body": "Tillägg till befintligt förslag om vinterpark.\nHa toaletterna öppna under dagtid, En slänggunga skulle vara roligt.\nDet borde finnas åtminstone en parklek med personal och ett hus i Hudiksvall. Där man kan leka inne. Ha försäljning av ex grillkorv, våfflor, kaffe, dryck etc.",
+    "end_date": "2027-03-03",
+    "etikett": null,
+    "id": "127589",
+    "link": "https://e-tjanster.hudiksvall.se/forslag/show/127589",
+    "recipient": null,
+    "title": "Borgarparken",
+    "votes": 0,
     "voting_open": true
   },
   {
@@ -5358,7 +5375,85 @@
     "link": "https://e-tjanster.hudiksvall.se/forslag/show/127864",
     "recipient": null,
     "title": "Seniorpriser inom kollektivtrafiken på X-trafik",
-    "votes": 33,
+    "votes": 78,
+    "voting_open": true
+  },
+  {
+    "attachments": [
+      {
+        "name": "4. Ett sammanhängande ledsystem.jpg",
+        "url": "https://e-tjanster.hudiksvall.se/forslag/file/128622/0"
+      },
+      {
+        "name": "3. Gemenskap och ideellt engagemang.jpg",
+        "url": "https://e-tjanster.hudiksvall.se/forslag/file/128622/1"
+      },
+      {
+        "name": "illustrationskarta.jpg",
+        "url": "https://e-tjanster.hudiksvall.se/forslag/file/128622/2"
+      },
+      {
+        "name": "1. En välbyggd mountainbikeled.jpg",
+        "url": "https://e-tjanster.hudiksvall.se/forslag/file/128622/3"
+      },
+      {
+        "name": "2. Cykling för olika åldrar och nivåer.jpg",
+        "url": "https://e-tjanster.hudiksvall.se/forslag/file/128622/4"
+      }
+    ],
+    "body": "Hej!\nJag(och uppenbarligen många andra också, vilket är varför jag skriver) är väldigt intresserad av att utöka Hudiksvalls stigar och Mountainbikebanor.\nAtt ha ett lokalt nätverk av mountainbikebanor kan bidra positivt till en kommun på flera sätt. Framför allt skapar det fler möjligheter till motion, friluftsliv och gemenskap. Det ger människor i olika åldrar en anledning att komma ut och röra på sig, samtidigt som det erbjuder barn och ungdomar en aktiv och meningsfull fritid.\nEtt välutvecklat utbud av cykelleder kan också göra kommunen mer attraktiv, både för invånare och besökare. Det kan locka cyklister från närliggande orter och bidra till ökad aktivitet i området, vilket även kan gynna lokala företag som butiker, restauranger och cykelverkstäder. Det skapar dessutom möjligheter att arrangera tävlingar och andra evenemang som kan sätta kommunen på kartan.\nMountainbike är också en aktivitet som passar många olika människor. Med leder i varierande svårighetsgrader kan både nybörjare, barnfamiljer och mer erfarna cyklister hitta något som passar dem.\nMed bra planering och samarbete mellan kommunen, föreningar och engagerade invånare kan detta bli en långsiktig satsning som gynnar både folkhälsan, friluftslivet och kommunens utveckling. Det handlar i grunden om att skapa fler möjligheter för människor att vara aktiva och samtidigt göra kommunen till en ännu bättre plats att bo och besöka.\nFör att en sådan satsning ska fungera långsiktigt tror jag att samarbete är en viktig del. Kommunen behöver inte nödvändigtvis ansvara för allt arbete på egen hand, utan kan tillsammans med lokala föreningar och engagerade invånare skapa förutsättningar för att lederna ska kunna skötas och utvecklas över tid. Här kommer folk som jag och mina bekanta som brinner för detta och gärna hjälper till.\nMed gemensamma underhållsdagar, visst kommunalt stöd och möjlighet för frivilliga att bidra med sin tid och kunskap skulle mycket kunna åstadkommas utan att det behöver innebära stora löpande kostnader för kommunen. Det skulle också kunna skapa en starkare gemenskap kring verksamheten och ge fler människor möjlighet att känna delaktighet.\nJag tror även på att börja i mindre skala och låta verksamheten växa i takt med intresset. På så sätt kan man bygga upp något hållbart, där både kommunen och invånarna får ut mycket av investeringen.\nEn särskild plats för detta som kommer i åtanke är Hedebacken. Jag har personligen haft kontakt med personer därifrån som har erfarenhet av dessa saker och dessutom arbetar hårt för att få detta att bli verklighet.\nTack för er tid och uppmärksamhet!",
+    "end_date": "2027-02-28",
+    "etikett": null,
+    "id": "128622",
+    "link": "https://e-tjanster.hudiksvall.se/forslag/show/128622",
+    "recipient": null,
+    "title": "Utveckling av Mountainbiking - Banor",
+    "votes": 0,
+    "voting_open": true
+  },
+  {
+    "attachments": [
+      {
+        "name": "PXL_20251008_103756983.jpg",
+        "url": "https://e-tjanster.hudiksvall.se/forslag/file/128758/0"
+      },
+      {
+        "name": "PXL_20251008_103844835.jpg",
+        "url": "https://e-tjanster.hudiksvall.se/forslag/file/128758/1"
+      },
+      {
+        "name": "VägomrRösta.pdf",
+        "url": "https://e-tjanster.hudiksvall.se/forslag/file/128758/2"
+      },
+      {
+        "name": "1000004597.jpg",
+        "url": "https://e-tjanster.hudiksvall.se/forslag/file/128758/3"
+      },
+      {
+        "name": "RöstaFastigheter15000.pdf",
+        "url": "https://e-tjanster.hudiksvall.se/forslag/file/128758/4"
+      }
+    ],
+    "body": "Säkra sjöutsikten, skötseln och besöksvärdet längs väg 745 (Norrbovägen) vid Södra Dellen (\"Rösta\")\nBakgrund\nSträckan längs Södra Dellens norra strand på väg 745 (Norrbovägen), i folkmun kallad ?Rösta?, är cirka 3,3 km lång och bjuder på en av Hudiksvalls och Hälsinglands absolut vackraste utsikter. Sträckan har mycket stor betydelse för kommuninvånare, friluftsliv och besöksnäringen.\nI dag råder dock ett ?moment 22? kring skötseln av den smala markremsan på några få meter som ligger inklämd mellan vägbankens släntfot och Södra Dellens strandlinje. När vägen byggdes om 2023?24 drogs vägområdet enbart till släntfot, vilket lämnade kvar strandremsan på privat mark. Sträckan berör hela 19 fastighetsskiften fördelade på 16 olika markägare.\nFör dessa 16 enskilda markägare är det i praktiken omöjligt att sköta sina respektive ?remsor? på ett lagligt och säkert sätt:\n? Remsan går inte att nå med maskiner från land utan att nyttja vägen.\n? För att stanna och utföra arbete på eller invid en statlig väg krävs godkänd trafikanordningsplan (TA-plan), skyltning, TMA-skydd samt behörighet för Arbete på väg ? resurser och tillstånd som en privat skogsägare saknar.\n? Enda alternativet för markägaren är att arbeta från isen vintertid, vilket är både riskfyllt, väderberoende och otillräckligt för att hålla sly borta.\nSamtidigt finns redan i dag två så kallade pausställen längs sträckan som ingår i Trafikverkets driftentreprenad med sommarunderhåll ? trots att även dessa ligger på privat mark utan formella avtal med markägarna. Det visar Trafikverkets goda vilja att upprätthålla skötsel för besökarnas skull, men utan ett helhetsgrepp riskerar resten av den 3,3 km långa sträckan att växa igen helt av sly och döda träd\nFörslag\nJag föreslår att Hudiksvalls kommun tar initiativ till att bryta detta ?moment 22? och långsiktigt säkra fri sikt längs hela den 3,3 km långa sträckan mot Södra Dellen genom att:\n1. Ta en samordnande roll mellan de 16 berörda markägarna och Trafikverket för att få till ett gemensamt skötselavtal för strandremsorna mellan släntfot och vattnet samt att fastställa en korrekt hantering av de två befintliga pausställen. Om samfinansiering eller kommunalt avtal krävs, så får man lösa detta. Allt för kommuninnevånarna och besöksnäringen.\n2. Avtalet skall leda till att all röjning (maskinellt och manuellt) siktröjning samt nedtagning av döda träd på sträckan utförs i samband med Trafikverkets ordinarie vägunderhåll ? där nödvändig trafikavstängning, TMA-skydd och APV-kompetens redan finns på plats.\nGenom att göra verklighet av detta förslag, kan Hudiksvalls kommun se till att en av kommunens främsta natur- och turisttillgångar inte växer igen, samtidigt som enskilda markägare avlastas en orimlig skötselbörda.\nGammelsträng den 30 november 2026\nSune Forslund",
+    "end_date": "2027-03-03",
+    "etikett": null,
+    "id": "128758",
+    "link": "https://e-tjanster.hudiksvall.se/forslag/show/128758",
+    "recipient": null,
+    "title": "Säkra sjöutsikten, skötseln och besöksvärdet längs väg 745 (Norrbovägen) vid Södra Dellen (\"Rösta\")",
+    "votes": 25,
+    "voting_open": true
+  },
+  {
+    "attachments": [],
+    "body": "Det finns flertalet konstnärliga utsmyckningar i kommunen som inte är offentligt registrerade att de finns. Både invändiga och utvändiga. Det finns även ett stort antal konstverk utlånade till lokaler någon gång från kommunen som är på drift eftersom ingen verkar ha fullständig kontroll över dessa - men de borde ju vara registrerade någonstans..?Själv hittade jag en dyrbar oljemålning som rektorn skulle slänga vid en röjning...\nFler exempel; på Östra skolan i Hudiksvall finns två stora väggmålningar skapad av Jens Ahlbom när han var bildlärare där och på Njutångers skola finns flera väggmålningar gjorda av Bisse Thofelt. Nedanför Östra skolan finns en fontän (kanske inte fungerade?) skapad till industriutställningen 1913. Kopparormen som slingrande runt fontänen är tyvärr borttagen efter vandalism.\nOch vem skapade utsmyckningen på Ede skola i Delsbo? Och så vidare...\nJag skulle önska att allt vi har i kommunen inventerades och registrerades så inte alla kastar och målar över godtyckligt.",
+    "end_date": "2027-03-02",
+    "etikett": null,
+    "id": "128833",
+    "link": "https://e-tjanster.hudiksvall.se/forslag/show/128833",
+    "recipient": null,
+    "title": "Registrera och tillgängliggör kulturen i Hudiksvalls kommun",
+    "votes": 0,
     "voting_open": true
   }
 ]

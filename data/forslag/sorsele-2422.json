@@ -8,7 +8,7 @@
     "link": "https://minasidor.sorsele.se/forslag/show/2582",
     "recipient": null,
     "title": "Test utveckling utemiljöer på skolan",
-    "votes": null,
+    "votes": 0,
     "voting_open": false
   },
   {
@@ -38,6 +38,9 @@
   {
     "attachments": [],
     "body": "Att de skall införas ett taggsystem på soptippen och storkomposten. Så att man som privatperson kan blippa in sig utanför ordinarie öppettider\nDå de är mycket begränsade öppettider på dessa, tråkigt att behöva ta ledigt från jobb för att åka på soptippen då närliggande kommuner har betydligt bättre öppettider.",
+    "ej_langre_listad": {
+      "last_seen": null
+    },
     "end_date": "2026-08-25",
     "etikett": null,
     "id": "3046",
@@ -67,6 +70,9 @@
       }
     ],
     "body": "Rusta upp lekparken mellan betesvägen och Östanåvägen. Det behöver bytas ut klätterställning och gungor, gärna något anpassat för yngre barn. Det skulle även vara bra om det fanns sittplatser och sopkorgar. Det bor väldigt många barnfamiljer i närheten som nyttjar lekparken.",
+    "ej_langre_listad": {
+      "last_seen": null
+    },
     "end_date": "2026-09-20",
     "etikett": null,
     "id": "3128",

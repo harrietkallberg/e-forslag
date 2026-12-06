@@ -271,7 +271,7 @@
     "link": "https://e-tjanster.kungsor.se/forslag/show/61",
     "recipient": null,
     "title": "Snöröjning på Storgatan",
-    "votes": null,
+    "votes": 0,
     "voting_open": false
   },
   {
@@ -397,7 +397,7 @@
     "link": "https://e-tjanster.kungsor.se/forslag/show/72",
     "recipient": null,
     "title": "Bänkar",
-    "votes": null,
+    "votes": 0,
     "voting_open": false
   },
   {
@@ -421,7 +421,7 @@
     "link": "https://e-tjanster.kungsor.se/forslag/show/76",
     "recipient": null,
     "title": "Ändrad skyltning på Krusgatan i Kungsör",
-    "votes": null,
+    "votes": 0,
     "voting_open": false
   },
   {
@@ -486,7 +486,7 @@
     "link": "https://e-tjanster.kungsor.se/forslag/show/83",
     "recipient": null,
     "title": "Öppen vy till ån.",
-    "votes": null,
+    "votes": 0,
     "voting_open": false
   },
   {
@@ -877,16 +877,37 @@
     "attachments": [],
     "body": "Jag föreslår att Kungsörs kommun tillsätter en utredning som inom högst ett år tar fram en konkret plan för att utveckla musikskolan till Kungsörs kulturskola. Planen ska redovisa hur verksamheten kan organiseras, bemannas och finansieras samt innehålla en tidsplan för omställningen.\nKulturskolan bör omfatta fler konstformer än musik, exempelvis dans, teater samt bild och form. Den bör också vända sig till både barn och vuxna. Barn ska kunna börja med musik tidigare än i dag, gärna från årskurs 2, och få fler instrument att välja mellan.\nEn viktig del av utredningen är var undervisningen sker. Om fler instrumentallärare anställs på deltid eller för de undervisningstimmar som behövs kan fler barn få sin undervisning i Kungsör. Då blir Kungsör också deras musikaliska hemort: här kan de hitta andra att spela med, bilda ensembler, framträda och bidra till kommunens kulturliv. Samarbete med Köping och Arboga kan vara värdefullt, men utredningen bör särskilt pröva hur den egna undervisningen kan byggas ut.\nFristående föreningar inom exempelvis dans, konst och teater bör kunna ingå i kulturskolans samlade utbud genom frivilliga överenskommelser, samtidigt som de behåller sin självständighet. Med gemensam information, samordning och aktiviteter kan kommunen få ett helhetsperspektiv på vilka möjligheter som finns för invånarna.\nKulturskolan bör även ge vuxna möjlighet att lära sig nytt och återupptäcka skaparglädjen, också senare i livet. Ensembler, körer och orkestrar där olika generationer möts skulle berika både deltagarna och Kungsör. Vuxna som önskar individuell undervisning kan betala en högre avgift, medan deltagande enbart i ensemble eller orkester bör ha en lägre avgift. Utredningen bör samtidigt se över hur kostnaderna för barn och unga kan hållas nere.\nUtredningen bör genomföras med en expertgrupp av professionellt verksamma musiker, konstnärer, skådespelare och andra kulturutövare, tillsammans med företrädare för föreningslivet. Deras erfarenheter behövs som bollplank till politiker och kommunens medarbetare. Även barn, unga och vuxna som skulle använda kulturskolan bör få komma till tals.\nMålet är en genomförbar plan för en kulturskola som samlar Kungsörs kulturella möjligheter och ger fler människor en plats att skapa tillsammans.",
     "end_date": "2026-11-30",
-    "etikett": null,
+    "etikett": "Utreds",
     "id": "127",
     "link": "https://e-tjanster.kungsor.se/forslag/show/127",
     "recipient": null,
     "title": "Utred en kulturskola för alla åldrar i Kungsör",
     "votes": 50,
-    "voting_open": true
+    "voting_open": false
   },
   {
-    "attachments": [],
+    "attachments": [
+      {
+        "name": "IMG_9761.png",
+        "url": "https://e-tjanster.kungsor.se/forslag/file/132/0"
+      },
+      {
+        "name": "IMG_9762.png",
+        "url": "https://e-tjanster.kungsor.se/forslag/file/132/1"
+      },
+      {
+        "name": "IMG_9763.png",
+        "url": "https://e-tjanster.kungsor.se/forslag/file/132/2"
+      },
+      {
+        "name": "IMG_9764.png",
+        "url": "https://e-tjanster.kungsor.se/forslag/file/132/3"
+      },
+      {
+        "name": "pumptrack_panorama.jpg",
+        "url": "https://e-tjanster.kungsor.se/forslag/file/132/4"
+      }
+    ],
     "body": "Bygga en asfalterad pumptrack för sparkcyklar ( inte elspark) lik den som finns på Gustavsviks camping på lämplig tom gräsyta. Ängsvägen, i närheten av lekparken/ pulkabacken eller området runt sågen där finns en grusplan som inte används till nåt. Eller nåt annat ställe där barn leker och det finns bebyggelse i närheten om nån trillar.\nGuppen ska utformas efter sparkcykels hjulbas. Går även att cykla och åka skateboard i en sån.\nMånga barn har sparkcykel och det skulle vara en bra spontan aktivitet och ett ställe att träffa kompisar ute.",
     "end_date": "2027-01-12",
     "etikett": null,
@@ -894,7 +915,7 @@
     "link": "https://e-tjanster.kungsor.se/forslag/show/132",
     "recipient": null,
     "title": "Pumptrack",
-    "votes": 1,
+    "votes": 2,
     "voting_open": true
   }
 ]

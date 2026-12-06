@@ -52,6 +52,9 @@
       }
     ],
     "body": "Gör 30 sträckan vid Ösby Naturbruksgymnasium till en skolzon med tiderna 7-17. Övrig tid 50 km. Det är sällan några som rör sig vid den vägsträckan på kvällstid, därför behövs inte 30 begränsningen dygnet runt utan endast när det är skolverksamhet.",
+    "ej_langre_listad": {
+      "last_seen": null
+    },
     "end_date": null,
     "etikett": "Förslag avvisat och arkiverat",
     "id": "41329",
@@ -91,7 +94,7 @@
     "link": "https://service.sala.se/forslag/show/41445",
     "recipient": null,
     "title": "Bråstabacke",
-    "votes": null,
+    "votes": 0,
     "voting_open": false
   },
   {
@@ -115,7 +118,7 @@
     "link": "https://service.sala.se/forslag/show/42288",
     "recipient": null,
     "title": "Bevara och utöka dagverksamheter och öppna verksamheter för kommunens äldre invånare",
-    "votes": null,
+    "votes": 0,
     "voting_open": false
   },
   {
@@ -304,7 +307,7 @@
     "link": "https://service.sala.se/forslag/show/48119",
     "recipient": null,
     "title": "Förbättra trafiksituationen vid vallaskolan",
-    "votes": null,
+    "votes": 0,
     "voting_open": false
   },
   {
@@ -349,7 +352,7 @@
     "link": "https://service.sala.se/forslag/show/50689",
     "recipient": null,
     "title": "Otydliga cykelöverfarter bör märkas ut med skylt",
-    "votes": null,
+    "votes": 0,
     "voting_open": false
   },
   {
@@ -366,7 +369,7 @@
     "link": "https://service.sala.se/forslag/show/50858",
     "recipient": null,
     "title": "Åtgärd mot invasiv art Parksallat vi Svackdiket nedanför Långforsen.",
-    "votes": null,
+    "votes": 0,
     "voting_open": false
   },
   {
@@ -474,7 +477,7 @@
     "link": "https://service.sala.se/forslag/show/52030",
     "recipient": null,
     "title": "Utdrag ur belastningsregistret",
-    "votes": null,
+    "votes": 0,
     "voting_open": false
   },
   {
@@ -529,7 +532,7 @@
     "link": "https://service.sala.se/forslag/show/52339",
     "recipient": null,
     "title": "Cykelbana mellan Salbohed och Stävre",
-    "votes": null,
+    "votes": 0,
     "voting_open": false
   },
   {
@@ -546,7 +549,7 @@
     "link": "https://service.sala.se/forslag/show/53211",
     "recipient": null,
     "title": "Cykelbana Evelund-Sala",
-    "votes": null,
+    "votes": 0,
     "voting_open": false
   },
   {
@@ -558,7 +561,7 @@
     "link": "https://service.sala.se/forslag/show/54534",
     "recipient": null,
     "title": "Gatulyktor på 70-sträckan i Ransta",
-    "votes": null,
+    "votes": 0,
     "voting_open": false
   },
   {
@@ -623,7 +626,7 @@
     "link": "https://service.sala.se/forslag/show/56458",
     "recipient": null,
     "title": "Flytta Columbus verksamhet från Sätrabrunn till Lärkbackskolan",
-    "votes": null,
+    "votes": 0,
     "voting_open": false
   },
   {
@@ -657,7 +660,7 @@
     "link": "https://service.sala.se/forslag/show/58365",
     "recipient": null,
     "title": "Vägbelysning Sätrabrunn",
-    "votes": null,
+    "votes": 0,
     "voting_open": false
   },
   {
@@ -674,7 +677,7 @@
     "link": "https://service.sala.se/forslag/show/58735",
     "recipient": null,
     "title": "Uppsamlare för matfett",
-    "votes": null,
+    "votes": 0,
     "voting_open": false
   },
   {
@@ -770,7 +773,7 @@
     "link": "https://service.sala.se/forslag/show/63871",
     "recipient": null,
     "title": "Utredning och utveckling av Lugnet i Sätra Brunn till allmän samlingslokal/bygdegård",
-    "votes": null,
+    "votes": 0,
     "voting_open": false
   },
   {
@@ -820,7 +823,7 @@
     "link": "https://service.sala.se/forslag/show/65620",
     "recipient": null,
     "title": "Allmän bastu",
-    "votes": null,
+    "votes": 0,
     "voting_open": false
   },
   {
@@ -832,7 +835,7 @@
     "link": "https://service.sala.se/forslag/show/66801",
     "recipient": null,
     "title": "Flytta Kärleksbron vid Jakob Mats kvarn till Lycksalighetens ö",
-    "votes": null,
+    "votes": 0,
     "voting_open": false
   },
   {
@@ -849,7 +852,7 @@
     "link": "https://service.sala.se/forslag/show/67084",
     "recipient": null,
     "title": "Lekplats vid Måns Ols badplats",
-    "votes": null,
+    "votes": 0,
     "voting_open": false
   },
   {
@@ -918,7 +921,7 @@
     "link": "https://service.sala.se/forslag/show/68002",
     "recipient": null,
     "title": "Ändring av korsningen Kungsgatan/Norra Esplanaden.",
-    "votes": null,
+    "votes": 0,
     "voting_open": false
   },
   {
@@ -963,16 +966,21 @@
     "voting_open": false
   },
   {
-    "attachments": [],
+    "attachments": [
+      {
+        "name": "Kartbild.png",
+        "url": "https://service.sala.se/forslag/file/71000/0"
+      }
+    ],
     "body": "Jag skulle vilja att ni gjorde riktig MTB downhill bana med stora hopp. Och som liknar Järvsö Bikepark som ligger i Hälsingland. Förslags vis kan ni använda Salboheds skidbacke som ändå inte används till nå skidåkning.",
     "end_date": "2026-11-22",
-    "etikett": null,
+    "etikett": "Förslag har fått för få röster och kommer inte att behandlas",
     "id": "71000",
     "link": "https://service.sala.se/forslag/show/71000",
     "recipient": null,
     "title": "MTB downhill bana",
     "votes": 11,
-    "voting_open": true
+    "voting_open": false
   },
   {
     "attachments": [
@@ -1000,7 +1008,7 @@
     "link": "https://service.sala.se/forslag/show/71465",
     "recipient": null,
     "title": "Kommunal matbutik",
-    "votes": null,
+    "votes": 0,
     "voting_open": false
   },
   {
@@ -1017,11 +1025,16 @@
     "link": "https://service.sala.se/forslag/show/71721",
     "recipient": null,
     "title": "Utegym Salbohed eller Västerfärnebo",
-    "votes": null,
+    "votes": 0,
     "voting_open": false
   },
   {
-    "attachments": [],
+    "attachments": [
+      {
+        "name": "IMG_6715.png",
+        "url": "https://service.sala.se/forslag/file/73450/0"
+      }
+    ],
     "body": "Hej!\nJag föreslår att Salautreder möjligheten att anlägga en dedikerad RC-bana ? en bana för radiostyrda bilar ? i kommunen. Banan bör utformas som en större sammanhängande offroadbana, inspirerad av en mindre cykel- eller motocrossbana, med inslag som hopp, doserade kurvor, gupp och olika spårval, men anpassad efter RC-fordonens storlek, säkerhetsbehov och underlag.\nDet är viktigt att poängtera att det inte handlar om en vanlig cykelbana som även används av RC-bilar, utan om en dedikerad RC-bana med liknande karaktär. Det minskar risken för konflikter med cyklister och fotgängare och ger en säker, tydligt avgränsad yta för barn, unga och familjer.\nJag föreslår att kommunfullmäktige ger berörd förvaltning i uppdrag att utreda lämplig placering, markbehov, säkerhet, bullerhänsyn, tillgänglighet, parkering och möjligheten till ideell drift i samverkan med den lokala föreningen/nätverket.\nBakgrund\nRC-fordon är en bred och växande fritidsaktivitet för både barn, unga och vuxna. Det handlar om lek och familjeaktivitet, men också om teknikintresse, byggande, körning och social gemenskap. Trots det saknas en ändamålsenlig och säker plats i kommunen där intresserade kan köra, träffas och utveckla sitt intresse.\nIdag kör många på improviserade ytor, vilket kan innebära risker och konflikter med andra intressen. En dedikerad RC-bana skulle ge en tryggare och mer attraktiv mötesplats.\nStort intresse ? cirka en månads intressekoll\nUnder cirka en månad har jag genomfört en intressekoll. Resultatet visar att intresset är stort: omkring 50 personer har anmält intresse och anslutit sig som gruppmedlemmar/intresserade, och majoriteten av dem har barn. Det innebär att en RC-bana inte bara skulle gynna en smal grupp vuxna entusiaster, utan i hög grad barn och familjer. Det gör frågan till en angelägen fritids- och familjefråga.\nIntressekollen visar också att det finns en tydlig efterfrågan på en lokal, säker och tillgänglig plats.\nUtöver intressekollen har jag publicerat flera klipp från RC-körning på [plattform, t.ex. YouTube/TikTok/Instagram]. Klippen har sammanlagt över 50 000 visningar, vilket visar att ämnet engagerar och att det finns ett brett intresse för RC-körning. Det är förstås inte samma sak som ett lokalt medlemsantal, men tillsammans med de cirka 50 intresserade personerna ? varav majoriteten har barn ? förstärker det bilden av att en lokal RC-bana skulle fylla en reell efterfrågan.\nAvesta visar att det fungerar\nBehovet är inte teoretiskt. Avesta är ett konkret exempel: där finns en RC-bana i Sportparken som drivs av Avesta RC-klubb och som har använts för deltävlingar i Sveacupen. Det visar att modellen med kommunal mark och ideell drift fungerar i praktiken ? och att en liknande lösning skulle kunna bli minst lika lyckad i vår kommun.\nJag har också direkt kännedom om att kommuninvånare i dag åker till Avesta för att köra RC. En egen bana i vår kommun skulle spara både tid och miljö för barnfamiljer och göra aktiviteten tillgänglig för fler.\nVarför en RC-bana är värdefull\nEn RC-bana kan:\n? ge barn och unga en meningsfull och aktiv fritid,\n? stimulera teknik- och motorikintresse,\n? bli en naturlig mötesplats för familjer,\n? minska stillasittande och skärmtid genom praktisk hobbyverksamhet,\n? skapa social gemenskap och ansvarstagande,\n? arrangeras och skötas ideellt av en lokal förening, med kommunen som möjliggörare.\nHur banan kan utformas\nEn lämplig lösning är en dedikerad RC-offroadbana, utformad ungefär som en mindre cykel- eller motocrossbana med hopp, doserade kurvor och gupp, men anpassad för radiostyrda bilar. Banan bör ha:\n? en sammanhängande yta som ger utmanande körning för både nybörjare och mer vana förare,\n? tydliga körriktningar och avgränsningar,\n? säker publik- och depåyta,\n? underlag som fungerar för RC-bilar, exempelvis grus, jord eller annat lämpligt material,\n? möjlighet att byggas ut etappvis, så att banan kan börja enkelt och utvecklas med fler hopp och hinder över tid.\nHur det kan genomföras\nJag föreslår att kommunen:\n1. utreder lämplig placering, exempelvis i anslutning till befintligt fritids- eller idrottsområde,\n2. bedömer markbehov, parkering, tillgänglighet, säkerhet och buller,\n3. för dialog med den lokala föreningen/nätverket om ideell drift, skötsel och evenemang,\n4. återkommer med en bedömning av kostnader och genomförbarhet.\nEn RC-bana behöver inte innebära att kommunen driver verksamheten. Kommunen kan möjliggöra mark och grundförutsättningar, medan föreningen bidrar med ideellt arbete, kunskap och aktiviteter.\nAvslutning\nMed tanke på det stora intresset, den höga andelen barnfamiljer, närheten till Avestas fungerande exempel och de positiva effekterna för folkhälsa, teknikintresse och lokal gemenskap anser jag att frågan bör utredas skyndsamt. En RC-bana skulle vara ett värdefullt komplement till kommunens befintliga fritidsutbud.\nJag föreslår därför att kommunfullmäktige beslutar att ge berörd förvaltning i uppdrag att utreda möjligheten att anlägga en dedikerad RC-bana i [Kommun], i dialog med den lokala föreningen/nätverket.\nMed vänlig hälsning\nRasmus Englund\nSala 30/10-2026\nEnglund_rasmus@hotmail.com",
     "end_date": "2027-01-11",
     "etikett": null,
@@ -1029,7 +1042,7 @@
     "link": "https://service.sala.se/forslag/show/73450",
     "recipient": null,
     "title": "RC Bana",
-    "votes": 32,
+    "votes": 33,
     "voting_open": true
   }
 ]

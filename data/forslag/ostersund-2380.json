@@ -207,7 +207,7 @@
     "link": "https://eservice.ostersund.se/forslag/show/13447",
     "recipient": null,
     "title": "Prisanpassning för klubbar utanför Östersunds kommun under rådande pandemi",
-    "votes": null,
+    "votes": 0,
     "voting_open": false
   },
   {
@@ -1667,7 +1667,7 @@
     "link": "https://eservice.ostersund.se/forslag/show/24318",
     "recipient": null,
     "title": "Frisbeegolf",
-    "votes": null,
+    "votes": 0,
     "voting_open": false
   },
   {
@@ -1823,7 +1823,7 @@
     "link": "https://eservice.ostersund.se/forslag/show/26184",
     "recipient": null,
     "title": "Rondell vid Körfältet.",
-    "votes": null,
+    "votes": 0,
     "voting_open": false
   },
   {
@@ -2141,7 +2141,7 @@
     "link": "https://eservice.ostersund.se/forslag/show/28569",
     "recipient": null,
     "title": "Önskar förbjuden parkering på hela Brogränd vid \"Liten Röd\"",
-    "votes": null,
+    "votes": 0,
     "voting_open": false
   },
   {
@@ -2252,7 +2252,7 @@
     "link": "https://eservice.ostersund.se/forslag/show/30392",
     "recipient": null,
     "title": "Utomhus gym",
-    "votes": null,
+    "votes": 0,
     "voting_open": false
   },
   {
@@ -2330,7 +2330,7 @@
     "link": "https://eservice.ostersund.se/forslag/show/30755",
     "recipient": null,
     "title": "Gratis liftkort",
-    "votes": null,
+    "votes": 0,
     "voting_open": false
   },
   {
@@ -2342,7 +2342,7 @@
     "link": "https://eservice.ostersund.se/forslag/show/30843",
     "recipient": null,
     "title": "Gatubelysning från utfarter.",
-    "votes": null,
+    "votes": 0,
     "voting_open": false
   },
   {
@@ -3016,7 +3016,7 @@
     "link": "https://eservice.ostersund.se/forslag/show/38263",
     "recipient": null,
     "title": "Sofies Pusshållplats",
-    "votes": null,
+    "votes": 0,
     "voting_open": false
   },
   {
@@ -4247,7 +4247,7 @@
     "link": "https://eservice.ostersund.se/forslag/show/64320",
     "recipient": null,
     "title": "Utbyggnad/läktare kastal skolans idrottshall Brunflo",
-    "votes": null,
+    "votes": 0,
     "voting_open": false
   },
   {
@@ -4424,7 +4424,7 @@
     "link": "https://eservice.ostersund.se/forslag/show/68711",
     "recipient": null,
     "title": "Seniorboende i Fåker",
-    "votes": null,
+    "votes": 0,
     "voting_open": false
   },
   {
@@ -4778,7 +4778,7 @@
     "link": "https://eservice.ostersund.se/forslag/show/72897",
     "recipient": null,
     "title": "Olle westin",
-    "votes": null,
+    "votes": 0,
     "voting_open": false
   },
   {
@@ -4968,7 +4968,7 @@
     "link": "https://eservice.ostersund.se/forslag/show/76714",
     "recipient": null,
     "title": "Medborgarförslag angående kommunens avtal med företag, som hyr ut elsparkcyklar",
-    "votes": null,
+    "votes": 0,
     "voting_open": false
   },
   {
@@ -5614,7 +5614,7 @@
     "link": "https://eservice.ostersund.se/forslag/show/92511",
     "recipient": null,
     "title": "Offentliga papperskorgar i Fåker ? en fråga om likvärdig service i hela kommunen",
-    "votes": null,
+    "votes": 0,
     "voting_open": false
   },
   {
@@ -5626,7 +5626,7 @@
     "link": "https://eservice.ostersund.se/forslag/show/92512",
     "recipient": null,
     "title": "Fler offentliga sittplatser i Fåker ? för ett tillgängligt och levande samhälle",
-    "votes": null,
+    "votes": 0,
     "voting_open": false
   },
   {
@@ -5638,20 +5638,20 @@
     "link": "https://eservice.ostersund.se/forslag/show/92513",
     "recipient": null,
     "title": "Likvärdig skötsel av grönytor i hela kommunen",
-    "votes": null,
+    "votes": 0,
     "voting_open": false
   },
   {
     "attachments": [],
     "body": "Jag vill att det ska byggas en lekplats där jag bor så jag kan leka.Nu är den närmaste lekplatsen vid Ängsmon.Så jag måste cykla för att bara leka en stund.Så jag vill jättegärna att det byggs en lekplats där jag bor så jag kan leka mer.Hoppas det går!\nHälsningar Wilda!!",
     "end_date": "2026-11-22",
-    "etikett": null,
+    "etikett": "Förslag som ej gått vidare",
     "id": "92686",
     "link": "https://eservice.ostersund.se/forslag/show/92686",
     "recipient": null,
     "title": "Lekplats",
-    "votes": 5,
-    "voting_open": true
+    "votes": 6,
+    "voting_open": false
   },
   {
     "attachments": [],
@@ -5674,11 +5674,16 @@
     "link": "https://eservice.ostersund.se/forslag/show/94014",
     "recipient": null,
     "title": "Att lära barn/ ungdomar att värna om naturen, återvinning och trivsel i sin boendemiljö.",
-    "votes": null,
+    "votes": 1,
     "voting_open": true
   },
   {
-    "attachments": [],
+    "attachments": [
+      {
+        "name": "GC-sträcka förslag belysning 2026-11-07.pdf",
+        "url": "https://eservice.ostersund.se/forslag/file/94376/0"
+      }
+    ],
     "body": "Hej Östersunds kommun\nMitt förslag avser både en modernisering av befintliga belysningsstolpar och komplettering av nya stolpar där det idag är mörkt. Sträckan som avses är den asfalterade gång-och cykelsträckan (fortsättningsvis kallad GC-sträcka) som börjar i anslutning till adressen Skidspåret 21 och löper genom skogen förbi rullskidspåret och ner till korsningen Ösk-vägen/Genvägen. Se bifogad fil för kartbild med blå linje som visar den aktuella sträckningen.\nNuvarande problem:\n1. Majoriteten av GC-sträckan saknar belysningsstolpar.\n2. De belysningsstolpar som finns där GC-sträckan löper parallellt med rullskidspåret har för högt placerade armaturer, vilket leder till otillräcklig ljusspridning samt dålig sikt på själva GC-sträckan.\n3. Ösk-vägen (alltså bilvägen) som löper parallellt längs delar av GC-sträckan har visserligen belysningsstolpar men dessa stolpar är dels vända bort från GC-sträckan och dels i viss mån utplacerade nära intilliggande träd att stammar samt grenar skymmer ljusspridningen till GC-sträckan.\nVarför åtgärd behövs:\nSträckan används av gående, cyklister och rullskidåkare i olika åldrar. Att förbättra och komplettera belysningen längs GC-sträckan skulle:\n1. Förbättra sikten d.v.s. minska risken för olyckor mellan gående, cyklister och rullskidåkare.\n2. Öka trygghet, eftersom en mörk GC-sträcka (åtminstone ur mitt perspektiv) känns otrygg.\n3. Uppmuntrar till rörelse längs sträckan även under hösten & vinterhalvåret.\nTack för att ni läst mitt förslag.",
     "end_date": "2026-12-17",
     "etikett": null,
@@ -5686,7 +5691,7 @@
     "link": "https://eservice.ostersund.se/forslag/show/94376",
     "recipient": null,
     "title": "Modernisera/komplettera belysning längs GC-sträcka",
-    "votes": null,
+    "votes": 2,
     "voting_open": true
   },
   {
@@ -5698,7 +5703,7 @@
     "link": "https://eservice.ostersund.se/forslag/show/94383",
     "recipient": null,
     "title": "Mikado kan bli en Mötesplats för äldre på stadsdel Norr.",
-    "votes": 32,
+    "votes": 49,
     "voting_open": true
   },
   {
@@ -5710,7 +5715,36 @@
     "link": "https://eservice.ostersund.se/forslag/show/94623",
     "recipient": null,
     "title": "Inomhus fotbollsplan med konstgräs i Brunflo",
-    "votes": 33,
+    "votes": 90,
+    "voting_open": true
+  },
+  {
+    "attachments": [],
+    "body": "Hej!\nJag bor uppe i Solliden där det ju finns ett fantastiskt skogsområde runt knuten. Vi är nog många som uppskattar att ströva i skogen, även med barn och hundar. Under vinterhalvåret beskärs området av ÖSK-spåren, det är svårt att ta sig in i skogen utan att behöva korsa ett skidspår vilket begripligt nog inte är så populärt. För att göra skogen tillgänglig för alla, även för oss som inte kan eller vill åka skidor föreslår jag att det ordnas en passage över spåret, kanske i form av en bro? Promenadstråk i form av skoterspår skulle ytterligare öka tillgängligheten. Detta skulle kunna bli ett fint bidrag till folkhälsan och vara livskvalitetshöjande för många.",
+    "end_date": "2026-12-28",
+    "etikett": null,
+    "id": "95454",
+    "link": "https://eservice.ostersund.se/forslag/show/95454",
+    "recipient": null,
+    "title": "Tillgängliggöra skogsområde vintertid",
+    "votes": 0,
+    "voting_open": true
+  },
+  {
+    "attachments": [
+      {
+        "name": "Kontaktperson med VH och elever.pdf",
+        "url": "https://eservice.ostersund.se/forslag/file/95648/0"
+      }
+    ],
+    "body": "Förslag till beslut\nJag föreslår att Östersunds kommun på försök erbjuder tillfällig undervisning i en lugn, NPF-anpassad lokal utanför den vanliga skolmiljön för grundskoleelever som har eller riskerar att få långvarig skolfrånvaro. Syftet är att eleverna ska kunna fortsätta sin utbildning och stegvis återvända till sin ordinarie skola.\nMotivering\nEnligt föräldranätverket Rätten till utbildnings sammanställning var 658 grundskoleelever i Östersund borta mer än en femtedel av skoltiden våren 2026. Av dem var 147 borta mer än halva tiden. För en del elever har själva steget in i skolbyggnaden blivit så svårt att de behöver en annan plats där de kan möta en lärare. För andra skulle en sådan möjlighet i ett tidigare skede kunna förebygga att frånvaron blir långvarig.\nJag vill att eleverna ska få en mellanlandning. Det första steget bör vara att en fast kontaktperson lär känna eleven och familjen och lyssnar på vad som har gjort det svårt att gå till skolan. I en egen lokal med mindre rum kan eleven sedan få undervisning enskilt eller i en liten grupp. Miljön bör utformas med hänsyn till elever med neuropsykiatriska funktionsnedsättningar. Elevens behov ska avgöra vem som får stöd, oavsett diagnos.\nElevens ordinarie skola ska behålla ansvaret för skolgången. Redan från början bör eleven, vårdnadshavarna, kontaktpersonen och skolan tillsammans planera hur återgången kan ske. En viktig del är att ta reda på vad som behöver förändras på elevens skola för att det ska fungera att komma tillbaka och stanna kvar.\nFörsöket kan knytas till kommunens satsning på ökad skolnärvaro. Kommunen bör också pröva vilka statsbidrag som kan användas. När försöket följs upp är det viktigt att fråga eleverna och familjerna hur stödet har fungerat och följa hur mycket undervisning eleverna har kunnat delta i, både under tiden i verksamheten och efteråt.",
+    "end_date": "2027-01-02",
+    "etikett": null,
+    "id": "95648",
+    "link": "https://eservice.ostersund.se/forslag/show/95648",
+    "recipient": null,
+    "title": "Östersundsförslag ? En tillfällig undervisningsplats för elever med problematisk skolfrånvaro",
+    "votes": 4,
     "voting_open": true
   }
 ]
