@@ -4,7 +4,7 @@
 
 Input to choosing the statistics page's figures (#136). The figures are in the notebook [`0141-statistics-notebook/statistics.ipynb`](0141-statistics-notebook/statistics.ipynb), committed with its outputs. It reads only the committed `data/` as of 2026-12-06, after the first nightly fetch: 53 Kommuner, 8,177 Förslag, 7,834 of them arkiverade.
 
-How each Etikett is read is our judgement (ADR-0012). [`label-states.csv`](0141-statistics-notebook/label-states.csv) lists the Tillstånd each Etikett leaves open, and the votes against the Tröskel narrow them (CONTEXT.md: Tillstånd, Möjliga Tillstånd). **The table is not marked reviewed yet**, so findings 3–7 are a draft.
+How each Etikett is read is our judgement (ADR-0012). [`label-states.csv`](0141-statistics-notebook/label-states.csv) lists the Tillstånd each Etikett leaves open, and the votes against the Tröskel narrow them (CONTEXT.md: Tillstånd, Möjliga Tillstånd). Every reading in the table was reviewed by Harriet on 2026-12-06. A new Etikett from the nightly fetch shows up as missing from the table until it gets a row of its own.
 
 Each section of the notebook ends in an *Insikt*: a sentence in Swedish, generated from the data by `stats.py` and tested, written so it can go on the page as it is.
 
@@ -41,7 +41,7 @@ The disagreements are too few to move any figure. Their use is checking the Trö
 
 ## Next steps
 
-- **Review the grouping table.** In `label-states.csv`, set `reviewed` to `ja` on each row you agree with, change the rest, then re-run the notebook. The Etikett figures drop their unreviewed mark once every Etikett in use is reviewed.
+- **Read each new Etikett.** When the nightly fetch brings one in, add a row to `label-states.csv`, review it, and re-run the notebook. The Etikett figures are marked unreviewed until every Etikett in use is reviewed.
 - **Check the Tröskel** where the votes and the Etikett disagree (finding 7): the uppskattad ones at Hörby, Ljusdal, Ånge and Bromölla against each Kommun's rules, and whether Lerum's and Gotland's changed over the years.
 - **Choose the page's figures** in #136's closing grill. Rådighet, Gäller and Nyckelord join once the #142 run and its sample review are done, in the same form: a table, a figure and an Insikt.
 
