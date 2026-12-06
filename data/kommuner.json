@@ -7,8 +7,8 @@
     "senast_hamtad": "2026-12-06",
     "service_number": "428",
     "troskel": {
-      "kind": "uppskattad",
-      "votes": 15
+      "kind": "verifierad",
+      "votes": 25
     }
   },
   {
@@ -29,7 +29,11 @@
     "name": "Arvidsjaur",
     "provider": "standard",
     "senast_hamtad": "2026-12-06",
-    "service_number": "3677"
+    "service_number": "3677",
+    "troskel": {
+      "kind": "verifierad",
+      "votes": 12
+    }
   },
   {
     "base_url": "https://sjalvservice.atvidaberg.se/forslag/",
@@ -75,8 +79,8 @@
     "senast_hamtad": "2026-12-06",
     "service_number": "30",
     "troskel": {
-      "kind": "uppskattad",
-      "votes": 70
+      "kind": "verifierad",
+      "votes": 50
     }
   },
   {
@@ -146,7 +150,7 @@
     "service_number": "1474",
     "troskel": {
       "kind": "verifierad",
-      "votes": 30
+      "votes": 50
     }
   },
   {
@@ -204,8 +208,8 @@
     "senast_hamtad": "2026-12-06",
     "service_number": "58",
     "troskel": {
-      "kind": "uppskattad",
-      "votes": 15
+      "kind": "verifierad",
+      "votes": 21
     }
   },
   {
@@ -324,8 +328,8 @@
     "senast_hamtad": "2026-12-06",
     "service_number": "376",
     "troskel": {
-      "kind": "uppskattad",
-      "votes": 15
+      "kind": "verifierad",
+      "votes": 19
     }
   },
   {
@@ -360,8 +364,8 @@
     "senast_hamtad": "2026-12-06",
     "service_number": "210",
     "troskel": {
-      "kind": "uppskattad",
-      "votes": 45
+      "kind": "verifierad",
+      "votes": 50
     }
   },
   {
@@ -372,8 +376,8 @@
     "senast_hamtad": "2026-12-06",
     "service_number": "847",
     "troskel": {
-      "kind": "uppskattad",
-      "votes": 190
+      "kind": "verifierad",
+      "votes": 200
     }
   },
   {
@@ -456,8 +460,8 @@
     "senast_hamtad": "2026-12-06",
     "service_number": "497",
     "troskel": {
-      "kind": "uppskattad",
-      "votes": 25
+      "kind": "verifierad",
+      "votes": 65
     }
   },
   {
@@ -480,8 +484,8 @@
     "senast_hamtad": "2026-12-06",
     "service_number": "976",
     "troskel": {
-      "kind": "uppskattad",
-      "votes": 40
+      "kind": "verifierad",
+      "votes": 42
     }
   },
   {
@@ -600,8 +604,8 @@
     "senast_hamtad": "2026-12-06",
     "service_number": "365",
     "troskel": {
-      "kind": "uppskattad",
-      "votes": 20
+      "kind": "verifierad",
+      "votes": 25
     }
   },
   {
@@ -613,7 +617,7 @@
     "service_number": "598",
     "troskel": {
       "kind": "verifierad",
-      "votes": 20
+      "votes": 30
     }
   },
   {

@@ -28,12 +28,23 @@ import pandas as pd
 REPO_ROOT = Path(__file__).resolve().parents[3]
 READINGS_PATH = Path(__file__).with_name("label-states.csv")
 
+# TODO(#156, low priority): data/kommuner.json holds one Tröskel per Kommun, today's.
+# Until it can hold a Tröskel with dates, a Förslag whose vote ended before the date
+# here is measured against the earlier Tröskel instead. Only Kommuner whose own rules
+# state the change: Östersund's say 25 before 2026, 65 from 2026
+# (e-forslag-regler-per-kommun.md). Remove this once #156 is done.
+EARLIER_THRESHOLDS = {"Östersund": (pd.Timestamp("2026-01-01"), 25)}
+
 
 # --- loading -------------------------------------------------------------
 
 
 def load(repo_root: Path = REPO_ROOT) -> pd.DataFrame:
-    """One row per proposal, with its municipality's name and threshold."""
+    """One row per proposal, with its municipality's name and threshold.
+
+    The threshold is today's, except where EARLIER_THRESHOLDS says the
+    Kommun had another before the proposal's end date.
+    """
     data = repo_root / "data"
     municipalities = json.loads((data / "kommuner.json").read_bytes().decode("utf-8"))
     rows = []
@@ -64,6 +75,8 @@ def load(repo_root: Path = REPO_ROOT) -> pd.DataFrame:
     df["end_date"] = pd.to_datetime(df["end_date"])
     df["last_seen"] = pd.to_datetime(df["last_seen"])
     df["year"] = df["end_date"].dt.year.astype("Int64")
+    for name, (until, votes) in EARLIER_THRESHOLDS.items():
+        df.loc[(df["municipality"] == name) & (df["end_date"] < until), "threshold"] = votes
     return df
 
 
@@ -274,8 +287,9 @@ def vote_conflict_footnote(df: pd.DataFrame) -> str:
     """The footnote on proposals whose votes and label disagree, in Swedish.
 
     Written for the statistics page as well as the notebook. Needs
-    `vote_conflict`, `municipality_id` and `threshold_kind`. Empty when
-    nothing disagrees.
+    `vote_conflict`, `municipality_id` and `threshold_kind`; with
+    `municipality` it also names each Kommun holding more than a tenth of the
+    conflicts. Empty when nothing disagrees.
     """
     conflicts = df[df["vote_conflict"] != ""]
     if conflicts.empty:
@@ -296,10 +310,18 @@ def vote_conflict_footnote(df: pd.DataFrame) -> str:
         kinds = f"{estimated} av dem gäller en uppskattad Tröskel. "
     else:
         kinds = "Alla gäller en verifierad Tröskel. "
+    most = ""
+    if "municipality" in conflicts and municipalities > 1:
+        counts = conflicts["municipality"].value_counts()
+        named = counts[counts * 10 > len(conflicts)]
+        if not named.empty:
+            names = [f"{count} {'av dem ' if i == 0 else ''}hos {name}"
+                     for i, (name, count) in enumerate(named.items())]
+            most = f"{' och '.join(names)}. "
     return (f"För {len(conflicts)} förslag, hos {municipalities} "
             f"{'kommun' if municipalities == 1 else 'kommuner'}, "
             f"säger rösterna och Etiketten emot varandra: {' och '.join(parts)}. "
-            f"{kinds}Där räknar vi med det Etiketten säger.")
+            f"{most}{kinds}Där räknar vi med det Etiketten säger.")
 
 
 def bounds(states, target) -> tuple[int, int]:
