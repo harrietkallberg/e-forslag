@@ -6,7 +6,7 @@ Input to choosing the statistics page's figures (#136). The figures are in the n
 
 How each Etikett is read is our judgement (ADR-0012). [`label-states.csv`](0141-statistics-notebook/label-states.csv) lists the Tillstånd each Etikett leaves open, and the votes against the Tröskel narrow them (CONTEXT.md: Tillstånd, Möjliga Tillstånd). Every reading in the table was reviewed by Harriet on 2026-12-06. A new Etikett from the nightly fetch shows up as missing from the table until it gets a row of its own.
 
-The Tröskel of twelve Kommuner in `data/kommuner.json` was corrected on 2026-12-06 from Harriet's summary of each Kommun's rules (`e-forslag-regler-per-kommun.md`): Ånge, Ljusdal, Östersund, Gotland, Bromölla, Västervik, Mark, Motala, Piteå, Vännäs, Hörby and Arvidsjaur. All twelve are now verifierad. Östersund's Förslag from before 2026 are measured against its earlier 25, a stopgap in `stats.py` until #156.
+The Tröskel of twelve Kommuner in `data/kommuner.json` was corrected on 2026-12-06 from Harriet's summary of each Kommun's rules ([`e-forslag-regler-per-kommun.md`](0142-feasibility/sources/e-forslag-regler-per-kommun.md)): Ånge, Ljusdal, Östersund, Gotland, Bromölla, Västervik, Mark, Motala, Piteå, Vännäs, Hörby and Arvidsjaur. All twelve are now verifierad. Östersund's Förslag from before 2026 are measured against its earlier 25, a stopgap in `stats.py` until #156.
 
 Each section of the notebook ends in an *Insikt*: a sentence in Swedish, generated from the data by `stats.py` and tested, written so it can go on the page as it is.
 
