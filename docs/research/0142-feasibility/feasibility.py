@@ -8,7 +8,7 @@ Nyckelord and, outside Göteborg, writes a Kortbeskrivning. All of it is ours.
 
 Four commands, run from this folder:
 
-    python feasibility.py grade --documents <folder>   # grade, resumable
+    python feasibility.py grade                        # grade, resumable
     python feasibility.py sample                       # random sample to review
     python feasibility.py agreement                    # agreement per axis
     python feasibility.py merge-keywords               # propose Nyckelord merges
@@ -463,25 +463,27 @@ def load_areas(path: Path = AREAS_PATH) -> list[str]:
 
 
 def build_system(
-    prompt: str, sources: list[dict[str, str]], docs_dir: Path, area: list[str],
+    prompt: str, sources: list[dict[str, str]], docs_dir: Path | None, area: list[str],
     committed_dir: Path = SOURCES_DIR,
 ) -> str:
     """The prompt, the Gäller labels, then every document in full.
 
-    A document committed in `committed_dir` (sources/) is read from there;
-    the rest from `docs_dir`, the folder outside the repo.
+    Every document is read from `committed_dir` (sources/). `docs_dir` is an
+    optional extra folder outside the repo, for a document not committed yet;
+    the committed copy wins.
     """
     parts = [prompt.rstrip(), "", "# Gäller", ""]
     parts += [f"- {label}" for label in area]
     parts += ["", "# Dokument", ""]
     for s in sources:
         path = committed_dir / s["path"]
-        if not path.exists():
+        if not path.exists() and docs_dir is not None:
             path = docs_dir / s["path"]
         if path.suffix.lower() not in TEXT_SUFFIXES:
             raise RunFailed(f"{s['path']}: bara text (.txt, .md) går att skicka; gör om den till text först")
         if not path.exists():
-            raise RunFailed(f"{s['path']} finns varken i {committed_dir} eller i {docs_dir}")
+            places = f"{committed_dir}" + (f" eller i {docs_dir}" if docs_dir is not None else "")
+            raise RunFailed(f"{s['path']} finns inte i {places}")
         parts.append(
             f'<dokument id="{s["id"]}" title="{s["title"]}" publisher="{s["publisher"]}" '
             f'url="{s["url"]}" fetched="{s["fetched"]}">'
@@ -619,7 +621,7 @@ def main(argv: list[str] | None = None) -> int:
 
     grade = sub.add_parser("grade", help="betygsätt Förslag som saknar rad i grades.csv")
     grade.add_argument("--documents", type=Path, default=os.environ.get("FEASIBILITY_DOCUMENTS"),
-                       help="mappen med de dokument i sources/sources.csv som inte ligger i sources/ (eller FEASIBILITY_DOCUMENTS)")
+                       help="valfri extra mapp för dokument som inte ligger i sources/ än (eller FEASIBILITY_DOCUMENTS)")
     grade.add_argument("--batch", type=int, default=20, help="Förslag per anrop (20)")
     grade.add_argument("--max-attempts", type=int, default=3, help="försök per Förslag och körning (3)")
     grade.add_argument("--model", help="modell att be claude använda")
@@ -663,8 +665,6 @@ def main(argv: list[str] | None = None) -> int:
 
 
 def grade_command(args: argparse.Namespace) -> int:
-    if not args.documents:
-        raise RunFailed("ange --documents eller FEASIBILITY_DOCUMENTS")
     sources = load_sources()
     if not sources:
         raise RunFailed(f"{SOURCES_PATH.name} har inga källor")
