@@ -33,6 +33,20 @@ def write_readings(tmp_path, rows):
 # --- loading -------------------------------------------------------------
 
 
+def test_load_gives_ostersund_its_earlier_threshold_before_2026(tmp_path):
+    repo = write_repo(tmp_path, [
+        {"id": "ostersund-2380", "name": "Östersund", "troskel": {"kind": "verifierad", "votes": 65}},
+    ], {"ostersund-2380": [proposal("old", end_date="2025-12-31"), proposal("new", end_date="2026-01-01"),
+                           proposal("none", end_date=None)]})
+
+    df = stats.load(repo).set_index("id")
+
+    assert df.loc["old", "threshold"] == 25
+    assert df.loc["new", "threshold"] == 65
+    assert df.loc["none", "threshold"] == 65
+    assert (df["threshold_kind"] == "verifierad").all()
+
+
 def test_load_reads_every_municipality_with_its_threshold(tmp_path):
     repo = write_repo(tmp_path, [
         {"id": "a-1", "name": "A", "troskel": {"kind": "verifierad", "votes": 50}},
@@ -269,6 +283,15 @@ def test_the_footnote_names_only_the_kind_there_is_and_one_municipality():
         "För 1 förslag, hos 1 kommun, säger rösterna och Etiketten emot varandra: "
         "1 nådde Tröskeln men har en Etikett som säger för få röster. "
         "Alla gäller en verifierad Tröskel. Där räknar vi med det Etiketten säger.")
+
+
+def test_the_footnote_names_the_municipalities_with_most_of_the_conflicts():
+    below = "under, men inte för få röster"
+    df = pd.DataFrame({"municipality_id": ["a"] * 6 + ["b"] * 3 + ["c"],
+                       "municipality": ["Östersund"] * 6 + ["Västervik"] * 3 + ["Nybro"],
+                       "threshold_kind": ["verifierad"] * 10, "vote_conflict": [below] * 10})
+
+    assert "6 av dem hos Östersund och 3 hos Västervik. " in stats.vote_conflict_footnote(df)
 
 
 def test_no_footnote_when_nothing_disagrees():
