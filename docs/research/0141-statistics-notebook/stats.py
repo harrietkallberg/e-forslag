@@ -558,7 +558,8 @@ def vocabulary_footnote(df: pd.DataFrame, as_of: date) -> str:
     stage_, outcome_, reason_ = counts["Läge"], counts["Utfall"], counts["Skäl"]
     decided = int(outcome_[["ja", "delvis", "nej", "beslutat, okänt utfall"]].sum())
     stopped = int(reason_.drop("inte säkert stoppad").sum())
-    waiting, _ = stale(_closed(df), as_of)
+    waiting, left_out = stale(_closed(df), as_of)
+    undated = left_out["no end date"] + left_out["end date after the run"]
     months = waiting["days"] / DAYS_PER_MONTH
     text = (
         f"Av {n} arkiverade förslag är {stage_['klart']} klara, {stage_['pågår']} pågår och för "
@@ -570,8 +571,9 @@ def vocabulary_footnote(df: pd.DataFrame, as_of: date) -> str:
     if len(waiting):
         text += (
             f" De som pågår har väntat länge: i median {months.median():.0f} månader sedan "
-            f"omröstningen slutade, och {int((months > 12).sum())} av {len(waiting)} i mer än ett år."
-            f" Många av de Etiketterna har troligen aldrig uppdaterats."
+            f"omröstningen slutade, och {int((months > 12).sum())} av {len(waiting)} i mer än ett år"
+            + (f" ({undated} saknar ett slutdatum före i dag)" if undated else "")
+            + ". Många av de Etiketterna har troligen aldrig uppdaterats."
         )
     return text
 

@@ -24,7 +24,7 @@ Each section of the notebook ends in an *Insikt*: a sentence in Swedish, generat
 
 **5. Our vocabulary, readable (table 3).** Of 7,834 arkiverade Förslag, 6,313 are klart, 705 pågår and 816 okänt. Of those that got a beslut (1,120), the Etikett says which for 576: ja 71, delvis 51, nej 454. 5,172 stopped without a beslut, 4,742 of them for too few votes. Each bar sums to every arkiverad Förslag, with okänt as its own segment.
 
-**6. The pågår ones look never updated.** The 705 Förslag whose Etikett can only mean beredning ("Utreds", "Inväntar beslut") ended their vote a median 17 months ago, and 399 of 701 more than a year ago. The Etikett was most likely never updated after a beslut. On the page this belongs as a note on pågår, not a figure of its own.
+**6. The pågår ones look never updated.** The 705 Förslag whose Etikett can only mean beredning ("Utreds", "Inväntar beslut") ended their vote a median 17 months ago, and 399 of 701 more than a year ago (4 have no end date before today). The Etikett was most likely never updated after a beslut. On the page this belongs as a note on pågår, not a figure of its own.
 
 **7. Where the votes and the Etikett disagree, the Tröskel is usually what's wrong.** There are 25 such Förslag at 14 Kommuner. An Etikett "Avvisat" at a few votes was counted as a disagreement before; it is not, since avvisat stops a Förslag before the vote. What's left mostly points at the Tröskel:
 - An uppskattad Tröskel a few votes off: Hörby, Ljusdal, Ånge (15, too low) and Bromölla (70, too high).
