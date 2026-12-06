@@ -1,4 +1,4 @@
-etikett,möjliga,anteckning,granskad
+label,possible_states,note,reviewed
 Arkiverad - Bereds ej,stoppad:*,Säger inte varför; antalet stämmer med dem under Tröskeln,
 Arkiverat (Ej uppnådda antal röster),stoppad:röster,,
 "Avslutat, för få röster",stoppad:röster,,
