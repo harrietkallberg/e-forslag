@@ -274,8 +274,9 @@ def vote_conflict_footnote(df: pd.DataFrame) -> str:
     """The footnote on proposals whose votes and label disagree, in Swedish.
 
     Written for the statistics page as well as the notebook. Needs
-    `vote_conflict`, `municipality_id` and `threshold_kind`. Empty when
-    nothing disagrees.
+    `vote_conflict`, `municipality_id` and `threshold_kind`; with
+    `municipality` it also names each Kommun holding more than a tenth of the
+    conflicts. Empty when nothing disagrees.
     """
     conflicts = df[df["vote_conflict"] != ""]
     if conflicts.empty:
@@ -296,10 +297,18 @@ def vote_conflict_footnote(df: pd.DataFrame) -> str:
         kinds = f"{estimated} av dem gäller en uppskattad Tröskel. "
     else:
         kinds = "Alla gäller en verifierad Tröskel. "
+    most = ""
+    if "municipality" in conflicts and municipalities > 1:
+        counts = conflicts["municipality"].value_counts()
+        named = counts[counts * 10 > len(conflicts)]
+        if not named.empty:
+            names = [f"{count} {'av dem ' if i == 0 else ''}hos {name}"
+                     for i, (name, count) in enumerate(named.items())]
+            most = f"{' och '.join(names)}. "
     return (f"För {len(conflicts)} förslag, hos {municipalities} "
             f"{'kommun' if municipalities == 1 else 'kommuner'}, "
             f"säger rösterna och Etiketten emot varandra: {' och '.join(parts)}. "
-            f"{kinds}Där räknar vi med det Etiketten säger.")
+            f"{most}{kinds}Där räknar vi med det Etiketten säger.")
 
 
 def bounds(states, target) -> tuple[int, int]:
