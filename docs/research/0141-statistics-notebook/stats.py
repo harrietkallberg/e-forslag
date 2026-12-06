@@ -375,6 +375,10 @@ def _pct(part: int, whole: int) -> str:
     return _share(part / whole) if whole else "–"
 
 
+def _range(low: str, high: str) -> str:
+    return low if low == high else f"{low}–{high}"
+
+
 def _closed(df: pd.DataFrame) -> pd.DataFrame:
     return df[~df["voting_open"].astype(bool)]
 
@@ -383,18 +387,24 @@ def _label_text(label) -> str:
     return NO_LABEL if is_empty(label) else label
 
 
-def is_clear(states: frozenset[str]) -> bool:
-    """True when the states say both where the proposal is (Läge) and what was
-    decided (Utfall): stopped, or in beredning, or decided with a known Utfall."""
-    return stage(states) != "okänt" and outcome(states) not in ("okänt", "beslutat, okänt utfall")
+CERTAINTY = ("fullt", "delvis", "otillräckligt")
+
+
+def certainty(states: frozenset[str]) -> str:
+    """How far we can map a proposal: fullt (one Tillstånd), delvis (several,
+    but its Läge is known: we know whether it is done), or otillräckligt (not
+    even that)."""
+    if len(states) == 1:
+        return "fullt"
+    return "delvis" if stage(states) != "okänt" else "otillräckligt"
 
 
 def label_table(df: pd.DataFrame, readings: dict[str, Reading]) -> pd.DataFrame:
     """Table 1: every Etikett text on an arkiverad proposal, and how we read it.
 
     One row per text, most used first: the proposals and municipalities
-    carrying it, our reading, the Läge, Utfall and Skäl read off it, whether
-    it is clear on its own, our note, and whether it is reviewed. An empty
+    carrying it, our reading, the Läge, Utfall and Skäl read off it, how far
+    it maps on its own (`certainty`), our note, and whether it is reviewed. An empty
     label is one row, `NO_LABEL`, read as every state after the vote.
     """
     closed = _closed(df).assign(label=lambda d: d["label"].map(_label_text))
@@ -417,53 +427,58 @@ def label_table(df: pd.DataFrame, readings: dict[str, Reading]) -> pd.DataFrame:
             "stage": stage(states),
             "outcome": outcome(states),
             "reason": reason(states),
-            "clear": "ja" if is_clear(states) else "",
+            "certainty": certainty(states),
             "note": reading.note if reading else "",
             "reviewed": "ja" if reading and reading.reviewed else "",
         })
     return pd.DataFrame(rows).set_index("label")
 
 
-def clarity_by_municipality(df: pd.DataFrame) -> pd.DataFrame:
-    """Per municipality, the share of its arkiverade proposals whose Läge and
-    Utfall are clear: from the label alone, and once the votes narrow it.
-    Least clear first."""
+def certainty_counts(df: pd.DataFrame) -> pd.Series:
+    """Every proposal today: the aktiv ones, then the arkiverade by how far we
+    can map them. Sums to every proposal."""
     closed = _closed(df)
-    table = (closed.assign(from_label=closed["label_states"].map(is_clear),
-                           with_votes=closed["possible_states"].map(is_clear))
-             .groupby("municipality")
-             .agg(proposals=("id", "size"),
-                  labels=("label", lambda s: s.map(_label_text).nunique()),
-                  from_label=("from_label", "mean"),
-                  with_votes=("with_votes", "mean")))
-    return table.sort_values(["with_votes", "from_label", "proposals"])
+    levels = closed["possible_states"].map(certainty).value_counts().reindex(CERTAINTY, fill_value=0)
+    return pd.concat([pd.Series({"aktiv": len(df) - len(closed)}), levels])
 
 
-def clarity_footnote(df: pd.DataFrame, min_n: int = 30) -> str:
-    """Table 1's finding, in Swedish: how much the label says, and how much
-    that differs between municipalities. The extremes are taken among
-    municipalities with at least `min_n` arkiverade proposals."""
+def certainty_by_municipality(df: pd.DataFrame) -> pd.DataFrame:
+    """Per municipality, the share of its arkiverade proposals at each level
+    of `certainty`. Best mapped first."""
     closed = _closed(df)
-    n = len(closed)
-    from_label = int(closed["label_states"].map(is_clear).sum())
-    with_votes = int(closed["possible_states"].map(is_clear).sum())
-    table = clarity_by_municipality(df)
+    table = (pd.crosstab(closed["municipality"], closed["possible_states"].map(certainty), normalize="index")
+             .reindex(columns=CERTAINTY, fill_value=0.0))
+    table.insert(0, "labels", closed.groupby("municipality")["label"].agg(lambda s: s.map(_label_text).nunique()))
+    table.insert(0, "proposals", closed.groupby("municipality").size())
+    table.columns.name = None
+    table["mapped"] = table["fullt"] + table["delvis"]
+    return table.sort_values(["mapped", "fullt", "proposals"], ascending=False)
+
+
+def certainty_footnote(df: pd.DataFrame, min_n: int = 30) -> str:
+    """Section 3's finding, in Swedish: how much of the material we can map,
+    and how much that differs between municipalities. The extremes are taken
+    among municipalities with at least `min_n` arkiverade proposals."""
+    counts = certainty_counts(df)
+    n = int(counts[list(CERTAINTY)].sum())
+    table = certainty_by_municipality(df)
     big = table[table["proposals"] >= min_n]
-    low = big.iloc[0]
-    complete = big[big["with_votes"] >= 1].index
-    half = int((table["with_votes"] < 0.5).sum())
+    low = big.iloc[-1]
+    complete = int((big["mapped"] >= 1).sum())
+    closed = _closed(df)
     texts = closed["label"].map(_label_text)
-    shared = closed[texts != NO_LABEL].assign(label=texts).groupby("label")["municipality_id"].nunique()
-    top = shared.sort_values(ascending=False)
+    shared = (closed[texts != NO_LABEL].assign(label=texts).groupby("label")["municipality_id"]
+              .nunique().sort_values(ascending=False))
     return (
-        f"Etiketten ensam säger både var förslaget hamnade och vad som beslutades för "
-        f"{from_label} av {n} arkiverade förslag ({_pct(from_label, n)}); med rösterna mot "
-        f"Tröskeln {with_votes} ({_pct(with_votes, n)}). Det beror på kommunens sätt att skriva: "
-        f"bland kommuner med minst {min_n} förslag går det från {_share(low['with_votes'])} i "
-        f"{low.name} till 100 % i {len(complete)} av dem, och i {half} av {len(table)} kommuner är "
-        f"mindre än hälften tydliga. {int((top > 1).sum())} av {len(top)} Etikett-texter används "
-        f"av mer än en kommun ('{top.index[0]}' av {int(top.iloc[0])}), och ingenting i datan "
-        f"säger om samma text betyder samma sak hos dem."
+        f"Av {len(df)} förslag i dag är {counts['aktiv']} öppna för röstning. Av de {n} arkiverade kan "
+        f"vi kartlägga {counts['fullt']} helt ({_pct(counts['fullt'], n)}) och {counts['delvis']} delvis "
+        f"({_pct(counts['delvis'], n)}: vi vet om förslaget är klart, men inte allt). För "
+        f"{counts['otillräckligt']} ({_pct(counts['otillräckligt'], n)}) säger Etiketten inte ens det. "
+        f"Det beror på kommunens sätt att skriva: bland kommuner med minst {min_n} förslag går andelen "
+        f"helt eller delvis kartlagda från {_share(low['mapped'])} i {low.name} till 100 % i {complete} "
+        f"av dem. {int((shared > 1).sum())} av {len(shared)} Etikett-texter används av mer än en kommun "
+        f"('{shared.index[0]}' av {int(shared.iloc[0])}), och ingenting i datan säger om samma text "
+        f"betyder samma sak hos dem."
     )
 
 
@@ -485,7 +500,8 @@ def gap_by_label(df: pd.DataFrame, target) -> pd.Series:
     target = frozenset(target)
     closed = _closed(df)
     maybe = closed[closed["possible_states"].map(lambda s: bool(s & target) and not s <= target)]
-    return maybe["label"].map(_label_text).value_counts()
+    counts = maybe["label"].map(_label_text).value_counts().sort_index()
+    return counts.sort_values(ascending=False, kind="stable")  # ties in text order
 
 
 def drift(df: pd.DataFrame, targets: dict = TARGETS, top: int = 3) -> pd.DataFrame:
@@ -506,13 +522,98 @@ def drift(df: pd.DataFrame, targets: dict = TARGETS, top: int = 3) -> pd.DataFra
     return pd.DataFrame(rows).set_index("state")
 
 
-def drift_footnote(df: pd.DataFrame, top: int = 3) -> str:
-    """Table 2's finding, in Swedish: how far the share that got a ja moves
-    with what the labels leave open, and which labels move it."""
+# --- three cases: what the unclear proposals could look like ----------------
+
+# How well a Tillstånd went for whoever proposed it, best first. Beredning sits
+# between delvis and nej: the proposal is still alive.
+BEST_FIRST = (
+    "beslut:ja", "beslut:delvis", "beredning", "beslut:nej",
+    "stoppad:avvisat", "stoppad:fel_kanal", "stoppad:röster",
+)
+SEGMENTS = {
+    "ja": frozenset({"beslut:ja"}),
+    "delvis": frozenset({"beslut:delvis"}),
+    "nej": frozenset({"beslut:nej"}),
+    "beredning": frozenset({"beredning"}),
+    "stoppad": STOPPED,
+}
+UNCLEAR = "oklart"
+CASES = ("känt i dag", "så illa som möjligt", "mittemellan", "så bra som möjligt")
+
+
+def _states_or_all(states: frozenset[str]) -> frozenset[str]:
+    return states or AFTER_VOTE  # a contradiction leaves everything after the vote open
+
+
+def extreme_state(states: frozenset[str], best: bool) -> str:
+    """The one Tillstånd a proposal is put in under an extreme case: the best
+    its states allow, or the worst."""
+    order = BEST_FIRST if best else BEST_FIRST[::-1]
+    states = _states_or_all(states)
+    return next(s for s in order if s in states)
+
+
+def base_proportions(df: pd.DataFrame, leave_out: str | None = None) -> pd.Series:
+    """How the fully mapped arkiverade proposals spread over the Tillstånd:
+    the middle case's assumption. `leave_out` drops one municipality (by
+    name) from the base, as a check on how much it sets the middle."""
     closed = _closed(df)
-    n = len(closed)
-    yes = bounds(closed["possible_states"], {"beslut:ja"})
-    decided = bounds(closed["possible_states"], DECIDED)
+    if leave_out:
+        closed = closed[closed["municipality"] != leave_out]
+    known = closed[closed["possible_states"].map(len) == 1]["possible_states"].map(lambda s: next(iter(s)))
+    return known.value_counts().reindex(BEST_FIRST, fill_value=0).astype(float)
+
+
+def spread(states: frozenset[str], base: pd.Series) -> dict[str, float]:
+    """One proposal spread over its possible Tillstånd in the base's
+    proportions, so the weights sum to 1. Evenly if the base has none of them."""
+    states = _states_or_all(states)
+    weights = {s: float(base.get(s, 0.0)) for s in states}
+    total = sum(weights.values())
+    if not total:
+        return {s: 1 / len(states) for s in states}
+    return {s: w / total for s, w in weights.items()}
+
+
+def _segment(state: str) -> str:
+    return next(name for name, members in SEGMENTS.items() if state in members)
+
+
+def scenarios(df: pd.DataFrame, leave_out: str | None = None) -> pd.DataFrame:
+    """The arkiverade proposals as they could look, one row per case in
+    `CASES`, one column per segment. Every row sums to every arkiverad
+    proposal. *känt i dag* counts only the fully mapped ones and puts the
+    rest in `UNCLEAR`; the extremes put each unclear proposal in its best or
+    worst Tillstånd; *mittemellan* spreads it in the proportions of the fully
+    mapped ones (`base_proportions`), so its counts are expected values."""
+    states = _closed(df)["possible_states"]
+    columns = list(SEGMENTS) + [UNCLEAR]
+    rows = {case: dict.fromkeys(columns, 0.0) for case in CASES}
+    base = base_proportions(df, leave_out)
+    for s in states:
+        if len(s) == 1:
+            segment = _segment(next(iter(s)))
+            for case in CASES:
+                rows[case][segment] += 1
+            continue
+        rows["känt i dag"][UNCLEAR] += 1
+        rows["så illa som möjligt"][_segment(extreme_state(s, best=False))] += 1
+        rows["så bra som möjligt"][_segment(extreme_state(s, best=True))] += 1
+        for state, weight in spread(s, base).items():
+            rows["mittemellan"][_segment(state)] += weight
+    return pd.DataFrame.from_dict(rows, orient="index")[columns]
+
+
+def scenario_footnote(df: pd.DataFrame, check: str = "Göteborg", top: int = 3) -> str:
+    """Section 4's finding, in Swedish: how many got a ja in each case, the
+    middle case without `check` in its base, and the labels that leave most
+    of the ja open."""
+    table = scenarios(df)
+    n = len(_closed(df))
+    yes = {case: table.loc[case, "ja"] for case in CASES}
+    stopped = table.loc[list(CASES[1:]), "stoppad"]
+    without = scenarios(df, leave_out=check).loc["mittemellan", "ja"]
+    closed = _closed(df)
     gap = gap_by_label(df, {"beslut:ja"})
     where = closed.assign(label=closed["label"].map(_label_text)).groupby("label")["municipality"]
     named = ", ".join(
@@ -520,12 +621,17 @@ def drift_footnote(df: pd.DataFrame, top: int = 3) -> str:
         f"{where.get_group(label).value_counts().index[0]}"
         f"{' m.fl.' if where.get_group(label).nunique() > 1 else ''})"
         for label, count in gap.iloc[:top].items())
+
+    def part(value: float) -> str:
+        return f"{value:.0f} ({_pct(round(value), n)})"
+
     return (
-        f"Hur många förslag fick ja? Mellan {yes[0]} och {yes[1]} av {n} arkiverade "
-        f"({_pct(yes[0], n)}–{_pct(yes[1], n)}). Hur många fick något beslut alls? Mellan "
-        f"{decided[0]} och {decided[1]} ({_pct(decided[0], n)}–{_pct(decided[1], n)}). "
-        f"Skillnaden är förslag vars Etikett inte säger utfallet, mest {named}. "
-        f"Vilket tal som är rätt beror på vad de texterna betyder hos kommunerna som skriver så."
+        f"Hur många av de {n} arkiverade förslagen fick ja? Säkert {part(yes['känt i dag'])}. Om alla "
+        f"oklara förslag gick så illa som möjligt blir det inte fler än så; om de gick så bra som möjligt "
+        f"{part(yes['så bra som möjligt'])}. Fördelas de som de förslag där Etiketten är tydlig blir det "
+        f"omkring {part(yes['mittemellan'])}, eller {part(without)} om {check} lämnas utanför den "
+        f"fördelningen. Mest öppet lämnar {named}. Det som står fast i alla fall: "
+        f"{_range(_pct(round(stopped.min()), n), _pct(round(stopped.max()), n))} stoppades utan beslut."
     )
 
 
