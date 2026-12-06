@@ -55,13 +55,13 @@ Six short documents, chosen to support Rådighet, the axis that most needs a sou
 
 The laws are Riksdagen's text (`data.riksdagen.se`), cut to the sections named. The Trafikverket page leaves out its sections on how a road changes owner, and the SKR excerpt is the PDF's pages 28–29 as text. Each file starts with its title, source, date fetched and the excerpt it holds. The summary is ours, not a Kommun's: it is the one secondary source, and its links lead to each Kommun's own rules. Together they are about 37,000 characters, sent with every call.
 
-Each Kommun's own page and rules are also in the folder, one file per Kommun under `kommuner/` (named by its id in `data/kommuner.json`, about 350,000 characters in all). They are not in the source list: sent with every call they would be about ten times the rest. Sending only the Kommuner in each batch needs a change to the run. The files live outside the repo, in `C:\Users\harri\Documents\e-forslag-kallor\`.
+Each Kommun's own page and rules are also in the folder, one file per Kommun under `kommuner/` (named by its id in `data/kommuner.json`, about 350,000 characters in all). They are not in the source list: sent with every call they would be about ten times the rest. Sending only the Kommuner in each batch needs a change to the run. The laws and the two web excerpts live outside the repo, in `C:\Users\harri\Documents\e-forslag-kallor\`. Our own summary is committed, in [`sources/e-forslag-regler-per-kommun.md`](0142-feasibility/sources/e-forslag-regler-per-kommun.md), with its links to each Kommun's page and rules as a table beside it ([`sources/eforslag_info_urls.csv`](0142-feasibility/sources/eforslag_info_urls.csv)).
 
 ## The files
 
 All in [`0142-feasibility/`](0142-feasibility/). Code, file and column names are English (CONTEXT.md lists each term's code name); values, prompts and messages are Swedish.
 
-- `sources.csv`: the source list, one row per document: `id`, `title`, `publisher`, `url`, `fetched` (date) and `path` (inside the documents folder). The documents stay outside the repo.
+- `sources/`: the source list, `sources.csv`, one row per document: `id`, `title`, `publisher`, `url`, `fetched` (date) and `path`. Beside it, the documents that are ours and committed: the summary of each Kommun's rules and its list of links. The run reads a document from `sources/` if it is there, otherwise from the documents folder outside the repo; the committed copy wins.
 - `prompt.md`: the grading prompt. `merge-prompt.md`: the Nyckelord merge prompt. Each row stores a short hash of the prompt, the source list and `data/galler.json` (`prompt`) and the model that graded it (`model`), so a rerun can be compared with the first.
 - `feasibility.py`: the run, the sample and the agreement count. Standard library only.
 - `grades.csv`: the grades table, one row per Förslag, written by the run.
@@ -72,7 +72,7 @@ All in [`0142-feasibility/`](0142-feasibility/). Code, file and column names are
 
 From `docs/research/0142-feasibility/`, with Claude Code logged in on the subscription:
 
-1. Fill `sources.csv` and put the documents in one folder outside the repo. Documents must be text (`.txt` or `.md`); convert a PDF first, for example with `pdftotext`.
+1. Fill `sources/sources.csv`, and put each document either in `sources/` (ours, committed) or in one folder outside the repo (everyone else's). Documents must be text (`.txt` or `.md`); convert a PDF first, for example with `pdftotext`.
 2. `python feasibility.py grade --documents <folder>`. It sends the prompt and every document in full as the system prompt, plus 20 Förslag (title, text and Kommun) per call, to `claude -p` with no tools. It checks each returned row against the scales before appending it.
    - A row off the scales is not appended. That Förslag goes back in the queue, up to 3 tries per run (`--max-attempts`), and is tried again on the next run.
    - Hitting the usage limit stops the run and keeps every row already written. Run the same command again later to resume. Förslag that already have a row are skipped.
