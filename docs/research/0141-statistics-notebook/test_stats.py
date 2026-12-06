@@ -484,3 +484,17 @@ def test_the_bunching_footnote_counts_each_kind():
     assert stats.bunching_footnote(shares).startswith(
         "Fler förslag hamnar strax över Tröskeln än strax under: med verifierad Tröskel 1 på "
         "80–99 % och 1 på 100–124 %, med uppskattad Tröskel 0 på 80–99 % och 1 på 100–124 %.")
+
+
+def test_the_vocabulary_footnote_says_how_many_pagar_ones_have_no_usable_end_date():
+    df = closed_frame([
+        ("A", "Utreds", "beredning", "beredning"),
+        ("A", "Utreds", "beredning", "beredning"),
+        ("A", "Utreds", "beredning", "beredning"),
+    ])
+    df.loc[1, "end_date"] = pd.NaT
+    df.loc[2, "end_date"] = pd.Timestamp("2027-01-31")
+
+    assert stats.vocabulary_footnote(df, as_of=date(2026, 12, 1)).endswith(
+        "i median 18 månader sedan omröstningen slutade, och 1 av 1 i mer än ett år "
+        "(2 saknar ett slutdatum före i dag). Många av de Etiketterna har troligen aldrig uppdaterats.")
