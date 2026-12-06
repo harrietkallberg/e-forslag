@@ -42,7 +42,7 @@ The Gäller labels are broad. Nyckelord name what a Förslag is about more speci
 
 ## The sources
 
-Five short excerpts, chosen to support Rådighet, the axis that most needs a source. Kostnad and tid have no general source: there is no document saying what a lekplats or a rondell costs, so those grades say `ingen källa` unless a Förslag's own text gives a figure.
+Six short documents, chosen to support Rådighet, the axis that most needs a source. Kostnad and tid have no general source: there is no document saying what a lekplats or a rondell costs, so those grades say `ingen källa` unless a Förslag's own text gives a figure.
 
 | id | What it is | What it supports |
 |---|---|---|
@@ -51,8 +51,11 @@ Five short excerpts, chosen to support Rådighet, the axis that most needs a sou
 | `trafikforordningen` | Trafikförordningen 10 kap. 1–5 §§ | who issues local traffic rules: the Kommun in tättbebyggt område, otherwise länsstyrelsen (speed and parking Förslag) |
 | `vaghallaransvar` | Trafikverket, *Väghållaransvar* | who owns which road: delvis for Förslag about a state road |
 | `plan-och-bygglagen` | PBL 1 kap. 1–2 §§ and 4 kap. 1–2 §§ | the Kommun's planmonopol and detaljplan (building Förslag) |
+| `e-forslag-regler` | Our own summary of each Kommun's rules for e-förslag, with links | what each of the 53 Kommuner says an e-förslag may not be (outside its responsibility, myndighetsutövning, and so on), the legal ground, and where its rules differ from `data/kommuner.json` |
 
-The laws are Riksdagen's text (`data.riksdagen.se`), cut to the sections named. The Trafikverket page leaves out its sections on how a road changes owner, and the SKR excerpt is the PDF's pages 28–29 as text. Each file starts with its title, source, date fetched and the excerpt it holds. Together they are about 20,000 characters, sent with every call. The files live outside the repo, in `C:\Users\harri\Documents\e-forslag-kallor\`.
+The laws are Riksdagen's text (`data.riksdagen.se`), cut to the sections named. The Trafikverket page leaves out its sections on how a road changes owner, and the SKR excerpt is the PDF's pages 28–29 as text. Each file starts with its title, source, date fetched and the excerpt it holds. The summary is ours, not a Kommun's: it is the one secondary source, and its links lead to each Kommun's own rules. Together they are about 37,000 characters, sent with every call.
+
+Each Kommun's own page and rules are also in the folder, one file per Kommun under `kommuner/` (named by its id in `data/kommuner.json`, about 350,000 characters in all). They are not in the source list: sent with every call they would be about ten times the rest. Sending only the Kommuner in each batch needs a change to the run. The files live outside the repo, in `C:\Users\harri\Documents\e-forslag-kallor\`.
 
 ## The files
 
