@@ -28,12 +28,23 @@ import pandas as pd
 REPO_ROOT = Path(__file__).resolve().parents[3]
 READINGS_PATH = Path(__file__).with_name("label-states.csv")
 
+# TODO(#156, low priority): data/kommuner.json holds one Tröskel per Kommun, today's.
+# Until it can hold a Tröskel with dates, a Förslag whose vote ended before the date
+# here is measured against the earlier Tröskel instead. Only Kommuner whose own rules
+# state the change: Östersund's say 25 before 2026, 65 from 2026
+# (e-forslag-regler-per-kommun.md). Remove this once #156 is done.
+EARLIER_THRESHOLDS = {"Östersund": (pd.Timestamp("2026-01-01"), 25)}
+
 
 # --- loading -------------------------------------------------------------
 
 
 def load(repo_root: Path = REPO_ROOT) -> pd.DataFrame:
-    """One row per proposal, with its municipality's name and threshold."""
+    """One row per proposal, with its municipality's name and threshold.
+
+    The threshold is today's, except where EARLIER_THRESHOLDS says the
+    Kommun had another before the proposal's end date.
+    """
     data = repo_root / "data"
     municipalities = json.loads((data / "kommuner.json").read_bytes().decode("utf-8"))
     rows = []
@@ -64,6 +75,8 @@ def load(repo_root: Path = REPO_ROOT) -> pd.DataFrame:
     df["end_date"] = pd.to_datetime(df["end_date"])
     df["last_seen"] = pd.to_datetime(df["last_seen"])
     df["year"] = df["end_date"].dt.year.astype("Int64")
+    for name, (until, votes) in EARLIER_THRESHOLDS.items():
+        df.loc[(df["municipality"] == name) & (df["end_date"] < until), "threshold"] = votes
     return df
 
 
