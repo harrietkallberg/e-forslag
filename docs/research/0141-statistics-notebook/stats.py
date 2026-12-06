@@ -93,7 +93,7 @@ NOT_IN_TABLE = "ej i tabellen"
 IN_TABLE = "i tabellen"
 
 FEEDS = ("aktiv", "arkiverad")  # the municipality's list: open for votes, or not
-STAGES = ("pågår", "klart", "okänt")  # our Läge, for an arkiverad proposal
+STAGES = ("pågår", "klart", "okänt")  # our Läge: under way, done, or unknown
 OUTCOMES = ("ja", "delvis", "nej", "beslutat, okänt utfall", "ej beslutat", "okänt")
 REASONS = ("för få röster", "avvisat", "fel kanal", "okänt skäl")
 
@@ -198,12 +198,11 @@ def feed(voting_open: bool) -> str:
 
 
 def stage(states: frozenset[str]) -> str:
-    """Our Läge for an arkiverad proposal: pågår (beredning), klart (stopped
-    or decided), or okänt when the open states disagree. Empty while aktiv."""
-    if states == frozenset({"röstning"}):
-        return ""
-    named = {"beredning": "pågår", "röstning": "okänt"}
-    return _one({named.get(s, "klart") for s in states}) or "okänt"
+    """Our Läge: pågår (röstning or beredning), klart (stopped or decided),
+    or okänt when the open states disagree. An aktiv proposal is pågår; its
+    feed tells röstning from beredning."""
+    under_way = {"röstning", "beredning"}
+    return _one({"pågår" if s in under_way else "klart" for s in states}) or "okänt"
 
 
 def outcome(states: frozenset[str]) -> str:

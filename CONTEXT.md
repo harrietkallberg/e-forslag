@@ -37,8 +37,8 @@ _Avoid_: Öppen, avslutad (avslutad is also an Etikett); röstning pågår (the 
 _Code_: `feed`, with the values `aktiv` and `arkiverad`
 
 **Läge**:
-Where an arkiverad Förslag is now, read off its Möjliga Tillstånd: pågår (beredning), klart (stopped or decided), or okänt when they disagree. Our reading, not the Kommun's word. Empty while aktiv.
-_Avoid_: Status (the old system's national set), under beredning, avslutad (both also Etiketter)
+Whether a Förslag is still under way, read off its Möjliga Tillstånd: pågår (röstning or beredning), klart (stopped or decided), or okänt when they disagree. Never empty: an aktiv Förslag is pågår. Aktiv or Arkiverad then tells röstning from beredning. Our reading, not the Kommun's word.
+_Avoid_: Status (the old system's national set), under beredning, avslutad (both also Etiketter); reading Läge pågår as the old Status "Röstning pågår"
 _Code_: `stage`
 
 **Utfall**:
