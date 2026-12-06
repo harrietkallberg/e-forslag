@@ -1,0 +1,103 @@
+Väghållaransvar – vem ansvarar för vägen?
+Källa: https://www.trafikverket.se/resa-och-trafik/vag/vem-ansvarar-for-vagen/
+Hämtad: 2026-12-06
+Utdrag: sidans text om ansvarsfördelning och vägtyper; avsnitten om processen för ändrat väghållaransvar utelämnade
+
+Väghållaransvar – vem ansvarar för vägen?
+
+Väghållning handlar om byggande och drift av väg. Staten, via Trafikverket, eller kommuner, vägföreningar/samfällighetsföreningar eller enskilda fastighetsägare är väghållare för olika typer av vägar.
+
+Fördelningen av väghållaransvar ser i korthet ut så här:
+
+Staten genom Trafikverket, ansvarar för de allmänna vägarna. Undantaget är de allmänna vägar som ingår i kommunal väghållning.
+
+Kommunerna förvaltar kommunala gator och vägar.
+
+Enskilda vägar förvaltas av vägföreningar/samfällighetsföreningar eller av enskild fastighetsägare.
+
+En renodlad ansvarsfördelning enligt ovan, bedöms leda till en mer effektiv och rationell väghållning, större tydlighet i ansvarsfördelning samt en mer rättvis kostnadsfördelning mellan kommuner och medborgare.
+
+Vad innebär väghållaransvar?
+
+Väghållning handlar om byggande och drift av väg. Beroende på vilken typ av väg det är finns det olika väghållare som ansvarar för vägen och flera lagstiftningar som reglerar byggande och drift. I länsstyrelsernas kungörelse om vägar framgår vilka vägar som ingår i det allmänna vägnätet.
+
+Vid väghållning ska tillbörlig hänsyn tas till enskilda intressen och till allmänna intressen, såsom trafiksäkerhet, miljöskydd, naturvård och kulturmiljö. En estetisk utformning skall eftersträvas.
+
+En väg ska hållas i ett för samfärdseln tillfredsställande skick genom underhåll, reparation och andra åtgärder.
+
+Trafikverket har ansvar att säkerställa att väghållaransvar överensstämmer med väglagen och att anpassa vägsystemet efter samhällets trafikbehov.
+
+Se väghållare på karta
+
+I NVDB på karta kan du se vilka vägar som ingår i statligt, kommunalt respektive enskilt väghållaransvar. 
+
+NVDB på karta
+
+Zooma in i kartbilden till ett läge där vägarna blir synliga. Sedan väljer du att visa "Väghållare" i menyn under rubriken "Datorprodukter". 
+
+De röda linjerna markerar vägar som ingår i statligt väghållaransvar, de blå linjerna är gator som kommunen ansvarar för och gröna linjer markerar de vägar som ingår i enskilt väghållaransvar.
+
+(NVDB står för Nationell Vägdatabas.)
+
+Trafikverkets regioner är väghållningsmyndigheter
+
+Trafikverkets regioner är väghållningsmyndigheter som utreder väghållaransvar samt ansöker om förändrat väghållaransvar hos Trafikverkets centrala funktion Juridik och planprövning.
+
+Beslut om förändrat väghållaransvar av det allmänna vägnätet tas av Trafikverkets centrala funktion Juridik och Planprövning. Undantaget är när en kommun för första gången beslutas bli väghållare för en allmän väg, vilket enligt väglagen beslutas av regeringen.
+
+Förutsättningarna för förändring av en allmän väg till enskild och av en enskild väg till allmän regleras i 21 och 25 § väglagen (1971:948).
+
+Översyn kommunala väghållningsområdesgränser
+
+Trafikverket ser kontinuerligt över kommunala väghållningsområdesgränser i samarbete med kommunerna.
+
+Inom ett kommunalt väghållningsområde har kommunen väghållaransvaret enligt väglagen (1971:948). Idag är drygt 200 av landets 290 kommuner egna väghållare enligt väglagen.
+
+Syftet med översyn är att upprätthålla en samhällsekonomisk och rationell fördelning av väghållningen utifrån gällande lagstiftning. Väghållningsområdet bör omfatta;
+
+Planlagt område i tätorten.
+
+Områden i och intill tätorten som planeras för exploatering inom de närmaste åren (3-5 år).
+
+Planlagda områden i tätortens närhet bör prövas utifrån önskemål om rationell väghållning.
+
+Statistik för väghållaransvarsärenden
+
+Här hittar du statistik över förändrat väghållaransvar sedan 2010:  
+
+Statistik för väghållaransvarsärenden
+
+Frågor och svar om väghållare
+
+ 
+Vägnätet består av
+
+allmänna vägar
+
+kommunala gator
+
+enskilda vägar
+
+Allmän väg
+
+Allmän väg definieras enligt väglagen (1971:948) enligt följande;
+
+Allmän väg är, förutom väg som anläggs enligt denna lag eller enligt lagen förändras till allmän, sådan för allmän samfärdsel upplåten väg som av ålder ansetts som allmän eller enligt äldre bestämmelser anlagts som eller förändrats till allmän och som vid denna lags ikraftträdande hålls av staten eller en kommun.
+
+Stat eller kommun är väghållare för allmänna vägar. Regeringen kan besluta att en kommun ska vara väghållare för allmänna vägar inom kommunen eller vissa delar eller vägar inom kommunen.
+
+Kommunal gata
+
+Inom tätorter med detaljplan finns gator som utgör allmän plats. Här ansvarar normalt kommunen för väghållningen.
+
+Ensilkd väg
+
+Enskild väg är väg som inte är allmän eller gata. Väghållare för enskilda vägar är de fastigheter som har nytta av vägarna. För förvaltningen av dessa svarar ofta någon form av organisation, samfällighetsförening eller delägarförvaltning, som omfattar berörda fastighetsägare. Delar av det enskilda vägnätet kan under vissa villkor få bidrag till väghållningen från stat och/eller kommun.
+
+Laggrunden för väghållning regleras i huvudsak i följande tre lagar
+
+Väghållning av allmänna vägar, enligt Väglagen 1971:948
+
+Gatuhållning, enligt Plan- och bygglagen 2010:900
+
+Väghållning av enskilda vägar, enligt Anläggningslagen 1973:1149.
