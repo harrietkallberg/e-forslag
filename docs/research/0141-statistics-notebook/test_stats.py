@@ -183,8 +183,8 @@ def test_stage_outcome_and_reason_are_read_off_the_states(text, stage, outcome, 
     assert (stats.stage(states), stats.outcome(states), stats.reason(states)) == (stage, outcome, reason)
 
 
-def test_an_aktiv_proposal_has_no_stage_and_is_not_decided():
-    assert stats.stage(S("röstning")) == ""
+def test_an_aktiv_proposal_is_under_way_and_not_decided():
+    assert stats.stage(S("röstning")) == "pågår"
     assert stats.outcome(S("röstning")) == "ej beslutat"
 
 
