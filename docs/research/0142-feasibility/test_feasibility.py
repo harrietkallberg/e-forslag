@@ -552,3 +552,14 @@ def test_an_empty_merge_answer_keeps_every_word(tmp_path):
     grades = graded_with(tmp_path, "rondell")
     _, rows = merge_with(tmp_path, grades, [])
     assert rows[0]["merged_into"] == "rondell"
+
+
+def test_the_agreement_report_names_each_field_in_swedish(tmp_path):
+    out = tmp_path / "agreement.csv"
+    g.write_agreement({axis: (1, 2) for axis in g.REVIEWED}, out)
+
+    with out.open(encoding="utf-8", newline="") as f:
+        rows = list(csv.reader(f))
+
+    assert rows[0] == ["axis", "marked", "yes", "share_yes"]
+    assert [r[0] for r in rows[1:]] == ["kostnad", "tid", "Rådighet", "Gäller", "Kortbeskrivning", "Nyckelord"]
