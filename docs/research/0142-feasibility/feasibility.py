@@ -70,6 +70,11 @@ SCALES = {
 }
 AXES = tuple(SCALES)
 REVIEWED = AXES + ("area", "short_description", "keywords")  # what the sample review marks
+# How each reviewed field is named in the report: values are Swedish (PCR-0002).
+REVIEWED_NAMES = {
+    "cost": "kostnad", "time": "tid", "authority": "Rådighet",
+    "area": "Gäller", "short_description": "Kortbeskrivning", "keywords": "Nyckelord",
+}
 NEEDS_OTHER_BODY = ("delvis", "utanför")
 
 ANSWER_FIELDS = (
@@ -543,7 +548,7 @@ def write_agreement(result: dict[str, tuple[int, int]], path: Path) -> None:
         w = csv.writer(f)
         w.writerow(["axis", "marked", "yes", "share_yes"])
         for axis, (yes, marked) in result.items():
-            w.writerow([axis, marked, yes, f"{yes / marked:.2f}" if marked else ""])
+            w.writerow([REVIEWED_NAMES[axis], marked, yes, f"{yes / marked:.2f}" if marked else ""])
 
 
 # --- merging Nyckelord ---------------------------------------------------
@@ -641,7 +646,7 @@ def main(argv: list[str] | None = None) -> int:
         write_agreement(result, AGREEMENT_PATH)
         for axis, (yes, marked) in result.items():
             share = f"{yes / marked:.0%}" if marked else "–"
-            print(f"{axis}: {yes}/{marked} ja ({share})")
+            print(f"{REVIEWED_NAMES[axis]}: {yes}/{marked} ja ({share})")
         print(f"Sparat i {AGREEMENT_PATH.name}")
         return 0
     except RunFailed as e:
