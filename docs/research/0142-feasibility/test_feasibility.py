@@ -113,7 +113,7 @@ def test_cannot_judge_is_allowed_on_any_axis():
         {"key": "a-1/999"},
         {"area": "Lekplatser"},
         {"area": ""},
-        {"short_description": " ".join(["ord"] * 19)},
+        {"short_description": " ".join(["ord"] * 7)},
         {"short_description": " ".join(["ord"] * 41)},
         {"short_description": ""},
     ],
@@ -435,8 +435,8 @@ def test_prompt_id_changes_with_the_areas_file(tmp_path):
 # --- the short_description ---------------------------------------------------------
 
 
-def test_short_description_of_20_and_40_words_passes():
-    for n in (20, 40):
+def test_short_description_of_8_and_40_words_passes():
+    for n in (8, 40):
         row = good_row("a-1/2", short_description=" ".join(["ord"] * n))
         assert g.check_row(row, {"a-1/2": True}, SOURCES, AREAS) == []
 

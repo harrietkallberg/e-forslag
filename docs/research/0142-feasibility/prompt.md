@@ -17,7 +17,7 @@ Användaren skickar med `keywords_so_far`: de nyckelord som redan används, de v
 
 ## Kortbeskrivning
 
-När ett Förslag har `"describe": true` skriver du i `short_description` en neutral kortbeskrivning på svenska om **20–40 ord**: vad förslagsställaren vill att kommunen ska göra, och var om det framgår. Lägg inte till egna värderingar eller bedömningar. När `"describe": false` lämnar du `short_description` tom: kommunen har redan publicerat en sammanfattning som Förslagets text.
+När ett Förslag har `"describe": true` skriver du i `short_description` en neutral kortbeskrivning på svenska om **8–40 ord**: vad förslagsställaren vill att kommunen ska göra, och var om det framgår. Ett kort Förslag får en kort kortbeskrivning: fyll inte ut, och skriv aldrig mer än Förslaget självt säger. Lägg inte till egna värderingar eller bedömningar. När `"describe": false` lämnar du `short_description` tom: kommunen har redan publicerat en sammanfattning som Förslagets text.
 
 ## Genomförbarhet
 

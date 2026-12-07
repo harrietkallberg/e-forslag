@@ -52,7 +52,8 @@ MERGES_PATH = HERE / "keyword-merges.csv"
 # Göteborg publishes a sammanfattning as each Förslag's text, so we write no
 # Kortbeskrivning of our own for its Förslag.
 SHORT_DESCRIPTION_GIVEN = {"goteborg-1480"}
-SHORT_DESCRIPTION_WORDS = (20, 40)
+# A short Förslag gets a short Kortbeskrivning: the floor is one full sentence.
+SHORT_DESCRIPTION_WORDS = (8, 40)
 
 KEYWORDS_MAX = 3
 KEYWORD_MAX_WORDS = 2

@@ -25,7 +25,7 @@ Every axis can also be `kan inte bedömas` when a Förslag is too vague to judge
 ## Gäller and Kortbeskrivning
 
 - **Gäller:** exactly one label from `data/galler.json` (10 labels, `Övrigt/Annat` when none fits). The labels are sent in the system prompt, and an answer with any other label is refused.
-- **Kortbeskrivning:** 20–40 words, neutral, saying what the Förslag asks the Kommun to do. It is called Kortbeskrivning, not sammanfattning, so it is never confused with the sammanfattning Göteborg publishes as each Förslag's text. Göteborg's Förslag get no Kortbeskrivning, and theirs must be empty.
+- **Kortbeskrivning:** 8–40 words, shorter when the Förslag is short and never padded, neutral, saying what the Förslag asks the Kommun to do. It is called Kortbeskrivning, not sammanfattning, so it is never confused with the sammanfattning Göteborg publishes as each Förslag's text. Göteborg's Förslag get no Kortbeskrivning, and theirs must be empty.
 
 ## Nyckelord
 
