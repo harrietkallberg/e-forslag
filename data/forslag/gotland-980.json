@@ -1095,13 +1095,13 @@
     "attachments": [],
     "body": "Jag föreslår att Region Gotland beslutar att inte använda bilder skapade av AI i sin kommunikation.\nI tider av osäkerhet och desinformation är det viktigt att medborgarna kan lita på att den information som Region Gotland delar är äkta, autentisk och går att lita på. Användandet av AI-genererade bilder kan vilseleda, skapa förvirring och skada förtroendet för Region Gotland som avsändare.\nDet råder därtill stora oklarheter kring hur upphovsrätten fungerar för AI-skapade verk, både när det kommer till det skapade materialet och hur AI-modellerna har tränats på upphovsrättsskyddat material. Region Gotland bör värna det mänskliga skapandet och mellanmänskliga relationer.",
     "end_date": "2026-12-06",
-    "etikett": null,
+    "etikett": "Vidare för beslut",
     "id": "218938",
     "link": "https://etjanst.gotland.se/forslag/show/218938",
     "recipient": null,
     "title": "Förbjud AI-bilder i Region Gotlands kommunikation",
     "votes": 163,
-    "voting_open": true
+    "voting_open": false
   },
   {
     "attachments": [],
@@ -1124,7 +1124,7 @@
     "link": "https://etjanst.gotland.se/forslag/show/220223",
     "recipient": null,
     "title": "Minska risken för trafikolyckor i Smittenslund.",
-    "votes": 19,
+    "votes": 30,
     "voting_open": true
   },
   {
@@ -1141,7 +1141,7 @@
     "link": "https://etjanst.gotland.se/forslag/show/220849",
     "recipient": null,
     "title": "Skjut upp avveckling av Vänge skola och förskola",
-    "votes": 174,
+    "votes": 188,
     "voting_open": true
   },
   {
@@ -1166,7 +1166,7 @@
     "link": "https://etjanst.gotland.se/forslag/show/220856",
     "recipient": null,
     "title": "Målade cykelfält på Visbys huvudgator",
-    "votes": 52,
+    "votes": 53,
     "voting_open": true
   },
   {
@@ -1178,7 +1178,7 @@
     "link": "https://etjanst.gotland.se/forslag/show/221200",
     "recipient": null,
     "title": "Pilotprojekt för barn och unga på norr",
-    "votes": 62,
+    "votes": 63,
     "voting_open": true
   }
 ]
