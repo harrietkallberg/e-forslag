@@ -1952,17 +1952,14 @@
   {
     "attachments": [],
     "body": "Ungdomar är landsbygdens framtid, och för att de ska kunna bo kvar i sin hemmiljö krävs god tillgänglighet. Med förbättrade kollektivtrafiklösningar kan unga enkelt nå gymnasieskolor, universitet och nöjen i regionens större städer utan att vara beroende av bil eller körkort. På samma sätt är tillgängligheten avgörande för barnfamiljer och unga vuxna som söker ett naturnära boende. En pendelstation gör det möjligt att kombinera det hållbara landsbygdslivet med ett modernt arbetsliv och studier ? vilket gör Fågelsta till en levande och attraktiv plats att växa upp, bo och verka på genom hela livet.",
-    "ej_langre_listad": {
-      "last_seen": null
-    },
     "end_date": "2026-12-04",
-    "etikett": null,
+    "etikett": "Under behandling",
     "id": "42304",
     "link": "https://etjanst.motala.se/forslag/show/42304",
     "recipient": null,
     "title": "Pendelstation i Fågelsta",
-    "votes": 213,
-    "voting_open": true
+    "votes": 214,
+    "voting_open": false
   },
   {
     "attachments": [],
@@ -2062,7 +2059,7 @@
     "link": "https://etjanst.motala.se/forslag/show/44064",
     "recipient": null,
     "title": "Ombyggnad av drottningplan pga olycksrisk",
-    "votes": 2,
+    "votes": 3,
     "voting_open": true
   },
   {

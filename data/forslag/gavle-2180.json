@@ -8258,13 +8258,13 @@
     ],
     "body": "Jag vill föreslå att placera ett Utegym i Bönan .vi är många som både går och springer här och vill hålla oss i form gammal som ung. Det som idag står vid ICA- Strömsbro skulle passa det är rejält och funktionellt. Plats kan vi fundera på men det borde vara centralt och öppet för alla.",
     "end_date": "2026-12-06",
-    "etikett": null,
+    "etikett": "Utreds ej, för få röster",
     "id": "509775",
     "link": "https://sjalvservice.gavle.se/forslag/show/509775",
     "recipient": null,
     "title": "Utegym I Bönan",
     "votes": 3,
-    "voting_open": true
+    "voting_open": false
   },
   {
     "attachments": [
@@ -8275,13 +8275,13 @@
     ],
     "body": "Stort behov av ny cirkulationsplats där Gävlebrovägen ansluter till Skogmursvägen. Långa köer främst vid 16 som orsakar insidesomkörningar och långa väntetider för trafiken från Gävlebrovägen. Potentiellt farligt då bilar som avser svänga ut på Skogmur riskerar att krocka med de som kör om väntande bilar på insidan som väntar på vänstersväng.",
     "end_date": "2026-12-06",
-    "etikett": null,
+    "etikett": "Utreds ej, för få röster",
     "id": "509915",
     "link": "https://sjalvservice.gavle.se/forslag/show/509915",
     "recipient": null,
     "title": "Cirkulationsplats Andersberg",
     "votes": 9,
-    "voting_open": true
+    "voting_open": false
   },
   {
     "attachments": [],
@@ -8360,7 +8360,7 @@
     "link": "https://sjalvservice.gavle.se/forslag/show/513838",
     "recipient": null,
     "title": "övergångsställe vid kristinaplans busshållsplats",
-    "votes": 111,
+    "votes": 112,
     "voting_open": true
   },
   {
@@ -8497,7 +8497,7 @@
     "link": "https://sjalvservice.gavle.se/forslag/show/518636",
     "recipient": null,
     "title": "Hundgård i NORRSUNDET",
-    "votes": 40,
+    "votes": 41,
     "voting_open": true
   },
   {
@@ -8509,7 +8509,7 @@
     "link": "https://sjalvservice.gavle.se/forslag/show/518716",
     "recipient": null,
     "title": "Digitalt skol-busskort",
-    "votes": 2,
+    "votes": 3,
     "voting_open": true
   },
   {
@@ -8551,6 +8551,18 @@
     "recipient": null,
     "title": "Folkomröstning om Kärnkraft i Gävle",
     "votes": 126,
+    "voting_open": true
+  },
+  {
+    "attachments": [],
+    "body": "En busshållplats på Valbovägen, strax före Nybokrysset, (i riktning mot Köpcentrum) medför problem och irritation.\nDen här busshållplatsen är placerad i en \"midja\" mitt på Valbovägen. Biltrafikanter kan inte mötas i denna midja utan måste stanna och vänta in varandra. Det fungerar inte vid köbildning och medför risk för proppbildning i korsningen med trafikljus.\nNär t ex en olycka inträffat på E16, skapas långa köer, även på Valbovägen.\nDet vore bra om busshållplatsen kunde byggas om och breddas, så att det blev en riktig plats för bussen vid sidan om Valbovägen.",
+    "end_date": "2027-02-05",
+    "etikett": null,
+    "id": "520919",
+    "link": "https://sjalvservice.gavle.se/forslag/show/520919",
+    "recipient": null,
+    "title": "Busshållplats på Valbovägen",
+    "votes": 0,
     "voting_open": true
   },
   {
