@@ -87,7 +87,7 @@ _Avoid_: Ämne, tagg, kategori
 _Code_: `keywords` (one is a `keyword`)
 
 **Kortbeskrivning**:
-Our 20–40 word description of what a Förslag asks the Kommun to do. Göteborg's Förslag have none: the text Göteborg publishes is already its own sammanfattning.
+Our 8–40 word description of what a Förslag asks the Kommun to do. Göteborg's Förslag have none: the text Göteborg publishes is already its own sammanfattning.
 _Avoid_: Sammanfattning, summary (Göteborg's word for its own published text)
 _Code_: `short_description`
 
