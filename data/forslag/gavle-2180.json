@@ -2480,6 +2480,9 @@
       }
     ],
     "body": "Det är alltid stopp i trafiken på staketgatan\nBorde kunna tima trafikljusen bättre för bättre trafik flöde, blir oftast stopp o sen kan 3 fordon åka o sen stopp vid nästa trafikljus,\nIbland med fordon stående mitt i korsningen",
+    "ej_langre_listad": {
+      "last_seen": "2026-12-07"
+    },
     "end_date": "2024-12-16",
     "etikett": "Utreds ej, för få röster",
     "id": "349495",
@@ -8287,13 +8290,13 @@
     "attachments": [],
     "body": "Det förefaller sig orimligt att priserna stiger för besökare på Fjärran Höjder badhus. Ex är entré för enkom utebadet borttaget och man behöver betala entré för hela anläggningen. Det går som ett \"äventyrsbad\" men ALLA vet att så inte är fallet. Hade det varit ett äventyrsbad (läs minst 3 höga/större, rutschbanor, en fors, en grotta, en påkostad barnavdelning mm) hade priset varit legitimt. Det skyller på att det ska renoveras och att det är dyrare att driva osv men i ärlighetens namn. Duscharna är kalla, det är hårda strålar som står åt alla håll, det är kö till duscharna, det är skitiga omklädningsrum, det är kalla bassänger. Människor intar bubbelpoolerna och relaxen, det är dyrt fik.... Det är som att Gävle kommun inte vill att barnfamiljer eller invånarna ska kunna bada eller njuta av det. Det förefaller sig också orimligt att Gävle inte kan erbjuda ett badhus likt Borlänge har. Vi är ändå en stor stad. Att samverka och kunna erbjuda turismen BRA äventyrsbad med ex järnvägmuseum.",
     "end_date": "2026-12-07",
-    "etikett": null,
+    "etikett": "Utreds ej, för få röster",
     "id": "510335",
     "link": "https://sjalvservice.gavle.se/forslag/show/510335",
     "recipient": null,
     "title": "Skapa ett ÄVENTYRSBAD med lägre kostnader",
     "votes": 39,
-    "voting_open": true
+    "voting_open": false
   },
   {
     "attachments": [
@@ -8360,7 +8363,7 @@
     "link": "https://sjalvservice.gavle.se/forslag/show/513838",
     "recipient": null,
     "title": "övergångsställe vid kristinaplans busshållsplats",
-    "votes": 112,
+    "votes": 116,
     "voting_open": true
   },
   {
@@ -8497,7 +8500,7 @@
     "link": "https://sjalvservice.gavle.se/forslag/show/518636",
     "recipient": null,
     "title": "Hundgård i NORRSUNDET",
-    "votes": 41,
+    "votes": 42,
     "voting_open": true
   },
   {
@@ -8509,7 +8512,7 @@
     "link": "https://sjalvservice.gavle.se/forslag/show/518716",
     "recipient": null,
     "title": "Digitalt skol-busskort",
-    "votes": 3,
+    "votes": 4,
     "voting_open": true
   },
   {
@@ -8550,7 +8553,7 @@
     "link": "https://sjalvservice.gavle.se/forslag/show/520752",
     "recipient": null,
     "title": "Folkomröstning om Kärnkraft i Gävle",
-    "votes": 126,
+    "votes": 130,
     "voting_open": true
   },
   {
@@ -8562,7 +8565,7 @@
     "link": "https://sjalvservice.gavle.se/forslag/show/520919",
     "recipient": null,
     "title": "Busshållplats på Valbovägen",
-    "votes": 0,
+    "votes": 2,
     "voting_open": true
   },
   {

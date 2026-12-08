@@ -1229,7 +1229,7 @@
     "link": "https://sjalvservice.lerum.se/forslag/show/142850",
     "recipient": null,
     "title": "Skapa en e-tjänst där invånare enkelt kan rapportera boplatser för vildsvin och skador från dem",
-    "votes": 135,
+    "votes": 136,
     "voting_open": true
   },
   {
@@ -1241,6 +1241,18 @@
     "link": "https://sjalvservice.lerum.se/forslag/show/143624",
     "recipient": null,
     "title": "Hundrastgård vid Hulan",
+    "votes": 0,
+    "voting_open": true
+  },
+  {
+    "attachments": [],
+    "body": "Vi ungdomar vill ha ett Kulturhus!\nUnder många år har politikerna lovat oss ett Kulturhus i Lerum, vilket ännu inte finns. Under tiden det pratats om ett hus är vi, Kulturskolans elever, i tillfälliga paviljonger och på tillfälliga platser för våra fritidsaktiviteter. Lokalerna är inte anpassade och bland annat är det mycket ljudläckage mellan rummen vilket stör undervisningen. Nu tycker vi att det är dags att vi ungdomar får en trygg plats där vi kan utvecklas på vår fritid. Vi vill behandlas på samma sätt som ungdomar som väljer sport istället för kultur. Sportanläggningar prioriteras mycket högre än oss. Nu vill vi också bli prioriterade.",
+    "end_date": "2027-01-07",
+    "etikett": null,
+    "id": "144647",
+    "link": "https://sjalvservice.lerum.se/forslag/show/144647",
+    "recipient": null,
+    "title": "Kulturhus i Lerum!",
     "votes": 0,
     "voting_open": true
   }

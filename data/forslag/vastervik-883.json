@@ -2424,7 +2424,48 @@
     "link": "https://minasidor.vastervik.se/forslag/show/51186",
     "recipient": null,
     "title": "Hundrastgård i stadsparken",
-    "votes": 47,
+    "votes": 49,
+    "voting_open": true
+  },
+  {
+    "attachments": [
+      {
+        "name": "IMG_9333.png",
+        "url": "https://minasidor.vastervik.se/forslag/file/52020/0"
+      }
+    ],
+    "body": "Mitt förslag är att Västerviks kommun inför en tradition liknande den som finns i Kalmar, där vattentornet lyses upp på ett särskilt sätt när ett barn föds.\nI Kalmar får nyblivna föräldrar möjlighet att själva aktivera belysningen genom att trycka på en knapp på sjukhuset. På så sätt uppmärksammas och välkomnas varje ny invånare till staden.\nEtt liknande initiativ i Västervik skulle vara ett fint och positivt sätt att fira nyfödda barn.",
+    "end_date": "2027-03-07",
+    "etikett": null,
+    "id": "52020",
+    "link": "https://minasidor.vastervik.se/forslag/show/52020",
+    "recipient": null,
+    "title": "Nyfödda firas med belysning på vattentornet",
+    "votes": 4,
+    "voting_open": true
+  },
+  {
+    "attachments": [],
+    "body": "Hej! Jag skulle gärna vilja att ni köper upp Sjöbrisvägen 8-10 och gör en lekplats med en fotbollsplan. Ingen kommer köpa de tomterna med den utsikten från lägenhetshuset intill samt alla streckade linjer på tomterna. Det finns även en tragisk gunga på andra sidan lägenhetshuset men den ger mer intryck av en död stad än något man vill ta sina barn till, den hade dock gått att ge lite kärlek till. Ni förstår om ni ser den.\nJa, det finns en lekplats utanför fängelset men den miljön vill man ju självklart inte vara i med sina barn och är väldigt malplacerad med tanke på vart bostadshusen ligger, såvida den inte är avsedd till anställda på kriminalvården på deras lunchrast.",
+    "end_date": "2027-03-08",
+    "etikett": null,
+    "id": "52342",
+    "link": "https://minasidor.vastervik.se/forslag/show/52342",
+    "recipient": null,
+    "title": "Lekplats Gertrudsvik",
+    "votes": 0,
+    "voting_open": true
+  },
+  {
+    "attachments": [],
+    "body": "Hej,\nJag vill lämna ett förslag om att utöka möjligheten till källsortering i Blackstad, förslagsvis i anslutning till Blackstadskolan.\nI dagsläget behöver vi boende i området åka ända till återvinningscentralerna i Gamleby eller Ankarsrum för att lämna kartong och plast när det blir för mycket. Det medför många onödiga bilresor och tar mycket tid i vardagen.\nGenom att placera ut containrar för sortering vid skolan där många av oss ändå passerar dagligen i samband med lämning, hämtning eller andra ärenden skulle det bli betydligt enklare att sortera rätt. Förslagsvis kan dessa placeras på en avgränsad del av parkeringen för att inte störa skolverksamheten.\nEn lokal sorteringsmöjlighet här skulle:\n- Minska bilåkandet och klimatpåverkan.\n- Öka andelen korrekt sorterat avfall i kommunen.\n- Underlätta vardagen för oss som bor på orten.\nHoppas ni vill titta närmare på möjligheten att genomföra detta!",
+    "end_date": "2027-03-08",
+    "etikett": null,
+    "id": "52351",
+    "link": "https://minasidor.vastervik.se/forslag/show/52351",
+    "recipient": null,
+    "title": "Källsortering i Blackstad",
+    "votes": 0,
     "voting_open": true
   }
 ]
