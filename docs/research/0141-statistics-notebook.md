@@ -42,11 +42,36 @@ The middle case assumes Kommuner with unclear Etiketter decide like those with c
 The Etikett stands in every case, so none of these moves a figure in sections 3–5. An Etikett "Avvisat" at a few votes is not counted: avvisat stops a Förslag before the vote.
 *Figures:* the appendix table, with years and votes ÷ Tröskel.
 
+## Findings from the grades (sections 6–10)
+
+Sections 6–10 add the grades from #142 ([`0142-feasibility.md`](0142-feasibility.md)): Gäller, Nyckelord, kostnad, tid and Rådighet for every Förslag, our judgement from its text. A sample review of 100 accepted 99–100 % of them on every axis (Appendix C). These findings are from the data as of 2026-12-09 (8,201 Förslag, 8,196 graded; the 5 newest are not graded yet). The notebook was re-run then, so its sections 1–5 have moved by a few Förslag from the figures above.
+
+**8. What the Förslag ask for is mostly streets, traffic and leisure (section 6).** Trafik och kommunikationer, Kultur och fritid and Gata, park och lekplatser make up 73 % of the Förslag. The most common Nyckelord are cykelväg (515), belysning (354), lekplats (334), hundrastgård (289) and kollektivtrafik (280). The mix is broadly the same in the Kommuner with at least 30 Förslag, Göteborg included; a few small ones stand out, such as Härjedalen (Skola och utbildning) and Tierp (Kultur och fritid).
+*Figures:* Förslag per Gäller; the 25 most common Nyckelord, each with its usual Gäller; Gäller per Kommun as a heatmap.
+
+**9. Most Förslag look feasible for the Kommun on its own (section 7).** 78 % lie wholly within the Kommun's Rådighet and 19 % partly. When another body is needed, it is most often Trafikverket (528), then a region or its public transport (408) and private owners (300). 59 % are graded under 1 Mkr and 62 % doable within a year. Kostnad is the least certain axis: it cites a source almost nowhere, and the sample review's notes hesitated most there.
+*Figures:* kostnad, tid and Rådighet for all Förslag; kostnad and Rådighet per Gäller; who else is needed.
+
+**10. Cheap Förslag do not reach the Tröskel more often (section 8).** 31 % of 7,812 Förslag reach it. Those graded under 100 tkr reach it least often of the four cost bands (25 %, against 33–36 % for the others). By Gäller, it goes from 42 % (Skola och utbildning) to 21 % (Trygghet och säkerhet), and leaving Göteborg out changes little. Nyckelord spread wider: ishall, idrottshall and förskola reach it in over half the cases, hundlatrin, spårvagn and nedskräpning in about one in ten. One possible reading, not tested: Förslag that rally an existing group (a sports club, parents) gather votes, and small fixes do not.
+*Caveat:* how many reach the Tröskel mostly reflects where each Kommun sets it (finding 2), so these compare Förslag within the same mix of Kommuner, not how good a Förslag is.
+*Figures:* the share reaching the Tröskel per Gäller, with and without Göteborg; per kostnad, tid and Rådighet; the twelve Nyckelord with the highest and lowest share.
+
+**11. The Kommuner's beslut agree with our cost grade (section 9).** Of the 576 Förslag whose Etikett says which beslut they got, 122 (21 %) got ja or delvis. 19 % of those graded under 100 tkr got a ja, against 2 % of those över 10 Mkr (2 of 88); ja goes down step by step with cost. Ja or delvis went to 23 % of those wholly within the Kommun's Rådighet and 16 % of those partly within it. This is a check of the grades from outside: the Kommuner and the grades agree on what is hard.
+*Caveat:* the Kommuner whose Etiketter say which beslut are not a random draw, so this holds for these 576, not for every Förslag.
+*Figures:* beslut per kostnad, tid and Rådighet; beslut per Gäller.
+
+**12. The 71 that surely got a ja (section 10)** are mostly within the Kommun's Rådighet (89 %) and cheap (65 % under 1 Mkr), and more often Kultur och fritid than the rest (35 % against 26 %). The notebook lists all 71 with their Kortbeskrivning, ready as examples for the page.
+*Figures:* the profile beside every other arkiverad Förslag; the list.
+
+**Appendix C** has the sample review with its intervals, and the grades by prompt version. The prompt changed once during the run, only in the Kortbeskrivning's length. The two versions graded different Kommuner, so the differences between them (twice the share över 10 Mkr under the earlier one) most likely come from which Kommuner each graded; the data cannot rule out an effect of the prompt.
+
 ## Next steps
 
 - **Read each new Etikett.** When the nightly fetch brings one in, add a row to `label-states.csv`, review it, and re-run the notebook. The Etikett figures are marked unreviewed until every Etikett in use is reviewed.
 - **A Tröskel with dates** (#156, low priority). Östersund, Västervik and Lerum have changed their Tröskel (finding 7). Östersund is handled by a stopgap in `stats.py`; the fix is a Tröskel with dates in `data/kommuner.json`, and the dates of Västervik's and Lerum's changes.
-- **Choose the page's figures** in #136's closing grill. Rådighet, Gäller and Nyckelord join once the #142 run and its sample review are done, in the same form: a table, a figure and an Insikt.
+- **Review the Nyckelord merges** in `0142-feasibility/keyword-merges.csv` (43 proposed, touching 49 Förslag) and re-run the notebook. They don't move the most common Nyckelord, only the long tail.
+- **Grade new Förslag** as the nightly fetch brings them in (`python feasibility.py grade`), then re-run.
+- **Choose the page's figures** in #136's closing grill, now with sections 6–10 in the same form: a figure, its population and an Insikt.
 
 ## Running it
 
