@@ -992,8 +992,8 @@ def decision_footnote(dec: pd.DataFrame) -> str:
         )
     if {"inom", "delvis"} <= set(by_authority.index):
         text += (
-            f" Bland dem helt inom kommunens rådighet {_share(by_authority['inom'])}, bland dem "
-            f"där någon annan också behövs {_share(by_authority['delvis'])}."
+            f" Ja eller delvis fick {_share(by_authority['inom'])} av dem helt inom kommunens rådighet "
+            f"och {_share(by_authority['delvis'])} av dem där någon annan också behövs."
         )
     return text + (
         f" De {len(sure)} som säkert fick ja ligger till {inside} inom kommunens rådighet, "
