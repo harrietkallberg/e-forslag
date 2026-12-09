@@ -4,7 +4,7 @@
 
 Input to the statistics notebook (#136): how realistic each Förslag is to carry out, judged by this project. The same call also puts each Förslag under one Gäller, gives it one to three Nyckelord and writes a Kortbeskrivning, since Claude is reading the Förslag anyway. All of it is our judgement, not the Kommun's (ADR-0012), and it lives in [`0142-feasibility/grades.csv`](0142-feasibility/) beside the run that makes them.
 
-**Status:** the run is built and tested, and the source list is filled (below). Nothing is graded yet. No figure may use the grades until the sample review below is done.
+**Status:** every Förslag in the data as of 2026-12-08 is graded (8,196, by claude-opus-5-5, 2026-12-06 to 2026-12-09), and the sample review is done (below): every axis may be used in figures. The Nyckelord merges are proposed in `keyword-merges.csv` and await review; until then, figures use only the most common Nyckelord.
 
 ## What gets graded
 
@@ -86,7 +86,24 @@ Tests: `python -m pytest` in the same folder.
 
 ## Sample review
 
-Not done yet.
+Done by Harriet on 2026-12-09: 100 Förslag drawn with seed 142 ([`review.csv`](0142-feasibility/review.csv)), each grade marked ja (acceptable) or nej, result in [`agreement.csv`](0142-feasibility/agreement.csv).
+
+| Axis | Marked | ja | Share |
+|---|---|---|---|
+| kostnad | 100 | 99 | 99 % |
+| tid | 100 | 100 | 100 % |
+| Rådighet | 100 | 100 | 100 % |
+| Gäller | 100 | 100 | 100 % |
+| Kortbeskrivning | 77 | 77 | 100 % (Göteborg's 23 have none) |
+| Nyckelord | 100 | 100 | 100 % |
+
+The sample covers both prompt versions of the run (53 Förslag graded with `80c0ed04f57b`, 47 with `ed3fb6d77515`).
+
+**What the notes say.**
+- **Kostnad is the least certain axis.** The one nej is a kostnad: a cykelbana and skidspår from Forsbacka to Sandviken graded över 10 Mkr, with the note that the stretch is about 7.4 km. Four more notes, on grades marked ja, say the kostnad depends on the ambition of the Förslag, or could be judged with more to go on (past spending, a map). Kostnad has a source in 7 of 8,196 rows, so it is a judgement throughout, and a figure should say so.
+- **Gäller has a soft border between Trafik och kommunikationer and Miljö och hälsa.** Two Förslag (cleaner air on Gotland, banning through traffic on a street in Norrköping) could go under either. Both were marked ja.
+
+**How far it carries.** At 100 Förslag, 99 % ja puts the true share very likely above 95 %. The review asked whether each grade is acceptable, with Claude's grade in view, not whether a second reader would have given the same grade independently. A figure can rest on it, and should say it that way.
 
 ## Out of scope
 
