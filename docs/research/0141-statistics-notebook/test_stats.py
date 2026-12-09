@@ -570,3 +570,208 @@ def test_the_vocabulary_footnote_says_how_many_pagar_ones_have_no_usable_end_dat
     assert stats.vocabulary_footnote(df, as_of=date(2026, 12, 1)).endswith(
         "i median 18 månader sedan omröstningen slutade, och 1 av 1 i mer än ett år "
         "(2 saknar ett slutdatum före i dag). Många av de Etiketterna har troligen aldrig uppdaterats.")
+
+
+# --- the grades from #142 ------------------------------------------------
+
+
+def write_grades(tmp_path, rows, merges=None):
+    path = tmp_path / "grades.csv"
+    fields = ["key", "area", "short_description", "keywords", "cost", "time", "authority",
+              "authority_other", "prompt"]
+    with path.open("w", encoding="utf-8", newline="") as f:
+        import csv
+        w = csv.DictWriter(f, fieldnames=fields)
+        w.writeheader()
+        for row in rows:
+            w.writerow({"area": "Kultur och fritid", "short_description": "", "cost": "under 100 tkr",
+                        "time": "under 1 år", "authority": "inom", "authority_other": "",
+                        "prompt": "p", **row})
+    merges_path = tmp_path / "keyword-merges.csv"
+    if merges is not None:
+        lines = ["keyword,count,merged_into,reviewed"] + [",".join(m) for m in merges]
+        merges_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    return path, merges_path
+
+
+def test_load_grades_applies_only_reviewed_merges_and_drops_repeats(tmp_path):
+    grades, merges = write_grades(tmp_path, [
+        {"key": "a-1/1", "keywords": "pingisbord; bordtennisbord; ridväg"},
+    ], merges=[("pingisbord", "3", "bordtennisbord", "ja"), ("ridväg", "3", "ridslinga", "")])
+
+    loaded = stats.load_grades(grades, merges)
+
+    assert loaded.loc[0, "keywords"] == ("bordtennisbord", "ridväg")
+
+
+def test_load_grades_without_a_merge_file_keeps_the_raw_words(tmp_path):
+    grades, merges = write_grades(tmp_path, [{"key": "a-1/1", "keywords": "lekplats"}])
+
+    assert stats.load_grades(grades, merges).loc[0, "keywords"] == ("lekplats",)
+
+
+def test_add_grades_marks_the_proposals_the_run_has_not_reached():
+    df = pd.DataFrame({"municipality_id": ["a-1", "a-1"], "id": ["1", "2"]})
+    grades = pd.DataFrame({"key": ["a-1/1"], "area": ["Kultur och fritid"]})
+
+    merged, left_out = stats.add_grades(df, grades)
+
+    assert list(merged["graded"]) == [True, False]
+    assert left_out == {"not graded yet": 1}
+
+
+def test_keyword_counts_count_a_proposal_once_per_word():
+    df = pd.DataFrame({"keywords": [("lekplats", "park"), ("lekplats",), None]})
+
+    assert stats.keyword_counts(df).to_dict() == {"lekplats": 2, "park": 1}
+
+
+def test_distribution_follows_the_scale_and_puts_the_largest_group_first():
+    df = pd.DataFrame({"area": ["A", "B", "B"], "cost": ["över 10 Mkr", "under 100 tkr", "över 10 Mkr"]})
+
+    table = stats.distribution(df, "area", "cost")
+
+    assert list(table.index) == ["B", "A"]
+    assert list(table.columns) == ["n", *stats.GRADE_SCALES["cost"]]
+    assert table.loc["B", "under 100 tkr"] == 0.5
+
+
+@pytest.mark.parametrize("text,kind", [
+    ("Trafikverket", "Trafikverket"),
+    ("Trafikverket och Polismyndigheten", "Trafikverket"),
+    ("Västtrafik (Västra Götalandsregionen)", "Region, kollektivtrafik"),
+    ("Region Gävleborg (X-trafik)", "Region, kollektivtrafik"),
+    ("Länsstyrelsen i Västra Götalands län", "Länsstyrelsen"),
+    ("berörda markägare", "Privat ägare, företag, förening"),
+    ("Staten (riksdagen)", "Staten: riksdag, regering, myndighet"),
+    ("Sjöfartsverket", "Staten: riksdag, regering, myndighet"),
+    ("Försvarsmakten", "Staten: riksdag, regering, myndighet"),
+    ("fastighetsägarna", "Privat ägare, företag, förening"),
+    ("Svenska kyrkan", "Annan"),
+    ("", ""),
+    (None, ""),
+])
+def test_body_kind_groups_the_free_text(text, kind):
+    assert stats.body_kind(text) == kind
+
+
+def test_wilson_interval():
+    low, high = stats.wilson(99, 100)
+    assert round(low, 3) == 0.946 and round(high, 3) == 0.998
+    assert stats.wilson(0, 0) != stats.wilson(0, 0)  # nan
+
+
+def graded_frame(rows):
+    """(municipality, votes, threshold, voting_open, area, cost, authority, keywords)"""
+    return pd.DataFrame([{
+        "municipality": m, "votes": v, "threshold": t, "voting_open": o, "graded": True,
+        "area": a, "cost": c, "authority": au, "keywords": k, "time": "under 1 år",
+        "authority_other": "",
+    } for m, v, t, o, a, c, au, k in rows]).astype({"votes": "Float64", "threshold": "Float64"})
+
+
+def test_threshold_population_leaves_out_active_and_unknown_and_says_so():
+    df = graded_frame([
+        ("A", 60, 50, False, "X", "under 100 tkr", "inom", ("a",)),
+        ("A", 10, 50, False, "X", "under 100 tkr", "inom", ("a",)),
+        ("A", 99, 50, True, "X", "under 100 tkr", "inom", ("a",)),
+        ("A", None, 50, False, "X", "under 100 tkr", "inom", ("a",)),
+        ("B", 5, None, False, "X", "under 100 tkr", "inom", ("a",)),
+    ])
+    df.loc[1, "graded"] = False
+
+    pop, left_out = stats.threshold_population(df)
+
+    assert list(pop["reached"]) == [True]
+    assert left_out == {"active": 1, "no threshold": 1, "no votes": 1, "not graded yet": 1}
+
+
+def test_pass_rates_follow_the_scale_and_leave_out_small_groups():
+    pop = pd.DataFrame({"cost": ["över 10 Mkr", "under 100 tkr", "under 100 tkr", "1–10 Mkr"],
+                        "reached": [True, True, False, True]})
+
+    rates = stats.pass_rates(pop, "cost", min_n=1)
+    assert list(rates.index) == ["under 100 tkr", "1–10 Mkr", "över 10 Mkr"]
+    assert rates.loc["under 100 tkr", "rate"] == 0.5
+    assert list(stats.pass_rates(pop, "cost", min_n=2).index) == ["under 100 tkr"]
+
+
+def test_keyword_pass_rates_count_each_word():
+    pop = pd.DataFrame({"keywords": [("lekplats", "park"), ("lekplats",)], "reached": [True, False]})
+
+    rates = stats.keyword_pass_rates(pop, min_n=2)
+
+    assert list(rates.index) == ["lekplats"] and rates.loc["lekplats", "rate"] == 0.5
+
+
+def test_decided_keeps_only_a_known_beslut():
+    df = pd.DataFrame({
+        "voting_open": [False, False, False, True],
+        "graded": [True, True, True, True],
+        "possible_states": [frozenset({"beslut:ja"}), frozenset({"beslut:ja", "beslut:nej"}),
+                            frozenset({"stoppad:röster"}), frozenset({"beslut:nej"})],
+    })
+
+    assert list(stats.decided(df)["outcome"]) == ["ja"]
+
+
+def test_profile_sets_the_chosen_beside_the_rest():
+    df = pd.DataFrame({"area": ["A", "A", "B", "B"], "cost": ["under 100 tkr"] * 3 + ["över 10 Mkr"],
+                       "time": ["under 1 år"] * 4, "authority": ["inom"] * 4})
+    chosen = pd.Series([True, True, False, False])
+
+    table = stats.profile(df, chosen)
+
+    assert table.loc[("Gäller", "A"), "chosen"] == 1.0
+    assert table.loc[("Kostnad", "över 10 Mkr"), "rest"] == 0.5
+    assert table.loc[("Kostnad", "1–10 Mkr"), "chosen"] == 0.0
+
+
+def test_the_topics_footnote():
+    df = pd.DataFrame({"graded": True, "area": ["A", "A", "B", "C", "D"],
+                       "keywords": [("lekplats",), ("lekplats", "park"), ("park",), ("bro",), ("bro",)]})
+
+    assert stats.topics_footnote(df) == (
+        "A, B och C står för 80 % av de 5 förslagen. Under de breda områdena handlar de oftast om "
+        "bro (2), lekplats (2), park (2).")
+
+
+def test_the_feasibility_footnote():
+    df = graded_frame([
+        ("A", 1, 1, False, "X", "under 100 tkr", "inom", ("a",)),
+        ("A", 1, 1, False, "X", "över 10 Mkr", "delvis", ("a",)),
+    ])
+    df.loc[1, "authority_other"] = "Trafikverket"
+
+    assert stats.feasibility_footnote(df) == (
+        "Av 2 förslag ligger 50 % helt inom kommunens rådighet och 50 % delvis, och då är det oftast "
+        "Trafikverket som också behöver vara med. 50 % bedöms kosta under 1 Mkr och 100 % gå "
+        "att genomföra inom ett år. Bedömningarna är våra, inte kommunernas, och kostnaden är en "
+        "uppskattning utan källa.")
+
+
+def test_the_threshold_footnote():
+    pop = pd.DataFrame({
+        "area": ["X"] * 4 + ["Y"] * 4,
+        "cost": ["under 100 tkr", "under 100 tkr", "över 10 Mkr", "över 10 Mkr"] * 2,
+        "reached": [True, True, False, False, True, False, False, False],
+    })
+
+    assert stats.threshold_footnote(pop, min_n=4) == (
+        "38 % av 8 förslag når Tröskeln. Av dem som bedöms kosta under 100 tkr når 75 %, av dem "
+        "över 10 Mkr 0 %. Mellan områdena går andelen från 50 % (X) till 25 % (Y), bland områden "
+        "med minst 4 förslag.")
+
+
+def test_the_decision_footnote():
+    dec = pd.DataFrame({"outcome": ["ja", "nej", "delvis", "nej"],
+                        "authority": ["inom", "inom", "delvis", "delvis"],
+                        "cost": ["under 100 tkr", "över 10 Mkr", "1–10 Mkr", "1–10 Mkr"]})
+
+    assert stats.decision_footnote(dec) == (
+        "Av 4 förslag där Etiketten säger vilket beslut de fick blev 2 (50 %) ja eller delvis. "
+        "Kommunerna sa oftare ja till det vi bedömer billigt: 100 % av förslagen under 100 tkr fick ja, "
+        "0 % av dem över 10 Mkr. "
+        "Bland dem helt inom kommunens rådighet 50 %, bland dem där någon annan också behövs 50 %. "
+        "De 1 som säkert fick ja ligger till 100 % inom kommunens rådighet, och 100 % bedöms kosta "
+        "under 1 Mkr.")
