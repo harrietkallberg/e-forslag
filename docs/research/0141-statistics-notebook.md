@@ -56,14 +56,14 @@ Sections 6–10 add the grades from #142 ([`0142-feasibility.md`](0142-feasibili
 *Caveat:* how many reach the Tröskel mostly reflects where each Kommun sets it (finding 2), so these compare Förslag within the same mix of Kommuner, not how good a Förslag is.
 *Figures:* the share reaching the Tröskel per Gäller, with and without Göteborg; per kostnad, tid and Rådighet; the twelve Nyckelord with the highest and lowest share.
 
-**11. The Kommuner's beslut agree with our cost grade (section 9).** Of the 576 Förslag whose Etikett says which beslut they got, 122 (21 %) got ja or delvis. 19 % of those graded under 100 tkr got a ja, against 2 % of those över 10 Mkr (2 of 88); ja goes down step by step with cost. Within the Kommun's Rådighet 23 % got ja or delvis, partly within it 16 %. This is a check of the grades from outside: the Kommuner and the grades agree on what is hard.
+**11. The Kommuner's beslut agree with our cost grade (section 9).** Of the 576 Förslag whose Etikett says which beslut they got, 122 (21 %) got ja or delvis. 19 % of those graded under 100 tkr got a ja, against 2 % of those över 10 Mkr (2 of 88); ja goes down step by step with cost. Ja or delvis went to 23 % of those wholly within the Kommun's Rådighet and 16 % of those partly within it. This is a check of the grades from outside: the Kommuner and the grades agree on what is hard.
 *Caveat:* the Kommuner whose Etiketter say which beslut are not a random draw, so this holds for these 576, not for every Förslag.
 *Figures:* beslut per kostnad, tid and Rådighet; beslut per Gäller.
 
 **12. The 71 that surely got a ja (section 10)** are mostly within the Kommun's Rådighet (89 %) and cheap (65 % under 1 Mkr), and more often Kultur och fritid than the rest (35 % against 26 %). The notebook lists all 71 with their Kortbeskrivning, ready as examples for the page.
 *Figures:* the profile beside every other arkiverad Förslag; the list.
 
-**Appendix C** has the sample review with its intervals, and the grades by prompt version. The prompt changed once during the run, only in the Kortbeskrivning's length, so the differences between versions (twice the share över 10 Mkr under the earlier one) come from which Kommuner each graded.
+**Appendix C** has the sample review with its intervals, and the grades by prompt version. The prompt changed once during the run, only in the Kortbeskrivning's length. The two versions graded different Kommuner, so the differences between them (twice the share över 10 Mkr under the earlier one) most likely come from which Kommuner each graded; the data cannot rule out an effect of the prompt.
 
 ## Next steps
 

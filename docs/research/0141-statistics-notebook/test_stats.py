@@ -772,6 +772,7 @@ def test_the_decision_footnote():
         "Av 4 förslag där Etiketten säger vilket beslut de fick blev 2 (50 %) ja eller delvis. "
         "Kommunerna sa oftare ja till det vi bedömer billigt: 100 % av förslagen under 100 tkr fick ja, "
         "0 % av dem över 10 Mkr. "
-        "Bland dem helt inom kommunens rådighet 50 %, bland dem där någon annan också behövs 50 %. "
+        "Ja eller delvis fick 50 % av dem helt inom kommunens rådighet och 50 % av dem där någon annan "
+        "också behövs. "
         "De 1 som säkert fick ja ligger till 100 % inom kommunens rådighet, och 100 % bedöms kosta "
         "under 1 Mkr.")
