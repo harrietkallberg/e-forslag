@@ -733,3 +733,269 @@ def bunching_footnote(shares: pd.DataFrame) -> str:
         f"Att det syns lika tydligt med verifierad Tröskel talar för att det är verkligt: "
         f"röstandet stannar när Tröskeln är nådd, eller förslagsställaren samlar röster till den."
     )
+
+
+# --- the grades from #142: Gäller, Nyckelord, kostnad, tid, Rådighet ----------
+#
+# Our judgement, not the Kommun's (ADR-0012): Claude graded every Förslag
+# from its text, and a sample review of 100 accepted 99-100 % of the grades
+# (docs/research/0142-feasibility.md). Kostnad cites a source in almost no
+# row: it is a judgement throughout. Code names: Gäller = area, Nyckelord =
+# keyword, kostnad = cost, tid = time, Rådighet = authority.
+
+GRADES_PATH = REPO_ROOT / "docs" / "research" / "0142-feasibility" / "grades.csv"
+MERGES_PATH = GRADES_PATH.with_name("keyword-merges.csv")
+UNJUDGED = "kan inte bedömas"
+GRADE_SCALES = {
+    "cost": ("under 100 tkr", "100 tkr–1 Mkr", "1–10 Mkr", "över 10 Mkr", UNJUDGED),
+    "time": ("under 1 år", "1–3 år", "över 3 år", UNJUDGED),
+    "authority": ("inom", "delvis", "utanför", UNJUDGED),
+}
+GRADE_NAMES = {"area": "Gäller", "keywords": "Nyckelord", "cost": "Kostnad", "time": "Tid",
+               "authority": "Rådighet"}
+
+
+def load_merges(path: Path = MERGES_PATH) -> dict[str, str]:
+    """The Nyckelord merges that were reviewed and accepted (`reviewed` = ja)."""
+    if not path.exists():
+        return {}
+    with path.open(encoding="utf-8", newline="") as f:
+        return {row["keyword"]: row["merged_into"] for row in csv.DictReader(f)
+                if (row.get("reviewed") or "").strip().lower() == "ja"
+                and row["merged_into"] and row["merged_into"] != row["keyword"]}
+
+
+def load_grades(path: Path = GRADES_PATH, merges_path: Path = MERGES_PATH) -> pd.DataFrame:
+    """One row per graded proposal, keyed `municipality_id/id`. `keywords` is a
+    tuple, most central first, with accepted merges applied and no repeats."""
+    merges = load_merges(merges_path)
+    with path.open(encoding="utf-8", newline="") as f:
+        rows = list(csv.DictReader(f))
+    out = []
+    for row in rows:
+        words = []
+        for word in (row["keywords"] or "").split(";"):
+            word = merges.get(word.strip(), word.strip())
+            if word and word not in words:
+                words.append(word)
+        out.append({"key": row["key"], "area": row["area"], "keywords": tuple(words),
+                    "cost": row["cost"], "time": row["time"], "authority": row["authority"],
+                    "authority_other": row["authority_other"], "short_description": row["short_description"],
+                    "prompt": row["prompt"]})
+    return pd.DataFrame(out)
+
+
+def add_grades(df: pd.DataFrame, grades: pd.DataFrame) -> tuple[pd.DataFrame, dict[str, int]]:
+    """The proposals with their grades; `graded` is False for those the run
+    has not reached yet (newer than the grading)."""
+    keyed = df.assign(key=df["municipality_id"] + "/" + df["id"].astype(str))
+    merged = keyed.merge(grades, on="key", how="left", validate="one_to_one")
+    merged["graded"] = merged["area"].notna()
+    return merged, {"not graded yet": int((~merged["graded"]).sum())}
+
+
+def keyword_counts(df: pd.DataFrame) -> pd.Series:
+    """Proposals per Nyckelord, most used first (a proposal counts once per word)."""
+    words = df["keywords"].dropna().explode().dropna()
+    return _most_first(words.value_counts()).rename_axis("keyword").rename("proposals")
+
+
+def _most_first(counts: pd.Series) -> pd.Series:
+    """Counts, most first; ties in alphabetical order, so a rerun gives the same order."""
+    return counts.sort_index().sort_values(ascending=False, kind="stable")
+
+
+def distribution(df: pd.DataFrame, by: str, column: str) -> pd.DataFrame:
+    """Share of each `column` value within each `by` group, in the column's scale
+    order; `n` is the group's size. Largest group first."""
+    order = GRADE_SCALES.get(column)
+    table = pd.crosstab(df[by], df[column])
+    if order:
+        table = table.reindex(columns=list(order), fill_value=0)
+    n = table.sum(axis=1)
+    shares = table.div(n, axis=0)
+    shares.insert(0, "n", n)
+    return shares.sort_values("n", ascending=False)
+
+
+# The bodies a Förslag also depends on (`authority_other`), grouped into kinds.
+# The text is free: "Västtrafik", "Västtrafik (Västra Götalandsregionen)". The
+# first rule that matches decides, so "Trafikverket och Polismyndigheten" is
+# Trafikverket.
+BODY_KINDS = (
+    ("Trafikverket", ("trafikverket",)),
+    ("Polismyndigheten", ("polis",)),
+    ("Länsstyrelsen", ("länsstyrelse",)),
+    ("Region, kollektivtrafik", ("region", "trafiken", "trafik", "din tur", "landsting")),
+    ("Privat ägare, företag, förening", ("ägare", "ägarna", "företag", "privat", "förening", "bolag")),
+    ("Staten: riksdag, regering, myndighet", ("riksdag", "regering", "staten", "myndighet", "verket",
+                                              "styrelsen", "domstol", "inspektion", "försvarsmakt", "kriminalvård",
+                                              "arbetsförmedling", "försäkringskassa", "skatteverk")),
+)
+OTHER_BODY = "Annan"
+
+
+def body_kind(text) -> str:
+    """The kind of body named in `authority_other`, or '' when none is named."""
+    if text is None or (isinstance(text, float) and pd.isna(text)) or not str(text).strip():
+        return ""
+    low = str(text).lower()
+    for kind, needles in BODY_KINDS:
+        if any(n in low for n in needles):
+            return kind
+    return OTHER_BODY
+
+
+def wilson(k: int, n: int, z: float = 1.96) -> tuple[float, float]:
+    """The 95 % Wilson interval for k successes of n."""
+    if n == 0:
+        return (float("nan"), float("nan"))
+    p = k / n
+    centre = (p + z * z / (2 * n)) / (1 + z * z / n)
+    half = z * ((p * (1 - p) / n + z * z / (4 * n * n)) ** 0.5) / (1 + z * z / n)
+    return (max(0.0, centre - half), min(1.0, centre + half))
+
+
+def threshold_population(df: pd.DataFrame) -> tuple[pd.DataFrame, dict[str, int]]:
+    """Section 2's population, graded: arkiverade proposals with a Tröskel and
+    known votes, with `reached` (votes ≥ Tröskel)."""
+    closed = _closed(df)
+    shares, left_out = share_of_threshold(closed)
+    graded = shares[shares["graded"]].copy()
+    graded["reached"] = graded["share"] >= 1
+    return graded, {"active": int(df["voting_open"].astype(bool).sum()), **left_out,
+                    "not graded yet": int((~shares["graded"]).sum())}
+
+
+def pass_rates(pop: pd.DataFrame, by: str, min_n: int = 1) -> pd.DataFrame:
+    """Per group: n, how many reached the Tröskel, the share and its 95 %
+    interval. Groups under `min_n` are left out. Highest share first."""
+    groups = pop.groupby(by)["reached"].agg(n="size", reached="sum")
+    groups = groups[groups["n"] >= min_n].copy()
+    groups["reached"] = groups["reached"].astype(int)
+    groups["rate"] = groups["reached"] / groups["n"]
+    intervals = [wilson(k, n) for k, n in zip(groups["reached"], groups["n"])]
+    groups["low"] = [lo for lo, _ in intervals]
+    groups["high"] = [hi for _, hi in intervals]
+    order = GRADE_SCALES.get(by)
+    if order:
+        return groups.reindex([v for v in order if v in groups.index])
+    return groups.sort_values("rate", ascending=False)
+
+
+def keyword_pass_rates(pop: pd.DataFrame, min_n: int = 30) -> pd.DataFrame:
+    """`pass_rates` per Nyckelord, a proposal counting once under each of its words."""
+    return pass_rates(pop.explode("keywords").dropna(subset=["keywords"]), "keywords", min_n)
+
+
+DECIDED_OUTCOMES = ("ja", "delvis", "nej")
+
+
+def decided(df: pd.DataFrame) -> pd.DataFrame:
+    """Graded arkiverade proposals whose Etikett and votes say which beslut
+    they got, with that `outcome`: ja, delvis or nej."""
+    closed = _closed(df)
+    out = closed.assign(outcome=closed["possible_states"].map(outcome))
+    return out[out["outcome"].isin(DECIDED_OUTCOMES) & out["graded"]]
+
+
+def profile(df: pd.DataFrame, chosen: pd.Series, columns=("area", "cost", "time", "authority")) -> pd.DataFrame:
+    """Each value's share among the `chosen` proposals beside its share among
+    the rest: the profile of a subset."""
+    parts = []
+    for column in columns:
+        inside = df.loc[chosen, column].value_counts(normalize=True)
+        outside = df.loc[~chosen, column].value_counts(normalize=True)
+        order = GRADE_SCALES.get(column) or list(inside.add(outside, fill_value=0).sort_values(ascending=False).index)
+        table = pd.DataFrame({"chosen": inside, "rest": outside}).reindex(list(order)).fillna(0.0)
+        table.index = pd.MultiIndex.from_product([[GRADE_NAMES[column]], table.index], names=["axis", "value"])
+        parts.append(table)
+    return pd.concat(parts)
+
+
+# --- the grades, as footnotes --------------------------------------------------
+
+
+def topics_footnote(df: pd.DataFrame, top: int = 3) -> str:
+    """Section 6's finding, in Swedish: what the proposals are about."""
+    graded = df[df["graded"]]
+    areas = _most_first(graded["area"].value_counts())
+    words = keyword_counts(graded)
+    big = areas.iloc[:top]
+    names = ", ".join(big.index[:-1]) + f" och {big.index[-1]}"
+    listed = ", ".join(f"{w} ({n})" for w, n in words.iloc[:5].items())
+    return (
+        f"{names} står för {_pct(int(big.sum()), len(graded))} av de {len(graded)} förslagen. "
+        f"Under de breda områdena handlar de oftast om {listed}."
+    )
+
+
+def feasibility_footnote(df: pd.DataFrame) -> str:
+    """Section 7's finding, in Swedish: how feasible the proposals look to us."""
+    graded = df[df["graded"]]
+    n = len(graded)
+    count = lambda column, values: int(graded[column].isin(values).sum())
+    return (
+        f"Av {n} förslag ligger {_pct(count('authority', ['inom']), n)} helt inom kommunens rådighet "
+        f"och {_pct(count('authority', ['delvis']), n)} delvis, och då är det oftast "
+        f"{body_kind_top(graded)} som också behöver vara med. {_pct(count('cost', GRADE_SCALES['cost'][:2]), n)} "
+        f"bedöms kosta under 1 Mkr och {_pct(count('time', ['under 1 år']), n)} gå att genomföra inom ett år. "
+        f"Bedömningarna är våra, inte kommunernas, och kostnaden är en uppskattning utan källa."
+    )
+
+
+def body_kind_top(df: pd.DataFrame) -> str:
+    kinds = df["authority_other"].map(body_kind)
+    kinds = kinds[kinds != ""]
+    return kinds.value_counts().index[0] if len(kinds) else OTHER_BODY
+
+
+def threshold_footnote(pop: pd.DataFrame, min_n: int = 100) -> str:
+    """Section 8's finding, in Swedish: which proposals reach the Tröskel."""
+    overall = _pct(int(pop["reached"].sum()), len(pop))
+    cost = pass_rates(pop, "cost")
+    areas = pass_rates(pop, "area", min_n)
+    cheap, dear = cost.loc["under 100 tkr"], cost.loc["över 10 Mkr"]
+    top, bottom = areas.index[0], areas.index[-1]
+    return (
+        f"{overall} av {len(pop)} förslag når Tröskeln. Det skiljer lite på kostnad: av dem som "
+        f"bedöms kosta under 100 tkr når {_share(cheap['rate'])}, av dem över 10 Mkr {_share(dear['rate'])}. "
+        if abs(cheap["rate"] - dear["rate"]) < 0.05 else
+        f"{overall} av {len(pop)} förslag når Tröskeln. Av dem som bedöms kosta under 100 tkr når "
+        f"{_share(cheap['rate'])}, av dem över 10 Mkr {_share(dear['rate'])}. "
+    ) + (
+        f"Mellan områdena går andelen från {_share(areas.loc[top, 'rate'])} ({top}) till "
+        f"{_share(areas.loc[bottom, 'rate'])} ({bottom}), bland områden med minst {min_n} förslag."
+    )
+
+
+def decision_footnote(dec: pd.DataFrame) -> str:
+    """Section 9's finding, in Swedish: what the proposals with a known beslut were."""
+    n = len(dec)
+    yes = dec["outcome"].isin(["ja", "delvis"])
+    by_authority = dec.groupby("authority")["outcome"].apply(lambda s: s.isin(["ja", "delvis"]).mean())
+    sure = dec[dec["outcome"] == "ja"]
+    inside = _pct(int((sure["authority"] == "inom").sum()), len(sure))
+    cheap = _pct(int(sure["cost"].isin(GRADE_SCALES["cost"][:2]).sum()), len(sure))
+    text = (
+        f"Av {n} förslag där Etiketten säger vilket beslut de fick blev {int(yes.sum())} "
+        f"({_pct(int(yes.sum()), n)}) ja eller delvis."
+    )
+    by_cost = dec.groupby("cost")["outcome"].agg(lambda s: (s == "ja").mean())
+    if {"under 100 tkr", "över 10 Mkr"} <= set(by_cost.index):
+        text += (
+            f" Kommunerna sa oftare ja till det vi bedömer billigt: {_share(by_cost['under 100 tkr'])} "
+            f"av förslagen under 100 tkr fick ja, {_share(by_cost['över 10 Mkr'])} av dem över 10 Mkr."
+            if by_cost["under 100 tkr"] > by_cost["över 10 Mkr"] else
+            f" {_share(by_cost['under 100 tkr'])} av förslagen vi bedömer kosta under 100 tkr fick ja, "
+            f"{_share(by_cost['över 10 Mkr'])} av dem över 10 Mkr."
+        )
+    if {"inom", "delvis"} <= set(by_authority.index):
+        text += (
+            f" Ja eller delvis fick {_share(by_authority['inom'])} av dem helt inom kommunens rådighet "
+            f"och {_share(by_authority['delvis'])} av dem där någon annan också behövs."
+        )
+    return text + (
+        f" De {len(sure)} som säkert fick ja ligger till {inside} inom kommunens rådighet, "
+        f"och {cheap} bedöms kosta under 1 Mkr."
+    )
