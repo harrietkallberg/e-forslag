@@ -8363,7 +8363,7 @@
     "link": "https://sjalvservice.gavle.se/forslag/show/513838",
     "recipient": null,
     "title": "övergångsställe vid kristinaplans busshållsplats",
-    "votes": 116,
+    "votes": 121,
     "voting_open": true
   },
   {
@@ -8512,7 +8512,7 @@
     "link": "https://sjalvservice.gavle.se/forslag/show/518716",
     "recipient": null,
     "title": "Digitalt skol-busskort",
-    "votes": 4,
+    "votes": 55,
     "voting_open": true
   },
   {
@@ -8553,7 +8553,7 @@
     "link": "https://sjalvservice.gavle.se/forslag/show/520752",
     "recipient": null,
     "title": "Folkomröstning om Kärnkraft i Gävle",
-    "votes": 130,
+    "votes": 136,
     "voting_open": true
   },
   {
@@ -8566,6 +8566,23 @@
     "recipient": null,
     "title": "Busshållplats på Valbovägen",
     "votes": 2,
+    "voting_open": true
+  },
+  {
+    "attachments": [
+      {
+        "name": "Kartbild.png",
+        "url": "https://sjalvservice.gavle.se/forslag/file/521262/0"
+      }
+    ],
+    "body": "Jag föreslår att kommunen sätter upp belysning längs grusgångvägen som går längs med järnvägen mellan Durovägen 30 och Durovägen 110.\nGångvägen används under sommarhalvåret flitigt av bland annat motionärer, hundägare och boende i området. Längs gångvägen finns även en lekplats som besöks av många barn och familjer. Under den mörkare delen av året är det däremot i princip kolsvart, vilket gör att många avstår från att använda den.\nMed belysning skulle gångvägen kunna användas under en större del av året och upplevas som både tryggare, trevligare och mer tillgänglig.",
+    "end_date": "2027-02-07",
+    "etikett": null,
+    "id": "521262",
+    "link": "https://sjalvservice.gavle.se/forslag/show/521262",
+    "recipient": null,
+    "title": "Belysning vid gångväg nära Durovägen",
+    "votes": 0,
     "voting_open": true
   },
   {
