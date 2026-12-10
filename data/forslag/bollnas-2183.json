@@ -2806,13 +2806,13 @@
     "attachments": [],
     "body": "Ett utomhusgym som byggs på Rehnområdet, det finns i anslutning till motionsslingor runt om i kommunen men inte på Rehn och anslutning till Vattentornet.\nDet skulle gynna folkhälsan och Rehn som område om detta fanns även där.\nFöreslår även att alla utomhusgym ses över oftare och mer grundligt då vissa blir i dåligt skick och ej åtgärdas trots flera felanmälningar.",
     "end_date": "2026-12-09",
-    "etikett": null,
+    "etikett": "Utreds ej, för få röster",
     "id": "78343",
     "link": "https://minasidor.bollnas.se/forslag/show/78343",
     "recipient": null,
     "title": "Utomhusgym",
     "votes": 13,
-    "voting_open": true
+    "voting_open": false
   },
   {
     "attachments": [],
@@ -2835,7 +2835,7 @@
     "link": "https://minasidor.bollnas.se/forslag/show/78723",
     "recipient": null,
     "title": "Bygga om Höghammarskolan till ett senior- eller trygghetsboende",
-    "votes": 74,
+    "votes": 76,
     "voting_open": true
   },
   {
@@ -2847,7 +2847,7 @@
     "link": "https://minasidor.bollnas.se/forslag/show/78789",
     "recipient": null,
     "title": "Upprustning av Bollebacken",
-    "votes": 313,
+    "votes": 323,
     "voting_open": true
   },
   {
@@ -2892,7 +2892,7 @@
     "link": "https://minasidor.bollnas.se/forslag/show/79364",
     "recipient": null,
     "title": "Ta bort onödiga vandringshinder och inför krav på halvtrummor i Bollnäs kommun",
-    "votes": 50,
+    "votes": 52,
     "voting_open": true
   }
 ]

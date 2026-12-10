@@ -1133,7 +1133,7 @@
     "link": "https://etjanster.flen.se/forslag/show/13690",
     "recipient": null,
     "title": "Äldre vården",
-    "votes": 7,
+    "votes": 8,
     "voting_open": true
   },
   {
@@ -1227,7 +1227,7 @@
     "link": "https://etjanster.flen.se/forslag/show/14715",
     "recipient": null,
     "title": "Adventspynta centrum mer",
-    "votes": 4,
+    "votes": 5,
     "voting_open": true
   },
   {
@@ -1256,7 +1256,24 @@
     "link": "https://etjanster.flen.se/forslag/show/14884",
     "recipient": null,
     "title": "Enkel lekyta för barnen vid Bjurängen",
-    "votes": 0,
+    "votes": 43,
+    "voting_open": true
+  },
+  {
+    "attachments": [
+      {
+        "name": "Kartbild.png",
+        "url": "https://etjanster.flen.se/forslag/file/14906/0"
+      }
+    ],
+    "body": "Eftersom kommunen anser att ett staket inte kan sättas upp för barnens säkerhet efter Piggelinhallen mot Drottningggatan är mitt förslag att det görs ordentliga farthinder på Drottninggatan förbi Piggelinhallen och Stenhammarsskolan.",
+    "end_date": "2027-03-10",
+    "etikett": null,
+    "id": "14906",
+    "link": "https://etjanster.flen.se/forslag/show/14906",
+    "recipient": null,
+    "title": "Farthinder Drottninggatan.",
+    "votes": 1,
     "voting_open": true
   }
 ]

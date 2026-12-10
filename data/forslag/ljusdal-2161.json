@@ -1157,7 +1157,7 @@
     "link": "https://sjalvservice.ljusdal.se/forslag/show/50466",
     "recipient": null,
     "title": "Värmestuga vid elljusspåret i Järvsö",
-    "votes": 1,
+    "votes": 5,
     "voting_open": true
   },
   {
@@ -1198,7 +1198,7 @@
     "link": "https://sjalvservice.ljusdal.se/forslag/show/50811",
     "recipient": null,
     "title": "Bredda mellan refuger i rödljusen",
-    "votes": 3,
+    "votes": 7,
     "voting_open": true
   },
   {
@@ -1215,7 +1215,7 @@
     "link": "https://sjalvservice.ljusdal.se/forslag/show/50890",
     "recipient": null,
     "title": "Anlägg en radiostyrda bilar RC-bana i Ljusdal",
-    "votes": 7,
+    "votes": 11,
     "voting_open": true
   },
   {
@@ -1227,7 +1227,7 @@
     "link": "https://sjalvservice.ljusdal.se/forslag/show/51483",
     "recipient": null,
     "title": "Ändra detaljplanen så att q-märkningen av Kallbadhuset kan tas bort",
-    "votes": 10,
+    "votes": 12,
     "voting_open": true
   },
   {
@@ -1246,24 +1246,24 @@
     "attachments": [],
     "body": "Restaurera parkbadet och kallbadhuset.\nAlla vi som vuxit upp i ljusdal vet hur populärt parkbadet har varit under många decennier och många generationer.\nNärheten till folkparken med fika, glass, minigolf, lekpark, toaletter mm samt hembygdsgårdens servering, älvvallens idrottsarena och tennisbanor gör parkbadet till en riktig pärla i Ljusdal nära beläget till centrum.\nAtt röja och städa upp stranden, restaurera den kulturminnesmärkta kallbadhuset, torde vara en liten men betydelsefull åtgärd för 100 tals medborgare, Skulle även öka besöksintresset för folkpark och hembygdsgården soliga sommardagar. Bryggan var mycket uppskattad av bla. båt / husbåtsfolket då det är stor aktivitet på Ljusnan, men även den långgrunda stranden med fin sand var väldigt barnvänligt och uppskattad.\nEv. kanske någon eller några av klubbarna LTK LIF LBK kunna vara behjälplig med skötsel?\nSkulle kunna bli ett stort lyft till låg kostnad och bidra till en mer levande folkpark och en trevligare samlingspunkt sommartid med anor långt tillbaka i tiden.\nFörslaget är att ställa frågan om detta kan utredas och genomföras?",
     "end_date": "2027-03-09",
-    "etikett": null,
+    "etikett": "Utreds",
     "id": "51937",
     "link": "https://sjalvservice.ljusdal.se/forslag/show/51937",
     "recipient": null,
     "title": "Restaurera folkparksbadet och kallbadhuset",
-    "votes": 0,
-    "voting_open": true
+    "votes": 28,
+    "voting_open": false
   },
   {
     "attachments": [],
     "body": "Det är otroligt dåligt med bussavgångar till och från los, det går inte alls att anpassa resor med ärenden på ett bra sätt vilket leder till att folk heldre tar bilen, det borde gå MINST en ytterligare resa till och från los på förmiddagen och ytterligare MINST en på eftermiddagen, sista avgången mellen ljusdal och korskrogen borde även gå till och från Los, Ungdommarna blir väldigt låsta, de är omöjligt att få ihop det med bussen om de vill gå på bio eller ungdomsgården i ljusdal eller Färila. På helgerna är resorna obefintliga, där borde resorna mellan ljusdal-korskrogen även gå till och från Los samt en sen avgång som på vardagarna vid 22-23 tiden framförallt på lördagar. lördagar och söndagar borde ha samma tabell.\nJag är säker på att fler skulle ta bussen om det gick fler avgångar, som det är nu så är det svårt att planera att resa med bussen så man tar bilen istället vilket är jätte tråkigt!",
     "end_date": "2027-03-09",
-    "etikett": null,
+    "etikett": "Utreds",
     "id": "51991",
     "link": "https://sjalvservice.ljusdal.se/forslag/show/51991",
     "recipient": null,
     "title": "Fler bussavgångar mellan Los-Ljusdal",
-    "votes": 0,
-    "voting_open": true
+    "votes": 53,
+    "voting_open": false
   }
 ]

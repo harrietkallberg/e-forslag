@@ -192,6 +192,9 @@
   {
     "attachments": [],
     "body": "Önskemål: Gångstigen från Skidbacken 22 till koloniområdet, några parkbänkar att vila på, eftersom backen är extremt brant och det tar på krafterna. Då skulle fler personer kunna komma ut och röra på sig.",
+    "ej_langre_listad": {
+      "last_seen": "2026-12-09"
+    },
     "end_date": "2024-12-06",
     "etikett": "Arkiverad - Bereds ej",
     "id": "5059",
@@ -1190,7 +1193,7 @@
     "link": "https://service.sundbyberg.se/forslag/show/19903",
     "recipient": null,
     "title": "E-förslag: \"Sätt ett tak på Förvaltarens hyreshöjningar\"",
-    "votes": 42,
+    "votes": 43,
     "voting_open": true
   },
   {

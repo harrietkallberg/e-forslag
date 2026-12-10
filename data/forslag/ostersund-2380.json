@@ -5662,7 +5662,7 @@
     "link": "https://eservice.ostersund.se/forslag/show/93852",
     "recipient": null,
     "title": "Hugin o Munin",
-    "votes": 1,
+    "votes": 2,
     "voting_open": true
   },
   {
@@ -5691,7 +5691,7 @@
     "link": "https://eservice.ostersund.se/forslag/show/94376",
     "recipient": null,
     "title": "Modernisera/komplettera belysning längs GC-sträcka",
-    "votes": 2,
+    "votes": 4,
     "voting_open": true
   },
   {
@@ -5703,7 +5703,7 @@
     "link": "https://eservice.ostersund.se/forslag/show/94383",
     "recipient": null,
     "title": "Mikado kan bli en Mötesplats för äldre på stadsdel Norr.",
-    "votes": 53,
+    "votes": 68,
     "voting_open": true
   },
   {
@@ -5715,7 +5715,7 @@
     "link": "https://eservice.ostersund.se/forslag/show/94623",
     "recipient": null,
     "title": "Inomhus fotbollsplan med konstgräs i Brunflo",
-    "votes": 95,
+    "votes": 97,
     "voting_open": true
   },
   {
@@ -5727,7 +5727,7 @@
     "link": "https://eservice.ostersund.se/forslag/show/95454",
     "recipient": null,
     "title": "Tillgängliggöra skogsområde vintertid",
-    "votes": 0,
+    "votes": 1,
     "voting_open": true
   },
   {
@@ -5744,7 +5744,19 @@
     "link": "https://eservice.ostersund.se/forslag/show/95648",
     "recipient": null,
     "title": "Östersundsförslag ? En tillfällig undervisningsplats för elever med problematisk skolfrånvaro",
-    "votes": 45,
+    "votes": 59,
+    "voting_open": true
+  },
+  {
+    "attachments": [],
+    "body": "Bakgrund\nEtt levande förenings- och kulturliv är en av Östersunds stora styrkor. För att lokala föreningar, arrangörer och invånare ska kunna nå ut med information om evenemang, kurser och aktiviteter krävs det lättillgängliga ytor för affischering i det offentliga rummet.\nIdag är utbudet av allmänna anslagstavlor i de centrala delarna av staden alldeles för begränsat. I praktiken finns det i dagsläget endast tavlor utanför Mittpunkten samt i gränden vid Hamngatan. Dessutom har vi nyligen tappat en viktig informationsplats i och med att anslagstavlan i Badhusparken har försvunnit.\nNär möjligheterna till laglig affischering minskar riskerar det dels att leda till ökad nedskräpning och vildaffischering på elskåp och lyktstolpar, dels att mindre föreningar och ideella initiativ får mycket svårt att synas för östersundarna.\nFörslag\nJag föreslår att Östersunds kommun sätter upp fler allmänna anslagstavlor på välbesökta gångstråk i och omkring stadskärnan. Mer specifikt föreslår jag att nya tavlor placeras på följande platser:\n- Längs gågatan från Kärnan till och med Stortorget, samt samma sträcka på Storgatan och Kyrkgatan för att binda ihop affärsgatorna och ge synlighet längs hela centrumkärnan.\n- Direkt på Stortorget som är stadens naturliga samlingspunkt där många invånare och besökare passerar dagligen.\n- På Busstorget\n- Längs gång- och cykelvägen på Frösösidan (direkt efter Frösöbron) ett mycket vältrafikerat pendlings- och promenadstråk där många passerar till fots och med cykel, samt som en naturlig ersättning för den tavla som försvann i Badhusparken på andra sidan sundet.\nGenom att erbjuda fler och bättre placerade anslagstavlor skapar kommunen ett mer ordnat stadsrum samtidigt som vi stöttar det lokala förenings- och kulturlivet.",
+    "end_date": "2027-01-10",
+    "etikett": null,
+    "id": "96153",
+    "link": "https://eservice.ostersund.se/forslag/show/96153",
+    "recipient": null,
+    "title": "Fler allmänna anslagstavlor i Östersunds stadskärna och vid Frösöbron",
+    "votes": 0,
     "voting_open": true
   }
 ]

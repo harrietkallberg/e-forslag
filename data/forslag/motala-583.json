@@ -1970,7 +1970,7 @@
     "link": "https://etjanst.motala.se/forslag/show/42726",
     "recipient": null,
     "title": "Tanka biogas i Motala",
-    "votes": 2,
+    "votes": 3,
     "voting_open": true
   },
   {
@@ -1982,7 +1982,7 @@
     "link": "https://etjanst.motala.se/forslag/show/42839",
     "recipient": null,
     "title": "Parkering hundrastgården Borensberg",
-    "votes": 23,
+    "votes": 40,
     "voting_open": true
   },
   {
@@ -2023,7 +2023,7 @@
     "link": "https://etjanst.motala.se/forslag/show/43523",
     "recipient": null,
     "title": "Utåningsboxar med utomhusspel och sportutrustning",
-    "votes": 9,
+    "votes": 12,
     "voting_open": true
   },
   {
@@ -2047,7 +2047,7 @@
     "link": "https://etjanst.motala.se/forslag/show/43645",
     "recipient": null,
     "title": "Söndagsöppet Tuddarp",
-    "votes": 5,
+    "votes": 7,
     "voting_open": true
   },
   {
@@ -2059,7 +2059,7 @@
     "link": "https://etjanst.motala.se/forslag/show/44064",
     "recipient": null,
     "title": "Ombyggnad av drottningplan pga olycksrisk",
-    "votes": 3,
+    "votes": 6,
     "voting_open": true
   },
   {
@@ -2071,7 +2071,7 @@
     "link": "https://etjanst.motala.se/forslag/show/44362",
     "recipient": null,
     "title": "Resursskola",
-    "votes": 8,
+    "votes": 17,
     "voting_open": true
   },
   {
@@ -2088,7 +2088,7 @@
     "link": "https://etjanst.motala.se/forslag/show/44394",
     "recipient": null,
     "title": "Gör 34an 2-filig vid Bergsätters industriområde.",
-    "votes": 5,
+    "votes": 7,
     "voting_open": true
   },
   {
@@ -2105,7 +2105,7 @@
     "link": "https://etjanst.motala.se/forslag/show/44703",
     "recipient": null,
     "title": "Kostnadsfria cykelhjälmar till kommunanställda och subventionerade hjälmar till Motalas invånare.",
-    "votes": 0,
+    "votes": 8,
     "voting_open": true
   },
   {
@@ -2126,7 +2126,19 @@
     "link": "https://etjanst.motala.se/forslag/show/45222",
     "recipient": null,
     "title": "Träffpunkt Eken",
-    "votes": 5,
+    "votes": 6,
+    "voting_open": true
+  },
+  {
+    "attachments": [],
+    "body": "Det saknas en öppen förskola i Borensberg. Att ta sig in till Charlottenborg är bökigt och krångligt. Som småbarnsföräldrer så måste det vara smidigt och inom gångavstånd.\ngamla Rödluvan som står tom men fortfarande förvaltas av kommunen skulle kunna användas som lokal.",
+    "end_date": "2027-02-08",
+    "etikett": null,
+    "id": "45699",
+    "link": "https://etjanst.motala.se/forslag/show/45699",
+    "recipient": null,
+    "title": "Öppen förskola Borensberg",
+    "votes": 48,
     "voting_open": true
   }
 ]

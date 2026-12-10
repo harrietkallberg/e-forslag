@@ -8312,7 +8312,7 @@
     "link": "https://sjalvservice.gavle.se/forslag/show/512133",
     "recipient": null,
     "title": "Äventyrsbad på Fjärran Höjderbadet",
-    "votes": 10,
+    "votes": 11,
     "voting_open": true
   },
   {
@@ -8329,7 +8329,7 @@
     "link": "https://sjalvservice.gavle.se/forslag/show/513008",
     "recipient": null,
     "title": "Ny badhus",
-    "votes": 5,
+    "votes": 6,
     "voting_open": true
   },
   {
@@ -8363,7 +8363,7 @@
     "link": "https://sjalvservice.gavle.se/forslag/show/513838",
     "recipient": null,
     "title": "övergångsställe vid kristinaplans busshållsplats",
-    "votes": 121,
+    "votes": 123,
     "voting_open": true
   },
   {
@@ -8375,7 +8375,7 @@
     "link": "https://sjalvservice.gavle.se/forslag/show/514363",
     "recipient": null,
     "title": "Skapa möjlighet för utomhusbadet (50m bassängen) Fjärran Höjder året runt",
-    "votes": 22,
+    "votes": 23,
     "voting_open": true
   },
   {
@@ -8500,7 +8500,7 @@
     "link": "https://sjalvservice.gavle.se/forslag/show/518636",
     "recipient": null,
     "title": "Hundgård i NORRSUNDET",
-    "votes": 42,
+    "votes": 43,
     "voting_open": true
   },
   {
@@ -8512,7 +8512,7 @@
     "link": "https://sjalvservice.gavle.se/forslag/show/518716",
     "recipient": null,
     "title": "Digitalt skol-busskort",
-    "votes": 55,
+    "votes": 59,
     "voting_open": true
   },
   {
@@ -8582,7 +8582,7 @@
     "link": "https://sjalvservice.gavle.se/forslag/show/521262",
     "recipient": null,
     "title": "Belysning vid gångväg nära Durovägen",
-    "votes": 0,
+    "votes": 2,
     "voting_open": true
   },
   {
@@ -8595,6 +8595,40 @@
     "recipient": null,
     "title": "Större isyta för friåkning",
     "votes": 11,
+    "voting_open": true
+  },
+  {
+    "attachments": [
+      {
+        "name": "Kartbild.png",
+        "url": "https://sjalvservice.gavle.se/forslag/file/523987/0"
+      }
+    ],
+    "body": "Anlägg en isbana för allmänheten i Stenebergsparken och sätt upp lite lyktor. Lite som Kungsträdgården.",
+    "end_date": "2027-02-08",
+    "etikett": null,
+    "id": "523987",
+    "link": "https://sjalvservice.gavle.se/forslag/show/523987",
+    "recipient": null,
+    "title": "Isbana",
+    "votes": 0,
+    "voting_open": true
+  },
+  {
+    "attachments": [
+      {
+        "name": "Kartbild.png",
+        "url": "https://sjalvservice.gavle.se/forslag/file/525400/0"
+      }
+    ],
+    "body": "Anlägg en isbana för spontan allmänhets skridskoåkning i stenebergsparken\nLite mysig belysning och ev svag musik för trevlig åkning med skridskor.\nFinns ju redan en oval med grus som skulle passa ypperligt för en isbana",
+    "end_date": "2027-02-08",
+    "etikett": null,
+    "id": "525400",
+    "link": "https://sjalvservice.gavle.se/forslag/show/525400",
+    "recipient": null,
+    "title": "Isbana i stenebergsparken",
+    "votes": 0,
     "voting_open": true
   }
 ]
