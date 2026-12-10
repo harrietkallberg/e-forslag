@@ -69,6 +69,10 @@ jobs:
       - name: Build the site
         run: python fetch/build_site.py
 
+      # Reads data/ and our readings under docs/research/ (ADR-0012, ADR-0013).
+      - name: Build the statistics
+        run: python fetch/build_stats.py
+
       - name: Upload the site
         uses: actions/upload-pages-artifact@v4
         with:
