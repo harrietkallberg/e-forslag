@@ -4,7 +4,7 @@
 
 Input to the statistics notebook (#136): how realistic each Förslag is to carry out, judged by this project. The same call also puts each Förslag under one Gäller, gives it one to three Nyckelord and writes a Kortbeskrivning, since Claude is reading the Förslag anyway. All of it is our judgement, not the Kommun's (ADR-0012), and it lives in [`0142-feasibility/grades.csv`](0142-feasibility/) beside the run that makes them.
 
-**Status:** every Förslag in the data as of 2026-12-08 is graded (8,196, by claude-opus-5-5, 2026-12-06 to 2026-12-09), and the sample review is done (below): every axis may be used in figures. The Nyckelord merges are proposed in `keyword-merges.csv` and await review; until then, figures use only the most common Nyckelord.
+**Status:** every Förslag in the data as of 2026-12-08 is graded (8,196, by claude-opus-5-5, 2026-12-06 to 2026-12-09), and the sample review is done (below): every axis may be used in figures. The Nyckelord merges in `keyword-merges.csv` were all accepted by Harriet on 2026-12-11 (43 merges, the rest kept as they are), and figures use the merged words.
 
 ## What gets graded
 
