@@ -217,7 +217,10 @@ function drawScatter() {
 
 function fraction(k, n) {
   const one = Math.round(n / k);
-  return one >= 3 ? ["1", String(one)] : [String(Math.round((k / n) * 10)), "10"];
+  if (one >= 3) return ["1", String(one)];
+  // Never "10 av 10" unless every one does.
+  const tenths = Math.round((k / n) * 10);
+  return [String(k < n ? Math.min(9, tenths) : 10), "10"];
 }
 
 function outcomeDonut(m) {
@@ -240,7 +243,7 @@ function howMuch(m) {
   if (n < 5) return `<div class="rgw"><h4>Hur mycket spelar det roll?</h4><p><b>${esc(nameOf(m))}:</b> för få förslag.</p></div>`;
   const c = (groups) => rows.filter((p) => groups.includes(p.o)).length;
   const pc = (x) => `${Math.round((x / n) * 100)} %`;
-  const open = [5, 6, 8];
+  const open = UNCLEAR; // every unclear group, Ingen etikett included, may hide a ja or a nej
   return `<div class="rgw"><h4>Hur mycket spelar det roll?</h4><p>Andelen beviljade (helt eller delvis) kan vara allt från <strong>${pc(c([GRANTED, PARTIAL]))} till ${pc(c([GRANTED, PARTIAL, ...open]))}</strong>, och andelen avslag från <strong>${pc(c([REJECTED]))} till ${pc(c([REJECTED, ...open]))}</strong>. Det beror på vad etiketterna egentligen betyder.${n < FEW ? " " + obs(n) : ""}</p><p>Totalt har <strong>${pc(c(UNCLEAR))}</strong> av förslagen en etikett som är så otydlig, eller saknas helt, att det inte går att veta vad som hände.${m < 0 ? " Flera kommuner använder dessutom samma eller liknande ord för olika saker, och olika ord för samma sak." : ""} Varför ser det ut så här?</p></div>`;
 }
 
