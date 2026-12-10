@@ -27,6 +27,7 @@ jobs:
       contents: write
     outputs:
       fetch: ${{ steps.fetch.outcome }}
+      stats: ${{ steps.stats.outcome }}
 
     steps:
       - name: Check out main
@@ -69,6 +70,14 @@ jobs:
       - name: Build the site
         run: python fetch/build_site.py
 
+      # Reads data/ and our readings under docs/research/ (ADR-0012, ADR-0013).
+      # A broken reading must not hold back the rest of the site: the deploy
+      # goes ahead without stats.json, and the deploy job marks the run failed.
+      - name: Build the statistics
+        id: stats
+        continue-on-error: true
+        run: python fetch/build_stats.py
+
       - name: Upload the site
         uses: actions/upload-pages-artifact@v4
         with:
@@ -94,4 +103,10 @@ jobs:
         if: needs.fetch-and-build.outputs.fetch == 'failure'
         run: |
           echo "More than a third of the Kommuner failed; see the fetch step's summary."
+          exit 1
+
+      - name: Fail the run if the statistics build failed
+        if: needs.fetch-and-build.outputs.stats == 'failure'
+        run: |
+          echo "fetch/build_stats.py failed; the site was deployed without stats.json. See its step's log."
           exit 1

@@ -69,7 +69,7 @@ Sections 6–10 add the grades from #142 ([`0142-feasibility.md`](0142-feasibili
 
 - **Read each new Etikett.** When the nightly fetch brings one in, add a row to `label-states.csv`, review it, and re-run the notebook. The Etikett figures are marked unreviewed until every Etikett in use is reviewed.
 - **A Tröskel with dates** (#156, low priority). Östersund, Västervik and Lerum have changed their Tröskel (finding 7). Östersund is handled by a stopgap in `stats.py`; the fix is a Tröskel with dates in `data/kommuner.json`, and the dates of Västervik's and Lerum's changes.
-- **Review the Nyckelord merges** in `0142-feasibility/keyword-merges.csv` (43 proposed, touching 49 Förslag) and re-run the notebook. They don't move the most common Nyckelord, only the long tail.
+- **The Nyckelord merges** in `0142-feasibility/keyword-merges.csv` (43, touching 49 Förslag) were all accepted on 2026-12-11. Re-run the notebook to see them; they don't move the most common Nyckelord, only the long tail.
 - **Grade new Förslag** as the nightly fetch brings them in (`python feasibility.py grade`), then re-run.
 - **Choose the page's figures** in #136's closing grill, now with sections 6–10 in the same form: a figure, its population and an Insikt.
 
