@@ -139,7 +139,7 @@
   --r-pill:999px;
 
   /* --- Layout --- */
-  --w-page:880px;
+  --w-page:1200px;
   --w-measure:46em;
   --focus-ring:3px solid var(--accent-bright);
   --shadow-text:0 1px 2px rgba(0,0,0,.3);
@@ -148,6 +148,11 @@
 /* --- Base --- */
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:var(--fs-body)/var(--lh-body) var(--font-sans);overflow-x:clip}
+/* The full-width bar reaches 50vw past the column, and vw counts the
+   scrollbar: clip, so the page never scrolls sideways. */
+html,body{overflow-x:clip}
+/* Charts use the page width; running text keeps a readable line. */
+main p,main li{max-width:var(--w-measure)}
 main{max-width:var(--w-page);margin:0 auto;padding:var(--sp-4) max(4vw,16px) 0}
 h1,h2{text-wrap:balance;font-weight:var(--fw-bold);letter-spacing:var(--ls-heading)}
 h1{font-size:var(--fs-h1);line-height:var(--lh-h1);margin:var(--sp-6) 0 var(--sp-4)}
@@ -200,8 +205,12 @@ h2{font-size:var(--fs-h2-sm)}
 .meth h3{font-size:var(--fs-h4);margin:var(--sp-6) 0 var(--sp-1)}
 
 /* --- The filter bar: the Kommun shown and the one compared --- */
-.fb{position:sticky;top:0;z-index:3;background:var(--bg);border-bottom:1px solid var(--border);padding:var(--sp-3) 0;display:flex;flex-wrap:wrap;align-items:center;margin:var(--sp-4-5) 0;gap:var(--sp-2-5) var(--sp-3-5)}
-#rp{position:absolute;top:0;left:0;height:3px;background:var(--accent-bright);z-index:10;transition:width .1s linear}
+/* The bar, its bottom line and the progress bar span the whole window; the
+   menus stay in line with the text. */
+.fb{position:sticky;top:0;z-index:3;background:var(--bg);box-shadow:0 0 0 100vmax var(--bg);clip-path:inset(0 -100vmax);padding:var(--sp-3) 0;display:flex;flex-wrap:wrap;align-items:center;margin:var(--sp-4-5) 0;gap:var(--sp-2-5) var(--sp-3-5)}
+.fb::after{content:"";position:absolute;left:calc(50% - 50vw);right:calc(50% - 50vw);bottom:0;height:1px;background:var(--border)}
+#rp{position:absolute;top:0;left:calc(50% - 50vw);width:0;height:3px;background:var(--accent-bright);z-index:10;transition:width .1s linear}
+.fetched{color:var(--muted);font-size:var(--fs-xs);margin-left:auto}
 .pick{display:inline-flex;align-items:center;gap:var(--sp-1-5);padding:var(--sp-1) var(--sp-2);border-radius:var(--r-control)}
 .pick select{min-height:38px;max-width:220px}
 .pick label{white-space:nowrap;margin:0}
@@ -296,8 +305,8 @@ h2{font-size:var(--fs-h2-sm)}
 
 /* --- Del 2: the scatter --- */
 .scw{display:flex;border:1px solid var(--border);border-radius:var(--r-lg);background:var(--bg);padding:var(--sp-5-5) var(--sp-6-5);gap:var(--sp-7);align-items:center}
-.scw>div:first-child{flex:0 1 420px}
-.sc{width:100%;max-width:420px}
+.scw>div:first-child{flex:0 1 560px}
+.sc{width:100%;max-width:560px}
 .sc text{font-size:var(--chart-fs-xs)}
 .sc .fl3,.sc .fl2{paint-order:stroke;stroke:var(--bg);stroke-width:4px;stroke-linejoin:round}
 .fl2{fill:var(--muted)}
@@ -346,7 +355,7 @@ h2{font-size:var(--fs-h2-sm)}
 .fcd>p.fn:last-child{margin-bottom:0}
 .lsx{display:grid;gap:var(--sp-4);align-items:start}
 .lsx>div{border-radius:var(--r-lg);border:1px solid var(--border)}
-.fu{width:100%;height:auto;display:block}
+.fu{width:100%;max-width:820px;height:auto;display:block;margin:0 auto}
 .fl{font-size:var(--chart-fs-label);fill:var(--ink)}
 .fb2{font-size:var(--chart-fs-display);fill:var(--ink)}
 .fu .fl2{font-size:var(--chart-fs-label)}
@@ -361,7 +370,8 @@ h2{font-size:var(--fs-h2-sm)}
 .act h3.sub2,#qg h3.sub2{color:var(--accent)}
 .utm{display:block;font-size:var(--fs-xs);font-weight:var(--fw-bold);letter-spacing:var(--ls-caps);text-transform:uppercase;margin-bottom:var(--sp-1);color:var(--accent)}
 #qg{scroll-margin-top:80px}
-.note2 .qend{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:var(--sp-2) var(--sp-5);margin:var(--sp-6) calc(-1*var(--sp-6-5)) calc(-1*var(--sp-5-5));padding:var(--sp-4) var(--sp-6-5);background:var(--accent-bg-alt);border-top:1px solid var(--accent-line);border-radius:0 0 var(--r-lg) var(--r-lg);font-size:var(--fs-h3)}
+/* Both activities end the same way: a thin line, on the box's own background. */
+.note2 .qend{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:var(--sp-2) var(--sp-5);margin-top:var(--sp-5);padding-top:var(--sp-3-5);border-top:1px solid var(--border);font-size:var(--fs-h3)}
 #qg .qend .qfin{font-size:var(--fs-h3);font-weight:var(--fw-bold);color:var(--accent)}
 .qgc{position:relative;padding:var(--sp-6-5) 0 var(--sp-2)}
 .qk{position:absolute;top:0;right:0;font-size:var(--fs-xs);font-weight:var(--fw-bold);color:var(--accent)}
