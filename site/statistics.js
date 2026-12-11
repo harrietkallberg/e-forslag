@@ -81,7 +81,9 @@ function donutPaths(parts, size, outer, inner) {
 function topicDonut(counts) {
   const n = counts.reduce((a, b) => a + b, 0);
   const parts = counts.map((c, i) => [c, TOPIC_COLOURS[i], S.areas[i]]);
-  return `<svg viewBox="0 0 200 200" class="dn" role="img" aria-label="Förslag per ämne">${donutPaths(parts, 200, 90, 55)}<text x="100" y="98" text-anchor="middle" class="dnn">${num(n)}</text><text x="100" y="116" text-anchor="middle" class="dns">förslag</text></svg>`;
+  const top = [...counts.keys()].sort((a, b) => counts[b] - counts[a]).slice(0, 3).filter((i) => counts[i]);
+  const label = `${num(n)} förslag per ämne. Vanligast: ${top.map((i) => `${S.areas[i]} ${Math.round((counts[i] / (n || 1)) * 100)} %`).join(", ")}`;
+  return `<svg viewBox="0 0 200 200" class="dn" role="img" aria-label="${esc(label)}">${donutPaths(parts, 200, 90, 55)}<text x="100" y="98" text-anchor="middle" class="dnn">${num(n)}</text><text x="100" y="116" text-anchor="middle" class="dns">förslag</text></svg>`;
 }
 
 function topicList(counts, name) {
@@ -157,7 +159,8 @@ function feasibilityDonut(topic) {
   const v = [0, 0, 0, 0, 0];
   rows.forEach((p) => v[FEASIBILITY.of(p)]++);
   const parts = [0, 1, 3, 2, 4].map((i) => [v[i], FEASIBILITY_COLOURS[i], FEASIBILITY.names[i]]);
-  return `<div class="lkd"><svg viewBox="0 0 200 200" class="dn" role="img" aria-label="Genomförbarhet">${donutPaths(parts, 200, 90, 55)}<text x="100" y="98" text-anchor="middle" class="dnc">${Math.round((v[0] / n) * 100)} %</text><text x="100" y="120" text-anchor="middle" class="dns">hög</text></svg>${n < FEW ? `<p class="obs">obs: få förslag (${n})</p>` : ""}</div>`;
+  const label = `Genomförbarhet, ${num(n)} förslag: ${[0, 1, 3, 2, 4].map((i) => `${FEASIBILITY.names[i]} ${Math.round((v[i] / n) * 100)} %`).join(", ")}`;
+  return `<div class="lkd"><svg viewBox="0 0 200 200" class="dn" role="img" aria-label="${esc(label)}">${donutPaths(parts, 200, 90, 55)}<text x="100" y="98" text-anchor="middle" class="dnc">${Math.round((v[0] / n) * 100)} %</text><text x="100" y="120" text-anchor="middle" class="dns">hög</text></svg>${n < FEW ? `<p class="obs">obs: få förslag (${n})</p>` : ""}</div>`;
 }
 
 function drawFeasibility() {
@@ -210,7 +213,7 @@ function drawScatter() {
       ? `<p class="mk">${esc(me.name)} är den gula pricken: ${me.y > me.x ? "här var de stoppade förslagen oftare lätta." : "här var de som gick vidare oftare lätta."}</p>`
       : `<p class="mk">${esc(nameOf(F.compare))} har för få förslag för att visas.</p>`;
   }
-  $("scatter").innerHTML = `<div><p class="sch">Andel enkla förslag</p><svg viewBox="0 0 ${S0} ${S0}" class="sc" role="img" aria-label="Andel enkla förslag per kommun">${o}</svg></div><div class="sct"><div class="rgl"><span><b style="background:var(--c-pending);opacity:.35"></b>Enkla förslag vanligare bland de stoppade</span><span><b style="background:transparent;border:1px solid var(--border)"></b>Enkla förslag vanligare bland de som gick vidare</span></div><p>Varje prick är en kommun med minst ${FEW} förslag på varje sida. ”Enkla” betyder förslag med genomförbarhet <b class="hogl"><i></i>Hög</b> i diagrammet ovan: under 100 000 kr, inom ett år och kommunens eget beslut. Om röstgränsen skilde ut det som är lätt att genomföra skulle prickarna ligga under linjen. ${above} av ${pts.length} kommuner ligger i det gula fältet: där är enkla förslag vanligare bland de stoppade än bland de som gick vidare.</p>${side}</div>`;
+  $("scatter").innerHTML = `<div><p class="sch">Andel enkla förslag</p><svg viewBox="0 0 ${S0} ${S0}" class="sc" role="img" aria-label="Andel enkla förslag per kommun. ${above} av ${pts.length} kommuner har fler enkla förslag bland de stoppade än bland de som gick vidare.">${o}</svg></div><div class="sct"><div class="rgl"><span><b style="background:var(--c-pending);opacity:.35"></b>Enkla förslag vanligare bland de stoppade</span><span><b style="background:transparent;border:1px solid var(--border)"></b>Enkla förslag vanligare bland de som gick vidare</span></div><p>Varje prick är en kommun med minst ${FEW} förslag på varje sida. ”Enkla” betyder förslag med genomförbarhet <b class="hogl"><i></i>Hög</b> i diagrammet ovan: under 100 000 kr, inom ett år och kommunens eget beslut. Om röstgränsen skilde ut det som är lätt att genomföra skulle prickarna ligga under linjen. ${above} av ${pts.length} kommuner ligger i det gula fältet: där är enkla förslag vanligare bland de stoppade än bland de som gick vidare.</p>${side}</div>`;
 }
 
 // --- Del 3: what the Etiketter say ------------------------------------------------
@@ -234,7 +237,7 @@ function outcomeDonut(m) {
   const text = known
     ? `${q[0]} av ${q[1]} förslag har en etikett som visar om det blev ja, delvis eller nej.`
     : "Inget förslag har en etikett som visar om det blev ja, delvis eller nej.";
-  return `<div class="kd"><svg viewBox="0 0 140 140" role="img" aria-label="Utfall">${n ? donutPaths(parts, 140, 64, 40) : ""}<text x="70" y="78" text-anchor="middle" class="dnn">${q ? q[0] + "/" + q[1] : "0"}</text></svg><div><b>${esc(nameOf(m))}</b><p>${text}</p></div></div>`;
+  return `<div class="kd"><svg viewBox="0 0 140 140" role="img" aria-label="${esc(`Utfall, ${nameOf(m)}: ${text}`)}">${n ? donutPaths(parts, 140, 64, 40) : ""}<text x="70" y="78" text-anchor="middle" class="dnn">${q ? q[0] + "/" + q[1] : "0"}</text></svg><div><b>${esc(nameOf(m))}</b><p>${text}</p></div></div>`;
 }
 
 function howMuch(m) {
@@ -271,7 +274,7 @@ function funnel(counts) {
     yl += hl + gap; yr += hr + gap;
   });
   const named = ids.filter((i) => S.labels[i][0] !== NO_LABEL).length;
-  return `<svg viewBox="0 0 ${W} ${H}" class="fu" role="img" aria-label="Etiketterna och vad de säger"><text x="110" y="${H / 2 - 6}" text-anchor="end" class="fb2">${named}</text><text x="110" y="${H / 2 + 14}" text-anchor="end" class="fl2">etiketter</text>${o}</svg><div class="fcap"><span>Etiketterna, en rand per etikett</span><span>Förslagen, efter vad etiketten säger</span></div>`;
+  return `<svg viewBox="0 0 ${W} ${H}" class="fu" role="img" aria-label="${esc(`${named} etiketter och vad de säger: ${groups.filter((g) => g.n).map((g) => `${BIN_NAMES[g.b]} ${Math.round((g.n / np) * 100)} % av förslagen`).join(", ")}`)}"><text x="110" y="${H / 2 - 6}" text-anchor="end" class="fb2">${named}</text><text x="110" y="${H / 2 + 14}" text-anchor="end" class="fl2">etiketter</text>${o}</svg><div class="fcap"><span>Etiketterna, en rand per etikett</span><span>Förslagen, efter vad etiketten säger</span></div>`;
 }
 
 function labelBlock(m) {
@@ -336,7 +339,7 @@ function drawQuiz() {
   if (!quiz.order.length) { $("qgb").innerHTML = ""; return; }
   if (quiz.k >= quiz.order.length) shuffleQuiz();
   const [label] = quiz.order[quiz.k];
-  $("qgb").innerHTML = `<div class="qgc"><small class="qk">Poäng: ${quiz.score}${quiz.best ? ` · Rekord: ${quiz.best}` : ""}</small><div class="qcard"><p class="qq">”${esc(label)}”</p>${clues(label)}</div>${QUIZ_GROUPS.map(([g, ix]) => `<div class="qgg"><span>${g}</span><div class="qgbt">${ix.map((i) => `<button type="button" class="qgo" data-answer="${i}">${QUIZ_ANSWERS[i]}</button>`).join("")}</div></div>`).join("")}<div id="qga" aria-live="polite"></div></div>`;
+  $("qgb").innerHTML = `<div class="qgc"><small class="qk">Poäng: ${quiz.score}${quiz.best ? ` · Rekord: ${quiz.best}` : ""}</small><div class="qcard"><p class="qq">”${esc(label)}”</p>${clues(label)}</div>${QUIZ_GROUPS.map(([g, ix]) => `<div class="qgg"><span>${g}</span><div class="qgbt">${ix.map((i) => `<button type="button" class="act-btn" data-answer="${i}">${QUIZ_ANSWERS[i]}</button>`).join("")}</div></div>`).join("")}<div id="qga" aria-live="polite"></div></div>`;
 }
 
 function answerQuiz(i) {
@@ -344,13 +347,13 @@ function answerQuiz(i) {
   const ok = QUIZ_ANSWERS[i] === correct;
   document.querySelectorAll("#qgb .qgbt button").forEach((x) => {
     x.disabled = true;
-    if (x.textContent === correct) x.classList.add("qok");
+    if (x.textContent === correct) x.classList.add("ok");
   });
   if (ok) { quiz.score++; quiz.best = Math.max(quiz.best, quiz.score); }
   const why = note ? " " + esc(note) + "." : "";
   $("qga").innerHTML = ok
-    ? `<p class="qb"><b>Rätt! Samma tolkning som vår.</b>${why}</p><button type="button" class="qgo qgn" data-quiz="next">Nästa etikett</button>`
-    : `<p class="qb"><b>Fel. Vi har tolkat den som ”${esc(correct)}”.</b>${why} Du fick <b>${quiz.score}</b> poäng. Var din tolkning lika rimlig? Det är just det som är problemet.</p><button type="button" class="qgo qgn" data-quiz="again">Spela igen</button>`;
+    ? `<p class="qb"><b>Rätt! Samma tolkning som vår.</b>${why}</p><button type="button" class="act-btn prim" data-quiz="next">Nästa etikett</button>`
+    : `<p class="qb"><b>Fel. Vi har tolkat den som ”${esc(correct)}”.</b>${why} Du fick <b>${quiz.score}</b> poäng. Var din tolkning lika rimlig? Det är just det som är problemet.</p><button type="button" class="act-btn prim" data-quiz="again">Spela igen</button>`;
 }
 
 document.addEventListener("click", (e) => {
@@ -372,7 +375,8 @@ const sorted = {}; // "<m><a|r>" -> { label: bin }
 let sortRows = [];
 let selectedChip = null;
 
-const chip = (label, n) => `<span class="dch" draggable="true" tabindex="0" role="button" data-l="${esc(label)}">${esc(label.length > 60 ? label.slice(0, 58) + "…" : label)} <i>${n}</i></span>`;
+// The count sits beside the label, never under it, however the label wraps.
+const chip = (label, n) => `<span class="dch" draggable="true" tabindex="0" role="button" data-l="${esc(label)}" title="${esc(label)}: ${num(n)} förslag"><span>${esc(label.length > 60 ? label.slice(0, 58) + "…" : label)}</span><i>${num(n)}</i></span>`;
 
 function vocabularyDiagram() {
   const box = (title, colour, items, cls) => `<div class="vb ${cls}"><div class="vbh${colour === "n" ? " vbn" : ""}" style="${colour === "n" ? "" : "background:" + colour}">${title}</div><ul class="vl">${items.map(([n, c]) => `<li style="border-left-color:${c || (colour === "n" ? "var(--c-neutral)" : colour)}"><b>${n}</b></li>`).join("")}</ul></div>`;
@@ -380,10 +384,11 @@ function vocabularyDiagram() {
 }
 
 function drawVocabulary() {
+  selectedChip = null; // the chips are redrawn, so no chip is picked any more
   let h = vocabularyDiagram();
   const m = current();
   if (m < 0) {
-    h += `<div class="note2 act"><span class="utm">Testa själv</span><h3 class="sub2">Sortera kommunens etiketter</h3><p class="note">Välj en kommun överst för att få förslag på hur dess etiketter kan anpassas till vokabulären.</p></div>`;
+    h += `<div class="act"><span class="act-ey">Testa själv</span><h3 class="act-title">Sortera kommunens etiketter</h3><p class="act-lead">Välj en kommun överst för att få förslag på hur dess etiketter kan anpassas till vokabulären.</p></div>`;
     sortRows = [];
   } else {
     const counts = labelCounts(m);
@@ -398,7 +403,7 @@ function drawVocabulary() {
     };
     const group = (title, ix) => `<div class="dgrp"><span>${title}</span><div class="dgb">${ix.map((i) => binBox(BINS[i])).join("")}</div></div>`;
     const pool = sortRows.filter((r) => state[r.label] == null).map((r) => chip(r.label, r.n)).join("") || '<span class="dmt">Alla etiketter är sorterade.</span>';
-    h += `<div class="note2 act" id="dnd" data-k="${key}"><span class="utm">Testa själv</span><h3 class="sub2">Sortera ${esc(nameOf(m))}s etiketter</h3><p class="dtask">Dra etiketterna till rätt tillstånd. <small>På mobil: tryck på en etikett, sen på en ruta.</small></p><div class="dpool" data-b="pool">${pool}</div><div class="dgrid">${group("Stoppad", [0, 1, 2])}${group("Beredning", [3])}${group("Beslut", [4, 5, 6])}${group("", [7])}</div><div class="dact"><button type="button" class="qgo qprim" data-sort="suggest">Visa vårt förslag</button><button type="button" class="lk" data-sort="clear">Börja om</button><button type="button" class="lk" data-sort="download">Ladda ner vokabulären (CSV)</button></div><p class="fn">Handlägger du e-förslag? Ha tillstånden i åtanke när du beskriver status och utfall, och undvik otydliga etiketter som ”Avslutad” eller ”Beslutat”. Då blir datan om din kommuns förslag tydligare med tiden. Tack!</p></div>`;
+    h += `<div class="act" id="dnd" data-k="${key}"><span class="act-ey">Testa själv</span><h3 class="act-title">Sortera ${esc(nameOf(m))}s etiketter</h3><p class="act-lead">Dra etiketterna till rätt tillstånd. Siffran är hur många förslag som har etiketten. <small>På mobil: tryck på en etikett, sen på en ruta, eller tillbaka i högen.</small></p><div class="dpool" data-b="pool">${pool}</div><div class="dgrid">${group("Stoppad", [0, 1, 2])}${group("Beredning", [3])}${group("Beslut", [4, 5, 6])}${group("", [7])}</div><div class="dact"><button type="button" class="act-btn prim" data-sort="suggest">Visa vårt förslag</button><button type="button" class="lk" data-sort="clear">Börja om</button><button type="button" class="lk" data-sort="download">Ladda ner vokabulären (CSV)</button></div><div class="act-end"><p>Handlägger du e-förslag? Ha tillstånden i åtanke när du beskriver status och utfall, och undvik otydliga etiketter som ”Avslutad” eller ”Beslutat”. Då blir datan om din kommuns förslag tydligare med tiden. Tack!</p></div></div>`;
   }
   $("vocabulary").innerHTML = h;
 }
@@ -448,6 +453,7 @@ document.addEventListener("click", (e) => {
     document.querySelectorAll("#dnd .dch.dsel").forEach((x) => x.classList.remove("dsel"));
     selectedChip = selectedChip === c.dataset.l ? null : c.dataset.l;
     if (selectedChip) c.classList.add("dsel");
+    $("dnd").classList.toggle("dpick", !!selectedChip);
     e.stopPropagation();
     return;
   }
@@ -455,6 +461,12 @@ document.addEventListener("click", (e) => {
   if (b && selectedChip) { const l = selectedChip; selectedChip = null; place(l, b.dataset.b); }
 });
 document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && selectedChip) {
+    selectedChip = null;
+    document.querySelectorAll("#dnd .dch.dsel").forEach((x) => x.classList.remove("dsel"));
+    $("dnd")?.classList.remove("dpick");
+    return;
+  }
   const c = e.target.closest && e.target.closest("#dnd .dch");
   if (c && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); c.click(); }
 });
@@ -486,7 +498,16 @@ function drawFetched() {
     : dates.some(Boolean) ? `Senast hämtad ${dates.filter(Boolean).sort().pop()}` : "";
 }
 
+// ?kommun=<name>&jamfor=<name>: names, not indices, so old links survive new Kommuner.
+function writeAddress() {
+  const q = new URLSearchParams(location.search);
+  [["kommun", F.base], ["jamfor", F.compare]].forEach(([key, m]) => (m >= 0 ? q.set(key, S.municipalities[m]) : q.delete(key)));
+  const search = q.toString();
+  history.replaceState(null, "", location.pathname + (search ? "?" + search : "") + location.hash);
+}
+
 function draw() {
+  writeAddress();
   document.querySelector(".fb .pm").classList.toggle("on", F.compare >= 0);
   drawFetched();
   drawTopics();
@@ -502,11 +523,15 @@ function start(stats) {
   const options = S.municipalities.map((name, i) => `<option value="${i}">${esc(name)}</option>`).join("");
   $("base").innerHTML = `<option value="-1">Hela landet</option>${options}`;
   $("compare").innerHTML = `<option value="-1">Ingen</option>${options}`;
+  const q = new URLSearchParams(location.search);
+  F.base = S.municipalities.indexOf(q.get("kommun"));
+  F.compare = S.municipalities.indexOf(q.get("jamfor"));
+  $("base").value = F.base;
+  $("compare").value = F.compare;
   $("base").onchange = (e) => { F.base = +e.target.value; draw(); };
   $("compare").onchange = (e) => { F.compare = +e.target.value; draw(); };
   $("n-proposals").textContent = P.length >= 1000 ? `drygt ${num(Math.floor(P.length / 100) * 100)}` : num(P.length);
   $("n-municipalities").textContent = `${S.municipalities.length} kommuner`;
-  $("built-on").textContent = S.built_on;
   shuffleQuiz();
   drawQuiz();
   draw();
@@ -520,6 +545,7 @@ fetch("stats.json")
   .then(start)
   .catch((error) => {
     console.error(error);
+    document.querySelectorAll(".loading").forEach((el) => el.remove());
     $("load-error").hidden = false;
   });
 

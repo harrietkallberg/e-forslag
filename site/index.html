@@ -3,7 +3,13 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>Mitt med borgarförslag: vad händer med medborgarnas förslag?</title>
+  <title>Vad händer med e-förslagen?</title>
+  <meta name="description" content="En undersökning av tusentals e-förslag från svenska kommuner: vad invånarna vill ha, om röstgränsen fångar det som går att genomföra, och varför det är så svårt att säga hur det gick.">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="sv_SE">
+  <meta property="og:title" content="Vad händer med e-förslagen?">
+  <meta property="og:description" content="En undersökning av tusentals e-förslag från svenska kommuner: vad invånarna vill ha, om röstgränsen fångar det som går att genomföra, och varför det är så svårt att säga hur det gick.">
+  <meta name="twitter:card" content="summary">
   <link rel="preload" href="fonts/SourceSans3-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="statistics.css">
   <script src="statistics.js" defer></script>
@@ -21,7 +27,7 @@
       <li><a href="#rostgrans">Ämnet avgör genomförbarheten, antalet röster gör det inte.</a> Om röstgränsen fångar de förslag som går att genomföra.</li>
       <li><a href="#utfall">Hur det gick är svårt att säga.</a> Vad kommunernas etiketter säger om utfallet, och vad de inte säger.</li>
     </ol>
-    <p class="tocall"><a href="#upprop">Kom till saken ↓</a><a href="#qg">Gissa vad som hände ↓</a><a href="#vokabular">Sortera etiketterna ↓</a></p>
+    <div class="tocall"><a class="tcmain" href="#upprop">Kom till saken ↓</a><p class="tcplay"><span class="act-ey">Testa själv</span><a href="#qg">Gissa vad som hände</a><a href="#vokabular">Sortera etiketterna</a></p></div>
   </section>
 
   <div class="fb">
@@ -37,16 +43,16 @@
   <section id="amnen" class="sec">
     <p class="eyb">Del 1</p>
     <div class="hrow"><h2>Många vill ha samma saker</h2></div>
-    <div id="topics"></div>
+    <div id="topics"><p class="few loading">Laddar statistiken…</p></div>
   </section>
 
   <section id="rostgrans" class="sec alt">
     <p class="eyb">Del 2</p>
     <div class="hrow"><h2>Ämnet avgör genomförbarheten, antalet röster gör det inte</h2></div>
-    <div id="feasibility"></div>
+    <div id="feasibility"><p class="few loading">Laddar statistiken…</p></div>
     <h3 class="fvh">Enklare förslag har svårare att nå röstgränsen</h3>
     <div id="scatter" class="scw"></div>
-    <p class="fn">Bedömningen är gjord av Claude Opus 5.5 för samtliga förslag, och ett stickprov på 100 förslag har granskats för hand. <a class="lnk" href="#metod">Läs mer om hur vi gjorde →</a></p>
+    <p class="fn">Bedömningen är gjord av Claude Opus 5.5 för samtliga förslag, och ett stickprov på 100 förslag har granskats för hand. <a class="lnk" href="metod.html#genomforbarhet">Läs mer om hur vi gjorde →</a></p>
   </section>
 
   <section id="utfall" class="sec">
@@ -54,37 +60,24 @@
     <div class="hrow"><h2>Hur det gick är svårt att säga</h2></div>
     <p class="note">Kommunerna beskriver utfall med egna ord. Så här har vi tolkat varje etikett. Förslag som fortfarande är ute för omröstning är inte med. Välj "Nådde röstgränsen" för att se bara förslag som gick vidare.</p>
     <div class="pillw"><span class="seg pill" id="reached-toggle"></span></div>
-    <div id="outcomes"></div>
+    <div id="outcomes"><p class="few loading">Laddar statistiken…</p></div>
   </section>
 
   <section id="etikettkarta" class="sec cont">
     <div class="hrow"><h3 id="label-map-heading" class="sub2"></h3></div>
     <div id="label-map"></div>
-    <div class="note2" id="qg">
-      <span class="utm">Testa själv</span>
-      <h3 class="sub2">Gissa vad som hände</h3>
-      <p class="nsub">Riktiga etiketter från kommunerna. Gissa hur vi har tolkat dem och samla poäng tills du gissar fel. Ledtrådarna visar hur etiketten används i kommunerna.</p>
+    <div class="act" id="qg">
+      <span class="act-ey">Testa själv</span>
+      <h3 class="act-title">Gissa vad som hände</h3>
+      <p class="act-lead">Riktiga etiketter från kommunerna. Gissa hur vi har tolkat dem och samla poäng tills du gissar fel. Ledtrådarna visar hur etiketten används i kommunerna.</p>
       <div id="qgb"></div>
-      <div class="qend"><b class="qfin">Tänk om vi bara kunde veta att vi pratade om samma sak…</b></div>
+      <div class="act-end"><strong>Tänk om vi bara kunde veta att vi pratade om samma sak…</strong></div>
     </div>
   </section>
 
   <section id="vokabular" class="sec">
     <div class="hrow"><h2>Åtta ord, ett gemensamt språk</h2></div>
     <div id="vocabulary"></div>
-  </section>
-
-  <section id="metod" class="sec alt meth">
-    <div class="hrow"><h2>Så gjorde vi</h2></div>
-    <h3>Förslagen</h3>
-    <p>Förslagen hämtas varje natt från kommunernas egna e-förslagssidor. Bara förslag där omröstningen är avslutad räknas. Siffrorna byggdes senast <span id="built-on">i natt</span>.</p>
-    <h3>Röstgränsen</h3>
-    <p>Varje kommun har en röstgräns: så många röster som ett förslag måste få för att kommunen ska ta det vidare. Den är antingen kontrollerad mot kommunens egna regler eller uppskattad från kommunens tidigare förslag. ”Nådde röstgränsen” betyder att förslaget fick minst så många röster. Förslag i kommuner utan känd röstgräns räknas inte där röstgränsen jämförs.</p>
-    <h3>Etiketterna</h3>
-    <p>Etiketten visas alltid som kommunen skrev den. Vi har läst varje etikett och skrivit upp vilka tillstånd den lämnar öppna: ”Avslag” lämnar ett, ”Vidare” lämnar både beredning och alla beslut, och ett arkivnamn lämnar alla. Rösterna snävar sedan in: ett förslag under röstgränsen som kan ha stoppats för få röster räknas som stoppat för få röster. Där etiketten och rösterna säger emot varandra gäller etiketten. Tolkningen är vår, inte kommunens. <a class="lnk" href="labels.html">Alla etiketter och hur vi tolkat dem →</a></p>
-    <h3>Genomförbarhet, ämne och nyckelord</h3>
-    <p>Claude Opus 5.5 har bedömt varje förslag på tre axlar, kostnad, tid och rådighet, med lagtexter som kommunallagen och trafikförordningen som underlag. Samma körning satte förslagets ämne och ett till tre nyckelord. Nyckelord som betyder samma sak har slagits ihop efter granskning.</p>
-    <p>Ett stickprov på 100 slumpvis valda förslag har granskats för hand: 99 av 100 kostnadsbedömningar och alla bedömningar av tid, rådighet, ämne och nyckelord godtogs. Granskningen frågade om varje bedömning var rimlig, med Claudes bedömning framför sig, inte om en andra bedömare självständigt hade kommit fram till samma sak. Bedömningarna är våra, inte kommunernas.</p>
   </section>
 
   <section id="upprop" class="sec dark">
@@ -94,5 +87,10 @@
     <p class="cta"><a href="mailto:mittmedborgarforslag@gmail.com">Kontakta oss</a></p>
   </section>
 </main>
+<footer class="foot">
+  <a href="metod.html">Så gjorde vi</a>
+  <a href="labels.html">Alla etiketter och hur vi tolkat dem</a>
+  <a href="mailto:mittmedborgarforslag@gmail.com">Kontakt</a>
+</footer>
 </body>
 </html>
