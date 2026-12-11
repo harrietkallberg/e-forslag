@@ -1,5 +1,5 @@
 /* ==========================================================================
-   The statistics page and the Etikett list (statistics.html, labels.html).
+   The statistics page (index.html) and its subpages (labels.html, metod.html).
 
    VOICE calm public report. IDEA each chart answers one question; settings sit
    with the chart. PICTURE donuts, ranked podiums, a scatter, a label funnel.
@@ -46,12 +46,19 @@
   --accent-line-strong:light-dark(#9fd3cf,#33706b);
   --on-accent:light-dark(#ffffff,#0c201f);
   --accent-bright:#1fa5a0;
+  --accent-chip:light-dark(#cfe9e6,#1f4a47);
   --accent-on-dark:#7fd6d1;
 
   /* --- Colour: dark sections (intro, upprop) --- */
   --dark-bg:#1d2733;
   --dark-ink:#f1f3f5;
   --dark-ink-soft:#e6eaee;
+
+  /* --- Colour: the chosen option of a pill toggle --- */
+  --seg-track:light-dark(#ffffff,#1d2025);
+  --seg-on-bg:light-dark(#111418,#173a38);
+  --seg-on-ink:light-dark(#ffffff,#e3f4f2);
+  --seg-on-line:light-dark(#111418,#33706b);
 
   /* --- Colour: the chosen Kommun's highlight --- */
   --mark-bg:light-dark(#fdf4e0,#2a2314);
@@ -183,8 +190,14 @@ h2{font-size:var(--fs-h2-sm)}
 .intro .klist a{color:var(--dark-ink);font-weight:var(--fw-bold);text-decoration:none}
 .intro .klist a:hover{text-decoration:underline}
 .intro .klist li{margin:var(--sp-2) 0}
-.intro .tocall{display:flex;flex-wrap:wrap;gap:var(--sp-3) var(--sp-8)}
-.intro .tocall a{color:var(--accent-on-dark);font-weight:var(--fw-semibold)}
+/* Plain links, told apart by colour: the way to the point in turquoise, the
+   two activities in white, under the same eyebrow as their boxes further down. */
+.intro .tocall{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-3) var(--sp-8);margin:var(--sp-5) 0 0}
+.intro .tcmain{color:var(--accent-on-dark);font-weight:var(--fw-semibold);text-underline-offset:4px}
+.intro .tcplay{display:flex;flex-wrap:wrap;align-items:baseline;gap:var(--sp-1) var(--sp-5);margin:0}
+.intro .tcplay .utm{color:rgba(241,243,245,.6);margin:0}
+.intro .tcplay a{color:var(--dark-ink);font-weight:var(--fw-semibold);text-decoration:underline;text-decoration-color:rgba(241,243,245,.4);text-underline-offset:4px}
+.intro .tcplay a:hover{text-decoration-color:currentColor}
 .klist{margin:var(--sp-3-5) 0 var(--sp-2-5);padding-left:var(--sp-5);font-size:var(--fs-md)}
 .klist a{margin-right:var(--sp-1-5)}
 .dark a{color:var(--accent-on-dark)}
@@ -222,9 +235,10 @@ h2{font-size:var(--fs-h2-sm)}
 /* --- Segmented pill toggles --- */
 .pillw{margin:var(--sp-1) 0 var(--sp-3-5)}
 .seg{flex-wrap:wrap}
-.seg.pill{display:inline-flex;gap:0;padding:var(--sp-1);border-radius:var(--r-pill);background:var(--bg);border:1px solid var(--border)}
-.seg.pill button{border:0;border-radius:var(--r-pill);background:transparent;min-height:36px;padding:0 var(--sp-4)}
-.seg.pill button.on{background:var(--ink);color:var(--bg)}
+.seg.pill{display:inline-flex;gap:0;padding:var(--sp-1);border-radius:var(--r-pill);background:var(--seg-track);border:1px solid var(--border)}
+.seg.pill button{border:1px solid transparent;border-radius:var(--r-pill);background:transparent;color:var(--muted);min-height:36px;padding:0 var(--sp-4)}
+.seg.pill button:hover:not(.on){color:var(--ink)}
+.seg.pill button.on{background:var(--seg-on-bg);color:var(--seg-on-ink);border-color:var(--seg-on-line);font-weight:var(--fw-semibold)}
 
 /* --- Baseline (.bk) and chosen Kommun (.mk) side by side --- */
 .mk,.bk{border:1px solid transparent;padding:var(--sp-2) var(--sp-3);margin:var(--sp-1-5) 0!important}
@@ -391,10 +405,13 @@ h2{font-size:var(--fs-h2-sm)}
 .qgo.qok{opacity:1;background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
 .note2 p.qb{margin:var(--sp-3) 0;background:var(--accent-surface);border:1px solid var(--accent-line);border-radius:var(--r-lg);padding:var(--sp-2-5) var(--sp-3-5);color:var(--accent-ink-soft);font-style:italic}
 .dpool{display:flex;flex-wrap:wrap;gap:var(--sp-1-5);min-height:44px;padding:var(--sp-2-5);border:1px dashed var(--accent-line-strong);border-radius:var(--r-md);background:var(--accent-surface);margin:var(--sp-2) 0 var(--sp-3)}
-.dch{overflow-wrap:anywhere;cursor:grab;user-select:none;font-size:var(--fs-xs);color:var(--accent);background:var(--accent-bg);border:1px solid var(--accent-line);border-radius:var(--r-control);padding:var(--sp-1) var(--sp-2)}
-.dch i{white-space:nowrap;font-style:normal;font-size:var(--fs-2xs)}
+.dch{display:inline-flex;align-items:center;gap:var(--sp-1-5);max-width:100%;overflow-wrap:break-word;hyphens:auto;cursor:grab;user-select:none;font-size:var(--fs-xs);line-height:var(--lh-snug);color:var(--accent);background:var(--accent-bg);border:1px solid var(--accent-line);border-radius:var(--r-control);padding:var(--sp-1) var(--sp-1) var(--sp-1) var(--sp-2)}
+.dch i{flex:none;margin-left:auto;font-style:normal;font-size:var(--fs-2xs);font-weight:var(--fw-semibold);font-variant-numeric:tabular-nums;background:var(--accent-chip);border-radius:var(--r-pill);padding:0 var(--sp-1-5)}
 .dch.dsel{outline:2px solid var(--accent)}
 .dov{outline:2px dashed var(--accent)}
+/* A picked label (tap, on a phone): every place it can go lights up. */
+.dpick [data-b]{cursor:pointer;outline:2px dashed var(--accent-line-strong);outline-offset:2px}
+.dpick [data-b]:hover{background:var(--accent-bg-alt)}
 .dmt,.dtask small,.dgrp>span{color:var(--accent-muted)}
 .dmt{font-size:var(--fs-2xs)}
 .dtask small{font-size:var(--fs-2xs);margin-left:var(--sp-1-5)}
@@ -438,7 +455,7 @@ h2{font-size:var(--fs-h2-sm)}
 .vlg{display:flex;gap:var(--sp-2-5);align-items:baseline;font-size:var(--fs-sm);color:var(--muted);margin:var(--sp-2-5) 0 0}
 .vlg svg{flex:none}
 
-/* --- labels.html: every Etikett and our reading --- */
+/* --- Subpages: labels.html (every Etikett and our reading), metod.html --- */
 #q{min-height:38px}
 #t{overflow-x:auto}
 .cmp{color:var(--muted);font-size:var(--fs-sm)}
@@ -447,8 +464,13 @@ h2{font-size:var(--fs-h2-sm)}
 .lt td{padding:var(--sp-2) var(--sp-2-5) var(--sp-2) 0;border-bottom:1px solid var(--surface);vertical-align:top}
 .rc{display:inline-block;font-size:var(--fs-sm);padding:var(--sp-0-5) var(--sp-2);border-radius:var(--r-pill);color:var(--on-color);white-space:nowrap}
 .ln{font-size:var(--fs-sm);color:var(--muted)}
-.labels main{padding-bottom:var(--sp-section)}
-.labels h1{margin-top:var(--sp-2)}
+.subpage main{padding-bottom:var(--sp-section)}
+.subpage h1{margin-top:var(--sp-2)}
+
+/* --- The footer: the subpages and contact --- */
+.foot{max-width:var(--w-page);margin:0 auto;padding:var(--sp-6) max(4vw,16px) var(--sp-8);display:flex;flex-wrap:wrap;gap:var(--sp-2) var(--sp-6);font-size:var(--fs-sm)}
+.foot a{color:var(--muted);text-underline-offset:3px}
+.foot a:hover{color:var(--ink)}
 
 @media (prefers-reduced-motion:reduce){
 .xpl>div:not([hidden]){animation:none}
