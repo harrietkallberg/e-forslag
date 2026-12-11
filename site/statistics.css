@@ -191,11 +191,10 @@ h2{font-size:var(--fs-h2-sm)}
 .intro .klist a:hover{text-decoration:underline}
 .intro .klist li{margin:var(--sp-2) 0}
 /* Plain links, told apart by colour: the way to the point in turquoise, the
-   two activities in white, under the same eyebrow as their boxes further down. */
+   two activities in white. */
 .intro .tocall{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-3) var(--sp-8);margin:var(--sp-5) 0 0}
 .intro .tcmain{color:var(--accent-on-dark);font-weight:var(--fw-semibold);text-underline-offset:4px}
 .intro .tcplay{display:flex;flex-wrap:wrap;align-items:baseline;gap:var(--sp-1) var(--sp-5);margin:0}
-.intro .tcplay .act-ey{color:rgba(241,243,245,.6);margin:0}
 .intro .tcplay a{color:var(--dark-ink);font-weight:var(--fw-semibold);text-decoration:underline;text-decoration-color:rgba(241,243,245,.4);text-underline-offset:4px}
 .intro .tcplay a:hover{text-decoration-color:currentColor}
 .klist{margin:var(--sp-3-5) 0 var(--sp-2-5);padding-left:var(--sp-5);font-size:var(--fs-md)}
