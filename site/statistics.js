@@ -339,7 +339,7 @@ function drawQuiz() {
   if (!quiz.order.length) { $("qgb").innerHTML = ""; return; }
   if (quiz.k >= quiz.order.length) shuffleQuiz();
   const [label] = quiz.order[quiz.k];
-  $("qgb").innerHTML = `<div class="qgc"><small class="qk">Poäng: ${quiz.score}${quiz.best ? ` · Rekord: ${quiz.best}` : ""}</small><div class="qcard"><p class="qq">”${esc(label)}”</p>${clues(label)}</div>${QUIZ_GROUPS.map(([g, ix]) => `<div class="qgg"><span>${g}</span><div class="qgbt">${ix.map((i) => `<button type="button" class="qgo" data-answer="${i}">${QUIZ_ANSWERS[i]}</button>`).join("")}</div></div>`).join("")}<div id="qga" aria-live="polite"></div></div>`;
+  $("qgb").innerHTML = `<div class="qgc"><small class="qk">Poäng: ${quiz.score}${quiz.best ? ` · Rekord: ${quiz.best}` : ""}</small><div class="qcard"><p class="qq">”${esc(label)}”</p>${clues(label)}</div>${QUIZ_GROUPS.map(([g, ix]) => `<div class="qgg"><span>${g}</span><div class="qgbt">${ix.map((i) => `<button type="button" class="act-btn" data-answer="${i}">${QUIZ_ANSWERS[i]}</button>`).join("")}</div></div>`).join("")}<div id="qga" aria-live="polite"></div></div>`;
 }
 
 function answerQuiz(i) {
@@ -347,13 +347,13 @@ function answerQuiz(i) {
   const ok = QUIZ_ANSWERS[i] === correct;
   document.querySelectorAll("#qgb .qgbt button").forEach((x) => {
     x.disabled = true;
-    if (x.textContent === correct) x.classList.add("qok");
+    if (x.textContent === correct) x.classList.add("ok");
   });
   if (ok) { quiz.score++; quiz.best = Math.max(quiz.best, quiz.score); }
   const why = note ? " " + esc(note) + "." : "";
   $("qga").innerHTML = ok
-    ? `<p class="qb"><b>Rätt! Samma tolkning som vår.</b>${why}</p><button type="button" class="qgo qgn" data-quiz="next">Nästa etikett</button>`
-    : `<p class="qb"><b>Fel. Vi har tolkat den som ”${esc(correct)}”.</b>${why} Du fick <b>${quiz.score}</b> poäng. Var din tolkning lika rimlig? Det är just det som är problemet.</p><button type="button" class="qgo qgn" data-quiz="again">Spela igen</button>`;
+    ? `<p class="qb"><b>Rätt! Samma tolkning som vår.</b>${why}</p><button type="button" class="act-btn prim" data-quiz="next">Nästa etikett</button>`
+    : `<p class="qb"><b>Fel. Vi har tolkat den som ”${esc(correct)}”.</b>${why} Du fick <b>${quiz.score}</b> poäng. Var din tolkning lika rimlig? Det är just det som är problemet.</p><button type="button" class="act-btn prim" data-quiz="again">Spela igen</button>`;
 }
 
 document.addEventListener("click", (e) => {
@@ -384,10 +384,11 @@ function vocabularyDiagram() {
 }
 
 function drawVocabulary() {
+  selectedChip = null; // the chips are redrawn, so no chip is picked any more
   let h = vocabularyDiagram();
   const m = current();
   if (m < 0) {
-    h += `<div class="note2 act"><span class="utm">Testa själv</span><h3 class="sub2">Sortera kommunens etiketter</h3><p class="note">Välj en kommun överst för att få förslag på hur dess etiketter kan anpassas till vokabulären.</p></div>`;
+    h += `<div class="act"><span class="act-ey">Testa själv</span><h3 class="act-title">Sortera kommunens etiketter</h3><p class="act-lead">Välj en kommun överst för att få förslag på hur dess etiketter kan anpassas till vokabulären.</p></div>`;
     sortRows = [];
   } else {
     const counts = labelCounts(m);
@@ -402,7 +403,7 @@ function drawVocabulary() {
     };
     const group = (title, ix) => `<div class="dgrp"><span>${title}</span><div class="dgb">${ix.map((i) => binBox(BINS[i])).join("")}</div></div>`;
     const pool = sortRows.filter((r) => state[r.label] == null).map((r) => chip(r.label, r.n)).join("") || '<span class="dmt">Alla etiketter är sorterade.</span>';
-    h += `<div class="note2 act" id="dnd" data-k="${key}"><span class="utm">Testa själv</span><h3 class="sub2">Sortera ${esc(nameOf(m))}s etiketter</h3><p class="dtask">Dra etiketterna till rätt tillstånd. Siffran är hur många förslag som har etiketten. <small>På mobil: tryck på en etikett, sen på en ruta, eller tillbaka i högen.</small></p><div class="dpool" data-b="pool">${pool}</div><div class="dgrid">${group("Stoppad", [0, 1, 2])}${group("Beredning", [3])}${group("Beslut", [4, 5, 6])}${group("", [7])}</div><div class="dact"><button type="button" class="qgo qprim" data-sort="suggest">Visa vårt förslag</button><button type="button" class="lk" data-sort="clear">Börja om</button><button type="button" class="lk" data-sort="download">Ladda ner vokabulären (CSV)</button></div><p class="fn">Handlägger du e-förslag? Ha tillstånden i åtanke när du beskriver status och utfall, och undvik otydliga etiketter som ”Avslutad” eller ”Beslutat”. Då blir datan om din kommuns förslag tydligare med tiden. Tack!</p></div>`;
+    h += `<div class="act" id="dnd" data-k="${key}"><span class="act-ey">Testa själv</span><h3 class="act-title">Sortera ${esc(nameOf(m))}s etiketter</h3><p class="act-lead">Dra etiketterna till rätt tillstånd. Siffran är hur många förslag som har etiketten. <small>På mobil: tryck på en etikett, sen på en ruta, eller tillbaka i högen.</small></p><div class="dpool" data-b="pool">${pool}</div><div class="dgrid">${group("Stoppad", [0, 1, 2])}${group("Beredning", [3])}${group("Beslut", [4, 5, 6])}${group("", [7])}</div><div class="dact"><button type="button" class="act-btn prim" data-sort="suggest">Visa vårt förslag</button><button type="button" class="lk" data-sort="clear">Börja om</button><button type="button" class="lk" data-sort="download">Ladda ner vokabulären (CSV)</button></div><div class="act-end"><p>Handlägger du e-förslag? Ha tillstånden i åtanke när du beskriver status och utfall, och undvik otydliga etiketter som ”Avslutad” eller ”Beslutat”. Då blir datan om din kommuns förslag tydligare med tiden. Tack!</p></div></div>`;
   }
   $("vocabulary").innerHTML = h;
 }
@@ -463,7 +464,7 @@ document.addEventListener("keydown", (e) => {
   if (e.key === "Escape" && selectedChip) {
     selectedChip = null;
     document.querySelectorAll("#dnd .dch.dsel").forEach((x) => x.classList.remove("dsel"));
-    $("dnd").classList.remove("dpick");
+    $("dnd")?.classList.remove("dpick");
     return;
   }
   const c = e.target.closest && e.target.closest("#dnd .dch");

@@ -195,7 +195,7 @@ h2{font-size:var(--fs-h2-sm)}
 .intro .tocall{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-3) var(--sp-8);margin:var(--sp-5) 0 0}
 .intro .tcmain{color:var(--accent-on-dark);font-weight:var(--fw-semibold);text-underline-offset:4px}
 .intro .tcplay{display:flex;flex-wrap:wrap;align-items:baseline;gap:var(--sp-1) var(--sp-5);margin:0}
-.intro .tcplay .utm{color:rgba(241,243,245,.6);margin:0}
+.intro .tcplay .act-ey{color:rgba(241,243,245,.6);margin:0}
 .intro .tcplay a{color:var(--dark-ink);font-weight:var(--fw-semibold);text-decoration:underline;text-decoration-color:rgba(241,243,245,.4);text-underline-offset:4px}
 .intro .tcplay a:hover{text-decoration-color:currentColor}
 .klist{margin:var(--sp-3-5) 0 var(--sp-2-5);padding-left:var(--sp-5);font-size:var(--fs-md)}
@@ -375,18 +375,24 @@ h2{font-size:var(--fs-h2-sm)}
 .fu .fl2{font-size:var(--chart-fs-label)}
 .fcap{display:flex;justify-content:space-between;color:var(--muted);margin:var(--sp-1) 0 var(--sp-5);padding:0 10% 0 15%;font-size:var(--fs-xs)}
 
-/* --- Activities: guess the outcome (#qg), sort the Etiketter (#dnd) --- */
-.note2{position:relative;color:var(--accent-ink);background:var(--accent-bg);border:1px solid var(--accent-line);border-radius:var(--r-lg);font-size:var(--fs-md);padding:var(--sp-5-5) var(--sp-6-5);margin:var(--sp-6) 0 var(--sp-7)}
-.note2 .nsub,.note2 .dtask{color:var(--accent-ink-soft);margin:0 0 var(--sp-5)}
-.note2 p{margin:0 0 var(--sp-1-5)}
-.note2 p:last-child{margin:0}
-.note2 .note{color:var(--accent-ink-soft)}
-.act h3.sub2,#qg h3.sub2{color:var(--accent)}
-.utm{display:block;font-size:var(--fs-xs);font-weight:var(--fw-bold);letter-spacing:var(--ls-caps);text-transform:uppercase;margin-bottom:var(--sp-1);color:var(--accent)}
-#qg{scroll-margin-top:80px}
-/* Both activities end the same way: a thin line, on the box's own background. */
-.note2 .qend{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:var(--sp-2) var(--sp-5);margin-top:var(--sp-5);padding-top:var(--sp-3-5);border-top:1px solid var(--border);font-size:var(--fs-h3)}
-#qg .qend .qfin{font-size:var(--fs-h3);font-weight:var(--fw-bold);color:var(--accent)}
+/* --- Activities: one component for both, guess the outcome (#qg) and sort the
+   Etiketter (#dnd). Each box is .act-ey, .act-title, .act-lead, its own body,
+   then .act-end: a thin line, on the box's own background. --- */
+.act{position:relative;color:var(--accent-ink);background:var(--accent-bg);border:1px solid var(--accent-line);border-radius:var(--r-lg);font-size:var(--fs-md);padding:var(--sp-5-5) var(--sp-6-5);margin:var(--sp-6) 0 var(--sp-7);scroll-margin-top:80px}
+.act p{margin:0 0 var(--sp-1-5)}
+.act p:last-child{margin:0}
+.act-ey{display:block;font-size:var(--fs-xs);font-weight:var(--fw-bold);letter-spacing:var(--ls-caps);text-transform:uppercase;margin-bottom:var(--sp-1);color:var(--accent)}
+.act-title{font-size:var(--fs-h3);font-weight:var(--fw-bold);margin:var(--sp-2) 0 var(--sp-3);color:var(--accent)}
+.act .act-lead{color:var(--accent-ink-soft);margin:0 0 var(--sp-5)}
+.act-lead small{font-size:var(--fs-2xs);margin-left:var(--sp-1-5);color:var(--accent-muted)}
+.act-end{margin-top:var(--sp-5);padding-top:var(--sp-3-5);border-top:1px solid var(--border);font-size:var(--fs-h3)}
+.act-end strong{font-weight:var(--fw-bold);color:var(--accent)}
+.act-end p{font-size:var(--fs-xs);color:var(--muted)}
+.act-btn{font:inherit;font-size:var(--fs-md);font-weight:var(--fw-semibold);padding:var(--sp-2) var(--sp-4);border-radius:var(--r-pill);border:1px solid var(--accent);background:var(--accent-surface);color:var(--accent);cursor:pointer}
+.act-btn:hover:not(:disabled){background:var(--accent-bg-alt)}
+.act-btn:disabled{opacity:.55;cursor:default}
+/* After the disabled rule: the right answer stays full strength. */
+.act-btn.prim,.act-btn.prim:hover:not(:disabled),.act-btn.ok{opacity:1;background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
 .qgc{position:relative;padding:var(--sp-6-5) 0 var(--sp-2)}
 .qk{position:absolute;top:0;right:0;font-size:var(--fs-xs);font-weight:var(--fw-bold);color:var(--accent)}
 .qcard{background:var(--accent-surface);color:var(--accent);border:1px solid var(--accent-line-strong);border-radius:var(--r-lg);margin:var(--sp-1-5) 0 var(--sp-3);padding:var(--sp-4-5)}
@@ -398,12 +404,7 @@ h2{font-size:var(--fs-h2-sm)}
 .qgg{display:flex;gap:var(--sp-2-5);align-items:baseline;margin:var(--sp-1-5) 0}
 .qgg>span{min-width:64px;font-size:var(--fs-xs);font-weight:var(--fw-semibold);color:var(--accent)}
 .qgbt{display:flex;flex-wrap:wrap;gap:var(--sp-2)}
-.qgo{font:inherit;font-size:var(--fs-md);font-weight:var(--fw-semibold);padding:var(--sp-2) var(--sp-4);border-radius:var(--r-pill);border:1px solid var(--accent);background:var(--accent-surface);color:var(--accent);cursor:pointer}
-.qgo:hover:not(:disabled){background:var(--accent-bg-alt)}
-.qgo.qgn,.qgo.qprim,.qgo.qgn:hover,.qgo.qprim:hover{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
-.qgo:disabled{opacity:.55;cursor:default}
-.qgo.qok{opacity:1;background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
-.note2 p.qb{margin:var(--sp-3) 0;background:var(--accent-surface);border:1px solid var(--accent-line);border-radius:var(--r-lg);padding:var(--sp-2-5) var(--sp-3-5);color:var(--accent-ink-soft);font-style:italic}
+.act p.qb{margin:var(--sp-3) 0;background:var(--accent-surface);border:1px solid var(--accent-line);border-radius:var(--r-lg);padding:var(--sp-2-5) var(--sp-3-5);color:var(--accent-ink-soft);font-style:italic}
 .dpool{display:flex;flex-wrap:wrap;gap:var(--sp-1-5);min-height:44px;padding:var(--sp-2-5);border:1px dashed var(--accent-line-strong);border-radius:var(--r-md);background:var(--accent-surface);margin:var(--sp-2) 0 var(--sp-3)}
 .dch{display:inline-flex;align-items:center;gap:var(--sp-1-5);max-width:100%;overflow-wrap:break-word;hyphens:auto;cursor:grab;user-select:none;font-size:var(--fs-xs);line-height:var(--lh-snug);color:var(--accent);background:var(--accent-bg);border:1px solid var(--accent-line);border-radius:var(--r-control);padding:var(--sp-1) var(--sp-1) var(--sp-1) var(--sp-2)}
 .dch i{flex:none;margin-left:auto;font-style:normal;font-size:var(--fs-2xs);font-weight:var(--fw-semibold);font-variant-numeric:tabular-nums;background:var(--accent-chip);border-radius:var(--r-pill);padding:0 var(--sp-1-5)}
@@ -412,9 +413,8 @@ h2{font-size:var(--fs-h2-sm)}
 /* A picked label (tap, on a phone): every place it can go lights up. */
 .dpick [data-b]{cursor:pointer;outline:2px dashed var(--accent-line-strong);outline-offset:2px}
 .dpick [data-b]:hover{background:var(--accent-bg-alt)}
-.dmt,.dtask small,.dgrp>span{color:var(--accent-muted)}
+.dmt,.dgrp>span{color:var(--accent-muted)}
 .dmt{font-size:var(--fs-2xs)}
-.dtask small{font-size:var(--fs-2xs);margin-left:var(--sp-1-5)}
 /* Two rows (Stoppad + Beredning, Beslut + Jag vet inte), so each box is wide
    enough for an Etikett on a line or two. */
 .dgrid{display:grid;grid-template-columns:3fr 1fr;gap:var(--sp-3-5) var(--sp-2-5);align-items:start}
@@ -429,7 +429,6 @@ h2{font-size:var(--fs-h2-sm)}
 .dbx{display:flex;flex-wrap:wrap;gap:var(--sp-1-5);margin-top:var(--sp-1-5)}
 .dact{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-4);margin:var(--sp-3) 0 var(--sp-5)}
 .dact button.lk{font:inherit;font-size:var(--fs-sm);color:var(--accent);background:none;border:0;padding:0;text-decoration:underline;cursor:pointer}
-#dnd p.fn{margin-top:var(--sp-5);padding-top:var(--sp-3-5)}
 
 /* --- The vocabulary: eight Tillstånd --- */
 .vrow2{display:grid;grid-template-columns:minmax(0,1fr) 36px minmax(0,1.3fr) 36px minmax(0,1fr);gap:var(--sp-2-5) 0;margin:var(--sp-4) 0 var(--sp-3-5);grid-template-rows:1fr 1fr}
