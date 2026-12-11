@@ -1,4 +1,4 @@
-// The statistics page. Reads stats.json, which fetch/build_stats.py writes
+// The statistics page, the site's start page. Reads stats.json, which fetch/build_stats.py writes
 // beside this page at deploy (ADR-0007), and draws every figure from it.
 // The build has already read each Etikett and narrowed it by the votes; here
 // the rows are only counted, for whichever Kommun is chosen (ADR-0013).
@@ -477,8 +477,18 @@ document.addEventListener("drop", (e) => {
 
 // --- Drawing it all -------------------------------------------------------------------
 
+// Senast hämtad for the chosen Kommuner, or the latest for the whole country.
+function drawFetched() {
+  const chosen = [F.base, F.compare].filter((m) => m >= 0);
+  const dates = S.last_fetched || [];
+  $("last-fetched").textContent = chosen.length
+    ? chosen.map((m) => `${S.municipalities[m]}: ${dates[m] ? "hämtad " + dates[m] : "aldrig hämtad"}`).join(" · ")
+    : dates.some(Boolean) ? `Senast hämtad ${dates.filter(Boolean).sort().pop()}` : "";
+}
+
 function draw() {
   document.querySelector(".fb .pm").classList.toggle("on", F.compare >= 0);
+  drawFetched();
   drawTopics();
   drawFeasibility();
   drawScatter();
@@ -518,7 +528,7 @@ fetch("stats.json")
   const bar = $("rp");
   const update = () => {
     const d = document.documentElement, max = d.scrollHeight - innerHeight;
-    bar.style.width = (max > 0 ? Math.min(100, (scrollY / max) * 100) : 100) + "%";
+    bar.style.width = (max > 0 ? Math.min(100, (scrollY / max) * 100) : 100) + "vw";
   };
   addEventListener("scroll", update, { passive: true });
   addEventListener("resize", update);
