@@ -370,7 +370,8 @@ h2{font-size:var(--fs-h2-sm)}
 .act h3.sub2,#qg h3.sub2{color:var(--accent)}
 .utm{display:block;font-size:var(--fs-xs);font-weight:var(--fw-bold);letter-spacing:var(--ls-caps);text-transform:uppercase;margin-bottom:var(--sp-1);color:var(--accent)}
 #qg{scroll-margin-top:80px}
-.note2 .qend{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:var(--sp-2) var(--sp-5);margin:var(--sp-6) calc(-1*var(--sp-6-5)) calc(-1*var(--sp-5-5));padding:var(--sp-4) var(--sp-6-5);background:var(--accent-bg-alt);border-top:1px solid var(--accent-line);border-radius:0 0 var(--r-lg) var(--r-lg);font-size:var(--fs-h3)}
+/* Both activities end the same way: a thin line, on the box's own background. */
+.note2 .qend{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:var(--sp-2) var(--sp-5);margin-top:var(--sp-5);padding-top:var(--sp-3-5);border-top:1px solid var(--border);font-size:var(--fs-h3)}
 #qg .qend .qfin{font-size:var(--fs-h3);font-weight:var(--fw-bold);color:var(--accent)}
 .qgc{position:relative;padding:var(--sp-6-5) 0 var(--sp-2)}
 .qk{position:absolute;top:0;right:0;font-size:var(--fs-xs);font-weight:var(--fw-bold);color:var(--accent)}
