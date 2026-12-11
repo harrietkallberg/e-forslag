@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Så gjorde vi</title>
+  <meta name="description" content="Hur e-förslagen hämtas, hur röstgränsen och kommunernas etiketter har tolkats, och hur genomförbarheten har bedömts och granskats.">
+  <link rel="preload" href="fonts/SourceSans3-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="statistics.css">
+  <script src="metod.js" defer></script>
+</head>
+<body class="subpage meth">
+<main>
+  <p class="lead"><a class="lnk" href="./">← Tillbaka</a></p>
+  <h1>Så gjorde vi</h1>
+  <h3 id="forslagen">Förslagen</h3>
+  <p>Förslagen hämtas varje natt från kommunernas egna e-förslagssidor. Bara förslag där omröstningen är avslutad räknas. Siffrorna byggdes senast <span id="built-on">i natt</span>.</p>
+  <h3 id="rostgransen">Röstgränsen</h3>
+  <p>Varje kommun har en röstgräns: så många röster som ett förslag måste få för att kommunen ska ta det vidare. Den är antingen kontrollerad mot kommunens egna regler eller uppskattad från kommunens tidigare förslag. ”Nådde röstgränsen” betyder att förslaget fick minst så många röster. Förslag i kommuner utan känd röstgräns räknas inte där röstgränsen jämförs.</p>
+  <h3 id="etiketterna">Etiketterna</h3>
+  <p>Etiketten visas alltid som kommunen skrev den. Vi har läst varje etikett och skrivit upp vilka tillstånd den lämnar öppna: ”Avslag” lämnar ett, ”Vidare” lämnar både beredning och alla beslut, och ett arkivnamn lämnar alla. Rösterna snävar sedan in: ett förslag under röstgränsen som kan ha stoppats för få röster räknas som stoppat för få röster. Där etiketten och rösterna säger emot varandra gäller etiketten. Tolkningen är vår, inte kommunens. <a class="lnk" href="labels.html">Alla etiketter och hur vi tolkat dem →</a></p>
+  <h3 id="genomforbarhet">Genomförbarhet, ämne och nyckelord</h3>
+  <p>Claude Opus 5.5 har bedömt varje förslag på tre axlar, kostnad, tid och rådighet, med lagtexter som kommunallagen och trafikförordningen som underlag. Samma körning satte förslagets ämne och ett till tre nyckelord. Nyckelord som betyder samma sak har slagits ihop efter granskning.</p>
+  <p>Ett stickprov på 100 slumpvis valda förslag har granskats för hand: 99 av 100 kostnadsbedömningar och alla bedömningar av tid, rådighet, ämne och nyckelord godtogs. Granskningen frågade om varje bedömning var rimlig, med Claudes bedömning framför sig, inte om en andra bedömare självständigt hade kommit fram till samma sak. Bedömningarna är våra, inte kommunernas.</p>
+</main>
+</body>
+</html>
