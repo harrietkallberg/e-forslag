@@ -391,19 +391,21 @@ h2{font-size:var(--fs-h2-sm)}
 .qgo.qok{opacity:1;background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
 .note2 p.qb{margin:var(--sp-3) 0;background:var(--accent-surface);border:1px solid var(--accent-line);border-radius:var(--r-lg);padding:var(--sp-2-5) var(--sp-3-5);color:var(--accent-ink-soft);font-style:italic}
 .dpool{display:flex;flex-wrap:wrap;gap:var(--sp-1-5);min-height:44px;padding:var(--sp-2-5);border:1px dashed var(--accent-line-strong);border-radius:var(--r-md);background:var(--accent-surface);margin:var(--sp-2) 0 var(--sp-3)}
-.dch{cursor:grab;user-select:none;font-size:var(--fs-xs);color:var(--accent);background:var(--accent-bg);border:1px solid var(--accent-line);border-radius:var(--r-control);padding:var(--sp-1) var(--sp-2)}
-.dch i{font-style:normal;font-size:var(--fs-2xs)}
+.dch{overflow-wrap:anywhere;cursor:grab;user-select:none;font-size:var(--fs-xs);color:var(--accent);background:var(--accent-bg);border:1px solid var(--accent-line);border-radius:var(--r-control);padding:var(--sp-1) var(--sp-2)}
+.dch i{white-space:nowrap;font-style:normal;font-size:var(--fs-2xs)}
 .dch.dsel{outline:2px solid var(--accent)}
 .dov{outline:2px dashed var(--accent)}
 .dmt,.dtask small,.dgrp>span{color:var(--accent-muted)}
 .dmt{font-size:var(--fs-2xs)}
 .dtask small{font-size:var(--fs-2xs);margin-left:var(--sp-1-5)}
-.dgrid{display:grid;grid-template-columns:3fr 1fr 3fr 1fr;gap:var(--sp-2-5);align-items:start}
+/* Two rows (Stoppad + Beredning, Beslut + Jag vet inte), so each box is wide
+   enough for an Etikett on a line or two. */
+.dgrid{display:grid;grid-template-columns:3fr 1fr;gap:var(--sp-3-5) var(--sp-2-5);align-items:start}
 @media (max-width:720px){
 .dgrid{grid-template-columns:1fr}
 }
 .dgrp>span{display:block;font-size:var(--fs-2xs);font-weight:var(--fw-bold);letter-spacing:var(--ls-caps);text-transform:uppercase;min-height:16px;margin-bottom:var(--sp-1)}
-.dgb{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:var(--sp-1-5)}
+.dgb{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:var(--sp-1-5)}
 .dbin{border:1px solid var(--accent-line);border-top:4px solid var(--bc,var(--accent));border-radius:var(--r-md);padding:var(--sp-2);min-height:76px;background:var(--accent-surface)}
 .dbin.demp{border-style:dashed;border-top-style:solid}
 .dbin>b{font-size:var(--fs-sm)}
