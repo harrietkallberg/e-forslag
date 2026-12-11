@@ -1,6 +1,6 @@
 """The statistics build: turn data/ and our readings into site/stats.json.
 
-The statistics page (site/statistics.html) and the Etikett list
+The page (site/index.html, the statistics) and the Etikett list
 (site/labels.html) read this one file. It is built at deploy and never
 committed (ADR-0007).
 
@@ -236,10 +236,8 @@ def build_stats(
     readings: dict[str, tuple[frozenset[str], str]],
     grades: dict[str, dict],
 ) -> dict:
-    named = sorted(
-        (m for m in municipalities if proposals_by_municipality.get(m["id"])),
-        key=lambda m: _swedish_key(m["name"]),
-    )
+    # Every Kommun is listed, even one with no closed Förslag yet (ADR-0003).
+    named = sorted(municipalities, key=lambda m: _swedish_key(m["name"]))
     rows: list[list[int]] = []
     keyword_rows: dict[str, list[int]] = defaultdict(list)
     label_index: dict[str, int] = {}
@@ -248,7 +246,7 @@ def build_stats(
     per_label: dict[str, dict[int, list[int]]] = defaultdict(dict)  # label -> m -> [n, reached]
 
     for m, municipality in enumerate(named):
-        for proposal in proposals_by_municipality[municipality["id"]]:
+        for proposal in proposals_by_municipality.get(municipality["id"], []):
             if proposal.get("voting_open"):
                 continue
             label = (proposal.get("etikett") or "").strip()
@@ -321,6 +319,7 @@ def build_stats(
     return {
         "built_on": date.today().isoformat(),
         "municipalities": [m["name"] for m in named],
+        "last_fetched": [m.get("senast_hamtad") for m in named],
         "areas": areas,
         "outcome_groups": list(OUTCOME_GROUPS),
         "proposals": rows,

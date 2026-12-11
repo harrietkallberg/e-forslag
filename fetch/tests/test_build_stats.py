@@ -200,6 +200,18 @@ def test_an_empty_etikett_below_the_troskel_counts_as_stopped(tmp_path):
     assert built["outcome_groups"][built["proposals"][0][6]] == "Stoppat före beslut"
 
 
+def test_every_kommun_is_listed_even_one_without_closed_forslag(tmp_path):
+    built = _build(
+        tmp_path,
+        [_kommun("ange-2260", "Ånge"), {**_kommun("boden-2582", "Boden"), "senast_hamtad": "2026-12-10"}],
+        {"ange-2260": [_forslag("1")], "boden-2582": [_forslag("2", voting_open=True)]},
+    )
+
+    assert built["municipalities"] == ["Boden", "Ånge"]
+    assert built["last_fetched"] == ["2026-12-10", None]
+    assert [row[0] for row in built["proposals"]] == [1]
+
+
 def test_municipalities_are_listed_by_swedish_name(tmp_path):
     built = _build(
         tmp_path,

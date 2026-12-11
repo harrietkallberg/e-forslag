@@ -200,8 +200,12 @@ h2{font-size:var(--fs-h2-sm)}
 .meth h3{font-size:var(--fs-h4);margin:var(--sp-6) 0 var(--sp-1)}
 
 /* --- The filter bar: the Kommun shown and the one compared --- */
-.fb{position:sticky;top:0;z-index:3;background:var(--bg);border-bottom:1px solid var(--border);padding:var(--sp-3) 0;display:flex;flex-wrap:wrap;align-items:center;margin:var(--sp-4-5) 0;gap:var(--sp-2-5) var(--sp-3-5)}
-#rp{position:absolute;top:0;left:0;height:3px;background:var(--accent-bright);z-index:10;transition:width .1s linear}
+/* The bar, its bottom line and the progress bar span the whole window; the
+   menus stay in line with the text. */
+.fb{position:sticky;top:0;z-index:3;background:var(--bg);box-shadow:0 0 0 100vmax var(--bg);clip-path:inset(0 -100vmax);padding:var(--sp-3) 0;display:flex;flex-wrap:wrap;align-items:center;margin:var(--sp-4-5) 0;gap:var(--sp-2-5) var(--sp-3-5)}
+.fb::after{content:"";position:absolute;left:calc(50% - 50vw);right:calc(50% - 50vw);bottom:0;height:1px;background:var(--border)}
+#rp{position:absolute;top:0;left:calc(50% - 50vw);width:0;height:3px;background:var(--accent-bright);z-index:10;transition:width .1s linear}
+.fetched{color:var(--muted);font-size:var(--fs-xs);margin-left:auto}
 .pick{display:inline-flex;align-items:center;gap:var(--sp-1-5);padding:var(--sp-1) var(--sp-2);border-radius:var(--r-control)}
 .pick select{min-height:38px;max-width:220px}
 .pick label{white-space:nowrap;margin:0}
