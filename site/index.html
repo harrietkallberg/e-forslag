@@ -2,30 +2,97 @@
 <html lang="sv">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Mitt med borgarförslag</title>
-  <link rel="stylesheet" href="style.css">
-  <script src="app.js" defer></script>
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Mitt med borgarförslag: vad händer med medborgarnas förslag?</title>
+  <link rel="preload" href="fonts/SourceSans3-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="statistics.css">
+  <script src="statistics.js" defer></script>
 </head>
 <body>
-  <main>
-    <h1>Mitt med borgarförslag</h1>
-    <p class="intro">E-förslag från svenska kommuner, hämtade varje natt. Rösta och lämna förslag gör du hos kommunen.</p>
-    <p class="intro"><a href="statistics.html">Vad händer med medborgarnas förslag? Se statistiken →</a></p>
+<main>
+  <h1>Vad händer med medborgarnas förslag?</h1>
 
-    <table id="kommuner">
-      <caption>Kommuner</caption>
-      <thead>
-        <tr>
-          <th scope="col">Kommun</th>
-          <th scope="col" class="tal">Förslag</th>
-          <th scope="col">Senast hämtad</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr><td colspan="3" class="meddelande">Laddar…</td></tr>
-      </tbody>
-    </table>
-  </main>
+  <section class="sec dark intro">
+    <h2 class="ih">Vad är det här?</h2>
+    <p class="lead">Det här är en undersökning vi har gjort av e-förslag, alltså förslag som invånare lämnar in och röstar på via sin kommuns webbplats. Den bygger på <span id="n-proposals">alla</span> avslutade förslag från <span id="n-municipalities">kommunerna</span>, hämtade från kommunernas egna e-förslagssidor.</p>
+    <p class="lead">Den består av tre delar:</p>
+    <ol class="klist">
+      <li><a href="#amnen">Många vill ha samma saker.</a> Vilka ämnen förslagen handlar om, och vilka som är mest populära.</li>
+      <li><a href="#rostgrans">Ämnet avgör genomförbarheten, antalet röster gör det inte.</a> Om röstgränsen fångar de förslag som går att genomföra.</li>
+      <li><a href="#utfall">Hur det gick är svårt att säga.</a> Vad kommunernas etiketter säger om utfallet, och vad de inte säger.</li>
+    </ol>
+    <p class="tocall"><a href="#upprop">Kom till saken ↓</a><a href="#qg">Gissa vad som hände ↓</a><a href="#vokabular">Sortera etiketterna ↓</a></p>
+  </section>
+
+  <div class="fb">
+    <div id="rp" aria-hidden="true"></div>
+    <span class="pick pb"><label for="base">Visa</label><select id="base"></select></span>
+    <span class="pick pm"><label for="compare">jämfört med</label><select id="compare"></select></span>
+    <span id="last-fetched" class="fetched"></span>
+    <a class="pmiss" href="mailto:mittmedborgarforslag@gmail.com" title="Då har den ingen e-förslagstjänst, eller en vars data vi inte kunde hämta. Hör av dig så försöker vi få med den.">Saknas din kommun? →</a>
+  </div>
+
+  <p id="load-error" class="note" hidden>Statistiken kunde inte läsas in. Försök igen om en stund.</p>
+
+  <section id="amnen" class="sec">
+    <p class="eyb">Del 1</p>
+    <div class="hrow"><h2>Många vill ha samma saker</h2></div>
+    <div id="topics"></div>
+  </section>
+
+  <section id="rostgrans" class="sec alt">
+    <p class="eyb">Del 2</p>
+    <div class="hrow"><h2>Ämnet avgör genomförbarheten, antalet röster gör det inte</h2></div>
+    <div id="feasibility"></div>
+    <h3 class="fvh">Enklare förslag har svårare att nå röstgränsen</h3>
+    <div id="scatter" class="scw"></div>
+    <p class="fn">Bedömningen är gjord av Claude Opus 5.5 för samtliga förslag, och ett stickprov på 100 förslag har granskats för hand. <a class="lnk" href="#metod">Läs mer om hur vi gjorde →</a></p>
+  </section>
+
+  <section id="utfall" class="sec">
+    <p class="eyb">Del 3</p>
+    <div class="hrow"><h2>Hur det gick är svårt att säga</h2></div>
+    <p class="note">Kommunerna beskriver utfall med egna ord. Så här har vi tolkat varje etikett. Förslag som fortfarande är ute för omröstning är inte med. Välj "Nådde röstgränsen" för att se bara förslag som gick vidare.</p>
+    <div class="pillw"><span class="seg pill" id="reached-toggle"></span></div>
+    <div id="outcomes"></div>
+  </section>
+
+  <section id="etikettkarta" class="sec cont">
+    <div class="hrow"><h3 id="label-map-heading" class="sub2"></h3></div>
+    <div id="label-map"></div>
+    <div class="note2" id="qg">
+      <span class="utm">Testa själv</span>
+      <h3 class="sub2">Gissa vad som hände</h3>
+      <p class="nsub">Riktiga etiketter från kommunerna. Gissa hur vi har tolkat dem och samla poäng tills du gissar fel. Ledtrådarna visar hur etiketten används i kommunerna.</p>
+      <div id="qgb"></div>
+      <div class="qend"><b class="qfin">Tänk om vi bara kunde veta att vi pratade om samma sak…</b></div>
+    </div>
+  </section>
+
+  <section id="vokabular" class="sec">
+    <div class="hrow"><h2>Åtta ord, ett gemensamt språk</h2></div>
+    <div id="vocabulary"></div>
+  </section>
+
+  <section id="metod" class="sec alt meth">
+    <div class="hrow"><h2>Så gjorde vi</h2></div>
+    <h3>Förslagen</h3>
+    <p>Förslagen hämtas varje natt från kommunernas egna e-förslagssidor. Bara förslag där omröstningen är avslutad räknas. Siffrorna byggdes senast <span id="built-on">i natt</span>.</p>
+    <h3>Röstgränsen</h3>
+    <p>Varje kommun har en röstgräns: så många röster som ett förslag måste få för att kommunen ska ta det vidare. Den är antingen kontrollerad mot kommunens egna regler eller uppskattad från kommunens tidigare förslag. ”Nådde röstgränsen” betyder att förslaget fick minst så många röster. Förslag i kommuner utan känd röstgräns räknas inte där röstgränsen jämförs.</p>
+    <h3>Etiketterna</h3>
+    <p>Etiketten visas alltid som kommunen skrev den. Vi har läst varje etikett och skrivit upp vilka tillstånd den lämnar öppna: ”Avslag” lämnar ett, ”Vidare” lämnar både beredning och alla beslut, och ett arkivnamn lämnar alla. Rösterna snävar sedan in: ett förslag under röstgränsen som kan ha stoppats för få röster räknas som stoppat för få röster. Där etiketten och rösterna säger emot varandra gäller etiketten. Tolkningen är vår, inte kommunens. <a class="lnk" href="labels.html">Alla etiketter och hur vi tolkat dem →</a></p>
+    <h3>Genomförbarhet, ämne och nyckelord</h3>
+    <p>Claude Opus 5.5 har bedömt varje förslag på tre axlar, kostnad, tid och rådighet, med lagtexter som kommunallagen och trafikförordningen som underlag. Samma körning satte förslagets ämne och ett till tre nyckelord. Nyckelord som betyder samma sak har slagits ihop efter granskning.</p>
+    <p>Ett stickprov på 100 slumpvis valda förslag har granskats för hand: 99 av 100 kostnadsbedömningar och alla bedömningar av tid, rådighet, ämne och nyckelord godtogs. Granskningen frågade om varje bedömning var rimlig, med Claudes bedömning framför sig, inte om en andra bedömare självständigt hade kommit fram till samma sak. Bedömningarna är våra, inte kommunernas.</p>
+  </section>
+
+  <section id="upprop" class="sec dark">
+    <h2><span class="uey">Nästa steg</span>Vill din kommun vara med?</h2>
+    <p>Det första steget är enkelt: börja använda vokabulären när ni beskriver vad som händer med e-förslagen, eller be din kommun att använda den. Det kräver inga nya system, bara tydligare ord.</p>
+    <p>Vill ni gå längre och arbeta mer datadrivet med e-förslag, tveka inte att höra av er. Ni lär er mer om vad invånarna faktiskt vill ha, så att kommuner tillsammans kan stärka invånarinflytandet i hela landet. Väg in genomförbarheten innan röstantalet avgör vad som utreds. Då hamnar tid och pengar där de gör nytta. Det vinner vi alla på.</p>
+    <p class="cta"><a href="mailto:mittmedborgarforslag@gmail.com">Kontakta oss</a></p>
+  </section>
+</main>
 </body>
 </html>

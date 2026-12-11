@@ -67,9 +67,6 @@ jobs:
           git pull --rebase origin main
           git push origin HEAD:main
 
-      - name: Build the site
-        run: python fetch/build_site.py
-
       # Reads data/ and our readings under docs/research/ (ADR-0012, ADR-0013).
       # A broken reading must not hold back the rest of the site: the deploy
       # goes ahead without stats.json, and the deploy job marks the run failed.
