@@ -1979,6 +1979,9 @@
   {
     "attachments": [],
     "body": "Det behövs parkering i närheten av rastgården. Tidigare kunde man parkera på andra sidan mittemot dagiset men där är det nu en hög asfaltskant. Eftersom många, särskilt äldre från gamla delen av byn, har långt till rastgården vore närliggande P bra.",
+    "ej_langre_listad": {
+      "last_seen": "2026-12-12"
+    },
     "end_date": "2026-12-12",
     "etikett": null,
     "id": "42839",
@@ -2062,7 +2065,7 @@
     "link": "https://etjanst.motala.se/forslag/show/44064",
     "recipient": null,
     "title": "Ombyggnad av drottningplan pga olycksrisk",
-    "votes": 6,
+    "votes": 7,
     "voting_open": true
   },
   {
@@ -2141,7 +2144,7 @@
     "link": "https://etjanst.motala.se/forslag/show/45699",
     "recipient": null,
     "title": "Öppen förskola Borensberg",
-    "votes": 63,
+    "votes": 65,
     "voting_open": true
   }
 ]
