@@ -1964,32 +1964,26 @@
   {
     "attachments": [],
     "body": "Det måste vara möjligt att tanka biogas I Motala även fortsättningsvis. Vi som har fordon som använder biogas som drivmedel ska inte tvingas att byta fordon eller hänvisas till andra kommuner för att tanka våra miljöneutrala fordon. Det kan inte vara rimligt att åka 3-4 mil för att förse sitt fordon med bränsle. Biogas är ett lokalt producerat bränsle som vi i Motala kommun ska ha möjligheten att använda oss av även fortsättningsvis. Många biogasdrivna fordon har mycket begränsade möjlighet att tanka ett alternativt bränsle som dessutom inte är mijöneutralt. Även turister och Vätternrundan deltagare ska kunna känna sig trygga med att kunna tanka sitt fordon vid ett besök i Motala.\nTÄNK OM OCH GÖR RÄTT!",
-    "ej_langre_listad": {
-      "last_seen": "2026-12-11"
-    },
     "end_date": "2026-12-11",
-    "etikett": null,
+    "etikett": "Avslutad",
     "id": "42726",
     "link": "https://etjanst.motala.se/forslag/show/42726",
     "recipient": null,
     "title": "Tanka biogas i Motala",
     "votes": 3,
-    "voting_open": true
+    "voting_open": false
   },
   {
     "attachments": [],
     "body": "Det behövs parkering i närheten av rastgården. Tidigare kunde man parkera på andra sidan mittemot dagiset men där är det nu en hög asfaltskant. Eftersom många, särskilt äldre från gamla delen av byn, har långt till rastgården vore närliggande P bra.",
-    "ej_langre_listad": {
-      "last_seen": "2026-12-12"
-    },
     "end_date": "2026-12-12",
-    "etikett": null,
+    "etikett": "Avslutad",
     "id": "42839",
     "link": "https://etjanst.motala.se/forslag/show/42839",
     "recipient": null,
     "title": "Parkering hundrastgården Borensberg",
-    "votes": 49,
-    "voting_open": true
+    "votes": 50,
+    "voting_open": false
   },
   {
     "attachments": [],
@@ -2144,7 +2138,7 @@
     "link": "https://etjanst.motala.se/forslag/show/45699",
     "recipient": null,
     "title": "Öppen förskola Borensberg",
-    "votes": 65,
+    "votes": 66,
     "voting_open": true
   }
 ]

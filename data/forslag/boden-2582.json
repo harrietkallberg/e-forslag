@@ -5703,7 +5703,7 @@
     "link": "https://boden.enamnd.se/forslag/show/1699971",
     "recipient": null,
     "title": "Hjärtstartare på Björken.",
-    "votes": 48,
+    "votes": 50,
     "voting_open": true
   },
   {
@@ -5751,7 +5751,7 @@
     "link": "https://boden.enamnd.se/forslag/show/1705559",
     "recipient": null,
     "title": "Miniracing asfaltbana utomhus",
-    "votes": 66,
+    "votes": 67,
     "voting_open": true
   },
   {
@@ -5953,6 +5953,18 @@
     "link": "https://boden.enamnd.se/forslag/show/1753168",
     "recipient": null,
     "title": "Grusning på gångvägar",
+    "votes": 0,
+    "voting_open": true
+  },
+  {
+    "attachments": [],
+    "body": "Att kommunen satsar på subventionerade (alternativ gratis) bussar till Storklinten lördagar och söndagar under skidsäsongen.\nEn buss på förmiddagen från centrala Boden som är framme när backen öppnar och går tillbaka till centrala Boden när backen stänger.\nMånga unga bodensare vill åka slalom/snowboard men inte alla har möjlighet att bli skjutsade till Storklinten.\nVi har även många nya bodensare som kan nyttja \"Skidbussarna\".",
+    "end_date": "2027-03-14",
+    "etikett": null,
+    "id": "1760359",
+    "link": "https://boden.enamnd.se/forslag/show/1760359",
+    "recipient": null,
+    "title": "Bussar till Storklinten lör-sön under skidsäsong",
     "votes": 0,
     "voting_open": true
   }

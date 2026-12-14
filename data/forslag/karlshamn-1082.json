@@ -1453,6 +1453,9 @@
   {
     "attachments": [],
     "body": "Jag önskar att kommunen ordnar en plats där husbilar kan tömma sitt \"gråvatten\" och toaletter",
+    "ej_langre_listad": {
+      "last_seen": "2026-12-13"
+    },
     "end_date": "2026-09-13",
     "etikett": "Utreds ej, för få röster",
     "id": "100226",
@@ -1567,7 +1570,7 @@
     "link": "https://digitalatjanster.karlshamn.se/forslag/show/110334",
     "recipient": null,
     "title": "Att 70-plussares seniorbiljett ska gälla dygnet runt alla dagar",
-    "votes": 178,
+    "votes": 179,
     "voting_open": true
   },
   {
@@ -1639,7 +1642,7 @@
     "link": "https://digitalatjanster.karlshamn.se/forslag/show/115296",
     "recipient": null,
     "title": "Obligatorisk utbildning i barnkonventionen för alla nyvalda kommunpolitiker",
-    "votes": 12,
+    "votes": 18,
     "voting_open": true
   },
   {
@@ -1711,7 +1714,7 @@
     "link": "https://digitalatjanster.karlshamn.se/forslag/show/119270",
     "recipient": null,
     "title": "Musikhjälpen till Karlshamn!",
-    "votes": 55,
+    "votes": 58,
     "voting_open": true
   }
 ]

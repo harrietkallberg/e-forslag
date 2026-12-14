@@ -8363,7 +8363,7 @@
     "link": "https://sjalvservice.gavle.se/forslag/show/513838",
     "recipient": null,
     "title": "övergångsställe vid kristinaplans busshållsplats",
-    "votes": 127,
+    "votes": 128,
     "voting_open": true
   },
   {
@@ -8408,7 +8408,7 @@
     "link": "https://sjalvservice.gavle.se/forslag/show/515630",
     "recipient": null,
     "title": "Långsiktigt stöd till Gefle Katthem",
-    "votes": 539,
+    "votes": 540,
     "voting_open": true
   },
   {
@@ -8425,7 +8425,7 @@
     "link": "https://sjalvservice.gavle.se/forslag/show/515721",
     "recipient": null,
     "title": "Stadsträdgården/Boulognerskogen.",
-    "votes": 19,
+    "votes": 20,
     "voting_open": true
   },
   {
@@ -8500,7 +8500,7 @@
     "link": "https://sjalvservice.gavle.se/forslag/show/518636",
     "recipient": null,
     "title": "Hundgård i NORRSUNDET",
-    "votes": 43,
+    "votes": 54,
     "voting_open": true
   },
   {
@@ -8536,7 +8536,7 @@
     "link": "https://sjalvservice.gavle.se/forslag/show/520495",
     "recipient": null,
     "title": "Övergångsställe vid Tempo Sohlbergs",
-    "votes": 11,
+    "votes": 20,
     "voting_open": true
   },
   {
@@ -8582,7 +8582,7 @@
     "link": "https://sjalvservice.gavle.se/forslag/show/521262",
     "recipient": null,
     "title": "Belysning vid gångväg nära Durovägen",
-    "votes": 12,
+    "votes": 13,
     "voting_open": true
   },
   {
@@ -8629,6 +8629,18 @@
     "recipient": null,
     "title": "Isbana i stenebergsparken",
     "votes": 3,
+    "voting_open": true
+  },
+  {
+    "attachments": [],
+    "body": "Jag föreslår att Gävle kommun utreder möjligheten att installera markvärme på både gång- och cykelbanan längs Söderbacken, från söder om Gavleån till korsningen med Brunnsgatan.\nSöderbackens lutning gör sträckan särskilt besvärlig och riskfylld vid snö och halka. Den används av många fotgängare och cyklister, bland annat besökare till områdets restauranger och nöjesliv. Många äldre bor också på Söder och kan drabbas särskilt hårt av fallolyckor.\nGävle kommun har ambitioner att utveckla stadens stråk och stärka kopplingen mellan Söder och centrum. En trygg och halkfri Söderbacke skulle vara ett naturligt steg i den utvecklingen.\nMarkvärme skulle minska halkrisken, förbättra tillgängligheten och göra det enklare för alla att röra sig mellan stadsdelarna ? även under vintern.\nJag föreslår därför att kommunen utreder de tekniska och ekonomiska förutsättningarna för markvärme längs hela sträckan.",
+    "end_date": "2027-02-12",
+    "etikett": null,
+    "id": "527166",
+    "link": "https://sjalvservice.gavle.se/forslag/show/527166",
+    "recipient": null,
+    "title": "Installera markvärme i Söderbacken ? för en tryggare och mer sammanhängande stad",
+    "votes": 0,
     "voting_open": true
   }
 ]
