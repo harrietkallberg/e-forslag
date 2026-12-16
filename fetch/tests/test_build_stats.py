@@ -96,7 +96,7 @@ def test_where_the_votes_and_the_etikett_disagree_the_etikett_stands():
         ({"stoppad:röster"}, True, "Stoppat före beslut"),
         (bs.STOPPED, True, "Stoppat före beslut"),
         ({"beslut:ja"}, True, "Beviljat"),
-        ({"beslut:delvis"}, True, "Delvis beviljat"),
+        ({"beslut:delvis"}, True, "Beviljat delvis"),
         ({"beslut:nej"}, True, "Avslag"),
         ({"beredning"}, True, "Under beredning"),
         ({"beredning"} | bs.DECIDED, True, "Vidare, okänt om avgjort"),

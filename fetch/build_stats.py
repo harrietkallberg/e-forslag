@@ -146,12 +146,13 @@ def narrow_by_votes(states: frozenset[str], votes, threshold) -> frozenset[str]:
 
 # --- the outcome group each Förslag is counted in --------------------------------
 
+# A group that is one state is named as that state's reading, so the two never drift apart.
 OUTCOME_GROUPS = (
     "Stoppat före beslut",
-    "Beviljat",
-    "Delvis beviljat",
-    "Avslag",
-    "Under beredning",
+    _SINGLE_READINGS["beslut:ja"],
+    _SINGLE_READINGS["beslut:delvis"],
+    _SINGLE_READINGS["beslut:nej"],
+    _SINGLE_READINGS["beredning"],
     "Vidare, okänt om avgjort",
     "Beslutat, okänt utfall",
     "Ingen etikett",
