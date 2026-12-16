@@ -277,12 +277,14 @@ def test_each_etikett_is_listed_with_its_reading_and_note(tmp_path):
     assert ["Avslag", "Avslag", ""] in built["labels"]
 
 
-def test_an_etikett_not_yet_read_is_okant(tmp_path):
+def test_an_etikett_not_yet_read_is_kept_apart_from_the_unclear(tmp_path):
     built = _build(
         tmp_path, [_kommun("ange-2260", "Ånge")], {"ange-2260": [_forslag("1", "Nytt namn", 40)]}
     )
 
-    assert ["Nytt namn", "Okänt", ""] in built["labels"]
+    assert ["Nytt namn", "Ej tolkad än", ""] in built["labels"]
+    assert built["outcome_groups"][built["proposals"][0][6]] == "Ej tolkad än"
+    assert "Nytt namn" not in built["quiz"]
 
 
 def test_label_counts_per_kommun_for_all_and_for_those_that_reached_the_troskel(tmp_path):

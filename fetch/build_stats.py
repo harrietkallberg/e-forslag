@@ -156,7 +156,11 @@ OUTCOME_GROUPS = (
     "Beslutat, okänt utfall",
     "Ingen etikett",
     "Övrigt oklart",
+    "Ej tolkad än",
 )
+# An Etikett not yet in label-states.csv. It is kept apart from the unclear
+# ones until someone reads it: new is not the same as unclear.
+UNREAD = "Ej tolkad än"
 
 
 def outcome_group(states: frozenset[str], has_label: bool) -> int:
@@ -253,6 +257,7 @@ def build_stats(
             label = (proposal.get("etikett") or "").strip()
             votes = proposal.get("votes")
             threshold = _threshold(municipality, proposal.get("end_date"))
+            unread = bool(label) and label not in readings
             states = readings[label][0] if label in readings else AFTER_VOTE
             narrowed = narrow_by_votes(states, votes, threshold)
             got = reached(votes, threshold)
@@ -265,7 +270,7 @@ def build_stats(
                 _index(GRADE_SCALES["time"], grade and grade["time"]),
                 _index(GRADE_SCALES["authority"], grade and grade["authority"]),
                 got,
-                outcome_group(narrowed, bool(label)),
+                OUTCOME_GROUPS.index(UNREAD) if unread else outcome_group(narrowed, bool(label)),
             ]
             for word in (grade or {}).get("keywords", []):
                 keyword_rows[word].append(len(rows))
@@ -291,7 +296,7 @@ def build_stats(
         if label in readings:
             states, note = readings[label]
             return [label, reading(states), note]
-        return [label, "Okänt", ""]
+        return [label, UNREAD, ""]
 
     def counted(by_m: dict) -> dict[str, list[list[int]]]:
         return {
@@ -368,6 +373,13 @@ def build(
 def main() -> int:
     build()
     print(f"Built {SITE_DIR / 'stats.json'}")
+    stats = json.loads((SITE_DIR / "stats.json").read_bytes().decode("utf-8"))
+    unread = [label for label, reading, _ in stats["labels"] if reading == UNREAD]
+    if unread:
+        # Not an error: the page keeps them apart. But they should be read soon.
+        print(f"{len(unread)} Etikett(er) not yet in {READINGS_PATH.name}:", file=sys.stderr)
+        for label in unread:
+            print(f"  {label}", file=sys.stderr)
     return 0
 
 

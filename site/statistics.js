@@ -10,6 +10,7 @@ const num = (n) => n.toLocaleString("sv-SE");
 // Outcome groups, in the order of stats.json's outcome_groups.
 const STOPPED = 0, GRANTED = 1, PARTIAL = 2, REJECTED = 3, PENDING = 4;
 const UNCLEAR = [5, 6, 7, 8];
+let UNREAD_GROUP = -1; // set from stats.json's outcome_groups
 const REACHED = 1, NOT_REACHED = 0;
 
 const TOPIC_COLOURS = Array.from({ length: 10 }, (_, i) => `var(--topic-${i + 1})`);
@@ -239,7 +240,7 @@ document.addEventListener("keydown", (e) => { const g = e.target.closest && e.ta
 
 function outcomeDonut(m) {
   // Under beredning is not an outcome: those proposals are left out.
-  const rows = P.filter((p) => inMunicipality(m)(p) && inReached(p) && (F.withPending || p.o !== PENDING));
+  const rows = P.filter((p) => p.o !== UNREAD_GROUP && inMunicipality(m)(p) && inReached(p) && (F.withPending || p.o !== PENDING));
   const n = rows.length;
   const c = (groups) => rows.filter((p) => groups.includes(p.o)).length;
   const a = c([GRANTED]), d = c([PARTIAL]), r = c([REJECTED]), u = c(UNCLEAR);
@@ -314,7 +315,7 @@ const openWords = (reading, pending) => reading === "Vidare, okänt om avgjort" 
 
 // The deck: one card per kind of problem, each with a few real labels and what the data says.
 function drawUnclear() {
-  const named = S.labels.filter(([label]) => label !== NO_LABEL);
+  const named = S.labels.filter(([label, reading]) => label !== NO_LABEL && reading !== UNREAD);
     const use = (label) => { const u = S.quiz[label] || []; return { k: u.length, n: u.reduce((t, x) => t + x[0], 0), u }; };
   const kommuner = (k) => (k === 1 ? "1 kommun" : k + " kommuner");
   const of = (reading) => named.filter(([, r]) => r === reading).map(([l]) => ({ label: l, ...use(l) })).filter((x) => x.n).sort((a, b) => b.n - a.n);
@@ -350,7 +351,7 @@ function drawUnclear() {
   // 5. Decided, or still being looked into? 6. Decided, but what?
   const open = of("Vidare, okänt om avgjort"), what = of("Beslutat, okänt utfall");
   // 7. What it does to the numbers: the best and worst case for the whole country.
-  const done = P.filter((x) => x.o !== PENDING), g = done.filter((x) => x.o === GRANTED || x.o === PARTIAL).length, u = done.filter((x) => UNCLEAR.includes(x.o)).length;
+  const done = P.filter((x) => x.o !== PENDING && x.o !== UNREAD_GROUP), g = done.filter((x) => x.o === GRANTED || x.o === PARTIAL).length, u = done.filter((x) => UNCLEAR.includes(x.o)).length;
   const pct = (k) => Math.round((k / done.length) * 100);
   const reachedN = done.filter((x) => x.o !== STOPPED).length;
   const all = labelCounts(-1), none = Object.keys(all).filter((i) => S.labels[i][0] === NO_LABEL).reduce((t, i) => t + all[i], 0);
@@ -715,7 +716,13 @@ function draw() {
 
 function start(stats) {
   S = stats;
+  // Förslag with an Etikett we have not read yet are left out of the outcome
+  // figures, so that a new Etikett is not counted as unclear (shared.js, UNREAD).
+  // They stay in the figures about Ämne and Genomförbarhet, which don't use the Etikett.
+  UNREAD_GROUP = S.outcome_groups.indexOf(UNREAD);
   P = S.proposals.map(([m, a, c, t, u, r, o]) => ({ m, a, c, t, u, r, o }));
+  const unread = new Set(S.labels.flatMap(([label, reading], i) => (reading === UNREAD ? [i] : [])));
+  ["all", "reached"].forEach((k) => Object.keys(S.label_counts[k]).forEach((m) => (S.label_counts[k][m] = S.label_counts[k][m].filter(([i]) => !unread.has(i)))));
   const options = S.municipalities.map((name, i) => `<option value="${i}">${esc(name)}</option>`).join("");
   // The same Kommun picker sits above each chart that follows it; they stay in step.
   document.querySelectorAll("[data-kp]").forEach((el) => {
@@ -737,7 +744,7 @@ function start(stats) {
   }));
   $("n-proposals").textContent = P.length >= 1000 ? `drygt ${num(Math.floor(P.length / 100) * 100)}` : num(P.length);
   $("n-municipalities").textContent = `${S.municipalities.length} kommuner`;
-  const named = S.labels.filter(([label]) => label !== NO_LABEL), nClear = named.filter(([, r]) => CLEAR.has(r)).length;
+  const named = S.labels.filter(([label, reading]) => label !== NO_LABEL && reading !== UNREAD), nClear = named.filter(([, r]) => CLEAR.has(r)).length;
   const fill = (cls, v) => document.querySelectorAll(cls).forEach((el) => (el.textContent = v));
   fill(".n-labels", named.length); fill(".n-clear", nClear); fill(".n-unclear", named.length - nClear);
   drawUnclear();
