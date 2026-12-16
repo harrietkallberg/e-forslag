@@ -15,6 +15,9 @@ What goes in:
 
 How the page shows our readings beside the Kommun's Etikett is ADR-0013.
 
+It also writes site/kontakt.json, every Kommun's contact address for the
+"Saknas din kommun?" dialog, from data/kommun-kontakt.json (fetch/kommun_kontakt.py).
+
 Only Förslag whose vote has closed are counted. Each becomes one row of small
 numbers; the page counts the rows for whichever Kommun is chosen, which is
 light work for some 8,000 rows.
@@ -46,6 +49,7 @@ GALLER_PATH = REPO_ROOT / "data" / "galler.json"
 READINGS_PATH = REPO_ROOT / "docs" / "research" / "0141-statistics-notebook" / "label-states.csv"
 GRADES_PATH = REPO_ROOT / "docs" / "research" / "0142-feasibility" / "grades.csv"
 MERGES_PATH = GRADES_PATH.with_name("keyword-merges.csv")
+KONTAKT_PATH = REPO_ROOT / "data" / "kommun-kontakt.json"
 
 # TODO(#156): data/kommuner.json holds one Tröskel per Kommun, today's. Until it
 # holds a Tröskel with dates, a Förslag whose vote ended before the date here is
@@ -337,6 +341,17 @@ def build_stats(
     }
 
 
+def build_contacts(contacts: list[dict], municipalities: list[dict]) -> list[list]:
+    """site/kontakt.json for the "Saknas din kommun?" dialog: [name, email, on the page]
+    for every Kommun, by Swedish name. A Kommun is on the page when we fetch it;
+    the two lists are matched by kommunkod, the number that ends a Kommun's id."""
+    fetched = {m["id"].rsplit("-", 1)[1].zfill(4) for m in municipalities}
+    return [
+        [c["name"], c["email"], int(c["kod"] in fetched)]
+        for c in sorted(contacts, key=lambda c: _swedish_key(c["name"]))
+    ]
+
+
 _SWEDISH = "abcdefghijklmnopqrstuvwxyzåäö"
 
 
@@ -354,6 +369,7 @@ def build(
     grades_path: Path = GRADES_PATH,
     merges_path: Path = MERGES_PATH,
     site_dir: Path = SITE_DIR,
+    kontakt_path: Path = KONTAKT_PATH,
 ) -> None:
     municipalities = kommun_list.load(kommuner_path)
     proposals = {
@@ -369,6 +385,10 @@ def build(
     site_dir.mkdir(parents=True, exist_ok=True)
     text = json.dumps(stats, ensure_ascii=False, separators=(",", ":")) + "\n"
     (site_dir / "stats.json").write_bytes(text.encode("utf-8"))
+    if kontakt_path.exists():
+        contacts = json.loads(kontakt_path.read_bytes().decode("utf-8"))
+        text = json.dumps(build_contacts(contacts, municipalities), ensure_ascii=False, separators=(",", ":")) + "\n"
+        (site_dir / "kontakt.json").write_bytes(text.encode("utf-8"))
 
 
 def main() -> int:

@@ -224,6 +224,8 @@ h2{font-size:var(--fs-h2-sm)}
 .pmp label{color:var(--ink);font-weight:var(--fw-semibold);margin:0}
 .pmp .btn{display:flex;margin-top:var(--sp-1)}
 .pmp small{font-size:var(--fs-sm);color:var(--muted)}
+.pmp .pmon{margin:var(--sp-1) 0 0;color:var(--ink)}
+.pmp [hidden]{display:none}
 .addr2{user-select:all;overflow-wrap:anywhere}
 /* --- Segmented pill toggles --- */
 .seg{flex-wrap:wrap}
