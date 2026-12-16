@@ -148,6 +148,7 @@ def _build(tmp_path, kommuner, forslag_by_kommun, grades="", merges=None, readin
         grades_path=grades_path,
         merges_path=merges_path,
         site_dir=site,
+        kontakt_path=tmp_path / "kommun-kontakt.json",
     )
     return json.loads((site / "stats.json").read_bytes().decode("utf-8"))
 
@@ -324,3 +325,27 @@ def test_the_built_file_lands_beside_the_page(tmp_path):
 
     assert (tmp_path / "site" / "index.html").exists()
     assert (tmp_path / "site" / "stats.json").exists()
+
+
+# --- the contact list for "Saknas din kommun?" -----------------------------------
+
+
+def test_contacts_list_every_kommun_by_swedish_name_and_mark_the_ones_on_the_page():
+    contacts = [
+        {"kod": "2260", "name": "Ånge", "email": "kommun@ange.se"},
+        {"kod": "0114", "name": "Upplands Väsby", "email": ""},
+        {"kod": "1080", "name": "Karlskrona", "email": ""},
+    ]
+
+    built = bs.build_contacts(contacts, [_kommun("ange-2260", "Ånge"), _kommun("motala-583", "Motala")])
+
+    assert built == [["Karlskrona", "", 0], ["Upplands Väsby", "", 0], ["Ånge", "kommun@ange.se", 1]]
+
+
+def test_the_contact_list_lands_beside_the_page(tmp_path):
+    (tmp_path / "kommun-kontakt.json").write_text(
+        json.dumps([{"kod": "2260", "name": "Ånge", "email": "kommun@ange.se"}]), encoding="utf-8"
+    )
+    _build(tmp_path, [_kommun("ange-2260", "Ånge")], {"ange-2260": []})
+
+    assert json.loads((tmp_path / "site" / "kontakt.json").read_text(encoding="utf-8")) == [["Ånge", "kommun@ange.se", 1]]

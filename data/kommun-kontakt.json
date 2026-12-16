@@ -1,0 +1,2032 @@
+[
+  {
+    "checked": "2026-12-16",
+    "email": "upplands.vasby.kommun@upplandsvasby.se",
+    "kod": "0114",
+    "name": "Upplands Väsby",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "kommun@vallentuna.se",
+    "kod": "0115",
+    "name": "Vallentuna",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "servicecenter@osteraker.se",
+    "kod": "0117",
+    "name": "Österåker",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "varmdo.kommun@varmdo.se",
+    "kod": "0120",
+    "name": "Värmdö",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "kontakt@jarfalla.se",
+    "kod": "0123",
+    "name": "Järfälla",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "info@ekero.se",
+    "kod": "0125",
+    "name": "Ekerö",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "servicecenter@huddinge.se",
+    "kod": "0126",
+    "name": "Huddinge",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "medborgarcenter@botkyrka.se",
+    "kod": "0127",
+    "name": "Botkyrka",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "info@salem.se",
+    "kod": "0128",
+    "name": "Salem",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "haningekommun@haninge.se",
+    "kod": "0136",
+    "name": "Haninge",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "kommun@tyreso.se",
+    "kod": "0138",
+    "name": "Tyresö",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "kommun@upplands-bro.se",
+    "kod": "0139",
+    "name": "Upplands-Bro",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "kommun@nykvarn.se",
+    "kod": "0140",
+    "name": "Nykvarn",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "kc@taby.se",
+    "kod": "0160",
+    "name": "Täby",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "kommunen@danderyd.se",
+    "kod": "0162",
+    "name": "Danderyd",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "kontaktcenter@sollentuna.se",
+    "kod": "0163",
+    "name": "Sollentuna",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "kommunstyrelsen@stockholm.se",
+    "kod": "0180",
+    "name": "Stockholm",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "sodertalje.kommun@sodertalje.se",
+    "kod": "0181",
+    "name": "Södertälje",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "registrator@nacka.se",
+    "kod": "0182",
+    "name": "Nacka",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "kommunstyrelsen@sundbyberg.se",
+    "kod": "0183",
+    "name": "Sundbyberg",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "kommunstyrelsen@solna.se",
+    "kod": "0184",
+    "name": "Solna",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "registrator@lidingo.se",
+    "kod": "0186",
+    "name": "Lidingö",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "kansliet@vaxholm.se",
+    "kod": "0187",
+    "name": "Vaxholm",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "kontaktcenter@norrtalje.se",
+    "kod": "0188",
+    "name": "Norrtälje",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "sigtuna.kommun@sigtuna.se",
+    "kod": "0191",
+    "name": "Sigtuna",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "kontaktcenter@nynashamn.se",
+    "kod": "0192",
+    "name": "Nynäshamn",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "kommun@habo.se",
+    "kod": "0305",
+    "name": "Håbo",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "kommun@alvkarleby.se",
+    "kod": "0319",
+    "name": "Älvkarleby",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "knivsta@knivsta.se",
+    "kod": "0330",
+    "name": "Knivsta",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "information@heby.se",
+    "kod": "0331",
+    "name": "Heby",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "kommunstyrelsen@tierp.se",
+    "kod": "0360",
+    "name": "Tierp",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "uppsala.kommun@uppsala.se",
+    "kod": "0380",
+    "name": "Uppsala",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "kommunen@enkoping.se",
+    "kod": "0381",
+    "name": "Enköping",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "kommunen@osthammar.se",
+    "kod": "0382",
+    "name": "Östhammar",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "kommun@vingaker.se",
+    "kod": "0428",
+    "name": "Vingåker",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "gnesta.kommun@gnesta.se",
+    "kod": "0461",
+    "name": "Gnesta",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "kommun@nykoping.se",
+    "kod": "0480",
+    "name": "Nyköping",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "kommun@oxelosund.se",
+    "kod": "0481",
+    "name": "Oxelösund",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "flenskommun@flen.se",
+    "kod": "0482",
+    "name": "Flen",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "kommunen@katrineholm.se",
+    "kod": "0483",
+    "name": "Katrineholm",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "eskilstuna.kommun@eskilstuna.se",
+    "kod": "0484",
+    "name": "Eskilstuna",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "kommun@strangnas.se",
+    "kod": "0486",
+    "name": "Strängnäs",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "trosa@trosa.se",
+    "kod": "0488",
+    "name": "Trosa",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "kommun@odeshog.se",
+    "kod": "0509",
+    "name": "Ödeshög",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "ydre.kommun@ydre.se",
+    "kod": "0512",
+    "name": "Ydre",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "kinda@kinda.se",
+    "kod": "0513",
+    "name": "Kinda",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "kommun@boxholm.se",
+    "kod": "0560",
+    "name": "Boxholm",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "kommun@atvidaberg.se",
+    "kod": "0561",
+    "name": "Åtvidaberg",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "kommun@finspang.se",
+    "kod": "0562",
+    "name": "Finspång",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "kommun@valdemarsvik.se",
+    "kod": "0563",
+    "name": "Valdemarsvik",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "kontakt@linkoping.se",
+    "kod": "0580",
+    "name": "Linköping",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "norrkoping.kommun@norrkoping.se",
+    "kod": "0581",
+    "name": "Norrköping",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "kommun@soderkoping.se",
+    "kod": "0582",
+    "name": "Söderköping",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "motala.kommun@motala.se",
+    "kod": "0583",
+    "name": "Motala",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "vadstena.kommun@vadstena.se",
+    "kod": "0584",
+    "name": "Vadstena",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "mjolbykommun@mjolby.se",
+    "kod": "0586",
+    "name": "Mjölby",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "info@aneby.se",
+    "kod": "0604",
+    "name": "Aneby",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "kommun@gnosjo.se",
+    "kod": "0617",
+    "name": "Gnosjö",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "kommun@mullsjo.se",
+    "kod": "0642",
+    "name": "Mullsjö",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "info@habokommun.se",
+    "kod": "0643",
+    "name": "Habo",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "kommunen@gislaved.se",
+    "kod": "0662",
+    "name": "Gislaved",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "info@vaggeryd.se",
+    "kod": "0665",
+    "name": "Vaggeryd",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "kontaktcenter@jonkoping.se",
+    "kod": "0680",
+    "name": "Jönköping",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "kommunstyrelsen@nassjo.se",
+    "kod": "0682",
+    "name": "Nässjö",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "kontaktcenter@varnamo.se",
+    "kod": "0683",
+    "name": "Värnamo",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "kommun@savsjo.se",
+    "kod": "0684",
+    "name": "Sävsjö",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "kommun@vetlanda.se",
+    "kod": "0685",
+    "name": "Vetlanda",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "kommun@eksjo.se",
+    "kod": "0686",
+    "name": "Eksjö",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "tranaskommun@tranas.se",
+    "kod": "0687",
+    "name": "Tranås",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "ledningskontoret@uppvidinge.se",
+    "kod": "0760",
+    "name": "Uppvidinge",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "info@lessebo.se",
+    "kod": "0761",
+    "name": "Lessebo",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "kommunen@tingsryd.se",
+    "kod": "0763",
+    "name": "Tingsryd",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "kommunen@alvesta.se",
+    "kod": "0764",
+    "name": "Alvesta",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "info@almhult.se",
+    "kod": "0765",
+    "name": "Älmhult",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "ks@markaryd.se",
+    "kod": "0767",
+    "name": "Markaryd",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "kommunstyrelsen@vaxjo.se",
+    "kod": "0780",
+    "name": "Växjö",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "info@ljungby.se",
+    "kod": "0781",
+    "name": "Ljungby",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "kommun@hogsby.se",
+    "kod": "0821",
+    "name": "Högsby",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "info@torsas.se",
+    "kod": "0834",
+    "name": "Torsås",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "kommun@morbylanga.se",
+    "kod": "0840",
+    "name": "Mörbylånga",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "kommunen@hultsfred.se",
+    "kod": "0860",
+    "name": "Hultsfred",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "kommun@monsteras.se",
+    "kod": "0861",
+    "name": "Mönsterås",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "kommunen@emmaboda.se",
+    "kod": "0862",
+    "name": "Emmaboda",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "kommun@kalmar.se",
+    "kod": "0880",
+    "name": "Kalmar",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "kommun@nybro.se",
+    "kod": "0881",
+    "name": "Nybro",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "kommunen@oskarshamn.se",
+    "kod": "0882",
+    "name": "Oskarshamn",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "vasterviks.kommun@vastervik.se",
+    "kod": "0883",
+    "name": "Västervik",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "kommun@vimmerby.se",
+    "kod": "0884",
+    "name": "Vimmerby",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "kommun@borgholm.se",
+    "kod": "0885",
+    "name": "Borgholm",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "regiongotland@gotland.se",
+    "kod": "0980",
+    "name": "Gotland",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "ks@olofstrom.se",
+    "kod": "1060",
+    "name": "Olofström",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "",
+    "kod": "1080",
+    "name": "Karlskrona",
+    "source": ""
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "stadshuset@ronneby.se",
+    "kod": "1081",
+    "name": "Ronneby",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "info@karlshamn.se",
+    "kod": "1082",
+    "name": "Karlshamn",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "info@solvesborg.se",
+    "kod": "1083",
+    "name": "Sölvesborg",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "info@svalov.se",
+    "kod": "1214",
+    "name": "Svalöv",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "kommunen@staffanstorp.se",
+    "kod": "1230",
+    "name": "Staffanstorp",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "burlovs.kommun@burlov.se",
+    "kod": "1231",
+    "name": "Burlöv",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "vellinge.kommun@vellinge.se",
+    "kod": "1233",
+    "name": "Vellinge",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "kommun@ostragoinge.se",
+    "kod": "1256",
+    "name": "Östra Göinge",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "kommunkontor@orkelljunga.se",
+    "kod": "1257",
+    "name": "Örkelljunga",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "info@bjuv.se",
+    "kod": "1260",
+    "name": "Bjuv",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "kommunen@kavlinge.se",
+    "kod": "1261",
+    "name": "Kävlinge",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "info@lomma.se",
+    "kod": "1262",
+    "name": "Lomma",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "kommunen@svedala.se",
+    "kod": "1263",
+    "name": "Svedala",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "kansli@skurup.se",
+    "kod": "1264",
+    "name": "Skurup",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "kanslihuset@sjobo.se",
+    "kod": "1265",
+    "name": "Sjöbo",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "kommunen@horby.se",
+    "kod": "1266",
+    "name": "Hörby",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "kommun@hoor.se",
+    "kod": "1267",
+    "name": "Höör",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "kommun@tomelilla.se",
+    "kod": "1270",
+    "name": "Tomelilla",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "kommunstyrelsen@bromolla.se",
+    "kod": "1272",
+    "name": "Bromölla",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "kommun@osby.se",
+    "kod": "1273",
+    "name": "Osby",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "kommunhuset@perstorp.se",
+    "kod": "1275",
+    "name": "Perstorp",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "kommun@klippan.se",
+    "kod": "1276",
+    "name": "Klippan",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "kommun@astorp.se",
+    "kod": "1277",
+    "name": "Åstorp",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "bastads.kommun@bastad.se",
+    "kod": "1278",
+    "name": "Båstad",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "kommunstyrelsen@malmo.se",
+    "kod": "1280",
+    "name": "Malmö",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "lunds.kommun@lund.se",
+    "kod": "1281",
+    "name": "Lund",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "kontaktcenter@landskrona.se",
+    "kod": "1282",
+    "name": "Landskrona",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "kontaktcenter@helsingborg.se",
+    "kod": "1283",
+    "name": "Helsingborg",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "kommunen@hoganas.se",
+    "kod": "1284",
+    "name": "Höganäs",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "kommunen@eslov.se",
+    "kod": "1285",
+    "name": "Eslöv",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "kommunen@ystad.se",
+    "kod": "1286",
+    "name": "Ystad",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "trelleborgs.kommun@trelleborg.se",
+    "kod": "1287",
+    "name": "Trelleborg",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "kommun@kristianstad.se",
+    "kod": "1290",
+    "name": "Kristianstad",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "simrishamns.kommun@simrishamn.se",
+    "kod": "1291",
+    "name": "Simrishamn",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "info@engelholm.se",
+    "kod": "1292",
+    "name": "Ängelholm",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "kommunen@hassleholm.se",
+    "kod": "1293",
+    "name": "Hässleholm",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "kommunen@hylte.se",
+    "kod": "1315",
+    "name": "Hylte",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "kommunstyrelsen@halmstad.se",
+    "kod": "1380",
+    "name": "Halmstad",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "kommun@laholm.se",
+    "kod": "1381",
+    "name": "Laholm",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "kontaktcenter@falkenberg.se",
+    "kod": "1382",
+    "name": "Falkenberg",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "ks@varberg.se",
+    "kod": "1383",
+    "name": "Varberg",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "kommun@kungsbacka.se",
+    "kod": "1384",
+    "name": "Kungsbacka",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "kommun@harryda.se",
+    "kod": "1401",
+    "name": "Härryda",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "kundcenter@partille.se",
+    "kod": "1402",
+    "name": "Partille",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "kommun@ockero.se",
+    "kod": "1407",
+    "name": "Öckerö",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "kommun@stenungsund.se",
+    "kod": "1415",
+    "name": "Stenungsund",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "kommun@tjorn.se",
+    "kod": "1419",
+    "name": "Tjörn",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "kommun@orust.se",
+    "kod": "1421",
+    "name": "Orust",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "info@sotenas.se",
+    "kod": "1427",
+    "name": "Sotenäs",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "munkedal.kommun@munkedal.se",
+    "kod": "1430",
+    "name": "Munkedal",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "kommun@tanum.se",
+    "kod": "1435",
+    "name": "Tanum",
+    "source": "https://www.tanum.se/kommunpolitik/kontaktaoss.4.7664b4813898b7df98458dd.html"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "kommun@dalsed.se",
+    "kod": "1438",
+    "name": "Dals-Ed",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "kommun@fargelanda.se",
+    "kod": "1439",
+    "name": "Färgelanda",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "kommun@ale.se",
+    "kod": "1440",
+    "name": "Ale",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "kommun@lerum.se",
+    "kod": "1441",
+    "name": "Lerum",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "kommunen@vargarda.se",
+    "kod": "1442",
+    "name": "Vårgårda",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "kommunen@bollebygd.se",
+    "kod": "1443",
+    "name": "Bollebygd",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "kommun@grastorp.se",
+    "kod": "1444",
+    "name": "Grästorp",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "kommun@essunga.se",
+    "kod": "1445",
+    "name": "Essunga",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "kommun@karlsborg.se",
+    "kod": "1446",
+    "name": "Karlsborg",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "kommun@gullspang.se",
+    "kod": "1447",
+    "name": "Gullspång",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "kommun@tranemo.se",
+    "kod": "1452",
+    "name": "Tranemo",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "kommun@bengtsfors.se",
+    "kod": "1460",
+    "name": "Bengtsfors",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "kommunen@mellerud.se",
+    "kod": "1461",
+    "name": "Mellerud",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "kommunen@lillaedet.se",
+    "kod": "1462",
+    "name": "Lilla Edet",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "markskommun@mark.se",
+    "kod": "1463",
+    "name": "Mark",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "kansliet@svenljunga.se",
+    "kod": "1465",
+    "name": "Svenljunga",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "herrljunga.kommun@herrljunga.se",
+    "kod": "1466",
+    "name": "Herrljunga",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "vara.kommun@vara.se",
+    "kod": "1470",
+    "name": "Vara",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "gotene.kommun@gotene.se",
+    "kod": "1471",
+    "name": "Götene",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "kommun@tibro.se",
+    "kod": "1472",
+    "name": "Tibro",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "kommunen@toreboda.se",
+    "kod": "1473",
+    "name": "Töreboda",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "stadsledningskontoret@stadshuset.goteborg.se",
+    "kod": "1480",
+    "name": "Göteborg",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "kontakt@molndal.se",
+    "kod": "1481",
+    "name": "Mölndal",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "kommun@kungalv.se",
+    "kod": "1482",
+    "name": "Kungälv",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "registrator@lysekil.se",
+    "kod": "1484",
+    "name": "Lysekil",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "kommunen@uddevalla.se",
+    "kod": "1485",
+    "name": "Uddevalla",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "kommun@stromstad.se",
+    "kod": "1486",
+    "name": "Strömstad",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "kommun@vanersborg.se",
+    "kod": "1487",
+    "name": "Vänersborg",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "trollhattans.stad@trollhattan.se",
+    "kod": "1488",
+    "name": "Trollhättan",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "kommunstyrelsen@alingsas.se",
+    "kod": "1489",
+    "name": "Alingsås",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "boras.stad@boras.se",
+    "kod": "1490",
+    "name": "Borås",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "kommun@ulricehamn.se",
+    "kod": "1491",
+    "name": "Ulricehamn",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "kommun@amal.se",
+    "kod": "1492",
+    "name": "Åmål",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "info@mariestad.se",
+    "kod": "1493",
+    "name": "Mariestad",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "kommun@lidkoping.se",
+    "kod": "1494",
+    "name": "Lidköping",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "skara.kommun@skara.se",
+    "kod": "1495",
+    "name": "Skara",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "skovdekommun@skovde.se",
+    "kod": "1496",
+    "name": "Skövde",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "kommunen@hjo.se",
+    "kod": "1497",
+    "name": "Hjo",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "tidaholms.kommun@tidaholm.se",
+    "kod": "1498",
+    "name": "Tidaholm",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "kommunen@falkoping.se",
+    "kod": "1499",
+    "name": "Falköping",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "kommun@kil.se",
+    "kod": "1715",
+    "name": "Kil",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "kommun@eda.se",
+    "kod": "1730",
+    "name": "Eda",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "torsby.kommun@torsby.se",
+    "kod": "1737",
+    "name": "Torsby",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "storfors.kommun@storfors.se",
+    "kod": "1760",
+    "name": "Storfors",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "kommun@hammaro.se",
+    "kod": "1761",
+    "name": "Hammarö",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "kommun@munkfors.se",
+    "kod": "1762",
+    "name": "Munkfors",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "kommun@forshaga.se",
+    "kod": "1763",
+    "name": "Forshaga",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "kommunstyrelse@grums.se",
+    "kod": "1764",
+    "name": "Grums",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "kommun@arjang.se",
+    "kod": "1765",
+    "name": "Årjäng",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "kommun@sunne.se",
+    "kod": "1766",
+    "name": "Sunne",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "karlstadskommun@karlstad.se",
+    "kod": "1780",
+    "name": "Karlstad",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "kommunen@kristinehamn.se",
+    "kod": "1781",
+    "name": "Kristinehamn",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "kommun@filipstad.se",
+    "kod": "1782",
+    "name": "Filipstad",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "kommun@hagfors.se",
+    "kod": "1783",
+    "name": "Hagfors",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "arvika.kommun@arvika.se",
+    "kod": "1784",
+    "name": "Arvika",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "kommun@saffle.se",
+    "kod": "1785",
+    "name": "Säffle",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "information.lekeberg@lekeberg.se",
+    "kod": "1814",
+    "name": "Lekeberg",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "kommun@laxa.se",
+    "kod": "1860",
+    "name": "Laxå",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "kommun@hallsberg.se",
+    "kod": "1861",
+    "name": "Hallsberg",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "kommun@degerfors.se",
+    "kod": "1862",
+    "name": "Degerfors",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "kommun@hellefors.se",
+    "kod": "1863",
+    "name": "Hällefors",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "kommun@ljusnarsberg.se",
+    "kod": "1864",
+    "name": "Ljusnarsberg",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "kommun@orebro.se",
+    "kod": "1880",
+    "name": "Örebro",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "servicecenter@kumla.se",
+    "kod": "1881",
+    "name": "Kumla",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "kommun@askersund.se",
+    "kod": "1882",
+    "name": "Askersund",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "info@karlskoga.se",
+    "kod": "1883",
+    "name": "Karlskoga",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "nora.kommun@nora.se",
+    "kod": "1884",
+    "name": "Nora",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "kommun@lindesberg.se",
+    "kod": "1885",
+    "name": "Lindesberg",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "kommun@skinnskatteberg.se",
+    "kod": "1904",
+    "name": "Skinnskatteberg",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "kommunen@surahammar.se",
+    "kod": "1907",
+    "name": "Surahammar",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "info@kungsor.se",
+    "kod": "1960",
+    "name": "Kungsör",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "kommun@hallstahammar.se",
+    "kod": "1961",
+    "name": "Hallstahammar",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "info@norberg.se",
+    "kod": "1962",
+    "name": "Norberg",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "kontaktcenter@vasteras.se",
+    "kod": "1980",
+    "name": "Västerås",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "kommun.info@sala.se",
+    "kod": "1981",
+    "name": "Sala",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "info@fagersta.se",
+    "kod": "1982",
+    "name": "Fagersta",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "kopings.kommun@koping.se",
+    "kod": "1983",
+    "name": "Köping",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "arboga.kommun@arboga.se",
+    "kod": "1984",
+    "name": "Arboga",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "vansbro.kommun@vansbro.se",
+    "kod": "2021",
+    "name": "Vansbro",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "kommun@malung-salen.se",
+    "kod": "2023",
+    "name": "Malung-Sälen",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "registrator@gagnef.se",
+    "kod": "2026",
+    "name": "Gagnef",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "kommun@leksand.se",
+    "kod": "2029",
+    "name": "Leksand",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "kommun@rattvik.se",
+    "kod": "2031",
+    "name": "Rättvik",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "orsa.kommun@orsa.se",
+    "kod": "2034",
+    "name": "Orsa",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "kommun@alvdalen.se",
+    "kod": "2039",
+    "name": "Älvdalen",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "kommun@smedjebacken.se",
+    "kod": "2061",
+    "name": "Smedjebacken",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "mora.kommun@mora.se",
+    "kod": "2062",
+    "name": "Mora",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "kontaktcenter@falun.se",
+    "kod": "2080",
+    "name": "Falun",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "kommun@borlange.se",
+    "kod": "2081",
+    "name": "Borlänge",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "kommun@sater.se",
+    "kod": "2082",
+    "name": "Säter",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "kommun@hedemora.se",
+    "kod": "2083",
+    "name": "Hedemora",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "servicecenter@avesta.se",
+    "kod": "2084",
+    "name": "Avesta",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "info@ludvika.se",
+    "kod": "2085",
+    "name": "Ludvika",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "kommun@ockelbo.se",
+    "kod": "2101",
+    "name": "Ockelbo",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "hofors.kommun@hofors.se",
+    "kod": "2104",
+    "name": "Hofors",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "kommun@ovanaker.se",
+    "kod": "2121",
+    "name": "Ovanåker",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "kommun@nordanstig.se",
+    "kod": "2132",
+    "name": "Nordanstig",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "kommun@ljusdal.se",
+    "kod": "2161",
+    "name": "Ljusdal",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "gavle.kommun@gavle.se",
+    "kod": "2180",
+    "name": "Gävle",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "kommun@sandviken.se",
+    "kod": "2181",
+    "name": "Sandviken",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "kundtjanst@soderhamn.se",
+    "kod": "2182",
+    "name": "Söderhamn",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "bollnas@bollnas.se",
+    "kod": "2183",
+    "name": "Bollnäs",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "kommun@hudiksvall.se",
+    "kod": "2184",
+    "name": "Hudiksvall",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "ange@ange.se",
+    "kod": "2260",
+    "name": "Ånge",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "timra.kommun@timra.se",
+    "kod": "2262",
+    "name": "Timrå",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "kommun@harnosand.se",
+    "kod": "2280",
+    "name": "Härnösand",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "sundsvalls.kommun@sundsvall.se",
+    "kod": "2281",
+    "name": "Sundsvall",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "kommun@kramfors.se",
+    "kod": "2282",
+    "name": "Kramfors",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "kommun@solleftea.se",
+    "kod": "2283",
+    "name": "Sollefteå",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "kommunen@ornskoldsvik.se",
+    "kod": "2284",
+    "name": "Örnsköldsvik",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "ragunda.kommun@ragunda.se",
+    "kod": "2303",
+    "name": "Ragunda",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "bracke@bracke.se",
+    "kod": "2305",
+    "name": "Bräcke",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "krokoms.kommun@krokom.se",
+    "kod": "2309",
+    "name": "Krokom",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "kommun@stromsund.se",
+    "kod": "2313",
+    "name": "Strömsund",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "kundtjanst@are.se",
+    "kod": "2321",
+    "name": "Åre",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "bergs.kommun@berg.se",
+    "kod": "2326",
+    "name": "Berg",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "kommun@herjedalen.se",
+    "kod": "2361",
+    "name": "Härjedalen",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "kundcenter@ostersund.se",
+    "kod": "2380",
+    "name": "Östersund",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "kommun@nordmaling.se",
+    "kod": "2401",
+    "name": "Nordmaling",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "kommunen@bjurholm.se",
+    "kod": "2403",
+    "name": "Bjurholm",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "vindelns.kommun@vindeln.se",
+    "kod": "2404",
+    "name": "Vindeln",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "kommun@robertsfors.se",
+    "kod": "2409",
+    "name": "Robertsfors",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "info@norsjo.se",
+    "kod": "2417",
+    "name": "Norsjö",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "kommunstyrelsen@mala.se",
+    "kod": "2418",
+    "name": "Malå",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "ks@storuman.se",
+    "kod": "2421",
+    "name": "Storuman",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "kommun@sorsele.se",
+    "kod": "2422",
+    "name": "Sorsele",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "info@dorotea.se",
+    "kod": "2425",
+    "name": "Dorotea",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "vannas.kommun@vannas.se",
+    "kod": "2460",
+    "name": "Vännäs",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "vilhelmina.kommun@vilhelmina.se",
+    "kod": "2462",
+    "name": "Vilhelmina",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "kommun@asele.se",
+    "kod": "2463",
+    "name": "Åsele",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "umea.kommun@umea.se",
+    "kod": "2480",
+    "name": "Umeå",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "kommun@lycksele.se",
+    "kod": "2481",
+    "name": "Lycksele",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "kundtjanst@skelleftea.se",
+    "kod": "2482",
+    "name": "Skellefteå",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "kommun@arvidsjaur.se",
+    "kod": "2505",
+    "name": "Arvidsjaur",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "kommun@arjeplog.se",
+    "kod": "2506",
+    "name": "Arjeplog",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "kommun@jokkmokk.se",
+    "kod": "2510",
+    "name": "Jokkmokk",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "kommun@overkalix.se",
+    "kod": "2513",
+    "name": "Överkalix",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "kommun@kalix.se",
+    "kod": "2514",
+    "name": "Kalix",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "kommun@overtornea.se",
+    "kod": "2518",
+    "name": "Övertorneå",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "kommun@pajala.se",
+    "kod": "2521",
+    "name": "Pajala",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "post@gallivare.se",
+    "kod": "2523",
+    "name": "Gällivare",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "kommunen@alvsbyn.se",
+    "kod": "2560",
+    "name": "Älvsbyn",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "lulea.kommun@lulea.se",
+    "kod": "2580",
+    "name": "Luleå",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "kommun@pitea.se",
+    "kod": "2581",
+    "name": "Piteå",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "kommunen@boden.se",
+    "kod": "2582",
+    "name": "Boden",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "kommunen@haparanda.se",
+    "kod": "2583",
+    "name": "Haparanda",
+    "source": "Wikidata"
+  },
+  {
+    "checked": "2026-12-16",
+    "email": "kommun@kiruna.se",
+    "kod": "2584",
+    "name": "Kiruna",
+    "source": "Wikidata"
+  }
+]
