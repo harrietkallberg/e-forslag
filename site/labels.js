@@ -1,7 +1,7 @@
 // Every Etikett the Kommuner use, verbatim, with our reading of it. Reads
 // stats.json, which fetch/build_stats.py writes beside this page (ADR-0007,
 // ADR-0013). #k<n> in the address picks the Kommun with that index.
-// The state names and their tags come from states.js.
+// The state names and their tags come from shared.js.
 
 function show(S) {
   const select = $("k");
