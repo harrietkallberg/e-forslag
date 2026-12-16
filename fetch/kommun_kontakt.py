@@ -48,6 +48,8 @@ MANUAL = {
         "https://www.tanum.se/kommunpolitik/kontaktaoss.4.7664b4813898b7df98458dd.html",
         "2026-12-16",
     ),
+    # karlskrona.se turns away automated reads; read in a browser.
+    "1080": ("kundservice@karlskrona.se", "https://www.karlskrona.se", "2026-12-16"),
 }
 
 # Parts of an address, best first: a contact centre forwards mail to the right
