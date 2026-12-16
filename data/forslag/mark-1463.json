@@ -1954,13 +1954,13 @@
     "attachments": [],
     "body": "Att ta betalt för soptömning i vikt i stället för en fast avgift. Den fasta avgiften blir orättvis för för ensamhushåll som inte har så mycket sopor.",
     "end_date": "2026-12-15",
-    "etikett": null,
+    "etikett": "3b Förslag avpubliceras från röstning efter 60 dagar. Förslaget avskrivs på grund av otillräckligt antal röster.  E-tjänsten sätter automatiskt status avskrivet.",
     "id": "38734",
     "link": "https://etjanster.mark.se/forslag/show/38734",
     "recipient": null,
     "title": "Markförslaget Rättvis sopavgift",
     "votes": 2,
-    "voting_open": true
+    "voting_open": false
   },
   {
     "attachments": [],
@@ -2041,6 +2041,18 @@
     "recipient": null,
     "title": "Markförslaget Anpassa fixartänst till sopsorteing som går från 2 tunnor till 6 fax i två tunnor",
     "votes": 1,
+    "voting_open": true
+  },
+  {
+    "attachments": [],
+    "body": "Gäller sträckan örbyvägen i Skene.\nFrån willys upp till restaurangen Frölish grill.\nDå det åker mycket och tung trafik.\nMen framförallt så åker trafiken för fort många gånger.\nDå de ligger både skola och bostadsområden där emellan så bör människor samt djur skyddas bättre.\nMitt förslag är att alternativt sätta upp refuger eller vägbulor eller något som gör att farten måste anpassas på den sträckan. För att på så sätt minska trafikfarten och öka säkerheten i stadskärnan.\nVänligen Liam Liljenberg",
+    "end_date": "2027-02-14",
+    "etikett": null,
+    "id": "41529",
+    "link": "https://etjanster.mark.se/forslag/show/41529",
+    "recipient": null,
+    "title": "Markförslaget Säkrare vägar",
+    "votes": 0,
     "voting_open": true
   }
 ]
