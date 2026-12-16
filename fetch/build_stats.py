@@ -1,7 +1,8 @@
 """The statistics build: turn data/ and our readings into site/stats.json.
 
-The page (site/index.html, the statistics) and the Etikett list
-(site/labels.html) read this one file. It is built at deploy and never
+The page (site/index.html, the statistics), the Etikett list
+(site/labels.html) and the method page (site/metod.html, for the date the
+numbers were built) read this one file. It is built at deploy and never
 committed (ADR-0007).
 
 What goes in:
