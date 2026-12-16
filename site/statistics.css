@@ -75,17 +75,16 @@
   --c-other-actor:#7b52c7;
   --c-neutral:#8a919b;
 
-  /* --- Data: Gäller colours, in data/galler.json order. Kept clear of the outcome
-     and Genomförbarhet hues; ämnen are also named in the list beside the ring. --- */
-  --topic-1:#9f6e4a;
-  --topic-2:#e64887;
-  --topic-3:#12cdae;
-  --topic-4:#00635a;
-  --topic-5:#922940;
-  --topic-6:#ff6a0d;
-  --topic-7:#821698;
-  --topic-8:#e781fe;
-  --topic-9:#de9ca7;
+  /* --- Data: Gäller colours, in data/galler.json order --- */
+  --topic-1:#3b7dd8;
+  --topic-2:#1fa5a0;
+  --topic-3:#8a5cd1;
+  --topic-4:#2f9e5b;
+  --topic-5:#e3a21a;
+  --topic-6:#ef7d5b;
+  --topic-7:#d6453d;
+  --topic-8:#d65a9c;
+  --topic-9:#6b8fbf;
   --topic-10:#6e747d;
 
 
