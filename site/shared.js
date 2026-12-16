@@ -6,6 +6,9 @@
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 const NO_LABEL = "(ingen etikett)";
+// An Etikett we have not read yet (fetch/build_stats.py). Kept apart from the
+// unclear ones: it is new, not unclear.
+const UNREAD = "Ej tolkad än";
 
 // The states a Förslag can be in, named as in stats.json's readings. The same
 // words are used in the vocabulary, both games, every chart and labels.html.
@@ -13,7 +16,7 @@ const UNKNOWN = "Går inte att avgöra", STOPPED_NAME = "Stoppat";
 const DECIDED = ["Beviljat", "Beviljat delvis", "Avslag"];
 const STOPS = ["Stoppat: för få röster", "Stoppat: avvisat", "Stoppat: fel kanal"];
 const CLEAR = new Set([...DECIDED, "Under beredning", ...STOPS]);
-const STATE_COLOUR = { "Röstning": "var(--c-voting)", "Under beredning": "var(--c-pending)", "Stoppat: för få röster": "var(--c-stopped)", "Stoppat: avvisat": "var(--c-stopped)", "Stoppat: fel kanal": "var(--c-stopped)", "Beviljat": "var(--c-granted)", "Beviljat delvis": "var(--c-partial)", "Avslag": "var(--c-rejected)", [STOPPED_NAME]: "var(--c-stopped)", [UNKNOWN]: "var(--c-neutral)" };
+const STATE_COLOUR = { "Röstning": "var(--c-voting)", "Under beredning": "var(--c-pending)", "Stoppat: för få röster": "var(--c-stopped)", "Stoppat: avvisat": "var(--c-stopped)", "Stoppat: fel kanal": "var(--c-stopped)", "Beviljat": "var(--c-granted)", "Beviljat delvis": "var(--c-partial)", "Avslag": "var(--c-rejected)", [STOPPED_NAME]: "var(--c-stopped)", [UNKNOWN]: "var(--c-neutral)", [UNREAD]: "var(--grey-4)" };
 // What each state means, shown under its name in the vocabulary and the games.
 const MEANING = { "Röstning": "Ute för omröstning bland invånarna.", "Stoppat: för få röster": "Nådde inte röstgränsen.", "Stoppat: avvisat": "Bröt mot reglerna eller liknande.", "Stoppat: fel kanal": "Frågan hör hemma någon annanstans.", "Under beredning": "Nådde röstgränsen och utreds, inget beslut än.", "Beviljat": "Genomförs.", "Beviljat delvis": "Genomförs delvis.", "Avslag": "Genomförs inte.", [UNKNOWN]: "Etiketten säger inte vilket." };
 

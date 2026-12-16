@@ -11,7 +11,7 @@ function show(S) {
     select.value = m && S.municipalities[+m[1]] ? m[1] : "-1";
   };
   // A clear reading is its own state; anything else is shown as its group, with the reading beneath.
-  const tag = (reading) => CLEAR.has(reading) ? stag(reading) : stag(BIN_NAMES[bin(reading)], esc(reading));
+  const tag = (reading) => CLEAR.has(reading) || reading === UNREAD ? stag(reading) : stag(BIN_NAMES[bin(reading)], esc(reading));
 
   function draw() {
     const m = +select.value, q = $("q").value.toLowerCase();
