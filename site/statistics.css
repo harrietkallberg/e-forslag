@@ -75,17 +75,6 @@
   --c-other-actor:#7b52c7;
   --c-neutral:#8a919b;
 
-  /* --- Data: Gäller colours, in data/galler.json order --- */
-  --topic-1:#3b7dd8;
-  --topic-2:#1fa5a0;
-  --topic-3:#8a5cd1;
-  --topic-4:#2f9e5b;
-  --topic-5:#e3a21a;
-  --topic-6:#ef7d5b;
-  --topic-7:#d6453d;
-  --topic-8:#d65a9c;
-  --topic-9:#6b8fbf;
-  --topic-10:#6e747d;
 
   /* --- Type --- */
   --font-sans:"Source Sans 3",system-ui,sans-serif;
@@ -278,11 +267,8 @@ h2{font-size:var(--fs-h2-sm)}
 .pc0 .kw{font-size:var(--fs-h3)}
 .pc .pv{font-size:var(--fs-xl);font-weight:var(--fw-bold)}
 .pc .ksm{font-size:var(--fs-xs);min-height:6em;display:block}
-.pdb{width:100%;border-radius:var(--r-control) var(--r-control) 0 0;display:grid;place-items:center}
+.pdb{width:100%;min-height:36px;background:var(--accent);border-radius:var(--r-control) var(--r-control) 0 0;display:grid;place-items:center}
 .pdb b{font-size:var(--fs-h2);color:var(--on-color);text-shadow:var(--shadow-text)}
-.pc0 .pdb{height:110px}
-.pc1 .pdb{height:80px}
-.pc2 .pdb{height:60px}
 .ptp{font-weight:var(--fw-semibold);color:var(--ink);display:inline-block;min-height:2.6em;line-height:var(--lh-snug)}
 /* --- Del 2: Genomförbarhet per Gäller --- */
 .lkc{display:flex;flex-wrap:wrap;align-items:center;border-top:1px solid var(--border);border-bottom:1px solid var(--border);padding:var(--sp-3) 0;gap:var(--sp-2-5) var(--sp-3-5);margin:var(--sp-3) 0 var(--sp-5-5)}
@@ -438,7 +424,7 @@ h2{font-size:var(--fs-h2-sm)}
 .intro-p{max-width:var(--w-measure);font-size:var(--fs-body);color:var(--ink-soft);margin:var(--sp-2) 0 var(--sp-4)}
 .intro-p b{color:var(--ink)}
 .sec.path{padding-bottom:var(--sp-6)}
-.steps{list-style:none;padding:0;margin:var(--sp-3) 0 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:var(--sp-2) var(--sp-5)}
+.steps{list-style:none;padding:0;margin:var(--sp-3) 0 0;display:grid;grid-template-columns:1fr;gap:var(--sp-2) var(--sp-5)}
 .steps li{max-width:none}
 @media (min-width:761px){
 .steps{grid-template-columns:repeat(3,minmax(0,1fr))}
@@ -487,7 +473,7 @@ h2{font-size:var(--fs-h2-sm)}
 .dnote .pmiss{margin-left:0;color:inherit}
 .dot:hover .dlab,.dot:focus-visible .dlab,.dot.on .dlab{opacity:1}
 .sc{width:100%;max-width:560px;overflow:visible}
-.tree{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--sp-6)}
+.tree{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--sp-6);align-items:start}
 @media (max-width:820px){
 .tree{grid-template-columns:1fr}
 }
@@ -694,3 +680,17 @@ button.ocard:disabled{cursor:default;opacity:.35}
 .ocard.otag span{font-size:var(--fs-xs);color:var(--muted)}
 .vck .otag{flex:none;max-width:45%}
 .lt .otag b{white-space:nowrap}
+
+/* Del 1: one bar per Gäller, named, in one colour (statistics.js, topicBars). */
+.tbs{margin:calc(-1 * var(--sp-2)) 0 var(--sp-3);font-size:var(--fs-sm);color:var(--muted)}
+.tb{list-style:none;margin:0;padding:0;display:grid;gap:var(--sp-1-5);max-width:760px}
+.tb li{display:grid;grid-template-columns:minmax(8em,15em) 1fr 3.2em;align-items:center;gap:var(--sp-3);font-size:var(--fs-sm)}
+.tbt{height:14px}
+.tbb{display:block;height:100%;min-width:2px;background:var(--accent);border-radius:0 4px 4px 0}
+.tb .nm{text-align:right;font-variant-numeric:tabular-nums}
+.dst .tb li{grid-template-columns:minmax(6em,11em) 1fr 3em}
+
+/* The handläggare activity's six end points: one row, or two of three on narrow
+   screens. .ocards (auto-fill) would otherwise wrap them five and one. */
+.tcards.ocards{grid-template-columns:repeat(6,minmax(0,1fr))}
+@media (max-width:820px){.tcards.ocards{grid-template-columns:repeat(3,minmax(0,1fr))}}
