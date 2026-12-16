@@ -683,9 +683,12 @@ function drawFetched() {
 }
 
 // ?kommun=<name>&jamfor=<name>: names, not indices, so old links survive new Kommuner.
+// It holds the picker the reader changed last, since that is the choice a shared
+// link most likely means; every picker starts on it when the link is opened.
+let lastPicker = 0;
 function writeAddress() {
   const q = new URLSearchParams(location.search);
-  [["kommun", PK[0][0]], ["jamfor", PK[0][1]]].forEach(([key, m]) => (m >= 0 ? q.set(key, S.municipalities[m]) : q.delete(key)));
+  [["kommun", PK[lastPicker][0]], ["jamfor", PK[lastPicker][1]]].forEach(([key, m]) => (m >= 0 ? q.set(key, S.municipalities[m]) : q.delete(key)));
   const search = q.toString();
   try { history.replaceState(null, "", location.pathname + (search ? "?" + search : "") + location.hash); } catch (e) {}
 }
@@ -741,6 +744,7 @@ function start(stats) {
   document.querySelectorAll(".sel-base, .sel-compare").forEach((el) => (el.onchange = (e) => {
     const k = el.id.split("-")[1];
     PK[k][el.classList.contains("sel-base") ? 0 : 1] = +e.target.value;
+    lastPicker = k;
     syncPickers();
     writeAddress();
     redraw[k]();
