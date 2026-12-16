@@ -96,7 +96,7 @@ def test_where_the_votes_and_the_etikett_disagree_the_etikett_stands():
         ({"stoppad:röster"}, True, "Stoppat före beslut"),
         (bs.STOPPED, True, "Stoppat före beslut"),
         ({"beslut:ja"}, True, "Beviljat"),
-        ({"beslut:delvis"}, True, "Delvis beviljat"),
+        ({"beslut:delvis"}, True, "Beviljat delvis"),
         ({"beslut:nej"}, True, "Avslag"),
         ({"beredning"}, True, "Under beredning"),
         ({"beredning"} | bs.DECIDED, True, "Vidare, okänt om avgjort"),
@@ -148,6 +148,7 @@ def _build(tmp_path, kommuner, forslag_by_kommun, grades="", merges=None, readin
         grades_path=grades_path,
         merges_path=merges_path,
         site_dir=site,
+        kontakt_path=tmp_path / "kommun-kontakt.json",
     )
     return json.loads((site / "stats.json").read_bytes().decode("utf-8"))
 
@@ -277,12 +278,14 @@ def test_each_etikett_is_listed_with_its_reading_and_note(tmp_path):
     assert ["Avslag", "Avslag", ""] in built["labels"]
 
 
-def test_an_etikett_not_yet_read_is_okant(tmp_path):
+def test_an_etikett_not_yet_read_is_kept_apart_from_the_unclear(tmp_path):
     built = _build(
         tmp_path, [_kommun("ange-2260", "Ånge")], {"ange-2260": [_forslag("1", "Nytt namn", 40)]}
     )
 
-    assert ["Nytt namn", "Okänt", ""] in built["labels"]
+    assert ["Nytt namn", "Ej tolkad än", ""] in built["labels"]
+    assert built["outcome_groups"][built["proposals"][0][6]] == "Ej tolkad än"
+    assert "Nytt namn" not in built["quiz"]
 
 
 def test_label_counts_per_kommun_for_all_and_for_those_that_reached_the_troskel(tmp_path):
@@ -322,3 +325,27 @@ def test_the_built_file_lands_beside_the_page(tmp_path):
 
     assert (tmp_path / "site" / "index.html").exists()
     assert (tmp_path / "site" / "stats.json").exists()
+
+
+# --- the contact list for "Saknas din kommun?" -----------------------------------
+
+
+def test_contacts_list_every_kommun_by_swedish_name_and_mark_the_ones_on_the_page():
+    contacts = [
+        {"kod": "2260", "name": "Ånge", "email": "kommun@ange.se"},
+        {"kod": "0114", "name": "Upplands Väsby", "email": ""},
+        {"kod": "1080", "name": "Karlskrona", "email": ""},
+    ]
+
+    built = bs.build_contacts(contacts, [_kommun("ange-2260", "Ånge"), _kommun("motala-583", "Motala")])
+
+    assert built == [["Karlskrona", "", 0], ["Upplands Väsby", "", 0], ["Ånge", "kommun@ange.se", 1]]
+
+
+def test_the_contact_list_lands_beside_the_page(tmp_path):
+    (tmp_path / "kommun-kontakt.json").write_text(
+        json.dumps([{"kod": "2260", "name": "Ånge", "email": "kommun@ange.se"}]), encoding="utf-8"
+    )
+    _build(tmp_path, [_kommun("ange-2260", "Ånge")], {"ange-2260": []})
+
+    assert json.loads((tmp_path / "site" / "kontakt.json").read_text(encoding="utf-8")) == [["Ånge", "kommun@ange.se", 1]]

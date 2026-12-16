@@ -98,3 +98,7 @@ Arkiverat men synligt,*,Arkivnamn; arkivet rymmer både pågående och avgjorda,
 Avslutade E-förslag,*,Arkivnamn,ja
 Röstning avslutad,*,Säger bara att röstningen är slut,ja
 Tidigare inlämnade förslag,*,"Troligen ett arkivnamn för äldre förslag (Åtvidaberg, de flesta utan datum); kan vara ett skäl att avvisa. Kolla på kommunens sida",ja
+"3a Förslag avpubliceras från röstning efter 60 dagar. Om förslaget har fått 50 röster eller mer hamnar förslaget hos ärendeberedningen. E-tjänsten sätter automatiskt status skickat till politiken.",beredning|beslut:*,Marks steg 3a; samma som Skickat till politiken,ja
+"3b Förslag avpubliceras från röstning efter 60 dagar. Förslaget avskrivs på grund av otillräckligt antal röster.  E-tjänsten sätter automatiskt status avskrivet.",stoppad:röster,Marks steg 3b,ja
+4 Förslaget överlämnat till Kommunstyrelsen,beredning|beslut:*,Marks steg 4; samma som Överlämnat till Kommunstyrelsen,ja
+4 Förslaget överlämnat till Teknik- och servicenämnden,beredning|beslut:*,Marks steg 4; samma som Överlämnat till Teknik- och servicenämnden,ja

@@ -1,7 +1,8 @@
 """The statistics build: turn data/ and our readings into site/stats.json.
 
-The page (site/index.html, the statistics) and the Etikett list
-(site/labels.html) read this one file. It is built at deploy and never
+The page (site/index.html, the statistics), the Etikett list
+(site/labels.html) and the method page (site/metod.html, for the date the
+numbers were built) read this one file. It is built at deploy and never
 committed (ADR-0007).
 
 What goes in:
@@ -13,6 +14,9 @@ What goes in:
   keyword-merges.csv that are marked reviewed.
 
 How the page shows our readings beside the Kommun's Etikett is ADR-0013.
+
+It also writes site/kontakt.json, every Kommun's contact address for the
+"Saknas din kommun?" dialog, from data/kommun-kontakt.json (fetch/kommun_kontakt.py).
 
 Only Förslag whose vote has closed are counted. Each becomes one row of small
 numbers; the page counts the rows for whichever Kommun is chosen, which is
@@ -45,6 +49,7 @@ GALLER_PATH = REPO_ROOT / "data" / "galler.json"
 READINGS_PATH = REPO_ROOT / "docs" / "research" / "0141-statistics-notebook" / "label-states.csv"
 GRADES_PATH = REPO_ROOT / "docs" / "research" / "0142-feasibility" / "grades.csv"
 MERGES_PATH = GRADES_PATH.with_name("keyword-merges.csv")
+KONTAKT_PATH = REPO_ROOT / "data" / "kommun-kontakt.json"
 
 # TODO(#156): data/kommuner.json holds one Tröskel per Kommun, today's. Until it
 # holds a Tröskel with dates, a Förslag whose vote ended before the date here is
@@ -145,17 +150,22 @@ def narrow_by_votes(states: frozenset[str], votes, threshold) -> frozenset[str]:
 
 # --- the outcome group each Förslag is counted in --------------------------------
 
+# A group that is one state is named as that state's reading, so the two never drift apart.
 OUTCOME_GROUPS = (
     "Stoppat före beslut",
-    "Beviljat",
-    "Delvis beviljat",
-    "Avslag",
-    "Under beredning",
+    _SINGLE_READINGS["beslut:ja"],
+    _SINGLE_READINGS["beslut:delvis"],
+    _SINGLE_READINGS["beslut:nej"],
+    _SINGLE_READINGS["beredning"],
     "Vidare, okänt om avgjort",
     "Beslutat, okänt utfall",
     "Ingen etikett",
     "Övrigt oklart",
+    "Ej tolkad än",
 )
+# An Etikett not yet in label-states.csv. It is kept apart from the unclear
+# ones until someone reads it: new is not the same as unclear.
+UNREAD = "Ej tolkad än"
 
 
 def outcome_group(states: frozenset[str], has_label: bool) -> int:
@@ -252,6 +262,7 @@ def build_stats(
             label = (proposal.get("etikett") or "").strip()
             votes = proposal.get("votes")
             threshold = _threshold(municipality, proposal.get("end_date"))
+            unread = bool(label) and label not in readings
             states = readings[label][0] if label in readings else AFTER_VOTE
             narrowed = narrow_by_votes(states, votes, threshold)
             got = reached(votes, threshold)
@@ -264,7 +275,7 @@ def build_stats(
                 _index(GRADE_SCALES["time"], grade and grade["time"]),
                 _index(GRADE_SCALES["authority"], grade and grade["authority"]),
                 got,
-                outcome_group(narrowed, bool(label)),
+                OUTCOME_GROUPS.index(UNREAD) if unread else outcome_group(narrowed, bool(label)),
             ]
             for word in (grade or {}).get("keywords", []):
                 keyword_rows[word].append(len(rows))
@@ -290,7 +301,7 @@ def build_stats(
         if label in readings:
             states, note = readings[label]
             return [label, reading(states), note]
-        return [label, "Okänt", ""]
+        return [label, UNREAD, ""]
 
     def counted(by_m: dict) -> dict[str, list[list[int]]]:
         return {
@@ -330,6 +341,17 @@ def build_stats(
     }
 
 
+def build_contacts(contacts: list[dict], municipalities: list[dict]) -> list[list]:
+    """site/kontakt.json for the "Saknas din kommun?" dialog: [name, email, on the page]
+    for every Kommun, by Swedish name. A Kommun is on the page when we fetch it;
+    the two lists are matched by kommunkod, the number that ends a Kommun's id."""
+    fetched = {m["id"].rsplit("-", 1)[1].zfill(4) for m in municipalities}
+    return [
+        [c["name"], c["email"], int(c["kod"] in fetched)]
+        for c in sorted(contacts, key=lambda c: _swedish_key(c["name"]))
+    ]
+
+
 _SWEDISH = "abcdefghijklmnopqrstuvwxyzåäö"
 
 
@@ -347,6 +369,7 @@ def build(
     grades_path: Path = GRADES_PATH,
     merges_path: Path = MERGES_PATH,
     site_dir: Path = SITE_DIR,
+    kontakt_path: Path = KONTAKT_PATH,
 ) -> None:
     municipalities = kommun_list.load(kommuner_path)
     proposals = {
@@ -362,11 +385,22 @@ def build(
     site_dir.mkdir(parents=True, exist_ok=True)
     text = json.dumps(stats, ensure_ascii=False, separators=(",", ":")) + "\n"
     (site_dir / "stats.json").write_bytes(text.encode("utf-8"))
+    if kontakt_path.exists():
+        contacts = json.loads(kontakt_path.read_bytes().decode("utf-8"))
+        text = json.dumps(build_contacts(contacts, municipalities), ensure_ascii=False, separators=(",", ":")) + "\n"
+        (site_dir / "kontakt.json").write_bytes(text.encode("utf-8"))
 
 
 def main() -> int:
     build()
     print(f"Built {SITE_DIR / 'stats.json'}")
+    stats = json.loads((SITE_DIR / "stats.json").read_bytes().decode("utf-8"))
+    unread = [label for label, reading, _ in stats["labels"] if reading == UNREAD]
+    if unread:
+        # Not an error: the page keeps them apart. But they should be read soon.
+        print(f"{len(unread)} Etikett(er) not yet in {READINGS_PATH.name}:", file=sys.stderr)
+        for label in unread:
+            print(f"  {label}", file=sys.stderr)
     return 0
 
 
