@@ -125,14 +125,14 @@ function podium(m) {
       ? `${Math.round(x.rate * 100)} % nådde gränsen`
       : `${num(x.known)} förslag${x.known < FEW ? " · obs: få förslag" : ""}`;
     const area = x.area >= 0 ? S.areas[x.area] : "";
-    return `<div class="pc pc${k}"><span class="kw">${esc(x.word)}</span><span class="pv">${big}</span><div class="pdb" style="height:${Math.round((value(x) / max) * 110)}px" title="${esc(area)}"><b>${k + 1}</b></div><span class="ksm"><span class="ptp">${esc(area)}</span><br>${small}</span></div>`;
+    return `<div class="pc pc${k}"><span class="kw">${esc(x.word)}</span><span class="pv">${big}</span><div class="pdb" style="height:${Math.round((value(x) / max) * 110)}px;background:${x.area >= 0 ? TOPIC_COLOURS[x.area] : "var(--c-neutral)"}" title="${esc(area)}"><b>${k + 1}</b></div><span class="ksm"><span class="ptp">${esc(area)}</span><br>${small}</span></div>`;
   }).join("")}</div>`;
 }
 
 function drawTopics() {
   const base = areaCounts(F.base);
   const tw = whatChart("Varje färg i ringen är ett ämne. Listan bredvid visar hur stor andel av förslagen varje ämne har, störst först.", `<p class="fn">Ämnena är satta av Claude Opus 5.5. <a class="lnk" href="metod.html#genomforbarhet">Hur vi gjorde →</a></p>`);
-  const pw = whatChart("Pallen visar de tre nyckelord som ligger i topp i de kommuner du valt högre upp. Med knapparna uppe till höger växlar du mellan nyckelord vars förslag oftast nådde röstgränsen, i procent, och nyckelord med flest förslag. Stapelns höjd följer siffran ovanför, och under stapeln står det ämne nyckelordet oftast hör till.", `<p class="fn">Nyckelorden är satta av Claude Opus 5.5. <a class="lnk" href="metod.html#nyckelord">Hur vi gjorde →</a></p>`);
+  const pw = whatChart("Pallen visar de tre nyckelord som ligger i topp i de kommuner du valt högre upp. Med knapparna uppe till höger växlar du mellan nyckelord vars förslag oftast nådde röstgränsen, i procent, och nyckelord med flest förslag. Stapelns höjd följer siffran ovanför, och färgen visar vilket ämne nyckelordet oftast hör till, som i ringen ovanför.", `<p class="fn">Nyckelorden är satta av Claude Opus 5.5. <a class="lnk" href="metod.html#nyckelord">Hur vi gjorde →</a></p>`);
   const kt = `<span class="seg pill" id="keyword-toggle"></span>`;
   let h;
   if (F.compare >= 0) {
