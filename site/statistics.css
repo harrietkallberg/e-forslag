@@ -75,16 +75,17 @@
   --c-other-actor:#7b52c7;
   --c-neutral:#8a919b;
 
-  /* --- Data: Gäller colours, in data/galler.json order --- */
-  --topic-1:#3b7dd8;
-  --topic-2:#1fa5a0;
-  --topic-3:#8a5cd1;
-  --topic-4:#2f9e5b;
-  --topic-5:#e3a21a;
-  --topic-6:#ef7d5b;
-  --topic-7:#d6453d;
-  --topic-8:#d65a9c;
-  --topic-9:#6b8fbf;
+  /* --- Data: Gäller colours, in data/galler.json order. Kept clear of the outcome
+     and Genomförbarhet hues; ämnen are also named in the list beside the ring. --- */
+  --topic-1:#9f6e4a;
+  --topic-2:#e64887;
+  --topic-3:#12cdae;
+  --topic-4:#00635a;
+  --topic-5:#922940;
+  --topic-6:#ff6a0d;
+  --topic-7:#821698;
+  --topic-8:#e781fe;
+  --topic-9:#de9ca7;
   --topic-10:#6e747d;
 
 
@@ -368,8 +369,6 @@ h2{font-size:var(--fs-h2-sm)}
 .act p.qb{margin:var(--sp-3) 0;background:var(--accent-surface);border:1px solid var(--accent-line);border-radius:var(--r-lg);padding:var(--sp-2-5) var(--sp-3-5);color:var(--accent-ink-soft);font-style:italic}
 /* Two rows (Stoppad + Beredning, Beslut + Jag vet inte), so each box is wide
    enough for an Etikett on a line or two. */
-.dact{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-4);margin:var(--sp-3) 0 var(--sp-5)}
-.dact button.lk{font:inherit;font-size:var(--fs-sm);color:var(--accent);background:none;border:0;padding:0;min-height:44px;text-decoration:underline;cursor:pointer}
 /* --- The vocabulary: eight Tillstånd --- */
 .vflow{position:relative;display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1fr) minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto auto auto auto;column-gap:56px;row-gap:var(--sp-4);margin:var(--sp-4) 0 var(--sp-5)}
 .vlinks{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
@@ -410,6 +409,7 @@ h2{font-size:var(--fs-h2-sm)}
 .sec.dark .eyb{color:var(--accent-on-dark)}
 .sec.dark .intro-p{color:var(--dark-ink-soft)}
 .sec.dark .intro-p b,.sec.dark .intro-p a{color:var(--dark-ink)}
+.sec.dark .intro-p a.acc{color:var(--accent-on-dark)}
 @media (max-width:900px){
 .vflow{grid-template-columns:minmax(0,1fr);grid-template-rows:none;row-gap:var(--sp-3)}
 .vflow>.vb,.vflow>.vcol{grid-column:1;grid-row:auto}
@@ -594,7 +594,8 @@ h2{font-size:var(--fs-h2-sm)}
 /* Label check against the eight words */
 .vsum{margin:var(--sp-4) 0 var(--sp-3)}
 .vck{list-style:none;margin:0;padding:0;display:grid;gap:0}
-.vck li{display:flex;justify-content:space-between;align-items:center;gap:var(--sp-3);padding:var(--sp-2) 0;border-top:1px solid var(--border);max-width:none}
+/* Two columns, so every state tag starts at the same place however long its Etikett is. */
+.vck li{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,40%);align-items:center;gap:var(--sp-3);padding:var(--sp-2) 0;border-top:1px solid var(--border);max-width:none}
 .vck .vlab{font-size:var(--fs-sm)}
 .vck .vlab i{font-style:normal;color:var(--muted);font-size:var(--fs-xs);margin-left:var(--sp-2);white-space:nowrap}
 .scw{display:flex;border:1px solid var(--border);border-radius:var(--r-lg);background:var(--bg);padding:var(--sp-5-5) var(--sp-6-5);gap:var(--sp-7);align-items:center;flex-wrap:wrap}
@@ -613,7 +614,6 @@ h2{font-size:var(--fs-h2-sm)}
 .lmt p{font-size:var(--fs-sm);color:var(--ink-soft);margin:0 0 var(--sp-2)}
 .lmt .dhd{color:var(--ink);margin-bottom:var(--sp-3)}
 .lmc{margin-top:var(--sp-6);padding-top:var(--sp-5);border-top:1px solid var(--border)}
-.lmc .vend{font-size:var(--fs-sm);color:var(--ink-soft);margin:var(--sp-3) 0 0}
 /* Problem cards: a few real labels per card */
 .uql .uqx li{display:flex;justify-content:space-between;align-items:baseline;gap:var(--sp-3);padding:var(--sp-1-5) 0;border:0;border-top:1px solid var(--border);border-radius:0;margin:0;min-height:0;background:none;box-shadow:none;cursor:inherit;position:static;visibility:inherit}
 .uqx q{font-size:var(--fs-sm);font-weight:var(--fw-semibold);color:var(--ink)}
@@ -692,7 +692,7 @@ button.ocard:disabled{cursor:default;opacity:.35}
 .ocard.otag{display:inline-flex;min-height:0;background:none;padding:var(--sp-0-5) 0 var(--sp-0-5) calc(4px + var(--sp-2))}
 .ocard.otag::before{left:0;top:var(--sp-0-5);bottom:var(--sp-0-5)}
 .ocard.otag span{font-size:var(--fs-xs);color:var(--muted)}
-.vck .otag{flex:none;max-width:45%}
+.vck .otag{justify-self:start}
 .lt .otag b{white-space:nowrap}
 
 
