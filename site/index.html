@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Vad händer med e-förslagen?</title>
+  <meta name="claude:search" content="A public report page on Swedish municipal citizen proposals (e-förslag), in four parts: which topics people propose, whether the vote threshold catches feasible proposals, and how hard it is to tell what happened to them. A municipality picker above each chart that follows it, with an optional comparison, drives the charts, and two small activities let the reader guess and sort outcome labels. Subpages explain the method and list every label.">
   <meta name="description" content="En undersökning av tusentals e-förslag från svenska kommuner: vad invånarna vill ha, om röstgränsen fångar det som går att genomföra, och varför det är så svårt att säga hur det gick.">
   <meta property="og:type" content="website">
   <meta property="og:locale" content="sv_SE">
@@ -12,6 +13,7 @@
   <meta name="twitter:card" content="summary">
   <link rel="preload" href="fonts/SourceSans3-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="statistics.css">
+  <script src="shared.js" defer></script>
   <script src="statistics.js" defer></script>
 </head>
 <body>
@@ -20,77 +22,130 @@
 
   <section class="sec dark intro">
     <h2 class="ih">Vad är det här?</h2>
-    <p class="lead">Det här är en undersökning vi har gjort av e-förslag, alltså förslag som invånare lämnar in och röstar på via sin kommuns webbplats. Den bygger på <span id="n-proposals">alla</span> avslutade förslag från <span id="n-municipalities">kommunerna</span>, hämtade från kommunernas egna e-förslagssidor.</p>
-    <p class="lead">Den består av tre delar:</p>
-    <ol class="klist">
-      <li><a href="#amnen">Många vill ha samma saker.</a> Vilka ämnen förslagen handlar om, och vilka som är mest populära.</li>
-      <li><a href="#rostgrans">Ämnet avgör genomförbarheten, antalet röster gör det inte.</a> Om röstgränsen fångar de förslag som går att genomföra.</li>
-      <li><a href="#utfall">Hur det gick är svårt att säga.</a> Vad kommunernas etiketter säger om utfallet, och vad de inte säger.</li>
-    </ol>
-    <div class="tocall"><a class="tcmain" href="#upprop">Kom till saken ↓</a><p class="tcplay"><a href="#qg">Gissa vad som hände</a><a href="#vokabular">Sortera etiketterna</a></p></div>
+    <p class="lead">Den här sidan visar en undersökning av svenska e-förslag. Vi har läst <span id="n-proposals">alla</span> avslutade e-förslag från <span id="n-municipalities">kommunerna</span> för att se vad som händer med dem. Det korta svaret: det går ofta inte att säga, eftersom kommunerna beskriver utfallet på <span class="n-labels">99</span> olika sätt, varav <span class="n-clear">55</span> är tydliga. Men det går att lösa, utan nya system: med åtta gemensamma ord.</p>
+    <p class="who">Ingen kampanj eller parti står bakom. Undersökningen är gjord av en snart färdig civilingenjör från KTH, som tidigare har byggt mjukvara för Östgötatrafikens data. Syftet är att göra e-förslagen mer användbara för både kommuner och invånare.</p>
+    <p class="dnote"><span id="last-fetched"></span></p>
+    <div class="tocall"><a class="tcmain" href="#vokabular">Kom till saken ↓</a><p class="tcplay"><a href="#flowg">Testa att vara handläggare</a><a href="#qg">Gissa hur det gick</a></p></div>
   </section>
 
-  <div class="fb">
-    <div id="rp" aria-hidden="true"></div>
-    <span class="pick pb"><label for="base">Visa</label><select id="base"></select></span>
-    <span class="pick pm"><label for="compare">jämfört med</label><select id="compare"></select></span>
-    <span id="last-fetched" class="fetched"></span>
-    <a class="pmiss" href="mailto:mittmedborgarforslag@gmail.com" title="Då har den ingen e-förslagstjänst, eller en vars data vi inte kunde hämta. Hör av dig så försöker vi få med den.">Saknas din kommun? →</a>
-  </div>
+  <section id="vag" class="sec path">
+    <p class="eyb">Översikt</p>
+    <h2>Fyra frågor och lite hjälp längs vägen</h2>
+    <p class="lead">I denna rapport utforskar vi e-förslagen tillsammans. Först tittar vi på hur de fungerar, vad invånarna vill och vad kommunerna kan göra. Sedan undrar vi vad som hänt med förslagen. Det visar sig vara lättare sagt än gjort att svara på, så vi undersöker varför det ser ut så och föreslår hur det kan bli tydligare.</p>
+    <ol class="steps">
+      <li class="pre"><a href="#process"><span></span><b>Innan vi börjar: Så fungerar e-förslag</b><small>Prova att vara handläggare.</small></a></li>
+      <li><a href="#amnen"><span>1</span><b>Vad vill invånarna?</b><small>Vad förslagen handlar om, och vilka som får flest röster.</small></a></li>
+      <li><a href="#rostgrans"><span>2</span><b>Vad kan kommunerna genomföra?</b><small>Hur lätta förslagen är att genomföra, och om rösterna fångar det.</small></a></li>
+      <li class="pre"><a href="#etiketter"><span></span><b>Innan vi fortsätter: Så fungerar etiketter</b><small>Gissa vad en etikett betyder.</small></a></li>
+      <li><a href="#utfall"><span>3</span><b>Hur gick det för förslagen?</b><small>Det är svårt att säga, och det visar sig spela stor roll för hur många förslag som verkar bli av.</small></a></li>
+      <li><a href="#vokabular"><span>4</span><b>Hur kan det bli tydligare?</b><small>Vårt förslag: ett gemensamt språk med åtta ord.</small></a></li>
+    </ol>
+    <p class="book">Rapporten bjuder på mycket spännande statistik. Har du inte tid att utforska den själv? <a class="lnk" href="mailto:mittmedborgarforslag@gmail.com?subject=Boka%20en%20genomg%C3%A5ng">Boka en genomgång →</a></p>
+  </section>
+
+  <div id="rp" aria-hidden="true"></div>
+
 
   <p id="load-error" class="note" hidden>Statistiken kunde inte läsas in. Försök igen om en stund.</p>
 
+  <section id="process" class="sec alt">
+    <p class="eyb">Innan vi börjar</p>
+    <div class="hrow"><h2>Så fungerar e-förslag</h2></div>
+    <p class="intro-p">Innan vi tittar på siffrorna behöver vi veta hur ett e-förslag fungerar. En invånare skickar in ett förslag, kommunen granskar det och sedan får invånarna rösta. Varje kommun har en <b>röstgräns</b>: så många röster som ett förslag måste få för att gå vidare. Når det gränsen beslutar kommunen om det ska genomföras. Prova själv.</p>
+    <div class="act" id="flowg">
+      <span class="act-ey">Testa själv</span>
+      <h3 class="act-title">Bli handläggare för en stund</h3>
+      <p class="act-lead">Du är handläggare på kommunen. Fatta beslut om några påhittade förslag. Det finns inga fel svar, alla val leder till något som skulle kunna hända på riktigt.</p>
+      <div id="states"></div>
+    </div>
+  </section>
+
   <section id="amnen" class="sec">
-    <p class="eyb">Del 1</p>
+    <p class="eyb">Del 1 · Vad vill invånarna?</p>
     <div class="hrow"><h2>Många vill ha samma saker</h2></div>
+    <p class="intro-p">Nu har du fått bekanta dig med lite låtsasförslag. Låt oss titta på vad de riktiga förslagen faktiskt handlar om. Vi bortser just nu från hur det gick för förslagen och fokuserar bara på vad invånarnas förslag handlar om. Varje förslag hör till ett av tio <b>ämnen</b>, till exempel Trafik och kommunikationer eller Skola och utbildning. Ämnena är hämtade från Göteborgs kommun, som redan använder dem för att sortera sina e-förslag. Vi har sedan sorterat in övriga kommuners förslag i samma ämnen.</p>
+    <div class="kp" data-kp="0"></div>
     <div id="topics"><p class="few loading">Laddar statistiken…</p></div>
   </section>
 
   <section id="rostgrans" class="sec alt">
-    <p class="eyb">Del 2</p>
-    <div class="hrow"><h2>Ämnet avgör genomförbarheten, antalet röster gör det inte</h2></div>
+    <p class="eyb">Del 2 · Vad kan kommunerna genomföra?</p>
+    <div class="hrow"><h2>Ämnet påverkar genomförbarheten, antalet röster gör det inte</h2></div>
+    <p class="intro-p">Nu när vi vet vad invånarna vill ha, är det dags att undersöka vad kommunerna faktiskt kan göra. För att mäta detta inför vi ett nytt begrepp: <b>genomförbarhet</b>. Vi har bedömt varje förslag utifrån tre frågor: vad skulle det kosta, hur lång tid skulle det ta att genomföra och får kommunen själv bestämma? Hur detta kan se ut ser du i exemplen nedan.</p>
+    <div class="ex">
+      <div class="ex1" style="--c:var(--c-granted)"><span>Hög genomförbarhet</span><q>Boulebana i Smedby</q><p>Billigt, går fort och är kommunens eget beslut. På sidan kallar vi sådana förslag för <b>enkla</b>.</p></div>
+      <div class="ex1" style="--c:var(--c-other-actor)"><span>Kräver annan aktör</span><q>Förbjud elsparkcyklar i kommunen</q><p>Billigt och snabbt, men någon annan än kommunen måste vara med och besluta.</p></div>
+      <div class="ex1" style="--c:var(--c-rejected)"><span>Låg genomförbarhet</span><q>Bygg ett badhus i Tuve</q><p>Kostar mer än tio miljoner kronor och tar flera år.</p></div>
+    </div>
     <div id="feasibility"><p class="few loading">Laddar statistiken…</p></div>
-    <h3 class="fvh">Enklare förslag har svårare att nå röstgränsen</h3>
+    <details class="deep">
+    <summary><span class="deep-ey">Fördjupning</span><h3 class="fvh first">Enkla förslag har svårare att nå röstgränsen</h3><span class="deep-tg" aria-hidden="true"></span></summary>
+    <p class="intro-p">Vi har redan sett att ett förslag bara går vidare om det når kommunens <b>röstgräns</b>. Men röster visar hur många som engagerar sig i en fråga, inte om den går att genomföra. I de flesta kommuner är de enkla förslagen till och med vanligare bland dem som stoppades.</p>
     <div id="scatter" class="scw"></div>
-    <p class="fn">Bedömningen är gjord av Claude Opus 5.5 för samtliga förslag, och ett stickprov på 100 förslag har granskats för hand. <a class="lnk" href="metod.html#genomforbarhet">Läs mer om hur vi gjorde →</a></p>
+    </details>
   </section>
 
-  <section id="utfall" class="sec">
-    <p class="eyb">Del 3</p>
-    <div class="hrow"><h2>Hur det gick är svårt att säga</h2></div>
-    <p class="note">Kommunerna beskriver utfall med egna ord. Så här har vi tolkat varje etikett. Förslag som fortfarande är ute för omröstning är inte med. Välj "Nådde röstgränsen" för att se bara förslag som gick vidare.</p>
-    <div class="pillw"><span class="seg pill" id="reached-toggle"></span></div>
-    <div id="outcomes"><p class="few loading">Laddar statistiken…</p></div>
-  </section>
-
-  <section id="etikettkarta" class="sec cont">
-    <div class="hrow"><h3 id="label-map-heading" class="sub2"></h3></div>
-    <div id="label-map"></div>
+  <section id="etiketter" class="sec">
+    <p class="eyb">Innan vi fortsätter</p>
+    <div class="hrow"><h2>Så fungerar etiketter</h2></div>
+    <p class="intro-p">Låt oss stanna upp en stund. Nu vet vi vad invånarna vill ha och vad kommunerna kan genomföra. Men för att förstå vad som händer med e-förslagen behöver vi veta var kommunerna skriver hur det gick.</p>
+    <p class="intro-p">På e-förslagssidan har varje förslag en kort text, till exempel ”Avslag” eller ”Besvarad”. Vissa kommuner kallar den status, andra utfall. Vi kallar den <b>etikett</b>. Varje kommun skriver den på sitt eget sätt, och samma ord kan betyda olika saker. Vi har sorterat etiketterna i spelets utfall, plus ”under beredning”. Prova själv att tolka några.</p>
     <div class="act" id="qg">
       <span class="act-ey">Testa själv</span>
-      <h3 class="act-title">Gissa vad som hände</h3>
-      <p class="act-lead">Riktiga etiketter från kommunerna. Gissa hur vi har tolkat dem och samla poäng tills du gissar fel. Ledtrådarna visar hur etiketten används i kommunerna.</p>
+      <h3 class="act-title">Gissa hur det gick</h3>
+      <p class="act-lead">Här är en riktig etikett från en kommun. Vad tror du hände med förslaget?</p>
       <div id="qgb"></div>
-      <div class="act-end"><strong>Tänk om vi bara kunde veta att vi pratade om samma sak…</strong></div>
     </div>
   </section>
 
-  <section id="vokabular" class="sec">
-    <div class="hrow"><h2>Åtta ord, ett gemensamt språk</h2></div>
+  <section id="utfall" class="sec alt">
+    <p class="eyb">Del 3 · Hur gick det för förslagen?</p>
+    <div class="hrow"><h2>Vad som hänt med förslagen är svårt att säga</h2></div>
+    
+    <p class="intro-p">Kanske märkte du att det var lite svårt att veta vad kommunerna menar. Det tycker vi också. Låt oss nu undersöka hur det har gått för förslagen, så vitt vi förstår det.</p>
+    <div class="kp" data-kp="1"></div>
+    <div id="outcomes"><p class="few loading">Laddar statistiken…</p></div>
+    <h3 class="fvh"><span id="uq-nq">10</span> frågor vi inte kan svara på</h3>
+    <p class="intro-p">Med tusentals förslag borde datan kunna svara på de här frågorna. Men kommunerna använder <span class="n-labels">99</span> olika etiketter, och <span class="n-unclear">44</span> av dem är så otydliga att vi inte förstår dem. Därför går det inte. Klicka på en fråga för att se varför.</p>
+    <p class="book tight">För mycket att läsa? <a class="lnk" href="mailto:mittmedborgarforslag@gmail.com?subject=Boka%20en%20genomg%C3%A5ng">Boka en genomgång →</a></p>
+    <div id="unclear"></div>
+    <blockquote class="closer">
+      <p id="uq-close">Över 100 kommuner i Sverige använder e-förslag, och de senaste åren har nästan tio nya tillkommit varje år. Samtidigt har bara 2 av 29 kommuner ett tydligt sätt att lära sig av tidigare e-förslag. Det är tydligt att vi arbetar i silos och det är synd, för svårtolkad data lämnar många frågor obesvarade i onödan.<strong>Det behöver inte se ut så här.</strong><strong>En enkel anpassning ger oss en helt ny verktygslåda.</strong></p>
+    </blockquote>
+    <details class="deep" id="label-check">
+    <summary><span class="deep-ey">Fördjupning</span><h3 class="fvh first">Hur tydliga är din kommuns etiketter?</h3><span class="deep-tg" aria-hidden="true"></span></summary>
+    <div class="kp" data-kp="2" data-nocmp></div>
+    <div id="label-map"></div>
+    </details>
+  </section>
+
+  <section id="vokabular" class="sec prop">
+    <p class="eyb">Del 4 · Vårt förslag</p>
+    <div class="hrow"><h2>Åtta ord för att förstå oss själva och varandra</h2></div>
+    <p class="intro-p">Vi föreslår att alla kommuner börjar beskriva vad som händer med ett e-förslag med samma ord. Det kräver inga nya system, bara tydligare etiketter. Då går det att följa förslagen, jämföra kommuner och se vad som faktiskt blir av.</p>
     <div id="vocabulary"></div>
+    <details class="deep">
+    <summary><span class="deep-ey">Fördjupning</span><h3 class="fvh first">Är detta vokabulär tillräckligt?</h3><span class="deep-tg" aria-hidden="true"></span></summary>
+    <p class="intro-p">För att svara på de flesta frågor vi ställt oss: ja. För att svara på alla frågor kommunerna har: kanske inte. Etiketterna i datan antyder fler lägen, och vi vill gärna forma språket vidare tillsammans med kommunerna så att det fungerar för alla. Några etiketter värda att diskutera vidare är till exempel:</p>
+    <div class="vmore" id="vmore"></div>
+    </details>
   </section>
 
   <section id="upprop" class="sec dark">
-    <h2><span class="uey">Nästa steg</span>Vill din kommun vara med?</h2>
-    <p>Det första steget är enkelt: börja använda vokabulären när ni beskriver vad som händer med e-förslagen, eller be din kommun att använda den. Det kräver inga nya system, bara tydligare ord.</p>
-    <p>Vill ni gå längre och arbeta mer datadrivet med e-förslag, tveka inte att höra av er. Ni lär er mer om vad invånarna faktiskt vill ha, så att kommuner tillsammans kan stärka invånarinflytandet i hela landet. Väg in genomförbarheten innan röstantalet avgör vad som utreds. Då hamnar tid och pengar där de gör nytta. Det vinner vi alla på.</p>
-    <p class="cta"><a href="mailto:mittmedborgarforslag@gmail.com">Kontakta oss</a></p>
+    <p class="eyb">Nästa steg</p>
+    <div class="hrow"><h2>Vill din kommun vara med?</h2></div>
+    <p class="intro-p">Börja gärna använda <a href="#vokabular">de åtta orden</a> när ni beskriver vad som händer med e-förslagen, och låt oss veta att ni gör det! Vill ni dessutom:</p>
+    <ul class="asks">
+      <li>gå igenom er kommuns data och vad vi lärt oss om era e-förslag</li>
+      <li>forma vokabuläret med oss så det inte blir för snävt</li>
+      <li>märka om era befintliga förslag så vi kan veta vad som hände med dem</li>
+      <li>få datadrivna svar på era frågor</li>
+    </ul>
+    <p class="intro-p">… så tveka inte att höra av er.</p>
+    <p class="intro-p">Hade du inte tid att läsa rapporten? Ingen fara! <a class="lnk" href="mailto:mittmedborgarforslag@gmail.com?subject=Boka%20en%20genomg%C3%A5ng">Boka en genomgång →</a></p>
+    <p class="cta"><a class="btn" href="mailto:mittmedborgarforslag@gmail.com">Kontakta oss</a> <span class="addr">mittmedborgarforslag@gmail.com</span></p>
   </section>
 </main>
-<footer class="foot">
-  <a href="metod.html">Så gjorde vi</a>
-  <a href="labels.html">Alla etiketter och hur vi tolkat dem</a>
-  <a href="mailto:mittmedborgarforslag@gmail.com">Kontakt</a>
-</footer>
+<footer class="foot" id="foot"></footer>
 </body>
 </html>
