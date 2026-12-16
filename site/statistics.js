@@ -11,6 +11,9 @@ const num = (n) => n.toLocaleString("sv-SE");
 const STOPPED = 0, GRANTED = 1, PARTIAL = 2, REJECTED = 3, PENDING = 4;
 const UNCLEAR = [5, 6, 7, 8];
 let UNREAD_GROUP = -1; // set from stats.json's outcome_groups
+// An Etikett we have not read yet: listed where a Kommun's Etiketter are listed,
+// left out wherever Etiketter are counted as clear or unclear.
+const isUnread = (i) => S.labels[i][1] === UNREAD;
 const REACHED = 1, NOT_REACHED = 0;
 
 const TOPIC_COLOURS = Array.from({ length: 10 }, (_, i) => `var(--topic-${i + 1})`);
@@ -197,10 +200,10 @@ function dotCard(all) {
   return `<div class="dcard"><b>${esc(d.name)}</b><p>Av förslagen som <strong>nådde röstgränsen</strong> var <strong>${pc(d.x)}</strong> enkla.</p><p>Av förslagen som <strong>stoppades</strong> var <strong>${pc(d.y)}</strong> enkla.</p><p class="dv">${d.y > d.x ? "Här var de enkla förslagen vanligare bland de stoppade." : "Här var de enkla förslagen vanligare bland dem som gick vidare."}</p></div>`;
 }
 
-// A dot's name on a white box, so it reads over the other dots.
+// A dot's name on a box in the page's background colour, so it reads over the other dots.
 function dlabel(name, x, y, anchor) {
   const w = name.length * 6.4 + 10, x0 = anchor === "end" ? x - w + 5 : anchor === "start" ? x - 5 : x - w / 2;
-  return `<rect x="${x0}" y="${y - 13}" width="${w}" height="18" rx="3" fill="#fff" stroke="var(--border)" stroke-width="1"/><text x="${x}" y="${y}" text-anchor="${anchor}">${esc(name)}</text>`;
+  return `<rect x="${x0}" y="${y - 13}" width="${w}" height="18" rx="3" fill="var(--bg)" stroke="var(--border)" stroke-width="1"/><text x="${x}" y="${y}" text-anchor="${anchor}">${esc(name)}</text>`;
 }
 
 function drawScatter() {
@@ -266,7 +269,7 @@ function labelCounts(m) {
 }
 
 function funnel(counts, k = 1) {
-  const ids = Object.keys(counts).map(Number);
+  const ids = Object.keys(counts).map(Number).filter((i) => !isUnread(i));
   const groups = BIN_NAMES.map((_, b) => ({ b, ids: ids.filter((i) => bin(S.labels[i][1]) === b), n: 0 }));
   groups.forEach((g) => g.ids.forEach((i) => (g.n += counts[i])));
   const H = 380, W = 720, nl = ids.length || 1, np = groups.reduce((s, g) => s + g.n, 0) || 1, gap = 6, ah = H - gap * (BIN_NAMES.length - 1);
@@ -327,7 +330,7 @@ function drawUnclear() {
   // 1. Many words for one thing.
   const few = of("Stoppat: för få röster");
   // Each Kommun's labels, for comparing Kommuner and looking inside one.
-  const byK = S.municipalities.map((name, m) => ({ name, labs: ((S.label_counts.all[m] || []).map(([i, n]) => ({ label: S.labels[i][0], reading: S.labels[i][1], n }))).filter((x) => x.label !== NO_LABEL) }));
+  const byK = S.municipalities.map((name, m) => ({ name, labs: ((S.label_counts.all[m] || []).map(([i, n]) => ({ label: S.labels[i][0], reading: S.labels[i][1], n }))).filter((x) => x.label !== NO_LABEL && x.reading !== UNREAD) }));
   const after = (k, not) => k.labs.filter((x) => x.label !== not && !x.reading.startsWith("Stoppat")).map((x) => "”" + esc(x.label) + "”");
   const andList = (xs) => xs.length > 1 ? xs.slice(0, -1).join(", ") + " och " + xs[xs.length - 1] : xs[0];
   // 2. One word, different things: unclear labels that sit beside very different sets of other labels.
@@ -403,18 +406,18 @@ document.addEventListener("click", (e) => {
 function drawLabelMap() {
   const m = F.base, counts = labelCounts(m);
   const ids = Object.keys(counts).map(Number).filter((i) => S.labels[i][0] !== NO_LABEL);
-  sortRows = ids.map((i) => ({ label: S.labels[i][0], reading: S.labels[i][1], n: counts[i], word: CLEAR.has(S.labels[i][1]) ? S.labels[i][1] : null }))
-    .sort((a, b) => !a.word - !b.word || b.n - a.n);
-  const clear = sortRows.filter((r) => r.word).length;
+  sortRows = ids.map((i) => ({ label: S.labels[i][0], reading: S.labels[i][1], n: counts[i], word: CLEAR.has(S.labels[i][1]) ? S.labels[i][1] : null, unread: isUnread(i) }))
+    .sort((a, b) => !a.word - !b.word || a.unread - b.unread || b.n - a.n);
+  const clear = sortRows.filter((r) => r.word).length, unreadN = sortRows.filter((r) => r.unread).length;
   const where = m >= 0 ? "i " + esc(nameOf(m)) : "i hela landet";
   const kp = document.querySelector('[data-kp="2"]');
   if (kp && !$("map-reached")) kp.insertAdjacentHTML("beforeend", `<label class="chk kpchk"><input type="checkbox" id="map-reached"${F.mapReached ? " checked" : ""}> Visa bara förslag som nådde röstgränsen</label>`);
-  const side = `<div class="lmt"><p class="vsum"><strong>${clear} av ${ids.length}</strong> etiketter ${where} säger tydligt vad som hände med förslaget.</p></div>`;
+  const side = `<div class="lmt"><p class="vsum"><strong>${clear} av ${ids.length - unreadN}</strong> etiketter ${where} säger tydligt vad som hände med förslaget.</p>${unreadN ? `<p class="fn">${unreadN === 1 ? "En ny etikett har" : unreadN + " nya etiketter har"} vi inte hunnit tolka än.</p>` : ""}</div>`;
   const what = whatChart("Varje rand till vänster är en etikett. Banden visar vad etiketten säger, och staplarna längst till höger visar hur stor andel av förslagen som hamnar i varje utfall. Det grå fältet är förslag där etiketten inte säger hur det gick.", `<p class="fn"><a class="lnk" href="labels.html${m >= 0 ? "#k" + m : ""}">Alla etiketter och hur vi tolkat dem →</a></p>`);
   const list = (xs) => xs.length > 1 ? xs.slice(0, -1).join(", ") + " eller " + xs[xs.length - 1] : xs[0];
   const row = (r) => {
     const open = openWords(r.reading, "Under beredning");
-    const to = r.word ? stag(r.word) : stag(UNKNOWN, open.length > 5 ? "Kan betyda vad som helst." : open.length ? "Kan vara " + list(open) + "." : "");
+    const to = r.word ? stag(r.word) : r.unread ? stag(UNREAD, "Ny etikett som vi inte hunnit tolka.") : stag(UNKNOWN, open.length > 5 ? "Kan betyda vad som helst." : open.length ? "Kan vara " + list(open) + "." : "");
     return `<li class="${r.word ? "ok" : "no"}"><span class="vlab">”${esc(r.label)}”<i>${num(r.n)} förslag</i></span>${to}</li>`;
   };
   const check = m < 0
@@ -650,8 +653,10 @@ function downloadVocabulary() {
   const q = (s) => '"' + String(s).replace(/"/g, '""') + '"';
   const rows = [["Tillstånd", "Vad det betyder", "Era etiketter i dag"], ["Röstning", MEANING["Röstning"], ""]];
   [...STOPS, "Under beredning", ...DECIDED].forEach((name) => rows.push([name, MEANING[name], sortRows.filter((r) => r.word === name).map((r) => r.label).join(" | ")]));
-  const unclear = sortRows.filter((r) => !r.word).map((r) => r.label);
+  const unclear = sortRows.filter((r) => !r.word && !r.unread).map((r) => r.label);
   if (unclear.length) rows.push(["Otydliga i dag", "Säger inte vilket tillstånd förslaget är i", unclear.join(" | ")]);
+  const unread = sortRows.filter((r) => r.unread).map((r) => r.label);
+  if (unread.length) rows.push(["Ej tolkade än", "Nya etiketter som vi inte hunnit tolka", unread.join(" | ")]);
   const csv = "\ufeff" + rows.map((r) => r.map(q).join(";")).join("\r\n");
   const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
   const a = document.createElement("a");
@@ -721,8 +726,6 @@ function start(stats) {
   // They stay in the figures about Ämne and Genomförbarhet, which don't use the Etikett.
   UNREAD_GROUP = S.outcome_groups.indexOf(UNREAD);
   P = S.proposals.map(([m, a, c, t, u, r, o]) => ({ m, a, c, t, u, r, o }));
-  const unread = new Set(S.labels.flatMap(([label, reading], i) => (reading === UNREAD ? [i] : [])));
-  ["all", "reached"].forEach((k) => Object.keys(S.label_counts[k]).forEach((m) => (S.label_counts[k][m] = S.label_counts[k][m].filter(([i]) => !unread.has(i)))));
   const options = S.municipalities.map((name, i) => `<option value="${i}">${esc(name)}</option>`).join("");
   // The same Kommun picker sits above each chart that follows it; they stay in step.
   document.querySelectorAll("[data-kp]").forEach((el) => {
