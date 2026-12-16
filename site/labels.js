@@ -1,15 +1,7 @@
 // Every Etikett the Kommuner use, verbatim, with our reading of it. Reads
 // stats.json, which fetch/build_stats.py writes beside this page (ADR-0007,
 // ADR-0013). #k<n> in the address picks the Kommun with that index.
-
-"use strict";
-
-const $ = (id) => document.getElementById(id);
-const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
-
-const BIN_NAMES = ["Beviljat", "Avslag", "Under beredning", "Stoppat", "Okänt utfall"];
-const BIN_COLOURS = ["var(--c-granted)", "var(--c-rejected)", "var(--c-pending)", "var(--c-stopped)", "var(--grey-1)"];
-const bin = (reading) => /^Beviljat/.test(reading) ? 0 : reading === "Avslag" ? 1 : reading === "Under beredning" ? 2 : /^Stoppat/.test(reading) ? 3 : 4;
+// The state names and their tags come from shared.js.
 
 function show(S) {
   const select = $("k");
@@ -18,6 +10,8 @@ function show(S) {
     const m = /^#k(\d+)$/.exec(location.hash);
     select.value = m && S.municipalities[+m[1]] ? m[1] : "-1";
   };
+  // A clear reading is its own state; anything else is shown as its group, with the reading beneath.
+  const tag = (reading) => CLEAR.has(reading) || reading === UNREAD ? stag(reading) : stag(BIN_NAMES[bin(reading)], esc(reading));
 
   function draw() {
     const m = +select.value, q = $("q").value.toLowerCase();
@@ -30,15 +24,15 @@ function show(S) {
     const ids = Object.keys(counts).map(Number)
       .filter((i) => !q || S.labels[i][0].toLowerCase().includes(q))
       .sort((a, b) => bin(S.labels[a][1]) - bin(S.labels[b][1]) || counts[b] - counts[a]);
-    $("n").textContent = `${ids.length} etiketter`;
+    $("n").textContent = `${ids.filter((i) => S.labels[i][0] !== NO_LABEL).length} etiketter`;
     $("t").innerHTML = `<table class="lt"><tr><th>Etikett</th><th>Vår tolkning</th><th>Kommentar</th>${m < 0 ? "<th>Kommuner</th>" : ""}<th class="nm">Förslag</th></tr>${ids.map((i) => {
-      const [label, reading, note] = S.labels[i], b = bin(reading);
-      return `<tr><td><b>${esc(label)}</b></td><td><span class="rc" style="background:${BIN_COLOURS[b]}">${BIN_NAMES[b]}</span>${BIN_NAMES[b] !== reading ? `<div class="ln">${esc(reading)}</div>` : ""}</td><td class="ln">${esc(note || "")}</td>${m < 0 ? `<td class="ln">${users[i].map(esc).join(", ")}</td>` : ""}<td class="nm">${counts[i].toLocaleString("sv-SE")}</td></tr>`;
+      const [label, reading, note] = S.labels[i];
+      return `<tr><td><b>${esc(label)}</b></td><td>${tag(reading)}</td><td class="ln">${esc(note || "")}</td>${m < 0 ? `<td class="ln">${users[i].map(esc).join(", ")}</td>` : ""}<td class="nm">${counts[i].toLocaleString("sv-SE")}</td></tr>`;
     }).join("")}</table>`;
   }
 
   fromHash();
-  select.onchange = () => { history.replaceState(null, "", select.value >= 0 ? "#k" + select.value : location.pathname); draw(); };
+  select.onchange = () => { try { history.replaceState(null, "", select.value >= 0 ? "#k" + select.value : location.pathname); } catch (e) {} draw(); };
   addEventListener("hashchange", () => { fromHash(); draw(); });
   $("q").oninput = draw;
   draw();

@@ -4,9 +4,12 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Så gjorde vi</title>
+  <meta name="claude:search" content="A public report page on Swedish municipal citizen proposals (e-förslag), in four parts: which topics people propose, whether the vote threshold catches feasible proposals, and how hard it is to tell what happened to them. A municipality picker above each chart that follows it, with an optional comparison, drives the charts, and two small activities let the reader guess and sort outcome labels. Subpages explain the method and list every label.">
   <meta name="description" content="Hur e-förslagen hämtas, hur röstgränsen och kommunernas etiketter har tolkats, och hur genomförbarheten har bedömts och granskats.">
   <link rel="preload" href="fonts/SourceSans3-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="icon" href="data:,">
   <link rel="stylesheet" href="statistics.css">
+  <script src="shared.js" defer></script>
   <script src="metod.js" defer></script>
 </head>
 <body class="subpage meth">
@@ -22,6 +25,18 @@
   <h3 id="genomforbarhet">Genomförbarhet, ämne och nyckelord</h3>
   <p>Claude Opus 5.5 har bedömt varje förslag på tre axlar, kostnad, tid och rådighet, med lagtexter som kommunallagen och trafikförordningen som underlag. Samma körning satte förslagets ämne och ett till tre nyckelord. Nyckelord som betyder samma sak har slagits ihop efter granskning.</p>
   <p>Ett stickprov på 100 slumpvis valda förslag har granskats för hand: 99 av 100 kostnadsbedömningar och alla bedömningar av tid, rådighet, ämne och nyckelord godtogs. Granskningen frågade om varje bedömning var rimlig, med Claudes bedömning framför sig, inte om en andra bedömare självständigt hade kommit fram till samma sak. Bedömningarna är våra, inte kommunernas.</p>
+  <h3 id="nyckelord">Folkets favoriter</h3>
+  <p>Andelen som nådde röstgränsen räknas på alla förslag med nyckelordet, i kommuner med känd röstgräns. Ett nyckelord kommer med när det finns på minst 30 förslag i hela landet, eller 10 i en kommun. Nyckelord som betyder samma sak slås ihop efter granskning, så listan kan ändras.</p>
+  <h3 id="genomforbarhetsnivaer">Nivåerna av genomförbarhet</h3>
+  <p><b>Hög</b>: under 100 000 kr, inom ett år och kommunens eget beslut. Det är de förslag sidan kallar enkla. <b>Kräver annan aktör</b>: billigt och snabbt, men inte bara kommunens beslut. <b>Låg</b>: över 10 miljoner kronor, över tre år eller utanför kommunens rådighet. <b>Medel</b>: allt däremellan. Exemplen på sidan är riktiga förslag ur datan.</p>
+  <h3 id="prickarna">Prickarna i del 2</h3>
+  <p>Varje prick är en kommun med känd röstgräns och minst 30 bedömda förslag både bland dem som nådde röstgränsen och bland dem som inte gjorde det. Ligger pricken ovanför den streckade linjen är enkla förslag vanligare bland de stoppade.</p>
+  <h3 id="andra-kallor">Andra källor</h3>
+  <p>Att över 100 kommuner i Sverige använder e-förslag, och att nästan tio nya har tillkommit varje år de senaste åren, kommer från e-förslag.se. Att bara 2 av 29 kommuner har ett tydligt sätt att lära sig av tidigare e-förslag kommer från en enkät som vi skickade till handläggare av e-förslag i kommunerna, i Google Forms. Siffran gäller de 29 kommuner som svarade.</p>
+  <p>Kommunernas e-postadresser i ”Saknas din kommun?” kommer från Wikidata, och kommunerna själva från SCB:s lista. Där Wikidata saknar en adress har vi läst den på kommunens egen webbplats.</p>
+  <h3 id="basta-varsta">Bästa och värsta fallet i del 3</h3>
+  <p>Värsta fallet räknar bara de förslag vars etikett säger att de beviljats helt eller delvis. Bästa fallet räknar dessutom alla förslag vars etikett inte säger hur det gick: skickat vidare utan känt utfall, beslutat utan känt utfall, ingen etikett och etiketter som inte går att tolka. Förslag som fortfarande utreds räknas inte som beviljade i något av fallen. Andelen räknas på förslag med avslutad omröstning, utom dem som fortfarande utreds.</p>
 </main>
+<footer class="foot" id="foot"></footer>
 </body>
 </html>
