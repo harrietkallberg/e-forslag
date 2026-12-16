@@ -75,6 +75,18 @@
   --c-other-actor:#7b52c7;
   --c-neutral:#8a919b;
 
+  /* --- Data: Gäller colours, in data/galler.json order --- */
+  --topic-1:#3b7dd8;
+  --topic-2:#1fa5a0;
+  --topic-3:#8a5cd1;
+  --topic-4:#2f9e5b;
+  --topic-5:#e3a21a;
+  --topic-6:#ef7d5b;
+  --topic-7:#d6453d;
+  --topic-8:#d65a9c;
+  --topic-9:#6b8fbf;
+  --topic-10:#6e747d;
+
 
   /* --- Type --- */
   --font-sans:"Source Sans 3",system-ui,sans-serif;
@@ -683,14 +695,6 @@ button.ocard:disabled{cursor:default;opacity:.35}
 .vck .otag{flex:none;max-width:45%}
 .lt .otag b{white-space:nowrap}
 
-/* Del 1: one bar per Gäller, named, in one colour (statistics.js, topicBars). */
-.tbs{margin:calc(-1 * var(--sp-2)) 0 var(--sp-3);font-size:var(--fs-sm);color:var(--muted)}
-.tb{list-style:none;margin:0;padding:0;display:grid;gap:var(--sp-1-5);max-width:760px}
-.tb li{display:grid;grid-template-columns:minmax(8em,15em) 1fr 3.2em;align-items:center;gap:var(--sp-3);font-size:var(--fs-sm)}
-.tbt{height:14px}
-.tbb{display:block;height:100%;min-width:2px;background:var(--accent);border-radius:0 4px 4px 0}
-.tb .nm{text-align:right;font-variant-numeric:tabular-nums}
-.dst .tb li{grid-template-columns:minmax(6em,11em) 1fr 3em}
 
 /* The handläggare activity's six end points: one row, or two of three on narrow
    screens. .ocards (auto-fill) would otherwise wrap them five and one. */
