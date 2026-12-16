@@ -1224,13 +1224,13 @@
     "attachments": [],
     "body": "För att enklare skapa överblick och få kunskap om var vildsvin bor och rör sig, skulle en särskild e-tjänst kunna skapas så att invånare enkelt kan rapportera tex boplatser och skador. En liknande e-tjänst finns idag för felanmälan. Det skulle vara bra om inrapporteringar är synliga för alla på en karta, så att man som invånare kan välja att undvika att vara i områden med mycket aktivitet. Dessa inrapporteringar skulle kunna vara ett bra underlag för den nya kommunjägaren.",
     "end_date": "2026-12-16",
-    "etikett": null,
+    "etikett": "Utreds ej, för få röster",
     "id": "142850",
     "link": "https://sjalvservice.lerum.se/forslag/show/142850",
     "recipient": null,
     "title": "Skapa en e-tjänst där invånare enkelt kan rapportera boplatser för vildsvin och skador från dem",
     "votes": 137,
-    "voting_open": true
+    "voting_open": false
   },
   {
     "attachments": [],
