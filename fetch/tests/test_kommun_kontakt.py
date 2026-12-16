@@ -25,13 +25,13 @@ def test_no_address_is_empty():
 
 def test_every_kommun_is_listed_with_its_source_and_manual_addresses_win():
     built = kk.build(
-        [("1435", "Tanum"), ("2260", "Ånge"), ("1080", "Karlskrona")],
+        [("1435", "Tanum"), ("2260", "Ånge"), ("9999", "Ingenstans")],
         {"2260": ["mailto:kommun@ange.se"], "1435": ["mailto:old@tanum.se"]},
         "2026-12-16",
     )
 
     assert built == [
-        {"kod": "1080", "name": "Karlskrona", "email": "", "source": "", "checked": "2026-12-16"},
         {"kod": "1435", "name": "Tanum", "email": "kommun@tanum.se", "source": kk.MANUAL["1435"][1], "checked": "2026-12-16"},
         {"kod": "2260", "name": "Ånge", "email": "kommun@ange.se", "source": "Wikidata", "checked": "2026-12-16"},
+        {"kod": "9999", "name": "Ingenstans", "email": "", "source": "", "checked": "2026-12-16"},
     ]
