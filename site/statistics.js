@@ -16,7 +16,6 @@ let UNREAD_GROUP = -1; // set from stats.json's outcome_groups
 const isUnread = (i) => S.labels[i][1] === UNREAD;
 const REACHED = 1, NOT_REACHED = 0;
 
-const TOPIC_COLOURS = Array.from({ length: 10 }, (_, i) => `var(--topic-${i + 1})`);
 const FEASIBILITY_COLOURS = ["var(--c-granted)", "var(--c-partial)", "var(--c-other-actor)", "var(--c-rejected)", "var(--grey-4)"];
 const FEASIBILITY = {
   names: ["Hög", "Medel", "Kräver annan aktör", "Låg", "Går inte att bedöma"],
@@ -42,7 +41,7 @@ const FEW = 30;
 
 let S; // stats.json
 let P; // one object per closed Förslag
-const F = { base: -1, compare: -1, reachedOnly: 0, mapReached: 0, keywordsByCount: 0, topic: -1, topicCompare: -2, dot: -1, withPending: 0 };
+const F = { outReached: 1, base: -1, compare: -1, reachedOnly: 0, mapReached: 0, keywordsByCount: 0, topic: -1, topicCompare: -2, dot: -1, withPending: 0 };
 
 const nameOf = (m) => (m < 0 ? "Hela landet" : S.municipalities[m]);
 const inMunicipality = (m) => (p) => m < 0 || p.m === m;
@@ -74,18 +73,16 @@ function donutPaths(parts, size, outer, inner) {
 
 // --- Del 1: Gäller and Nyckelord ------------------------------------------------
 
-function topicDonut(counts) {
+// One bar per Gäller, largest first, in one colour: colour on this page means an
+// outcome or a Genomförbarhet, so the Gäller are told apart by their names.
+// top: the largest share on the scale, the same for both lists when two are compared.
+const topShare = (counts) => Math.max(...counts) / (counts.reduce((a, b) => a + b, 0) || 1);
+function topicBars(counts, top = topShare(counts)) {
   const n = counts.reduce((a, b) => a + b, 0);
-  const parts = counts.map((c, i) => [c, TOPIC_COLOURS[i], S.areas[i]]);
-  const top = [...counts.keys()].sort((a, b) => counts[b] - counts[a]).slice(0, 3).filter((i) => counts[i]);
-  const label = `${num(n)} förslag per ämne. Vanligast: ${top.map((i) => `${S.areas[i]} ${Math.round((counts[i] / (n || 1)) * 100)} %`).join(", ")}`;
-  return `<svg viewBox="0 0 200 200" class="dn" role="img" aria-label="${esc(label)}">${donutPaths(parts, 200, 90, 55)}<text x="100" y="98" text-anchor="middle" class="dnc">${num(n)}</text><text x="100" y="120" text-anchor="middle" class="dns">förslag</text></svg>`;
-}
-
-function topicList(counts, name) {
-  const n = counts.reduce((a, b) => a + b, 0) || 1;
   const order = [...counts.keys()].sort((a, b) => counts[b] - counts[a]);
-  return `<table class="tl">${obs(n) ? `<tr><td colspan="2" class="kh">${obs(n)}</td></tr>` : ""}${order.map((i) => `<tr><td><b style="background:${TOPIC_COLOURS[i]}"></b>${esc(S.areas[i])}</td><td class="nm">${Math.round((counts[i] / n) * 100)} %</td></tr>`).join("")}</table>`;
+  const pct = (i) => Math.round((counts[i] / (n || 1)) * 100);
+  const label = `${num(n)} förslag per ämne: ${order.map((i) => `${S.areas[i]} ${pct(i)} %`).join(", ")}`;
+  return `<p class="tbs">${num(n)} förslag ${obs(n)}</p><ul class="tb" aria-label="${esc(label)}">${order.map((i) => `<li><span class="tbn">${esc(S.areas[i])}</span><span class="tbt" aria-hidden="true"><span class="tbb" style="width:${(counts[i] / (n || 1) / (top || 1)) * 100}%"></span></span><span class="nm">${pct(i)} %</span></li>`).join("")}</ul>`;
 }
 
 function areaCounts(m) {
@@ -117,6 +114,7 @@ function keywordStats(m) {
 function podium(m) {
   const top = keywordStats(m);
   if (top.length < 3) return '<p class="few">För få förslag per nyckelord.</p>';
+  const value = (x) => (F.keywordsByCount ? x.n : x.rate), max = value(top[0]) || 1;
   return `<div class="pod">${[1, 0, 2].map((k) => {
     const x = top[k];
     const big = F.keywordsByCount ? num(x.n) : `${Math.round(x.rate * 100)} %`;
@@ -124,21 +122,21 @@ function podium(m) {
       ? `${Math.round(x.rate * 100)} % nådde gränsen`
       : `${num(x.known)} förslag${x.known < FEW ? " · obs: få förslag" : ""}`;
     const area = x.area >= 0 ? S.areas[x.area] : "";
-    return `<div class="pc pc${k}"><span class="kw">${esc(x.word)}</span><span class="pv">${big}</span><div class="pdb" style="background:${x.area >= 0 ? TOPIC_COLOURS[x.area] : "var(--c-neutral)"}" title="${esc(area)}"><b>${k + 1}</b></div><span class="ksm"><span class="ptp">${esc(area)}</span><br>${small}</span></div>`;
+    return `<div class="pc pc${k}"><span class="kw">${esc(x.word)}</span><span class="pv">${big}</span><div class="pdb" style="height:${Math.round((value(x) / max) * 110)}px" title="${esc(area)}"><b>${k + 1}</b></div><span class="ksm"><span class="ptp">${esc(area)}</span><br>${small}</span></div>`;
   }).join("")}</div>`;
 }
 
 function drawTopics() {
   const base = areaCounts(F.base);
-  const tw = whatChart("Varje färg i ringen är ett ämne. Listan bredvid visar hur stor andel av förslagen varje ämne har, störst först.", `<p class="fn">Ämnena är satta av Claude Opus 5.5. <a class="lnk" href="metod.html#genomforbarhet">Hur vi gjorde →</a></p>`);
-  const pw = whatChart("Pallen visar de tre nyckelord som ligger i topp i de kommuner du valt högre upp. Med knapparna uppe till höger växlar du mellan nyckelord vars förslag oftast nådde röstgränsen, i procent, och nyckelord med flest förslag. Färgen på pallen visar vilket ämne nyckelordet oftast hör till.", `<p class="fn">Nyckelorden är satta av Claude Opus 5.5. <a class="lnk" href="metod.html#nyckelord">Hur vi gjorde →</a></p>`);
+  const tw = whatChart("Varje stapel är ett ämne och visar hur stor andel av förslagen som hör till det, störst först.", `<p class="fn">Ämnena är satta av Claude Opus 5.5. <a class="lnk" href="metod.html#genomforbarhet">Hur vi gjorde →</a></p>`);
+  const pw = whatChart("Pallen visar de tre nyckelord som ligger i topp i de kommuner du valt högre upp. Med knapparna uppe till höger växlar du mellan nyckelord vars förslag oftast nådde röstgränsen, i procent, och nyckelord med flest förslag. Stapelns höjd följer siffran ovanför, och under stapeln står det ämne nyckelordet oftast hör till.", `<p class="fn">Nyckelorden är satta av Claude Opus 5.5. <a class="lnk" href="metod.html#nyckelord">Hur vi gjorde →</a></p>`);
   const kt = `<span class="seg pill" id="keyword-toggle"></span>`;
   let h;
   if (F.compare >= 0) {
-    const other = areaCounts(F.compare);
-    h = `<div class="rg2 dst"><div class="bk"><p class="dhd">${esc(nameOf(F.base))}</p><div class="dd">${topicDonut(base)}</div>${topicList(base, nameOf(F.base))}</div><div class="mk"><p class="dhd">${esc(nameOf(F.compare))}</p><div class="dd">${topicDonut(other)}</div>${topicList(other, nameOf(F.compare))}</div></div>${tw}`;
+    const other = areaCounts(F.compare), top = Math.max(topShare(base), topShare(other));
+    h = `<div class="rg2 dst"><div class="bk"><p class="dhd">${esc(nameOf(F.base))}</p>${topicBars(base, top)}</div><div class="mk"><p class="dhd">${esc(nameOf(F.compare))}</p>${topicBars(other, top)}</div></div>${tw}`;
   } else {
-    h = `<div class="kc"><p class="dhd">${esc(nameOf(F.base))}</p><div class="drow"><div class="dd">${topicDonut(base)}</div>${topicList(base, nameOf(F.base))}</div>${tw}</div>`;
+    h = `<div class="kc"><p class="dhd">${esc(nameOf(F.base))}</p>${topicBars(base)}${tw}</div>`;
   }
   h += `<h3 class="fvh">Folk röstar inte mest på de vanligaste förslagen</h3><p class="intro-p">Inom varje ämne finns många olika förslag. Därför har vi också gett varje förslag ett till tre passande <b>nyckelord</b>, som säger vad förslaget konkret gäller, till exempel ”cykelväg” eller ”hundrastgård”. Här ser du de nyckelord vars förslag oftast når röstgränsen, och de nyckelord som flest förslag har fått.</p>`;
   h += F.compare >= 0
@@ -164,13 +162,12 @@ function feasibilityDonut(topic) {
 function drawFeasibility() {
   const definitions = `<dl class="ldf">${[0, 1, 3, 2, 4].map((i) => `<div><dt><b style="background:${FEASIBILITY_COLOURS[i]}"></b>${FEASIBILITY.names[i]}</dt><dd>${FEASIBILITY.definitions[i]}</dd></div>`).join("")}</dl>`;
   const topicName = (x) => (x < 0 ? "Alla ämnen" : esc(S.areas[x]));
-  const topicColour = (x) => (x < 0 ? "var(--c-neutral)" : TOPIC_COLOURS[x]);
   const options = (selected) => S.areas.map((x, i) => `<option value="${i}"${selected === i ? " selected" : ""}>${esc(x)}</option>`).join("");
-  const card = (x, extra = "", after = "") => `<div class="tgc${F.topicCompare > -2 ? "" : "1"}"><span class="tgn dhd"><b class="${x < 0 ? "none" : ""}" style="background:${topicColour(x)}"></b>${topicName(x)}</span><div class="tgin">${feasibilityDonut(x)}${extra}</div>${after}</div>`;
+  const card = (x, extra = "", after = "") => `<div class="tgc${F.topicCompare > -2 ? "" : "1"}"><span class="tgn dhd">${topicName(x)}</span><div class="tgin">${feasibilityDonut(x)}${extra}</div>${after}</div>`;
   const feasWhat = whatChart("Ringen visar hur förslagen inom det valda ämnet fördelar sig efter genomförbarhet. Varje färgat fält är en nivå, och siffran i mitten är andelen förslag med hög genomförbarhet. Väljer du ett ämne under ”jämfört med” visas två ringar sida vid sida.");
   let h = `<h3 class="fvh">Genomförbarhet varierar mellan ämnen</h3><p class="intro-p">Vissa ämnen är lättare för kommunen att genomföra än andra. Här ser du hur stor del av förslagen inom varje ämne som är enkla, och hur stor del som har lägre genomförbarhet.</p>`;
-  h += `<div class="lkc"><span class="pick pb"${F.topic >= 0 ? ` style="border:2px solid ${TOPIC_COLOURS[F.topic]}"` : ""}><label for="topic">Visa</label><select id="topic"><option value="-1">Alla ämnen</option>${options(F.topic)}</select></span>`;
-  h += `<span class="pick pm${F.topicCompare > -2 ? " on" : ""}"${F.topicCompare >= 0 ? ` style="border:2px solid ${TOPIC_COLOURS[F.topicCompare]}"` : ""}><label for="topic-compare">jämfört med</label><select id="topic-compare"><option value="-2">Inget</option><option value="-1"${F.topicCompare === -1 ? " selected" : ""}>Alla ämnen</option>${options(F.topicCompare)}</select></span><button type="button" class="ib kib" aria-label="Hur använder jag väljaren?" aria-expanded="${!!F.topicHelp}" aria-controls="kph-t" style="--c:var(--ink)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.01"/></svg></button></div><p class="kph" id="kph-t"${F.topicHelp ? "" : " hidden"}>Fyll i ”jämfört med” för att jämföra ett ämne med alla ämnen, eller välj ett ämne i varje fält för att jämföra två ämnen med varandra.</p>`;
+  h += `<div class="lkc"><span class="pick pb"><label for="topic">Visa</label><select id="topic"><option value="-1">Alla ämnen</option>${options(F.topic)}</select></span>`;
+  h += `<span class="pick pm${F.topicCompare > -2 ? " on" : ""}"><label for="topic-compare">jämfört med</label><select id="topic-compare"><option value="-2">Inget</option><option value="-1"${F.topicCompare === -1 ? " selected" : ""}>Alla ämnen</option>${options(F.topicCompare)}</select></span><button type="button" class="ib kib" aria-label="Hur använder jag väljaren?" aria-expanded="${!!F.topicHelp}" aria-controls="kph-t" style="--c:var(--ink)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.01"/></svg></button></div><p class="kph" id="kph-t"${F.topicHelp ? "" : " hidden"}>Fyll i ”jämfört med” för att jämföra ett ämne med alla ämnen, eller välj ett ämne i varje fält för att jämföra två ämnen med varandra.</p>`;
   h += F.topicCompare > -2
     ? `<div class="tgbox"><div class="tgs">${card(F.topic)}${card(F.topicCompare)}</div><div class="tgd">${definitions}</div>${feasWhat}</div>`
     : card(F.topic, definitions, feasWhat);
@@ -300,16 +297,18 @@ function funnel(counts, k = 1) {
 
 function drawOutcomes() {
   const unclear = [["Skickat vidare, okänt om det avgjorts", "under beredning eller beslut"], ["Beslutat, okänt utfall", "beviljat, beviljat delvis eller avslag"], ["Ingen etikett alls", "inget tillstånd"], ["Etikett som inte går att tolka", "vilket som helst"]];
-  const card = (m, extra = "") => { const o = outcomeDonut(m); return `<div class="tgc"><span class="tgn dhd">${esc(nameOf(m))}</span><div class="tgin">${o.svg}${extra}</div></div>`; };
-  const outWhat = whatChart("Ringen visar hur förslagen fördelar sig efter vad etiketten säger om utfallet. Varje färg är ett utfall. Den grå delen är förslag där etiketten inte säger hur det gick, och siffran i mitten visar hur stor andel de är. Förslag som fortfarande är ute för röstning är inte med. Förslag under beredning är inte heller med, eftersom de ännu inte har något utfall, men du kan ta med dem med kryssrutan.");
+  const donut = (m) => { const keep = F.reachedOnly; F.reachedOnly = F.outReached; try { return outcomeDonut(m); } finally { F.reachedOnly = keep; } };
+  const card = (m, extra = "") => { const o = donut(m); return `<div class="tgc"><span class="tgn dhd">${esc(nameOf(m))}</span><div class="tgin">${o.svg}${extra}</div></div>`; };
+  const outWhat = whatChart("Ringen visar hur förslagen fördelar sig efter vad etiketten säger om utfallet. Varje färg är ett utfall. Den grå delen är förslag där etiketten inte säger hur det gick, och siffran i mitten visar hur stor andel de är. Förslag som fortfarande är ute för röstning är inte med. Från början visas bara förslag som nådde röstgränsen, eftersom de andra stoppades innan något beslut; bocka ur rutan för att se alla. Förslag under beredning är inte heller med, eftersom de ännu inte har något utfall, men du kan ta med dem med kryssrutan.");
   const kp1 = document.querySelector('[data-kp="1"]');
-  if (kp1 && !$("with-pending")) kp1.insertAdjacentHTML("beforeend", `<label class="chk kpchk"><input type="checkbox" id="with-pending"${F.withPending ? " checked" : ""}> Inkludera förslag som fortfarande är under beredning</label>`);
+  if (kp1 && !$("with-pending")) kp1.insertAdjacentHTML("beforeend", `<label class="chk kpchk"><input type="checkbox" id="out-reached"${F.outReached ? " checked" : ""}> Visa bara förslag som nådde röstgränsen</label><label class="chk kpchk"><input type="checkbox" id="with-pending"${F.withPending ? " checked" : ""}> Inkludera förslag som fortfarande är under beredning</label>`);
   let h = "";
   h += F.compare >= 0
     ? `<div class="tgbox"><div class="tgs">${card(F.base)}${card(F.compare)}</div><div class="tgd">${outcomeLegend()}</div>${outWhat}</div>`
     : `<div class="tgbox one">${card(F.base, outcomeLegend())}${outWhat}</div>`;
   h += `<div class="xpl"><div id="xp0" hidden style="border-left:4px solid var(--c-stopped)"><h4><b style="background:var(--c-stopped)"></b>Stoppat</h4><p>Förslaget kom aldrig fram till ett beslut. Det betyder inte att någon sagt nej.</p><ul><li>För få röster</li><li>Avvisat, till exempel för att det bröt mot reglerna</li><li>Fel kanal, frågan hör hemma någon annanstans</li><li>Stoppat, okänt varför</li></ul></div><div id="xp1" hidden style="border-left:4px solid var(--c-neutral)"><h4><b style="background:var(--grey-4)"></b>${UNKNOWN}</h4><p>Etiketten säger inte hur det slutade, eller saknas helt.</p><ul>${unclear.map(([l, st]) => `<li>${l}: ${st}</li>`).join("")}</ul></div></div>`;
   $("outcomes").innerHTML = h;
+  $("out-reached").onchange = (e) => { F.outReached = e.target.checked ? 1 : 0; scoped(1, drawOutcomes); $("out-reached").focus(); };
   $("with-pending").onchange = (e) => { F.withPending = e.target.checked ? 1 : 0; scoped(1, drawOutcomes); $("with-pending").focus(); };
 }
 
