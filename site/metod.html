@@ -7,6 +7,7 @@
   <meta name="claude:search" content="A public report page on Swedish municipal citizen proposals (e-förslag), in four parts: which topics people propose, whether the vote threshold catches feasible proposals, and how hard it is to tell what happened to them. A municipality picker above each chart that follows it, with an optional comparison, drives the charts, and two small activities let the reader guess and sort outcome labels. Subpages explain the method and list every label.">
   <meta name="description" content="Hur e-förslagen hämtas, hur röstgränsen och kommunernas etiketter har tolkats, och hur genomförbarheten har bedömts och granskats.">
   <link rel="preload" href="fonts/SourceSans3-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="icon" href="data:,">
   <link rel="stylesheet" href="statistics.css">
   <script src="shared.js" defer></script>
   <script src="metod.js" defer></script>
@@ -31,7 +32,7 @@
   <h3 id="prickarna">Prickarna i del 2</h3>
   <p>Varje prick är en kommun med känd röstgräns och minst 30 bedömda förslag både bland dem som nådde röstgränsen och bland dem som inte gjorde det. Ligger pricken ovanför den streckade linjen är enkla förslag vanligare bland de stoppade.</p>
   <h3 id="basta-varsta">Bästa och värsta fallet i del 3</h3>
-  <p>Värsta fallet räknar bara de förslag vars etikett säger att de beviljats helt eller delvis. Bästa fallet räknar dessutom alla förslag vars etikett inte säger hur det gick: skickat vidare utan känt utfall, beslutat utan känt utfall, ingen etikett och etiketter som inte går att tolka. Förslag som fortfarande utreds räknas inte som beviljade i något av fallen. Andelen räknas på förslag med avslutad omröstning, eller bara de som nådde röstgränsen om det är valt.</p>
+  <p>Värsta fallet räknar bara de förslag vars etikett säger att de beviljats helt eller delvis. Bästa fallet räknar dessutom alla förslag vars etikett inte säger hur det gick: skickat vidare utan känt utfall, beslutat utan känt utfall, ingen etikett och etiketter som inte går att tolka. Förslag som fortfarande utreds räknas inte som beviljade i något av fallen. Andelen räknas på förslag med avslutad omröstning, utom dem som fortfarande utreds.</p>
 </main>
 <footer class="foot" id="foot"></footer>
 </body>
