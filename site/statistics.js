@@ -302,16 +302,16 @@ function drawOutcomes() {
   const unclear = [["Skickat vidare, okänt om det avgjorts", "under beredning eller beslut"], ["Beslutat, okänt utfall", "beviljat, beviljat delvis eller avslag"], ["Ingen etikett alls", "inget tillstånd"], ["Etikett som inte går att tolka", "vilket som helst"]];
   const donut = (m) => { const keep = F.reachedOnly; F.reachedOnly = F.outReached; try { return outcomeDonut(m); } finally { F.reachedOnly = keep; } };
   const card = (m, extra = "") => { const o = donut(m); return `<div class="tgc"><span class="tgn dhd">${esc(nameOf(m))}</span><div class="tgin">${o.svg}${extra}</div></div>`; };
-  const outWhat = whatChart("Ringen visar hur förslagen fördelar sig efter vad etiketten säger om utfallet. Varje färg är ett utfall. Den grå delen är förslag där etiketten inte säger hur det gick, och siffran i mitten visar hur stor andel de är. Förslag som fortfarande är ute för röstning är inte med. Från början visas bara förslag som nådde röstgränsen, eftersom de andra stoppades innan något beslut; bocka ur rutan för att se alla. Förslag under beredning är inte heller med, eftersom de ännu inte har något utfall, men du kan ta med dem med kryssrutan.");
+  const outWhat = whatChart("Ringen visar hur förslagen fördelar sig efter vad etiketten säger om utfallet. Varje färg är ett utfall. Den grå delen är förslag där etiketten inte säger hur det gick, och siffran i mitten visar hur stor andel de är. Förslag som fortfarande är ute för röstning är inte med. Från början visas bara förslag som nådde röstgränsen, eftersom nästan alla andra stoppades innan något beslut. Bocka i ”Även under röstgränsen” för att ta med dem. Förslag under beredning är inte heller med, eftersom de ännu inte har något utfall. Bocka i ”Även under beredning” för att ta med dem.");
   const kp1 = document.querySelector('[data-kp="1"]');
-  if (kp1 && !$("with-pending")) kp1.insertAdjacentHTML("beforeend", `<label class="chk kpchk"><input type="checkbox" id="out-reached"${F.outReached ? " checked" : ""}> Visa bara förslag som nådde röstgränsen</label><label class="chk kpchk"><input type="checkbox" id="with-pending"${F.withPending ? " checked" : ""}> Inkludera förslag som fortfarande är under beredning</label>`);
+  if (kp1 && !$("with-pending")) kp1.insertAdjacentHTML("beforeend", `<span class="kpchks"><label class="chk kpchk"><input type="checkbox" id="out-reached"${F.outReached ? "" : " checked"}> Även under röstgränsen</label><label class="chk kpchk"><input type="checkbox" id="with-pending"${F.withPending ? " checked" : ""}> Även under beredning</label></span>`);
   let h = "";
   h += F.compare >= 0
     ? `<div class="tgbox"><div class="tgs">${card(F.base)}${card(F.compare)}</div><div class="tgd">${outcomeLegend()}</div>${outWhat}</div>`
     : `<div class="tgbox one">${card(F.base, outcomeLegend())}${outWhat}</div>`;
   h += `<div class="xpl"><div id="xp0" hidden style="border-left:4px solid var(--c-stopped)"><h4><b style="background:var(--c-stopped)"></b>Stoppat</h4><p>Förslaget kom aldrig fram till ett beslut. Det betyder inte att någon sagt nej.</p><ul><li>För få röster</li><li>Avvisat, till exempel för att det bröt mot reglerna</li><li>Fel kanal, frågan hör hemma någon annanstans</li><li>Stoppat, okänt varför</li></ul></div><div id="xp1" hidden style="border-left:4px solid var(--c-neutral)"><h4><b style="background:var(--grey-4)"></b>${UNKNOWN}</h4><p>Etiketten säger inte hur det slutade, eller saknas helt.</p><ul>${unclear.map(([l, st]) => `<li>${l}: ${st}</li>`).join("")}</ul></div></div>`;
   $("outcomes").innerHTML = h;
-  $("out-reached").onchange = (e) => { F.outReached = e.target.checked ? 1 : 0; scoped(1, drawOutcomes); $("out-reached").focus(); };
+  $("out-reached").onchange = (e) => { F.outReached = e.target.checked ? 0 : 1; scoped(1, drawOutcomes); $("out-reached").focus(); };
   $("with-pending").onchange = (e) => { F.withPending = e.target.checked ? 1 : 0; scoped(1, drawOutcomes); $("with-pending").focus(); };
 }
 
@@ -415,7 +415,7 @@ function drawLabelMap() {
   const clear = sortRows.filter((r) => r.word).length, unreadN = sortRows.filter((r) => r.unread).length;
   const where = m >= 0 ? "i " + esc(nameOf(m)) : "i hela landet";
   const kp = document.querySelector('[data-kp="2"]');
-  if (kp && !$("map-reached")) kp.insertAdjacentHTML("beforeend", `<label class="chk kpchk"><input type="checkbox" id="map-reached"${F.mapReached ? " checked" : ""}> Visa bara förslag som nådde röstgränsen</label>`);
+  if (kp && !$("map-reached")) kp.insertAdjacentHTML("beforeend", `<span class="kpchks"><label class="chk kpchk"><input type="checkbox" id="map-reached"${F.mapReached ? "" : " checked"}> Även under röstgränsen</label></span>`);
   const side = `<div class="lmt"><p class="vsum"><strong>${clear} av ${ids.length - unreadN}</strong> etiketter ${where} säger tydligt vad som hände med förslaget.</p>${unreadN ? `<p class="fn">${unreadN === 1 ? "En ny etikett har" : unreadN + " nya etiketter har"} vi inte hunnit tolka än.</p>` : ""}</div>`;
   const what = whatChart("Varje rand till vänster är en etikett. Banden visar vad etiketten säger, och staplarna längst till höger visar hur stor andel av förslagen som hamnar i varje utfall. Det grå fältet är förslag där etiketten inte säger hur det gick.", `<p class="fn"><a class="lnk" href="labels.html${m >= 0 ? "#k" + m : ""}">Alla etiketter och hur vi tolkat dem →</a></p>`);
   const list = (xs) => xs.length > 1 ? xs.slice(0, -1).join(", ") + " eller " + xs[xs.length - 1] : xs[0];
@@ -428,7 +428,7 @@ function drawLabelMap() {
     ? ""
     : `<p class="dhd">Etiketterna i ${esc(nameOf(m))}, tydliga först</p><ul class="vck">${sortRows.map(row).join("")}</ul>`;
   $("label-map").innerHTML = `<div class="fcd"><p class="dhd">${esc(nameOf(m))}: ${ids.length} etiketter för åtta tillstånd</p><div class="lmx"><div class="lmd">${funnel(counts, 1.5)}</div>${side}</div>${what}${check ? `<div id="vcheck" class="lmc">${check}</div>` : ""}</div>`;
-  $("map-reached").onchange = (e) => { F.mapReached = e.target.checked ? 1 : 0; scoped(2, F.mapReached ? reachedOnly(drawLabelMap) : drawLabelMap); $("map-reached").focus(); };
+  $("map-reached").onchange = (e) => { F.mapReached = e.target.checked ? 0 : 1; scoped(2, F.mapReached ? reachedOnly(drawLabelMap) : drawLabelMap); $("map-reached").focus(); };
 }
 
 document.addEventListener("click", (e) => {
@@ -718,7 +718,10 @@ function start(stats) {
   // The same Kommun picker sits above each chart that follows it; they stay in step.
   document.querySelectorAll("[data-kp]").forEach((el) => {
     const k = el.dataset.kp;
-    el.innerHTML = `<span class="pick pb"><label for="base-${k}">Visa</label><select id="base-${k}" class="sel-base"><option value="-1">Hela landet</option>${options}</select></span>${"nocmp" in el.dataset ? "" : `<span class="pick pm"><label for="compare-${k}">jämfört med</label><select id="compare-${k}" class="sel-compare"><option value="-1">Ingen</option>${options}</select></span>`}${`<button type="button" class="ib kib" aria-label="Hur använder jag väljaren?" aria-expanded="false" aria-controls="kph${k}" style="--c:var(--ink)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.01"/></svg></button>`}${k === "0" ? `<button type="button" class="pmiss" id="miss-open" aria-haspopup="dialog">Saknas din kommun? →</button>` : ""}`;
+    // The info button sits inside the last picker, so it wraps with the picker it explains.
+    const help = `<button type="button" class="ib kib" aria-label="Hur använder jag väljaren?" aria-expanded="false" aria-controls="kph${k}" style="--c:var(--ink)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.01"/></svg></button>`;
+    const nocmp = "nocmp" in el.dataset;
+    el.innerHTML = `<span class="pick pb"><label for="base-${k}">Visa</label><select id="base-${k}" class="sel-base"><option value="-1">Hela landet</option>${options}</select>${nocmp ? help : ""}</span>${nocmp ? "" : `<span class="pick pm"><label for="compare-${k}">jämfört med</label><select id="compare-${k}" class="sel-compare"><option value="-1">Ingen</option>${options}</select>${help}</span>`}${k === "0" ? `<button type="button" class="pmiss" id="miss-open" aria-haspopup="dialog">Saknas din kommun? →</button>` : ""}`;
     el.insertAdjacentHTML("afterend", "nocmp" in el.dataset ? `<p class="kph" id="kph${k}" hidden>Välj din kommun för att se om varje etikett ni använder är tydlig eller otydlig.</p>` : `<p class="kph" id="kph${k}" hidden>Fyll i ”jämfört med” för att jämföra din kommun med hela landet, eller välj en kommun i varje fält för att jämföra enskilda kommuner.</p>`);
   });
   const q = new URLSearchParams(location.search);
