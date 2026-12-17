@@ -245,6 +245,11 @@ h2{font-size:var(--fs-h2-sm)}
 .seg.pill button{border:1px solid transparent;border-radius:var(--r-pill);background:transparent;color:var(--muted);min-height:44px;padding:0 var(--sp-4)}
 .seg.pill button:hover:not(.on){color:var(--ink)}
 .seg.pill button.on{background:var(--seg-on-bg);color:var(--seg-on-ink);border-color:var(--seg-on-line);font-weight:var(--fw-semibold)}
+/* Too narrow for the two options side by side: stack them, full width, instead of a ragged wrapped pill */
+@media (max-width:520px){
+.seg.pill{display:grid;width:100%;border-radius:calc(var(--r-control) + var(--sp-1))}
+.seg.pill button{width:100%;border-radius:var(--r-control)}
+}
 /* --- Baseline (.bk) and chosen Kommun (.mk) side by side --- */
 .mk,.bk{border:1px solid transparent;padding:var(--sp-2) var(--sp-3);margin:var(--sp-1-5) 0!important}
 .bk{background:var(--bg);border-color:var(--border)}
@@ -623,7 +628,11 @@ h2{font-size:var(--fs-h2-sm)}
 /* Smaller, more digestible problem cards */
 .uqx{list-style:none;margin:0 0 var(--sp-3);padding:0;margin-bottom:var(--sp-2)}
 /* Del 3 fördjupning: checkbox beside the Kommun picker; bigger text in the diagram */
-.kp .kpchk{margin-left:var(--sp-4);font-size:var(--fs-sm);align-self:center}
+.kp .kpchks{display:inline-flex;flex-wrap:wrap;gap:0 var(--sp-5);margin-left:var(--sp-4)}
+.kp .kpchk{font-size:var(--fs-sm);white-space:nowrap;margin:0}
+@media (max-width:720px){.kp .kpchks{margin-left:0;gap:0 var(--sp-4)}}
+/* Wide enough for the boxes beside the pickers: stack them there, one over the other */
+@media (min-width:960px){.kp .kpchks{flex-direction:column;gap:0}.kp .kpchk{min-height:36px}}
 .lmd .fu .fl2{font-size:var(--chart-fs-lg)}
 .lmd .fcap{font-size:var(--fs-sm)}
 .lmt .vsum{color:var(--ink);margin:0 0 var(--sp-3);font-size:var(--fs-xl);line-height:1.4}
