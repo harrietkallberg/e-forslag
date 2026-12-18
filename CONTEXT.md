@@ -18,12 +18,12 @@ _Code_: `municipality`
 
 **Etikett**:
 The text a Kommun puts on a Förslag after voting, shown verbatim. Not always a decision: some Etiketter only name the archive the Förslag sits in ("Tidigare inlämnade förslag", "Arkiverade e-förslag").
-_Avoid_: Status (the old system's), Läge, Utfall (our readings of it, below); Beslut; raw decision
+_Avoid_: Status (the old system's), Förlopp, Utfall (our readings of it, below); Beslut; raw decision
 _Code_: `label`
 
 **Tillstånd**:
-Where a Förslag actually is in the process, one of eight: röstning; stoppad for för få röster, avvisat or fel kanal; beredning; beslut ja, delvis or nej. Every Förslag is in exactly one, whether or not its Etikett says which.
-_Avoid_: Steg, fas; grupp (the earlier one-column grouping it replaced)
+Where a Förslag actually is in the process, one of eight: röstning; stoppad for för få röster, avvisat or fel kanal; beredning; beslut ja, delvis or nej. Every Förslag is in exactly one, whether or not its Etikett says which. On the page a Tillstånd is called a läge ("Varje ruta är ett läge"), and one that ends the Förslag a slutläge.
+_Avoid_: Steg, fas; grupp (the earlier one-column grouping it replaced); läge for anything but a Tillstånd
 _Code_: `state`
 
 **Möjliga Tillstånd**:
@@ -36,9 +36,9 @@ The Kommun's list a Förslag is on: aktiv while open for votes, arkiverad after.
 _Avoid_: Öppen, avslutad (avslutad is also an Etikett); röstning pågår (the old Status)
 _Code_: `feed`, with the values `aktiv` and `arkiverad`
 
-**Läge**:
+**Förlopp**:
 Whether a Förslag is still under way, read off its Möjliga Tillstånd: pågår (röstning or beredning), klart (stopped or decided), or okänt when they disagree. Never empty: an aktiv Förslag is pågår. Aktiv or Arkiverad then tells röstning from beredning. Our reading, not the Kommun's word.
-_Avoid_: Status (the old system's national set), under beredning, avslutad (both also Etiketter); reading Läge pågår as the old Status "Röstning pågår"
+_Avoid_: Läge (the page's word for a Tillstånd); Status (the old system's national set), under beredning, avslutad (both also Etiketter); reading Förlopp pågår as the old Status "Röstning pågår"
 _Code_: `stage`
 
 **Utfall**:
@@ -114,4 +114,5 @@ _Code_: `short_description`
 
 - "sammanfattning" could mean Göteborg's published text or ours. Resolved: Göteborg's is its sammanfattning, the Förslag's own text; ours is the **Kortbeskrivning**.
 - "beslut" was used for every Etikett, including archive names that state no decision. Resolved: the verbatim text is the **Etikett**; "beslut" is not a term here.
-- "nej" covered a decision against, too few votes, and a Förslag sent to the wrong channel; "utreds" covered both "being investigated" and "passed on, never updated". Resolved: a Förslag has one **Tillstånd**, its Etikett leaves a set of **Möjliga Tillstånd** open, and **Läge**, **Utfall** and **Skäl** are read off that set. The Kommun's own list, **Aktiv** or **Arkiverad**, is kept apart from these, in words that clash with no Etikett.
+- "nej" covered a decision against, too few votes, and a Förslag sent to the wrong channel; "utreds" covered both "being investigated" and "passed on, never updated". Resolved: a Förslag has one **Tillstånd**, its Etikett leaves a set of **Möjliga Tillstånd** open, and **Förlopp**, **Utfall** and **Skäl** are read off that set. The Kommun's own list, **Aktiv** or **Arkiverad**, is kept apart from these, in words that clash with no Etikett.
+- "läge" was the name of our pågår/klart/okänt reading, while the page says läge for a Tillstånd ("Varje ruta är ett läge", "slutlägen"). Resolved: on the page läge is a **Tillstånd**; the pågår/klart/okänt reading is **Förlopp** (code unchanged, `stage`).
