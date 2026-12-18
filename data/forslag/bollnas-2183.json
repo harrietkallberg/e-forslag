@@ -2830,13 +2830,13 @@
     "attachments": [],
     "body": "Höghammarskolan är en mycket fin byggnad med en vacker trädgård och härlig utsikt över Varpen.\nI Bollnäs finns endast ett trygghetsboende, med ständig kö.\nHöghammarskolan skulle kunna byggas om till ett senior- eller trygghetsboende.\nEller åtminstone bygga hyreslägenheter där.",
     "end_date": "2026-12-17",
-    "etikett": null,
+    "etikett": "Utreds",
     "id": "78723",
     "link": "https://minasidor.bollnas.se/forslag/show/78723",
     "recipient": null,
     "title": "Bygga om Höghammarskolan till ett senior- eller trygghetsboende",
     "votes": 76,
-    "voting_open": true
+    "voting_open": false
   },
   {
     "attachments": [],
@@ -2847,7 +2847,7 @@
     "link": "https://minasidor.bollnas.se/forslag/show/78789",
     "recipient": null,
     "title": "Upprustning av Bollebacken",
-    "votes": 326,
+    "votes": 327,
     "voting_open": true
   },
   {
