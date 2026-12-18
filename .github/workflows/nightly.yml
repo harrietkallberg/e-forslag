@@ -13,9 +13,10 @@ name: Nightly fetch and deploy
 # so GitHub's failed-run email goes out. So is a failed statistics build or
 # public export.
 #
-# Only a run on main writes to the datasets and deploys. A run started by hand
-# on another branch fetches and exports, and keeps data/ and the export as the
-# run's artifacts, to compare before merging.
+# Only a run on main writes to the private dataset's main, publishes and
+# deploys. A run started by hand on another branch uploads its data/ to a new
+# branch of the private dataset, run-<run id>, to compare with main before
+# merging; its public export is built but not published.
 
 on:
   schedule:
@@ -38,6 +39,7 @@ jobs:
     outputs:
       fetch: ${{ steps.fetch.outcome }}
       stats: ${{ steps.stats.outcome }}
+      upload: ${{ steps.upload.outcome }}
       export: ${{ steps.export.outcome }}
 
     steps:
@@ -70,11 +72,19 @@ jobs:
         run: python fetch/nightly_fetch.py
 
       # Sends only the files that changed; a quiet night makes no commit.
+      # Refused if the dataset changed since the download; the rest of the
+      # run goes on, and the deploy job marks the run failed afterwards.
       - name: Upload data/ to the private dataset
-        if: github.ref == 'refs/heads/main'
+        id: upload
+        continue-on-error: true
         env:
           HF_TOKEN: ${{ secrets.HF_TOKEN }}
-        run: python fetch/hf_datasets.py upload "Nightly fetch $(date -u +%F)"
+        run: |
+          if [ "$GITHUB_REF" = refs/heads/main ]; then
+            python fetch/hf_datasets.py upload "Nightly fetch $(date -u +%F)"
+          else
+            python fetch/hf_datasets.py upload "Try $GITHUB_REF_NAME" "run-$GITHUB_RUN_ID"
+          fi
 
       # Reads data/ and our readings under docs/research/ (ADR-0012, ADR-0013).
       # A broken reading must not hold back the rest of the site: the deploy
@@ -96,16 +106,6 @@ jobs:
           if [ "$GITHUB_REF" = refs/heads/main ]; then
             python fetch/hf_datasets.py publish
           fi
-
-      - name: Keep data/ and the export, on a branch run
-        if: github.ref != 'refs/heads/main'
-        uses: actions/upload-artifact@v4
-        with:
-          name: data-and-export
-          include-hidden-files: true
-          path: |
-            data/
-            build/public-dataset/
 
       - name: Upload the site
         uses: actions/upload-pages-artifact@v4
@@ -139,6 +139,12 @@ jobs:
         if: needs.fetch-and-build.outputs.stats == 'failure'
         run: |
           echo "fetch/build_stats.py failed; the site was deployed without stats.json. See its step's log."
+          exit 1
+
+      - name: Fail the run if the upload failed
+        if: needs.fetch-and-build.outputs.upload == 'failure'
+        run: |
+          echo "Tonight's fetch was not saved to the private dataset; see the upload step's log. The site was deployed from it anyway."
           exit 1
 
       - name: Fail the run if the public export failed
