@@ -8369,7 +8369,7 @@
     "link": "https://sjalvservice.gavle.se/forslag/show/513838",
     "recipient": null,
     "title": "övergångsställe vid kristinaplans busshållsplats",
-    "votes": 134,
+    "votes": 137,
     "voting_open": true
   },
   {
@@ -8414,7 +8414,7 @@
     "link": "https://sjalvservice.gavle.se/forslag/show/515630",
     "recipient": null,
     "title": "Långsiktigt stöd till Gefle Katthem",
-    "votes": 776,
+    "votes": 782,
     "voting_open": true
   },
   {
@@ -8559,7 +8559,7 @@
     "link": "https://sjalvservice.gavle.se/forslag/show/520752",
     "recipient": null,
     "title": "Folkomröstning om Kärnkraft i Gävle",
-    "votes": 160,
+    "votes": 165,
     "voting_open": true
   },
   {
@@ -8692,6 +8692,23 @@
     "link": "https://sjalvservice.gavle.se/forslag/show/527166",
     "recipient": null,
     "title": "Installera markvärme i Söderbacken ? för en tryggare och mer sammanhängande stad",
+    "votes": 0,
+    "voting_open": true
+  },
+  {
+    "attachments": [
+      {
+        "name": "Rättvisare fördelning av Gävles idrottshallar.docx",
+        "url": "https://sjalvservice.gavle.se/forslag/file/528183/0"
+      }
+    ],
+    "body": "Gävle kommuns idrottshallar är en begränsad resurs som behöver användas så rättvist och effektivt som möjligt. I dag utgår fördelningen av träningstider främst från antalet lag, snarare än antalet aktiva barn och ungdomar.\nDet innebär att ett lag med 8 spelare kan tilldelas lika mycket halltid som ett lag med 25 spelare. Samtidigt kan yngre lag få tider i fullstora hallar trots att de inte behöver hela ytan, medan äldre lag med krav på fullstor spelplan har svårt att få tillräckligt med träningstider.\nVi föreslår därför att Gävle kommun ser över fördelningen av idrottshallstider utifrån principerna som presenteras i bifogad fil.\nVarför behövs förändringen?\nDet handlar inte om att gynna en idrott eller förening framför en annan. Det handlar om att använda våra gemensamma resurser på bästa sätt.\nGenom en mer behovsanpassad fördelning kan fler barn och ungdomar få möjlighet att träna, samtidigt som kommunens befintliga hallar används mer effektivt.",
+    "end_date": "2027-02-16",
+    "etikett": null,
+    "id": "528183",
+    "link": "https://sjalvservice.gavle.se/forslag/show/528183",
+    "recipient": null,
+    "title": "Fler barn i rörelse ? rättvisare fördelning av Gävles idrottshallar",
     "votes": 0,
     "voting_open": true
   }

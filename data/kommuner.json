@@ -625,6 +625,7 @@
     "id": "vingaker-428",
     "name": "Vingåker",
     "provider": "standard",
+    "senast_hamtad": "2026-12-18",
     "service_number": "508",
     "troskel": {
       "kind": "verifierad",
