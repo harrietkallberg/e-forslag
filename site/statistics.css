@@ -221,7 +221,7 @@ h2{font-size:var(--fs-h2-sm)}
 #rp{position:fixed;top:0;left:0;width:0;height:3px;background:var(--accent-bright);z-index:10;transition:width .1s linear}
 .pick{display:inline-flex;align-items:center;gap:var(--sp-1-5);padding:var(--sp-1) var(--sp-2);border-radius:var(--r-control)}
 .pick select{min-height:44px;max-width:220px}
-.pick label{white-space:nowrap;margin:0}
+.pick label{white-space:nowrap;margin:0;flex:none}
 .pb{border:1px solid var(--border);background:var(--bg)}
 .pm{border:1px solid var(--border);background:var(--bg)}
 .pmiss{font:inherit;font-size:var(--fs-xs);color:var(--accent);background:none;border:0;padding:0 var(--sp-1);margin-left:var(--sp-3-5);min-height:44px;cursor:pointer;white-space:nowrap;text-decoration:underline;text-underline-offset:3px;align-self:center}
@@ -353,7 +353,6 @@ h2{font-size:var(--fs-h2-sm)}
 .fl{font-size:var(--chart-fs-label);fill:var(--ink)}
 .fb2{font-size:var(--chart-fs-display);fill:var(--ink)}
 .fu .fl2{font-size:var(--chart-fs-label)}
-.fcap{display:flex;justify-content:space-between;color:var(--muted);margin:var(--sp-1) 0 var(--sp-5);padding:0 10% 0 15%;font-size:var(--fs-xs)}
 /* --- Activities: one component for both, guess the outcome (#qg) and sort the
    Etiketter (#dnd). Each box is .act-ey, .act-title, .act-lead, its own body,
    then .act-end: a thin line, on the box's own background. --- */
@@ -368,6 +367,9 @@ h2{font-size:var(--fs-h2-sm)}
 .qgc{padding:var(--sp-2) 0 0}
 .qk{display:block;margin-top:var(--sp-3);font-size:var(--fs-xs);color:var(--muted)}
 .qgbt{display:flex;flex-wrap:wrap;gap:var(--sp-2)}
+/* Eight answers: two even rows of four, four rows of two on narrow screens. */
+.qgbt.ocards{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media (max-width:820px){.qgbt.ocards{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .act p.qb{margin:var(--sp-3) 0;background:var(--accent-surface);border:1px solid var(--accent-line);border-radius:var(--r-lg);padding:var(--sp-2-5) var(--sp-3-5);color:var(--accent-ink-soft);font-style:italic}
 /* Two rows (Stoppad + Beredning, Beslut + Jag vet inte), so each box is wide
    enough for an Etikett on a line or two. */
@@ -412,7 +414,6 @@ h2{font-size:var(--fs-h2-sm)}
 }
 .book{margin:var(--sp-8) 0 0;font-size:var(--fs-md);color:var(--ink-soft)}
 .intro .book{margin-top:var(--sp-3);color:var(--dark-ink-soft)}
-.book.tight{margin-top:0}
 .sec.dark .eyb{color:var(--accent-on-dark)}
 .sec.dark .intro-p{color:var(--dark-ink-soft)}
 .sec.dark .intro-p b,.sec.dark .intro-p a{color:var(--dark-ink)}
@@ -500,12 +501,11 @@ h2{font-size:var(--fs-h2-sm)}
 }
 .tcol{position:relative;max-width:none;transition:opacity .25s}
 .tcol.future{opacity:.45;border:1.5px dashed var(--border);border-radius:var(--r-md);padding:var(--sp-3) var(--sp-3-5)}
-.tcol.future h4{color:var(--muted)}
 .tlock{margin:0;font-size:var(--fs-sm);color:var(--muted)}
+.tcol>p.tlock{margin:var(--sp-1-5) 0 0}
 .tcol.active{background:var(--mark-bg);border-radius:var(--r-md);padding:var(--sp-3) var(--sp-3-5);box-shadow:0 0 0 2px var(--mark-line)}
 .tcol.past{padding:var(--sp-3) var(--sp-3-5)}
 .tnum{font-size:var(--fs-xs);font-weight:var(--fw-bold);color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
-.tcol h4{font-size:var(--fs-h4);margin:var(--sp-1) 0 var(--sp-1-5)}
 .tcol>p{margin:0 0 var(--sp-3);font-size:var(--fs-sm);color:var(--ink-soft)}
 @media (prefers-reduced-motion:reduce){
 .tcol{transition:none}
@@ -535,10 +535,13 @@ h2{font-size:var(--fs-h2-sm)}
 .pcard>span{font-size:var(--fs-sm);font-weight:var(--fw-bold);color:var(--accent-muted)}
 .act .pcard .pcard-t{font-size:var(--fs-xl);font-weight:var(--fw-semibold);line-height:var(--lh-heading);margin:var(--sp-1-5) 0 0}
 .act .pcard p.pcard-d{margin:var(--sp-2) 0 0;font-size:var(--fs-sm);color:var(--accent-ink-soft)}
-.tdesc{margin:0 0 var(--sp-3);font-size:var(--fs-sm);color:var(--ink-soft)}
+.tdesc{margin:var(--sp-1-5) 0 var(--sp-3);font-size:var(--fs-sm);color:var(--ink-soft)}
 .trules{margin:var(--sp-1-5) 0 0;padding-left:1.2em}
 .trules li{margin:0 0 var(--sp-1);max-width:none}
-.tcol.past .trules{display:none}
+/* The rules open like every other expansion, without its top line inside a column; gone once the step is past. */
+.tcol .vvd{margin:0;border-top:0;padding-top:0}
+.tcol .vvd summary{min-height:32px}
+.tcol.past .vvd{display:none}
 .tsel select{width:100%;min-height:44px;font:inherit;font-size:var(--fs-sm)}
 .tsel select:disabled{opacity:1;color:var(--ink);font-weight:var(--fw-semibold)}
 .deep{border-left:3px solid var(--border);padding:var(--sp-2) 0 var(--sp-2) var(--sp-4);margin-top:var(--sp-6)}
@@ -574,18 +577,17 @@ h2{font-size:var(--fs-h2-sm)}
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .kph,.act p.kph{color:var(--muted);font-size:var(--fs-xs);margin:calc(-1 * var(--sp-4)) 0 var(--sp-5-5)}
 .kp .kib{flex:none;margin:0 0 0 calc(-1 * var(--sp-2))}
-/* Every picker box is as wide as the next; a longer label (or the info button) takes room from the dropdown, not the box */
-.kp .pick{width:330px;max-width:100%}
+/* The boxes in a row are equally wide: in a shrink-to-fit grid, 1fr columns all take the
+   widest box's natural width, so the longest option never covers "jämfört med". */
+.kp .pks{display:inline-grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:var(--sp-2-5) var(--sp-3-5);max-width:100%}
 .kp .pick select{flex:1 1 auto;min-width:0;width:auto;max-width:none}
-@media (max-width:720px){.kp .pick{width:100%}}
+@media (max-width:720px){.kp .pks{grid-auto-flow:row;width:100%}}
 .tgtop{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:var(--sp-3);margin-bottom:var(--sp-3)}
 .chk{display:inline-flex;align-items:center;gap:var(--sp-2);min-height:44px;font-size:var(--fs-sm);cursor:pointer}
 .chk input{width:18px;height:18px;min-height:0;margin:0;accent-color:var(--ink)}
 .fu .flb{font-weight:var(--fw-semibold)}
 .fu .flp{fill:var(--muted)}
 .fu .fb2{font-weight:var(--fw-bold)}
-.fu .fl{font-size:var(--chart-fs-sm)}
-.fu .fls{font-size:var(--chart-fs-xs)}
 .vvd{margin-top:var(--sp-4);border-top:1px solid var(--border);padding-top:var(--sp-3)}
 .vvd summary{cursor:pointer;font-size:var(--fs-sm);font-weight:var(--fw-semibold);color:var(--accent);min-height:44px;display:flex;align-items:center;list-style:none}
 .vvd summary::-webkit-details-marker{display:none}
@@ -602,7 +604,6 @@ h2{font-size:var(--fs-h2-sm)}
 .kc.pd .tgtop .dhd{margin:0}
 .rg2.rgin{margin:0}
 /* Label check against the eight words */
-.vsum{margin:var(--sp-4) 0 var(--sp-3)}
 .vck{list-style:none;margin:0;padding:0;display:grid;gap:0}
 /* Two columns, so every state tag starts at the same place however long its Etikett is. */
 .vck li{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,40%);align-items:center;gap:var(--sp-3);padding:var(--sp-2) 0;border-top:1px solid var(--border);max-width:none}
@@ -610,28 +611,27 @@ h2{font-size:var(--fs-h2-sm)}
 .vck .vlab i{font-style:normal;color:var(--muted);font-size:var(--fs-xs);margin-left:var(--sp-2);white-space:nowrap}
 .scw{display:flex;border:1px solid var(--border);border-radius:var(--r-lg);background:var(--bg);padding:var(--sp-5-5) var(--sp-6-5);gap:var(--sp-7);align-items:center;flex-wrap:wrap}
 .dlab rect{stroke-width:1px}
-/* The unclearest labels */
-.uql{list-style:none;margin:var(--sp-3) 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:var(--sp-4)}
-.uql>li{border:1px solid var(--border);border-radius:var(--r-control);padding:var(--sp-4);max-width:none;margin:0}
-.uql p{margin:0 0 var(--sp-1);font-size:var(--fs-sm);color:var(--ink-soft);max-width:72ch}
-/* Unclear labels as a deck: one card at a time, the next ones peeking out above */
-/* Deck card hierarchy: label first, then what it can mean, then why */
-/* Del 3 fördjupning: diagram left, explanation right, then the label list */
-.lmx{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:var(--sp-6);align-items:center}
+/* The label check: the diagram left, the Kommun's labels right (under it on phones) */
+.lmx{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:var(--sp-7);align-items:start}
 @media (max-width:800px){
 .lmx{grid-template-columns:1fr}
 }
 .lmt p{font-size:var(--fs-sm);color:var(--ink-soft);margin:0 0 var(--sp-2)}
 .lmt .dhd{color:var(--ink);margin-bottom:var(--sp-3)}
-.lmc{margin-top:var(--sp-6);padding-top:var(--sp-5);border-top:1px solid var(--border)}
-/* Problem cards: a few real labels per card */
-.uql .uqx li{display:flex;justify-content:space-between;align-items:baseline;gap:var(--sp-3);padding:var(--sp-1-5) 0;border:0;border-top:1px solid var(--border);border-radius:0;margin:0;min-height:0;background:none;box-shadow:none;cursor:inherit;position:static;visibility:inherit}
+.lmt p.lmpick{font-size:var(--fs-md);color:var(--muted);margin-top:var(--sp-5)}
+/* Beside the diagram the list is one column: the label and its count, then what it means. */
+.lmt .vck li{grid-template-columns:1fr;gap:var(--sp-1);padding:var(--sp-2-5) 0}
+.lmt .vck .vlab{font-size:var(--fs-md);font-weight:var(--fw-semibold)}
+.lmt .vck .vlab i{font-weight:var(--fw-regular)}
+.vmiss{margin-top:var(--sp-4);padding-top:var(--sp-3);border-top:1px solid var(--border)}
+.lmt .vmiss p{color:var(--ink);font-weight:var(--fw-semibold);margin:0 0 var(--sp-2)}
+.vmtags{display:flex;flex-wrap:wrap;gap:var(--sp-1) var(--sp-4)}
+/* Del 4's question cards: a few real labels or figures per card */
+.qc .uqx li{display:flex;justify-content:space-between;align-items:baseline;gap:var(--sp-3);padding:var(--sp-1-5) 0;border:0;border-top:1px solid var(--border);border-radius:0;margin:0;min-height:0;background:none;box-shadow:none;cursor:inherit;position:static;visibility:inherit}
 .uqx q{font-size:var(--fs-sm);font-weight:var(--fw-semibold);color:var(--ink)}
 .uqx span{flex:none;font-size:var(--fs-xs);color:var(--muted);text-align:right}
 .uqx li.stk span{text-align:left;font-size:var(--fs-xs);color:var(--ink-soft)}
 .uqx li.stk b{font-size:var(--fs-sm);color:var(--ink)}
-#unclear{margin-top:var(--sp-8,48px)}
-/* Smaller, more digestible problem cards */
 .uqx{list-style:none;margin:0 0 var(--sp-3);padding:0;margin-bottom:var(--sp-2)}
 /* Del 3 fördjupning: checkbox beside the Kommun picker; bigger text in the diagram */
 .kp .kpchks{display:inline-flex;flex-wrap:wrap;gap:0 var(--sp-5);margin-left:var(--sp-4)}
@@ -640,30 +640,14 @@ h2{font-size:var(--fs-h2-sm)}
 /* Wide enough for the boxes beside the pickers: stack them there, one over the other */
 @media (min-width:1040px){.kp .kpchks{flex-direction:column;gap:0}.kp .kpchk{min-height:36px}}
 .lmd .fu .fl2{font-size:var(--chart-fs-lg)}
-.lmd .fcap{font-size:var(--fs-sm)}
-.lmt .vsum{color:var(--ink);margin:0 0 var(--sp-3);font-size:var(--fs-xl);line-height:1.4}
 .lmd .fu{overflow:visible}
 @media (max-width:720px){
 .scw>div:first-child,.sct{flex:1 1 100%;max-width:none}
 }
-.uql .uqx li.stk{flex-direction:column;align-items:flex-start;gap:2px;display:block;padding:var(--sp-1) 0}
+.qc .uqx li.stk{flex-direction:column;align-items:flex-start;gap:2px;display:block;padding:var(--sp-1) 0}
 .uqx li.stk>q,.uqx li.stk>b{margin-right:var(--sp-2)}
 .uqx li.stk>span{display:inline}
-.uql p.uqw{font-size:var(--fs-sm);color:var(--ink-soft);margin:0;max-width:none}
-/* Question list: all questions visible, click one to open its problem */
-.uqlist{max-width:760px;margin:var(--sp-6) auto 0}
-.uql.qa{display:flex;flex-direction:column;gap:var(--sp-2);margin:0}
-.uql.qa>li{padding:0;background:var(--bg);border:1px solid var(--border);border-radius:var(--r-control)}
-.uql.qa details>summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:var(--sp-3);padding:var(--sp-3) var(--sp-4)}
-.uql.qa details>summary::-webkit-details-marker{display:none}
-.uql.qa .uqt{font-weight:var(--fw-semibold);font-size:var(--fs-md);line-height:1.35;color:var(--ink)}
-.uql.qa summary:hover .uqt{color:var(--accent)}
-.uqchev{flex:none;width:8px;height:8px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg);transition:transform .15s ease;margin-top:-4px}
-.uql.qa details[open] .uqchev{transform:rotate(-135deg);margin-top:4px}
-.uql.qa details[open]{box-shadow:0 1px 2px rgba(0,0,0,.05),0 6px 18px rgba(0,0,0,.08);border-radius:var(--r-control)}
-.uqbody{padding:0 var(--sp-4) var(--sp-4)}
 .uqs{display:block;color:var(--muted);font-size:var(--fs-xs);margin-bottom:var(--sp-2)}
-.uqmore{display:block;margin:var(--sp-3) auto 0}
 /* Closing statement of Del 3: one centred block, same size throughout, the last line bold */
 .closer{max-width:720px;margin:calc(var(--sp-12) + var(--sp-4)) auto 0;padding:var(--sp-7) 0 0;border:0;border-top:3px solid var(--accent);background:none;text-align:center}
 .closer p{font-size:var(--fs-xl);line-height:var(--lh-body);font-style:normal;color:var(--ink);margin:0 auto;max-width:none}
@@ -714,3 +698,21 @@ button.ocard:disabled{cursor:default;opacity:.35}
    screens. .ocards (auto-fill) would otherwise wrap them five and one. */
 .tcards.ocards{grid-template-columns:repeat(6,minmax(0,1fr))}
 @media (max-width:820px){.tcards.ocards{grid-template-columns:repeat(3,minmax(0,1fr))}}
+/* Del 4: five questions, each what the data shows today beside what the eight words would show */
+.qcs{list-style:none;margin:var(--sp-5) 0 0;padding:0;display:grid;gap:var(--sp-4);max-width:960px}
+.qc{max-width:none;margin:0;background:var(--bg);border:1px solid var(--border);border-radius:var(--r-lg);padding:var(--sp-4-5) var(--sp-5-5)}
+.qc h4{font-size:var(--fs-h4);margin:0 0 var(--sp-3)}
+.qcb{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:var(--sp-6)}
+.qce{margin:0 0 var(--sp-1-5);font-size:var(--fs-xs);font-weight:var(--fw-bold);letter-spacing:var(--ls-caps);text-transform:uppercase;color:var(--muted)}
+.qcw{margin:0;font-size:var(--fs-sm);color:var(--ink-soft)}
+.qcm{border-left:3px solid var(--ink);padding-left:var(--sp-4)}
+.qcm .qce{color:var(--ink)}
+.qcm .qcw{font-size:var(--fs-md);color:var(--ink)}
+@media (max-width:720px){
+.qcb{grid-template-columns:1fr;gap:var(--sp-4)}
+.qcm{border-left:0;border-top:3px solid var(--ink);padding:var(--sp-3) 0 0}
+}
+/* The steps in "Vad kan det leda till på sikt?" */
+.sikt{max-width:var(--w-measure);margin:0 0 var(--sp-4);padding-left:1.4em;font-size:var(--fs-body);color:var(--ink-soft)}
+.sikt li{margin:0 0 var(--sp-1-5)}
+.sikt b{color:var(--ink)}
