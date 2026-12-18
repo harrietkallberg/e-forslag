@@ -338,94 +338,56 @@ function drawOutcomes() {
 // What a label can mean: one state when it is clear, several when it is not.
 const openWords = (reading) => OPEN_BY_READING[reading] || [];
 
-// The deck: one card per kind of problem, each with a few real labels and what the data says.
-function drawUnclear() {
+// Del 4's five questions: what the data can show today, beside what the eight words would show.
+function drawQuestions() {
   const named = S.labels.filter(([label, reading]) => label !== NO_LABEL && reading !== UNREAD);
-    const use = (label) => { const u = S.quiz[label] || []; return { k: u.length, n: u.reduce((t, x) => t + x[0], 0), u }; };
+  const use = (label) => { const u = S.quiz[label] || []; return { k: u.length, n: u.reduce((t, x) => t + x[0], 0), u }; };
   const kommuner = (k) => (k === 1 ? "1 kommun" : k + " kommuner");
   const of = (reading) => named.filter(([, r]) => r === reading).map(([l]) => ({ label: l, ...use(l) })).filter((x) => x.n).sort((a, b) => b.n - a.n);
   const total = (xs) => xs.reduce((t, x) => t + x.n, 0);
   const rows = (xs, meta) => `<ul class="uqx">${xs.map((x) => `<li><q>${esc(x.label)}</q><span>${meta(x)}</span></li>`).join("")}</ul>`;
   const plain = (x) => `${kommuner(x.k)} · ${num(x.n)} förslag`;
-  const card = (title, sub, list, text, ask) => `<li><details name="uq"><summary><span class="uqt">${ask}</span><span class="uqchev" aria-hidden="true"></span></summary><div class="uqbody"><small class="uqs">${sub}</small>${list}<p class="uqw">${text}</p></div></details></li>`;
+  const card = (ask, sub, list, text, words) => `<li class="qc"><h4>${ask}</h4><div class="qcb"><div><p class="qce">I dag</p><small class="uqs">${sub}</small>${list}<p class="qcw">${text}</p></div><div class="qcm"><p class="qce">Med orden</p><p class="qcw">${words}</p></div></div></li>`;
 
-  // 1. Many words for one thing.
-  const few = of("Stoppat: för få röster");
-  // Each Kommun's labels, for comparing Kommuner and looking inside one.
+  // Each Kommun's labels, for comparing Kommuner.
   const byK = S.municipalities.map((name, m) => ({ name, labs: ((S.label_counts.all[m] || []).map(([i, n]) => ({ label: S.labels[i][0], reading: S.labels[i][1], n }))).filter((x) => x.label !== NO_LABEL && x.reading !== UNREAD) }));
   const after = (k, not) => k.labs.filter((x) => x.label !== not && !x.reading.startsWith("Stoppat")).map((x) => "”" + esc(x.label) + "”");
   const andList = (xs) => xs.length > 1 ? xs.slice(0, -1).join(", ") + " och " + xs[xs.length - 1] : xs[0];
-  // 2. One word, different things: unclear labels that sit beside very different sets of other labels.
+  // One word, different things: unclear labels that sit beside very different sets of other labels.
   const across = named.filter(([, r]) => !CLEAR.has(r)).map(([l]) => {
     const ks = byK.filter((k) => k.labs.some((x) => x.label === l)).map((k) => ({ k, o: after(k, l) })).sort((a, b) => b.o.length - a.o.length);
     return { label: l, ks };
   }).filter((x) => x.ks.length >= 3 && x.ks[0].o.length > x.ks[x.ks.length - 1].o.length).sort((a, b) => b.ks.length - a.ks.length).slice(0, 2);
   const acrossRow = (x) => { const hi = x.ks[0], lo = x.ks[x.ks.length - 1]; return `<li class="stk"><q>${esc(x.label)}</q><span>${esc(hi.k.name)}: bredvid ${andList(hi.o.slice(0, 2))}. ${esc(lo.k.name)}: ${lo.o.length ? "bara bredvid " + andList(lo.o) : "ensam efter röstningen"}.</span></li>`; };
-  // 3. Unclear inside one Kommun: an unclear label beside clear labels it could mean the same as.
-  const inside = byK.map((k) => {
-    const vague = k.labs.filter((x) => (OPEN_BY_READING[x.reading] || []).length > 1).sort((a, b) => b.n - a.n)[0];
-    if (!vague) return null;
-    const could = OPEN_BY_READING[vague.reading];
-    const near = k.labs.filter((x) => DECIDED.includes(x.reading) && could.includes(x.reading));
-    return near.length ? { k, vague, near } : null;
-  }).filter(Boolean).sort((a, b) => b.near.length - a.near.length || b.vague.n - a.vague.n).slice(0, 2);
-  const insideRow = (x) => `<li class="stk"><b>${esc(x.k.name)}</b><span>”${esc(x.vague.label)}” (${num(x.vague.n)} förslag) bredvid ${andList(x.near.slice(0, 2).map((y) => "”" + esc(y.label) + "”"))}</span></li>`;
-  // 4. Missing coverage: Kommuner whose labels can only say a few things.
-  const thin = byK.filter((k) => k.labs.length && k.labs.reduce((t, x) => t + x.n, 0) >= 50).sort((a, b) => a.labs.length - b.labs.length || b.labs.reduce((t, x) => t + x.n, 0) - a.labs.reduce((t, x) => t + x.n, 0)).slice(0, 2);
-  const thinRow = (k) => `<li class="stk"><b>${esc(k.name)}</b><span>Bara ${andList(k.labs.map((x) => "”" + esc(x.label) + "”"))}</span></li>`;
-  // 5. Decided, or still being looked into? 6. Decided, but what?
-  const open = of("Vidare, okänt om avgjort"), what = of("Beslutat, okänt utfall");
-  // 7. What it does to the numbers: the best and worst case for the whole country.
+  const open = of("Vidare, okänt om avgjort"), why = of("Stoppat, okänt varför");
+  // The share granted, best and worst case, for the whole country.
   const done = P.filter((x) => x.o !== PENDING && x.o !== UNREAD_GROUP), g = done.filter((x) => x.o === GRANTED || x.o === PARTIAL).length, u = done.filter((x) => UNCLEAR.includes(x.o)).length;
   const pct = (k) => Math.round((k / done.length) * 100);
-  // The same Förslag as the ring above at its start, for the whole country: those
+  // The same Förslag as the ring in Del 3 at its start, for the whole country: those
   // that reached the röstgräns, leaving out the ones still under beredning.
   const reached = done.filter((x) => x.r === REACHED), ru = reached.filter((x) => UNCLEAR.includes(x.o)).length;
   const share = (k) => (reached.length ? Math.round((k / reached.length) * 100) : 0);
   const all = labelCounts(-1), none = Object.keys(all).filter((i) => S.labels[i][0] === NO_LABEL).reduce((t, i) => t + all[i], 0);
-
-  const why = of("Stoppat, okänt varför"), rule = of("Stoppat: avvisat");
   const cnt = (xs) => xs.length === 1 ? "1 etikett" : `${xs.length} olika etiketter`;
-  uqCards = [
-    card("", "Förslag som nådde röstgränsen, i hela landet", `<ul class="uqx"><li><b>Etiketten säger hur det gick</b><span>${share(reached.length - ru)} %</span></li><li><b>Etiketten säger inte hur det gick</b><span>${share(ru)} %</span></li></ul>`,
-      "För de flesta förslag som klarade röstningen och kom fram till kommunen går det inte att se om de blev beviljade, delvis beviljade eller fick avslag.", "Hur gick det egentligen för invånarnas förslag?"),
-    card("", "Andelen beviljade förslag i hela landet", `<ul class="uqx"><li><b>Som etiketterna säger</b><span>${pct(g)} %</span></li><li><b>Om alla otydliga etiketter betyder beviljat</b><span>${pct(g + u)} %</span></li></ul>`,
-      `Det beror på hur man läser etiketter som ”Avslutad” och de ${num(none)} förslagen utan etikett. <a class="lnk" href="metod.html#basta-varsta">Hur vi räknade →</a>`, "Vilka typer av förslag genomförs, och hur många är de?"),
-    card("", `${cnt(why)} säger att förslaget stoppades, men inte varför`, rows(why.slice(0, 2), plain),
-      "Fick förslaget för få röster, bröt det mot reglerna eller hörde det hemma någon annanstans? Etiketten säger inget om det.", "Vilka typer av förslag stoppas, och av vilka anledningar?"),
-    card("", `${cnt(few)} betyder ”för få röster”`, rows(few.slice(0, 2), plain),
-      "Alla betyder samma sak, men det syns bara om man läser varje etikett för sig. Då går det inte heller att se vilka idéer som kommer tillbaka år efter år.", "Vilka typer av förslag återkommer ofta men får för få röster?"),
-    card("", `${num(total(open))} förslag`, rows(open.slice(0, 2), plain),
-      "Förslaget har gått vidare, men utreds det fortfarande eller är det redan beslutat? Etiketten visar bara läget nu, inte när förslaget gick vidare eller beslutades, så det går inte heller att se hur lång tid handläggningen tog.", "Hur många förslag är egentligen färdigbehandlade, och vilka typer tar längst tid?"),
-    card("", "Samma etikett i olika kommuner", `<ul class="uqx">${across.map(acrossRow).join("")}</ul>`,
-      "Etiketten står bredvid helt olika etiketter i olika kommuner, så samma förslag kan inte jämföras mellan kommunerna.", "Hur gick det för samma typ av förslag i olika kommuner?"),
-    card("", "En otydlig etikett bredvid tydliga", `<ul class="uqx">${inside.map(insideRow).join("")}</ul>`,
-      "Kommunen har tydliga etiketter för beviljat och avslag, men också en otydlig som kan betyda båda. Då vet man inte vilken kommun som redan har genomfört ett förslag.", "Vilka kommuner kan ni få hjälp av för att genomföra ett förslag de redan gjort?"),
-    card("", `${num(total(what))} förslag`, rows(what.slice(0, 2), plain),
-      "Ett beslut är fattat, men det står inte om det blev beviljat, beviljat delvis eller avslag, och inte heller varför.", "Vilka delar av genomförbarheten väger tyngst i kommunens bedömning?"),
-    card("", `${cnt(rule)} för förslag som inte följer reglerna`, rows(rule.slice(0, 2), plain),
-      "Kommunerna skriver det på många olika sätt, så det går inte att räkna avvisade förslag eller se om de blir färre när kommunen pratar mer med invånarna.", "Hur arbetar kommunerna med dialog med invånarna, och syns skillnaderna i hur många förslag som avvisas före röstningen?"),
-    card("", "Kommuner med bara en eller två etiketter", `<ul class="uqx">${thin.map(thinRow).join("")}</ul>`,
-      "Det finns ingen etikett för beviljat, avslag eller under beredning, så det går inte att se hur det gick.", "Hur många förslag säger min kommun ja till?"),
-  ];
-  document.querySelectorAll("#uq-nq, .uq-n").forEach((el) => (el.textContent = uqCards.length));
-  drawDeck();
-}
 
-let uqCards = [], uqAll = false;
-const UQ_FIRST = 3;
-function drawDeck() {
-  const shown = uqAll ? uqCards : uqCards.slice(0, UQ_FIRST);
-  const more = uqCards.length > UQ_FIRST ? `<button type="button" class="btn sec uqmore" data-uqall aria-expanded="${uqAll}">${uqAll ? "Visa färre frågor" : `Visa alla ${uqCards.length} frågor`}</button>` : "";
-  $("unclear").innerHTML = `<div class="uqlist"><ul class="uql qa">${shown.join("")}</ul>${more}</div>`;
+  $("questions").innerHTML = `<ul class="qcs">${[
+    card("Hur gick det egentligen för invånarnas förslag?", "Förslag som nådde röstgränsen, i hela landet", `<ul class="uqx"><li><b>Etiketten säger hur det gick</b><span>${share(reached.length - ru)} %</span></li><li><b>Etiketten säger inte hur det gick</b><span>${share(ru)} %</span></li></ul>`,
+      "För de flesta förslag som klarade röstningen och kom fram till kommunen går det inte att se om de blev beviljade, delvis beviljade eller fick avslag.",
+      "Varje förslag som nått röstgränsen står som under beredning, beviljat, beviljat delvis eller avslag."),
+    card("Vilka typer av förslag genomförs, och hur många är de?", "Andelen beviljade förslag i hela landet", `<ul class="uqx"><li><b>Som etiketterna säger</b><span>${pct(g)} %</span></li><li><b>Om alla otydliga etiketter betyder beviljat</b><span>${pct(g + u)} %</span></li></ul>`,
+      `Det beror på hur man läser etiketter som ”Avslutad” och de ${num(none)} förslagen utan etikett. <a class="lnk" href="metod.html#basta-varsta">Hur vi räknade →</a>`,
+      `Andelen beviljade förslag blir en siffra i stället för ett spann mellan ${pct(g)} och ${pct(g + u)} procent, och den går att dela upp per ämne.`),
+    card("Hur många förslag är egentligen färdigbehandlade?", `${num(total(open))} förslag`, rows(open.slice(0, 2), plain),
+      "Förslaget har gått vidare, men utreds det fortfarande eller är det redan beslutat? Etiketten säger inte vilket.",
+      "Beredning och beslut skiljs åt, så både kommunen och den som lämnade förslaget ser om det fortfarande utreds."),
+    card("Vilka typer av förslag stoppas, och av vilka anledningar?", `${cnt(why)} säger att förslaget stoppades, men inte varför`, rows(why.slice(0, 2), plain),
+      "Fick förslaget för få röster, bröt det mot reglerna eller hörde det hemma någon annanstans? Etiketten säger inget om det.",
+      "Stoppade förslag delas upp i för få röster, avvisat och fel kanal, så det syns vilka idéer som når fram och vilka som hamnar fel."),
+    card("Hur gick det för samma typ av förslag i olika kommuner?", "Samma etikett i olika kommuner", `<ul class="uqx">${across.map(acrossRow).join("")}</ul>`,
+      "Etiketten står bredvid helt olika etiketter i olika kommuner, så samma förslag kan inte jämföras mellan kommunerna.",
+      "Samma ord betyder samma sak överallt, så en kommun kan se hur andra har hanterat ett liknande förslag och vem som redan har genomfört det."),
+  ].join("")}</ul>`;
 }
-document.addEventListener("click", (e) => {
-  const b = e.target.closest && e.target.closest("#unclear [data-uqall]");
-  if (!b) return;
-  uqAll = !uqAll;
-  drawDeck();
-  document.querySelector("#unclear [data-uqall]")?.focus();
-});
 
 // The states after the vote that none of a Kommun's clear Etiketter name, read from all
 // its Etiketter, whichever Förslag the chart counts. Röstning is left out: it needs no Etikett.
@@ -766,10 +728,7 @@ function start(stats) {
   }));
   $("n-proposals").textContent = P.length >= 1000 ? `drygt ${num(Math.floor(P.length / 100) * 100)}` : num(P.length);
   $("n-municipalities").textContent = `${S.municipalities.length} kommuner`;
-  const named = S.labels.filter(([label, reading]) => label !== NO_LABEL && reading !== UNREAD), nClear = named.filter(([, r]) => CLEAR.has(r)).length;
-  const fill = (cls, v) => document.querySelectorAll(cls).forEach((el) => (el.textContent = v));
-  fill(".n-labels", named.length); fill(".n-clear", nClear); fill(".n-unclear", named.length - nClear);
-  drawUnclear();
+  drawQuestions();
   shuffleQuiz();
   drawQuiz();
   drawStates();
