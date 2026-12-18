@@ -322,8 +322,8 @@ function drawOutcomes() {
   $("with-pending").onchange = (e) => { F.withPending = e.target.checked ? 1 : 0; scoped(1, drawOutcomes); $("with-pending").focus(); };
 }
 
-// What an unclear label can mean. "Gått vidare" can also mean it is still being looked into.
-const openWords = (reading, pending) => reading === "Vidare, okänt om avgjort" ? [pending, ...DECIDED] : OPEN_BY_READING[reading] || [];
+// What a label can mean: one state when it is clear, several when it is not.
+const openWords = (reading) => OPEN_BY_READING[reading] || [];
 
 // The deck: one card per kind of problem, each with a few real labels and what the data says.
 function drawUnclear() {
@@ -427,7 +427,7 @@ function drawLabelMap() {
   const what = whatChart("Varje rand till vänster är en etikett. Banden visar vad etiketten säger, och staplarna längst till höger visar hur stor andel av förslagen som hamnar i varje utfall. Det grå fältet är förslag där etiketten inte säger hur det gick.", `<p class="fn"><a class="lnk" href="labels.html${m >= 0 ? "#k" + m : ""}">Alla etiketter och hur vi tolkat dem →</a></p>`);
   const list = (xs) => xs.length > 1 ? xs.slice(0, -1).join(", ") + " eller " + xs[xs.length - 1] : xs[0];
   const row = (r) => {
-    const open = openWords(r.reading, "Under beredning");
+    const open = openWords(r.reading);
     const to = r.word ? stag(r.word) : r.unread ? stag(UNREAD, "Ny etikett som vi inte hunnit tolka.") : stag(UNKNOWN, open.length > 5 ? "Kan betyda vad som helst." : open.length ? "Kan vara " + list(open) + "." : "");
     return `<li class="${r.word ? "ok" : "no"}"><span class="vlab">”${esc(r.label)}”<i>${num(r.n)} förslag</i></span>${to}</li>`;
   };
@@ -458,18 +458,18 @@ document.addEventListener("click", (e) => {
 });
 
 // --- Vad hände med förslaget? ----------------------------------------------------------
-// The reader picks one of the six outcomes. Our reading of the label says which
-// outcomes it leaves open: one (it can be right or wrong) or several (nobody can know).
+// The reader picks one of the seven states after the vote. Our reading of the label says
+// which it leaves open: one (it can be right or wrong) or several (nobody can know).
 
+const AFTER_VOTE = [...STOPS, "Under beredning", ...DECIDED];
 const OPEN_BY_READING = {
-  ...Object.fromEntries([...DECIDED, ...STOPS].map((r) => [r, [r]])),
-  "Stoppat, okänt varför": STOPS, "Beslutat, okänt utfall": DECIDED, "Vidare, okänt om avgjort": DECIDED,
-  "Okänt": STOPS.concat(DECIDED),
+  ...Object.fromEntries(AFTER_VOTE.map((r) => [r, [r]])),
+  "Stoppat, okänt varför": STOPS, "Beslutat, okänt utfall": DECIDED, "Vidare, okänt om avgjort": ["Under beredning", ...DECIDED],
+  "Okänt": AFTER_VOTE,
 };
 const quiz = { order: [], k: 0, right: 0, wrong: 0, unknown: 0, answered: false };
 
 function shuffleQuiz() {
-  // Labels that clearly say "under beredning" are left out: they are not an outcome.
   quiz.order = S.labels.filter(([label, reading]) => S.quiz[label] && OPEN_BY_READING[reading]);
   for (let i = quiz.order.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
@@ -483,7 +483,7 @@ function drawQuiz() {
   if (quiz.k >= quiz.order.length) shuffleQuiz();
   const [label] = quiz.order[quiz.k];
   const tally = quiz.right + quiz.wrong + quiz.unknown ? `<small class="qk">Rätt ${quiz.right} · Fel ${quiz.wrong} · Gick inte att avgöra ${quiz.unknown}</small>` : "";
-  $("qgb").innerHTML = `<div class="qgc"><div class="pcard"><span>Etikett ${quiz.k + 1} av ${quiz.order.length}</span><p class="pcard-t">”${esc(label)}”</p></div><div class="qgbt ocards">${[...STOPS, ...DECIDED, UNKNOWN].map((o) => `<button type="button" class="ocard" data-answer="${o}" style="--c:${STATE_COLOUR[o]}"><b>${o}</b><span>${MEANING[o]}</span></button>`).join("")}</div><div id="qga" aria-live="polite"></div>${tally}</div>`;
+  $("qgb").innerHTML = `<div class="qgc"><div class="pcard"><span>Etikett ${quiz.k + 1} av ${quiz.order.length}</span><p class="pcard-t">”${esc(label)}”</p></div><div class="qgbt ocards">${[...AFTER_VOTE, UNKNOWN].map((o) => `<button type="button" class="ocard" data-answer="${o}" style="--c:${STATE_COLOUR[o]}"><b>${o}</b><span>${MEANING[o]}</span></button>`).join("")}</div><div id="qga" aria-live="polite"></div>${tally}</div>`;
   quiz.answered = false;
 }
 
@@ -491,7 +491,7 @@ function answerQuiz(choice) {
   if (quiz.answered) return;
   quiz.answered = true;
   const [, reading, note] = quiz.order[quiz.k];
-  const open = reading === "Okänt" ? [...OPEN_BY_READING[reading], "Under beredning"] : openWords(reading, "Under beredning");
+  const open = openWords(reading);
   document.querySelectorAll("#qgb .qgbt button").forEach((x) => {
     x.disabled = true;
     if (open.includes(x.dataset.answer)) x.classList.add(open.length > 1 ? "maybe" : "ok");
@@ -591,10 +591,12 @@ function drawVocabLinks() {
 
 // Följ ett förslag: three decisions in a row. Each step shows all its choices at
 // once; one choice goes on to the next step, the others end the proposal there.
+// A step has no heading of its own: its eyebrow names it and its text says what to do.
+const RULES = `<ul class="trules"><li>Det måste handla om något som kommunen själv bestämmer över. Kollektivtrafik och vård sköts till exempel av regionen, och polisen av staten.</li><li>Det får inte peka ut eller handla om enskilda personer.</li><li>Det får inte strida mot lagen eller vara kränkande.</li></ul>`;
 const STEPS = [
-  { h: "Ett nytt förslag har kommit in", d: () => `Läs förslaget ovan. Följer det reglerna?<ul class="trules"><li>Det måste handla om något som kommunen själv bestämmer över. Kollektivtrafik och vård sköts till exempel av regionen, och polisen av staten.</li><li>Det får inte peka ut eller handla om enskilda personer.</li><li>Det får inte strida mot lagen eller vara kränkande.</li></ul>`, o: [["Lägg ut för röstning", "Röstning", 1], ["Avvisa, det bryter mot reglerna", "Stoppat: avvisat"], ["Avvisa, det hör hemma någon annanstans", "Stoppat: fel kanal"]] },
-  { h: "Röstningen är avslutad", d: (c) => `Förslaget fick <b>${c.v} röster</b>. Kommunens röstgräns är 100.`, o: [["Skicka det till beredning", "Under beredning", 1], ["Stoppa det, för få röster", "Stoppat: för få röster"]] },
-  { h: "Utredningen är genomförd", d: (c) => `${c.p} Nu beslutar nämnden. Vad blir det?`, o: [["Bevilja", "Beviljat"], ["Bevilja delvis", "Beviljat delvis"], ["Avslå", "Avslag"]] },
+  { name: "Granska", d: () => `Läs förslaget ovan. Följer det reglerna?<details class="vvd"><summary>Se reglerna</summary>${RULES}</details>`, o: [["Lägg ut för röstning", "Röstning", 1], ["Avvisa, det bryter mot reglerna", "Stoppat: avvisat"], ["Avvisa, det hör hemma någon annanstans", "Stoppat: fel kanal"]] },
+  { name: "Räkna röster", d: (c) => `Förslaget fick <b>${c.v} röster</b>. Kommunens röstgräns är 100.`, o: [["Skicka det till beredning", "Under beredning", 1], ["Stoppa det, för få röster", "Stoppat: för få röster"]] },
+  { name: "Besluta", d: (c) => `${c.p} Nu beslutar nämnden. Vad blir det?`, o: [["Bevilja", "Beviljat"], ["Bevilja delvis", "Beviljat delvis"], ["Avslå", "Avslag"]] },
 ];
 // Invented proposals, one that leads naturally to each of the six ends. The
 // reader still chooses freely; the facts only make one choice the obvious one.
@@ -615,9 +617,10 @@ function drawStates() {
   const ended = picks.length && !STEPS[picks.length - 1].o[picks[picks.length - 1]][2];
   const cols = STEPS.map((step, i) => {
     const active = i === picks.length && !ended, past = i < picks.length;
-    const opts = `<div class="tsel"><select data-step="${i}" aria-label="${esc(step.h)}: välj beslut"${active ? "" : " disabled"}>${past ? "" : '<option value="" selected disabled>Välj ett beslut…</option>'}${step.o.map(([label], j) => `<option value="${j}"${past && picks[i] === j ? " selected" : ""}>${label}</option>`).join("")}</select></div>`;
-    if (!active && !past) return ended ? `<li class="tcol gone" aria-hidden="true"></li>` : `<li class="tcol future"><span class="tnum">Steg ${i + 1}</span><h4>${step.h}</h4><p class="tlock">Öppnas kanske efter steg ${i}.</p></li>`;
-    return `<li class="tcol${active ? " active" : " past"}"><span class="tnum">Steg ${i + 1} · ${["Granska", "Räkna röster", "Besluta"][i]}</span><h4>${step.h}</h4><div class="tdesc">${step.d(CASES[caseNo])}</div>${opts}</li>`;
+    const eyebrow = `<span class="tnum">Steg ${i + 1} · ${step.name}</span>`;
+    const opts = `<div class="tsel"><select data-step="${i}" aria-label="Steg ${i + 1}, ${step.name.toLowerCase()}: välj beslut"${active ? "" : " disabled"}>${past ? "" : '<option value="" selected disabled>Välj ett beslut…</option>'}${step.o.map(([label], j) => `<option value="${j}"${past && picks[i] === j ? " selected" : ""}>${label}</option>`).join("")}</select></div>`;
+    if (!active && !past) return ended ? `<li class="tcol gone" aria-hidden="true"></li>` : `<li class="tcol future">${eyebrow}<p class="tlock">Öppnas kanske efter steg ${i}.</p></li>`;
+    return `<li class="tcol${active ? " active" : " past"}">${eyebrow}<div class="tdesc">${step.d(CASES[caseNo])}</div>${opts}</li>`;
   }).join("");
   const n = seenEnds.size;
   const last = ended ? STEPS[picks.length - 1].o[picks[picks.length - 1]][1] : null;
@@ -625,9 +628,9 @@ function drawStates() {
   const cards = ENDS.map((st) => seenEnds.has(st)
     ? `<li class="ocard" style="--c:${STATE_COLOUR[st]}"><b>${st}</b><span>${END_TEXT[st]}</span></li>`
     : `<li class="tcard"><span aria-hidden="true">?</span><span class="vh">Inte hittad än</span></li>`).join("");
-  const done = last ? `<div class="ores tdone" style="--c:${STATE_COLOUR[last]}"><div><span>Ärendet är avslutat:</span> <strong>${last}</strong><p>${n < 6 ? `Det finns ${6 - n === 1 ? "en slutpunkt" : `${6 - n} slutpunkter`} kvar att hitta. Handlägg nästa förslag och besluta annorlunda.` : "Du har hittat alla sex!"}</p></div><button type="button" class="btn" data-pick="restart">Handlägg nästa förslag →</button></div>` : "";
+  const done = last ? `<div class="ores tdone" style="--c:${STATE_COLOUR[last]}"><div><span>Ärendet är avslutat:</span> <strong>${last}</strong><p>${n < 6 ? `Det finns ${6 - n === 1 ? "ett slutläge" : `${6 - n} slutlägen`} kvar att hitta. Handlägg nästa förslag och besluta annorlunda.` : "Du har hittat alla sex!"}</p></div><button type="button" class="btn" data-pick="restart">Handlägg nästa förslag →</button></div>` : "";
   const c = CASES[caseNo];
-  $("states").innerHTML = `<div class="flow"><div class="pcard"><span>Förslag ${caseNo + 1} av ${CASES.length}</span><h4 class="pcard-t">”${c.t}”</h4><p class="pcard-d">${c.d}</p></div><ol class="tree${last ? " ended" : ""}">${cols}</ol>${done}<p class="tchead">Slutpunkter du hittat: <b>${n} av 6</b></p><ul class="tcards ocards" aria-live="polite">${cards}</ul></div>`;
+  $("states").innerHTML = `<div class="flow"><div class="pcard"><span>Förslag ${caseNo + 1} av ${CASES.length}</span><h4 class="pcard-t">”${c.t}”</h4><p class="pcard-d">${c.d}</p></div><ol class="tree${last ? " ended" : ""}">${cols}</ol>${done}<p class="tchead">Slutlägen du hittat: <b>${n} av 6</b></p><ul class="tcards ocards" aria-live="polite">${cards}</ul></div>`;
 }
 
 function pickStep(i, j) {
