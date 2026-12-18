@@ -336,3 +336,30 @@ def test_a_new_download_removes_forslag_files_the_dataset_has_dropped(tmp_path):
     remove_extra_files(tmp_path, {"kommuner.json", "forslag/falun-2080.json"})
 
     assert sorted(p.name for p in (tmp_path / "forslag").iterdir()) == ["falun-2080.json"]
+
+
+def test_the_takedown_list_may_be_saved_by_excel(tmp_path):
+    path = tmp_path / "takedowns.csv"
+    path.write_bytes("\ufeffkey,requested\r\n falun-2080/97 ,2026-12-20\r\n".encode("utf-8"))
+
+    assert load_takedowns(path) == {"falun-2080/97"}
+
+
+@pytest.mark.parametrize("key", ["falun-2080", "falun-2080/", "/97", "falun 2080/97", ""])
+def test_a_takedown_key_that_is_not_kommun_id_slash_id_stops_the_export(tmp_path, key):
+    path = tmp_path / "takedowns.csv"
+    path.write_text(f"key,requested\n{key},2026-12-20\n", encoding="utf-8")
+
+    with pytest.raises(SystemExit):
+        load_takedowns(path)
+
+
+def test_a_takedown_that_matches_no_forslag_stops_the_export(tmp_path):
+    data_dir, out_dir = tmp_path / "data", tmp_path / "public"
+    write_data(data_dir)
+    card = tmp_path / "card.md"
+    card.write_text("x", encoding="utf-8")
+
+    with pytest.raises(SystemExit):
+        export(data_dir, out_dir, readings=[], card=card, taken_down={"falun-2080/123"})
+    assert not out_dir.exists()

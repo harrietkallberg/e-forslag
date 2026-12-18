@@ -122,12 +122,22 @@ def drop_links(text: str | None) -> str | None:
     return None if text is None else LINK.sub(LINK_MASK, text)
 
 
+TAKEDOWN_KEY = re.compile(r"[\w-]+/[^/\s]+")
+
+
 def load_takedowns(path: Path) -> set[str]:
-    # No file yet means no takedowns; the first one creates it.
+    # No file yet means no takedowns; the first one creates it. The file is
+    # edited by hand, so a BOM (Excel) and spaces around a key are allowed,
+    # but a key that isn't <kommun-id>/<id> stops the export: a takedown that
+    # silently matched nothing would publish the Förslag again.
     if not path.is_file():
         return set()
-    with path.open(encoding="utf-8", newline="") as f:
-        return {row["key"] for row in csv.DictReader(f)}
+    with path.open(encoding="utf-8-sig", newline="") as f:
+        keys = {(row.get("key") or "").strip() for row in csv.DictReader(f)}
+    bad = sorted(k for k in keys if not TAKEDOWN_KEY.fullmatch(k))
+    if bad:
+        sys.exit(f"{path}: keys must be <kommun-id>/<id>, got {bad}; the export stopped.")
+    return keys
 
 
 def public_forslag(forslag: list[dict], kommun_id: str = "", taken_down: set[str] = frozenset()) -> list[dict]:
@@ -198,13 +208,17 @@ def export(
 ) -> None:
     if taken_down is None:
         taken_down = load_takedowns(data_dir / TAKEDOWNS_FILE)
+    by_kommun = {path.stem: read_json(path) for path in sorted((data_dir / "forslag").glob("*.json"))}
+    keys = {f"{kommun_id}/{f['id']}" for kommun_id, forslag in by_kommun.items() for f in forslag}
+    unknown = sorted(taken_down - keys)
+    if unknown:
+        sys.exit(f"Takedowns that match no Förslag: {unknown}; the export stopped. Fix the key, or remove the row if its Kommun has left data/.")
     if out_dir.exists():
         shutil.rmtree(out_dir)
     no_body = set()
-    for path in sorted((data_dir / "forslag").glob("*.json")):
-        forslag = read_json(path)
-        no_body |= {f"{path.stem}/{f['id']}" for f in forslag if "ej_langre_listad" in f}
-        write_text(out_dir / "forslag" / path.name, render(public_forslag(forslag, path.stem, taken_down)))
+    for kommun_id, forslag in by_kommun.items():
+        no_body |= {f"{kommun_id}/{f['id']}" for f in forslag if "ej_langre_listad" in f}
+        write_text(out_dir / "forslag" / f"{kommun_id}.json", render(public_forslag(forslag, kommun_id, taken_down)))
     write_json(out_dir / "kommuner.json", public_kommuner(read_json(data_dir / "kommuner.json")))
     write_json(out_dir / "kommun-kontakt.json", public_contacts(read_json(data_dir / "kommun-kontakt.json")))
     write_text(out_dir / "galler.json", (data_dir / "galler.json").read_bytes().decode("utf-8"))
