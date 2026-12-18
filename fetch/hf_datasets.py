@@ -138,12 +138,13 @@ def read_takedowns(path: Path) -> dict[str, tuple[int, bool]]:
     """
     if not path.is_file():
         return {}
+    rows = {}
     with path.open(encoding="utf-8-sig", newline="") as f:
-        # The header is line 1, so the first row is line 2.
-        rows = {
-            (row.get("key") or "").strip(): (n, (row.get("gone") or "").strip().lower() == "ja")
-            for n, row in enumerate(csv.DictReader(f), start=2)
-        }
+        reader = csv.DictReader(f)
+        for row in reader:
+            # line_num is the file's line, after blank lines and quoted
+            # fields that span lines, so the message points at the right row.
+            rows[(row.get("key") or "").strip()] = (reader.line_num, (row.get("gone") or "").strip().lower() == "ja")
     bad = sorted(n for k, (n, _) in rows.items() if not TAKEDOWN_KEY.fullmatch(k))
     if bad:
         sys.exit(f"{path.name}: lines {bad} are not <kommun-id>/<id>; the export stopped.")
