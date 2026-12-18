@@ -1,6 +1,9 @@
 ---
 license: other
 license_name: mixed
+# Off: the viewer keeps converted copies on a branch of its own, which could
+# still serve a body the nightly export has since left out.
+viewer: false
 language:
   - sv
 pretty_name: E-förslag från svenska kommuner

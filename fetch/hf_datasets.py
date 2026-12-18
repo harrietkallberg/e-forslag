@@ -24,8 +24,10 @@ download records the dataset commit it fetched, and upload refuses to write
 unless that is still the dataset's latest commit, so an old data/ can't undo
 a change made since. Download again and redo the change if it refuses.
 
-A Förslag taken down on request is listed in fetch/takedowns.csv by its key,
-<kommun-id>/<id>; the export leaves it and its readings out.
+A Förslag taken down on request is listed in data/takedowns.csv, in the
+private dataset, by its key, <kommun-id>/<id>, with the date it was asked
+for; the export leaves it and its readings out. Kept private, so the list
+doesn't tell anyone who asked. To add one: download, add the row, upload.
 """
 
 from __future__ import annotations
@@ -49,7 +51,7 @@ PUBLIC_DATASET = os.environ.get("HF_PUBLIC_DATASET", "harrietkallberg/e-forslag"
 DATA_DIR = REPO_ROOT / "data"
 PUBLIC_DIR = REPO_ROOT / "build" / "public-dataset"
 CARD_PATH = Path(__file__).resolve().parent / "dataset-card.md"
-TAKEDOWNS_PATH = Path(__file__).resolve().parent / "takedowns.csv"
+TAKEDOWNS_FILE = "takedowns.csv"
 # The dataset commit data/ was downloaded at; kept out of the upload.
 REVISION_FILE = ".hf-revision"
 RESEARCH_DIR = REPO_ROOT / "docs" / "research"
@@ -89,10 +91,10 @@ EMAIL = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
 PHONE = re.compile(
     r"(?<![\d+])(?:(?:\+46|0046)[ \t]*-?[ \t]*(?:\(0\)[ \t]*)?|\(0|0)[1-9](?:\)?[ \t]*-?[ \t]*\d){7,8}(?!\d)"
 )
-# YYMMDD-NNNN or YYYYMMDDNNNN, with a real month and day. Run after PHONE:
+# YYMMDD-NNNN, YYMMDD NNNN or YYYYMMDDNNNN, with a real month and day. Run after PHONE:
 # a 10-digit number starting with 0 is masked as a phone number either way.
 PERSONNUMMER = re.compile(
-    r"(?<!\d)(?:19|20)?\d{2}(?:0[1-9]|1[0-2])(?:0[1-9]|[12]\d|3[01])[-+]?\d{4}(?!\d)"
+    r"(?<!\d)(?:19|20)?\d{2}(?:0[1-9]|1[0-2])(?:0[1-9]|[12]\d|3[01])[-+ ]?\d{4}(?!\d)"
 )
 
 # Fields that point to where things are at the Kommun (#167: no links in the export).
@@ -120,7 +122,10 @@ def drop_links(text: str | None) -> str | None:
     return None if text is None else LINK.sub(LINK_MASK, text)
 
 
-def load_takedowns(path: Path = TAKEDOWNS_PATH) -> set[str]:
+def load_takedowns(path: Path) -> set[str]:
+    # No file yet means no takedowns; the first one creates it.
+    if not path.is_file():
+        return set()
     with path.open(encoding="utf-8", newline="") as f:
         return {row["key"] for row in csv.DictReader(f)}
 
@@ -192,7 +197,7 @@ def export(
     taken_down: set[str] | None = None,
 ) -> None:
     if taken_down is None:
-        taken_down = load_takedowns()
+        taken_down = load_takedowns(data_dir / TAKEDOWNS_FILE)
     if out_dir.exists():
         shutil.rmtree(out_dir)
     no_body = set()
