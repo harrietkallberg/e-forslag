@@ -478,7 +478,7 @@ def certainty_by_municipality(df: pd.DataFrame) -> pd.DataFrame:
 
 
 def certainty_footnote(df: pd.DataFrame, min_n: int = 30) -> str:
-    """Section 3's finding, in Swedish: how much of the material we can map,
+    """Appendix C's finding, in Swedish: how much of the material we can map,
     and how much that differs between municipalities. The extremes are taken
     among municipalities with at least `min_n` arkiverade proposals."""
     counts = certainty_counts(df)
@@ -627,7 +627,7 @@ def scenarios(df: pd.DataFrame, leave_out: str | None = None) -> pd.DataFrame:
 
 
 def scenario_footnote(df: pd.DataFrame, check: str = "Göteborg", top: int = 3) -> str:
-    """Section 4's finding, in Swedish: how many got a ja in each case, the
+    """Appendix D's finding, in Swedish: how many got a ja in each case, the
     middle case without `check` in its base, and the labels that leave most
     of the ja open."""
     table = scenarios(df)
@@ -710,7 +710,7 @@ def vocabulary_footnote(df: pd.DataFrame, as_of: date) -> str:
 
 
 def material_footnote(df: pd.DataFrame, since: int = 2024) -> str:
-    """Section 1's finding, in Swedish: how young and uneven the material is."""
+    """Appendix A's finding, in Swedish: how young and uneven the material is."""
     first = df.dropna(subset=["year"]).groupby("municipality")["year"].min()
     per = df["municipality"].value_counts()
     return (
@@ -722,7 +722,7 @@ def material_footnote(df: pd.DataFrame, since: int = 2024) -> str:
 
 
 def bunching_footnote(shares: pd.DataFrame) -> str:
-    """Section 2's finding, in Swedish: proposals bunch just over the threshold.
+    """Appendix B's finding, in Swedish: proposals bunch just over the threshold.
     Needs `share_of_threshold`'s `share` and `threshold_kind` columns."""
     parts = []
     for kind in ("verifierad", "uppskattad"):
@@ -857,7 +857,7 @@ def wilson(k: int, n: int, z: float = 1.96) -> tuple[float, float]:
 
 
 def threshold_population(df: pd.DataFrame) -> tuple[pd.DataFrame, dict[str, int]]:
-    """Section 2's population, graded: arkiverade proposals with a Tröskel and
+    """Appendix B's population, graded: arkiverade proposals with a Tröskel and
     known votes, with `reached` (votes ≥ Tröskel)."""
     closed = _closed(df)
     shares, left_out = share_of_threshold(closed)
@@ -917,7 +917,7 @@ def profile(df: pd.DataFrame, chosen: pd.Series, columns=("area", "cost", "time"
 
 
 def topics_footnote(df: pd.DataFrame, top: int = 3) -> str:
-    """Section 6's finding, in Swedish: what the proposals are about."""
+    """Del 1's first finding, in Swedish, in the page's words: what the proposals are about."""
     graded = df[df["graded"]]
     areas = _most_first(graded["area"].value_counts())
     words = keyword_counts(graded)
@@ -926,12 +926,12 @@ def topics_footnote(df: pd.DataFrame, top: int = 3) -> str:
     listed = ", ".join(f"{w} ({n})" for w, n in words.iloc[:5].items())
     return (
         f"{names} står för {_pct(int(big.sum()), len(graded))} av de {len(graded)} förslagen. "
-        f"Under de breda områdena handlar de oftast om {listed}."
+        f"Inom ämnena handlar de oftast om {listed}."
     )
 
 
 def feasibility_footnote(df: pd.DataFrame) -> str:
-    """Section 7's finding, in Swedish: how feasible the proposals look to us."""
+    """Del 2's finding on the three grades, in Swedish: how feasible the proposals look to us."""
     graded = df[df["graded"]]
     n = len(graded)
     count = lambda column, values: int(graded[column].isin(values).sum())
@@ -951,26 +951,26 @@ def body_kind_top(df: pd.DataFrame) -> str:
 
 
 def threshold_footnote(pop: pd.DataFrame, min_n: int = 100) -> str:
-    """Section 8's finding, in Swedish: which proposals reach the Tröskel."""
+    """Del 2's fördjupning, in Swedish, in the page's words: which proposals reach the röstgräns."""
     overall = _pct(int(pop["reached"].sum()), len(pop))
     cost = pass_rates(pop, "cost")
     areas = pass_rates(pop, "area", min_n)
     cheap, dear = cost.loc["under 100 tkr"], cost.loc["över 10 Mkr"]
     top, bottom = areas.index[0], areas.index[-1]
     return (
-        f"{overall} av {len(pop)} förslag når Tröskeln. Det skiljer lite på kostnad: av dem som "
+        f"{overall} av {len(pop)} förslag når röstgränsen. Det skiljer lite på kostnad: av dem som "
         f"bedöms kosta under 100 tkr når {_share(cheap['rate'])}, av dem över 10 Mkr {_share(dear['rate'])}. "
         if abs(cheap["rate"] - dear["rate"]) < 0.05 else
-        f"{overall} av {len(pop)} förslag når Tröskeln. Av dem som bedöms kosta under 100 tkr når "
+        f"{overall} av {len(pop)} förslag når röstgränsen. Av dem som bedöms kosta under 100 tkr når "
         f"{_share(cheap['rate'])}, av dem över 10 Mkr {_share(dear['rate'])}. "
     ) + (
-        f"Mellan områdena går andelen från {_share(areas.loc[top, 'rate'])} ({top}) till "
-        f"{_share(areas.loc[bottom, 'rate'])} ({bottom}), bland områden med minst {min_n} förslag."
+        f"Mellan ämnena går andelen från {_share(areas.loc[top, 'rate'])} ({top}) till "
+        f"{_share(areas.loc[bottom, 'rate'])} ({bottom}), bland ämnen med minst {min_n} förslag."
     )
 
 
 def decision_footnote(dec: pd.DataFrame) -> str:
-    """Section 9's finding, in Swedish: what the proposals with a known beslut were."""
+    """Appendix F's finding, in Swedish: what the proposals with a known beslut were."""
     n = len(dec)
     yes = dec["outcome"].isin(["ja", "delvis"])
     by_authority = dec.groupby("authority")["outcome"].apply(lambda s: s.isin(["ja", "delvis"]).mean())
@@ -998,4 +998,400 @@ def decision_footnote(dec: pd.DataFrame) -> str:
     return text + (
         f" De {len(sure)} som säkert fick ja ligger till {inside} inom kommunens rådighet, "
         f"och {cheap} bedöms kosta under 1 Mkr."
+    )
+
+
+# --- the statistics page: its groupings and figures ------------------------------
+#
+# site/index.html shows these readings in its own words, grouped as
+# fetch/build_stats.py and site/statistics.js group them. The functions below
+# repeat those groupings, so the notebook shows the page's numbers and checks
+# them. test_stats.py compares `page_reading`, `outcome_group` and `reach` with
+# fetch/build_stats.py; `feasibility_level` repeats FEASIBILITY.of in
+# site/statistics.js, which has no Python twin to test against.
+#
+# The page's population is every arkiverad Förslag (build_stats skips an open
+# vote). A Förslag whose Etikett we have not read yet is kept apart, never
+# counted as clear or unclear.
+
+# What a single Tillstånd is called on the page.
+PAGE_WORDS = {
+    "beslut:ja": "Beviljat",
+    "beslut:delvis": "Beviljat delvis",
+    "beslut:nej": "Avslag",
+    "beredning": "Under beredning",
+    "stoppad:röster": "Stoppat: för få röster",
+    "stoppad:avvisat": "Stoppat: avvisat",
+    "stoppad:fel_kanal": "Stoppat: fel kanal",
+}
+# The eight words of Del 4, in the order of the process.
+EIGHT_WORDS = ("Röstning", "Stoppat: avvisat", "Stoppat: fel kanal", "Stoppat: för få röster",
+               "Under beredning", "Beviljat", "Beviljat delvis", "Avslag")
+CLEAR_READINGS = frozenset(PAGE_WORDS.values())
+UNREAD = "Ej tolkad än"  # an Etikett not yet in label-states.csv
+NO_LABEL_READING = "Ingen etikett"
+UNKNOWN_WORD = "Går inte att avgöra"
+STOPPED_WORD = "Stoppat"
+
+
+def page_reading(states: frozenset[str]) -> str:
+    """What an Etikett says, in the page's words, from the Tillstånd it leaves
+    open (fetch/build_stats.py `reading`)."""
+    if len(states) == 1:
+        return PAGE_WORDS[next(iter(states))]
+    if states and states <= STOPPED:
+        return "Stoppat, okänt varför"
+    if states == DECIDED:
+        return "Beslutat, okänt utfall"
+    if states == DECIDED | {"beredning"}:
+        return "Vidare, okänt om avgjort"
+    return "Okänt"
+
+
+# The groups a Förslag is counted in on the page, after the votes narrow its
+# Etikett (fetch/build_stats.py OUTCOME_GROUPS, same order).
+OUTCOME_GROUPS = (
+    "Stoppat före beslut", "Beviljat", "Beviljat delvis", "Avslag", "Under beredning",
+    "Vidare, okänt om avgjort", "Beslutat, okänt utfall", "Ingen etikett", "Övrigt oklart", UNREAD,
+)
+# The four the page shows as one: Går inte att avgöra.
+UNCLEAR_GROUPS = ("Vidare, okänt om avgjort", "Beslutat, okänt utfall", "Ingen etikett", "Övrigt oklart")
+
+
+def outcome_group(states: frozenset[str], has_label: bool) -> str:
+    """The page's group for a Förslag with these narrowed Tillstånd
+    (fetch/build_stats.py `outcome_group`, by name rather than index)."""
+    if states and states <= STOPPED:
+        return "Stoppat före beslut"
+    if len(states) == 1 and next(iter(states)) in ("beslut:ja", "beslut:delvis", "beslut:nej", "beredning"):
+        return PAGE_WORDS[next(iter(states))]
+    if states == DECIDED | {"beredning"}:
+        return "Vidare, okänt om avgjort"
+    if states == DECIDED:
+        return "Beslutat, okänt utfall"
+    return "Övrigt oklart" if has_label else "Ingen etikett"
+
+
+REACH = ("nådde", "under", "okänt")
+
+
+def reach(votes, threshold) -> str:
+    """Whether a Förslag reached its Kommun's röstgräns (fetch/build_stats.py
+    `reached`): okänt with no Tröskel above zero or no vote count. Unlike
+    `narrow_by_votes`, zero votes count as under."""
+    if votes is None or pd.isna(votes) or threshold is None or pd.isna(threshold) or threshold <= 0:
+        return "okänt"
+    return "nådde" if votes >= threshold else "under"
+
+
+FEASIBILITY_LEVELS = ("Hög", "Medel", "Kräver annan aktör", "Låg", "Går inte att bedöma")
+
+
+def feasibility_level(cost, time, authority) -> str:
+    """The page's one Genomförbarhet from the three grades (FEASIBILITY.of in
+    site/statistics.js). Hög: under 100 tkr, under 1 år and inom; Kräver annan
+    aktör: as cheap and quick but not inom; Låg: över 10 Mkr, över 3 år or
+    utanför; Medel: everything between. A grade we could not judge decides first."""
+    if UNJUDGED in (cost, time, authority):
+        return "Går inte att bedöma"
+    if cost == "över 10 Mkr" or time == "över 3 år" or authority == "utanför":
+        return "Låg"
+    if cost == "under 100 tkr" and time == "under 1 år":
+        return "Hög" if authority == "inom" else "Kräver annan aktör"
+    return "Medel"
+
+
+def page_frame(df: pd.DataFrame, readings: dict[str, Reading]) -> pd.DataFrame:
+    """The page's population: every arkiverad Förslag, with the page's columns.
+
+    Needs `possible_states` and, for the grades, `add_grades`'s columns. Adds
+    `reading` (the Etikett's, before the votes), `group` (after them),
+    `reach`, `level` (Genomförbarhet, empty when not graded) and `easy`."""
+    page = _closed(df).copy()
+    unread = page["label"].map(lambda l: label_source(l, readings) == NOT_IN_TABLE)
+    page["reading"] = [
+        NO_LABEL_READING if is_empty(l) else UNREAD if u else page_reading(readings[l].states)
+        for l, u in zip(page["label"], unread)
+    ]
+    page["group"] = [
+        UNREAD if u else outcome_group(s, not is_empty(l))
+        for s, l, u in zip(page["possible_states"], page["label"], unread)
+    ]
+    page["reach"] = [reach(v, t) for v, t in zip(page["votes"], page["threshold"])]
+    if "graded" in page:
+        page["level"] = [
+            feasibility_level(c, t, a) if g else ""
+            for c, t, a, g in zip(page["cost"], page["time"], page["authority"], page["graded"])
+        ]
+        page["easy"] = page["level"] == "Hög"
+    return page
+
+
+# --- Del 1: Vad vill invånarna? ---------------------------------------------------
+
+PODIUM_MIN = 30  # a Nyckelord needs this many Förslag to be ranked nationally (NATIONAL_KEYWORD_MIN)
+
+
+def keyword_table(page: pd.DataFrame) -> pd.DataFrame:
+    """Per Nyckelord over graded arkiverade Förslag: `n`, `known` (reach not
+    okänt), `reached`, `rate` (reached ÷ known) and its usual Gäller (`area`)."""
+    words = page[page["graded"]].explode("keywords").dropna(subset=["keywords"])
+    table = words.groupby("keywords").agg(
+        n=("id", "size"),
+        known=("reach", lambda s: int((s != "okänt").sum())),
+        reached=("reach", lambda s: int((s == "nådde").sum())),
+        area=("area", lambda s: _most_first(s.value_counts()).index[0]),
+    )
+    table["rate"] = (table["reached"] / table["known"]).where(table["known"] > 0, 0.0)
+    return table.rename_axis("keyword")
+
+
+def podium(page: pd.DataFrame, by_count: bool, min_n: int = PODIUM_MIN, top: int = 3) -> pd.DataFrame:
+    """The page's podium: the `top` Nyckelord by share reaching the röstgräns
+    (among those with `min_n` known), or by number of Förslag (`min_n` in all)."""
+    table = keyword_table(page)
+    if by_count:
+        kept = table[table["n"] >= min_n]
+        return kept.sort_index().sort_values("n", ascending=False, kind="stable").iloc[:top]
+    kept = table[table["known"] >= min_n]
+    return kept.sort_index().sort_values("rate", ascending=False, kind="stable").iloc[:top]
+
+
+def podium_footnote(page: pd.DataFrame) -> str:
+    """Del 1's second finding, in Swedish: the Nyckelord people vote for are
+    not the ones most proposed."""
+    by_rate, by_count = podium(page, by_count=False), podium(page, by_count=True)
+    rate = ", ".join(f"{w} ({_share(r)})" for w, r in by_rate["rate"].items())
+    count = ", ".join(f"{w} ({n})" for w, n in by_count["n"].items())
+    table = keyword_table(page)
+    usual = ", ".join(f"{w} {_share(table.loc[w, 'rate'])}" for w in by_count.index)
+    return (
+        f"Folk röstar inte mest på de vanligaste förslagen. De nyckelord vars förslag oftast når "
+        f"röstgränsen är {rate}. Flest förslag har {count}, och av dem når {usual} röstgränsen."
+    )
+
+
+# --- Del 2: Vad kan kommunerna genomföra? -----------------------------------------
+
+ALL_AREAS = "Alla ämnen"
+
+
+def feasibility_by_area(page: pd.DataFrame) -> pd.DataFrame:
+    """Share of each Genomförbarhet level per Gäller, with every graded
+    arkiverad Förslag first as `ALL_AREAS`; `n` is the row's size."""
+    graded = page[page["graded"]]
+    table = pd.crosstab(graded["area"], graded["level"]).reindex(columns=list(FEASIBILITY_LEVELS), fill_value=0)
+    table.loc[ALL_AREAS] = table.sum()
+    n = table.sum(axis=1)
+    shares = table.div(n, axis=0)
+    shares.insert(0, "n", n)
+    first = shares.loc[[ALL_AREAS]]
+    rest = shares.drop(index=ALL_AREAS).sort_values("Hög", ascending=False)
+    return pd.concat([first, rest])
+
+
+def feasibility_level_footnote(page: pd.DataFrame) -> str:
+    """Del 2's first finding, in Swedish: how many Förslag are enkla, and how
+    that differs between Gäller."""
+    table = feasibility_by_area(page)
+    all_ = table.loc[ALL_AREAS]
+    areas = table.drop(index=ALL_AREAS)
+    top, bottom = areas.index[0], areas.index[-1]
+    return (
+        f"{_share(all_['Hög'])} av de {int(all_['n'])} förslagen har hög genomförbarhet: billiga, "
+        f"snabba och kommunens eget beslut. {_share(all_['Kräver annan aktör'])} skulle vara lika enkla "
+        f"om inte någon annan också måste besluta, och {_share(all_['Låg'])} har låg genomförbarhet. "
+        f"Ämnet spelar roll: andelen enkla går från {_share(areas.loc[top, 'Hög'])} ({top}) till "
+        f"{_share(areas.loc[bottom, 'Hög'])} ({bottom})."
+    )
+
+
+EASY_MIN = 30  # the scatter shows a Kommun with this many on each side (FEW)
+
+
+def easy_by_reach(page: pd.DataFrame, min_n: int = EASY_MIN) -> pd.DataFrame:
+    """The page's scatter: per Kommun, the share of enkla Förslag among those
+    that reached the röstgräns (`reached_easy`) and among those under it
+    (`stopped_easy`), over graded Förslag with a known reach. `shown` when
+    both sides have `min_n`; `more_stopped` when the second share is larger."""
+    graded = page[page["graded"] & (page["reach"] != "okänt")]
+    rows = {}
+    for name, group in graded.groupby("municipality"):
+        a, b = group[group["reach"] == "nådde"], group[group["reach"] == "under"]
+        rows[name] = {
+            "reached": len(a), "reached_easy": a["easy"].mean() if len(a) else 0.0,
+            "stopped": len(b), "stopped_easy": b["easy"].mean() if len(b) else 0.0,
+        }
+    table = pd.DataFrame.from_dict(rows, orient="index")
+    table["shown"] = (table["reached"] >= min_n) & (table["stopped"] >= min_n)
+    table["more_stopped"] = table["stopped_easy"] > table["reached_easy"]
+    return table.sort_values(["shown", "stopped"], ascending=False)
+
+
+def easy_footnote(page: pd.DataFrame, min_n: int = EASY_MIN) -> str:
+    """Del 2's fördjupning, in Swedish: enkla Förslag do not reach the röstgräns more often."""
+    table = easy_by_reach(page, min_n)
+    shown = table[table["shown"]]
+    known = page[page["graded"] & (page["reach"] != "okänt")]
+    easy = known[known["easy"]]
+    return (
+        f"I {int(shown['more_stopped'].sum())} av {len(shown)} kommuner (med minst {min_n} förslag på "
+        f"varje sida) är de enkla förslagen vanligare bland dem som stoppades än bland dem som nådde "
+        f"röstgränsen. I hela landet når {_pct(int((easy['reach'] == 'nådde').sum()), len(easy))} av de "
+        f"enkla förslagen röstgränsen, mot {_pct(int((known['reach'] == 'nådde').sum()), len(known))} av alla."
+    )
+
+
+# --- Del 3: Hur gick det för förslagen? -------------------------------------------
+
+RING = ("Beviljat", "Beviljat delvis", "Avslag", "Under beredning", UNKNOWN_WORD, STOPPED_WORD)
+
+
+def outcome_ring(page: pd.DataFrame, reached_only: bool = True, with_pending: bool = False) -> pd.Series:
+    """The page's outcome ring: Förslag per segment, leaving out unread
+    Etiketter and, as the page does at its start, those under the röstgräns
+    and those Under beredning. The four unclear groups are one segment."""
+    rows = page[page["group"] != UNREAD]
+    if reached_only:
+        rows = rows[rows["reach"] == "nådde"]
+    if not with_pending:
+        rows = rows[rows["group"] != "Under beredning"]
+    segment = rows["group"].replace({g: UNKNOWN_WORD for g in UNCLEAR_GROUPS}).replace(
+        {"Stoppat före beslut": STOPPED_WORD})
+    counts = segment.value_counts().reindex(RING, fill_value=0)
+    return counts if with_pending else counts.drop("Under beredning")
+
+
+def outcome_ring_by_municipality(page: pd.DataFrame, reached_only: bool = True) -> pd.DataFrame:
+    """The ring per Kommun, as shares, with `n` and the unclear share first."""
+    rows = {name: outcome_ring(group, reached_only) for name, group in page.groupby("municipality")}
+    table = pd.DataFrame(rows).T
+    n = table.sum(axis=1)
+    shares = table.div(n.where(n > 0, 1), axis=0)
+    shares.insert(0, "n", n)
+    return shares.sort_values(UNKNOWN_WORD, ascending=False)
+
+
+def outcome_footnote(page: pd.DataFrame) -> str:
+    """Del 3's ring, in Swedish: how often the Etikett does not say how it went."""
+    start = outcome_ring(page)
+    every = outcome_ring(page, reached_only=False)
+    n, m = int(start.sum()), int(every.sum())
+    decided = int(start[["Beviljat", "Beviljat delvis", "Avslag"]].sum())
+    return (
+        f"Av de {n} förslag som nådde röstgränsen och inte är under beredning går det inte att avgöra "
+        f"hur det gick för {_pct(int(start[UNKNOWN_WORD]), n)}. Bara för {_pct(decided, n)} säger "
+        f"etiketten om förslaget blev beviljat, beviljat delvis eller fick avslag. Tas alla {m} förslag "
+        f"med, också de under röstgränsen, stoppades {_pct(int(every[STOPPED_WORD]), m)} före beslut."
+    )
+
+
+def label_clarity(page: pd.DataFrame) -> pd.DataFrame:
+    """Every Etikett text on an arkiverad Förslag (none and unread left out),
+    with its page reading, whether that is clear, and its Förslag and Kommuner."""
+    named = page[(page["reading"] != NO_LABEL_READING) & (page["reading"] != UNREAD)]
+    table = named.groupby("label").agg(reading=("reading", "first"), proposals=("id", "size"),
+                                       municipalities=("municipality", "nunique"))
+    table["clear"] = table["reading"].isin(CLEAR_READINGS)
+    return table.sort_values(["proposals", "municipalities"], ascending=False)
+
+
+def label_clarity_by_municipality(page: pd.DataFrame) -> pd.DataFrame:
+    """Per Kommun, as the page's label check: its Etiketter, how many are
+    clear, and how many are unread (shown apart)."""
+    labelled = page[page["reading"] != NO_LABEL_READING]
+    table = labelled.groupby("municipality").agg(
+        labels=("label", "nunique"),
+        clear=("label", lambda s: s[labelled.loc[s.index, "reading"].isin(CLEAR_READINGS)].nunique()),
+        unread=("label", lambda s: s[labelled.loc[s.index, "reading"] == UNREAD].nunique()),
+    )
+    table["read"] = table["labels"] - table["unread"]
+    table["clear_share"] = table["clear"] / table["read"].where(table["read"] > 0, 1)
+    return table.sort_values(["clear_share", "read"], ascending=[True, False])
+
+
+def clarity_footnote(page: pd.DataFrame) -> str:
+    """The intro's and Del 3's count, in Swedish: how many ways the Kommuner
+    describe the outcome, and how many of them are clear."""
+    table = label_clarity(page)
+    clear = int(table["clear"].sum())
+    by_m = label_clarity_by_municipality(page)
+    whole = by_m[(by_m["read"] > 0) & (by_m["clear"] == by_m["read"])]
+    return (
+        f"Kommunerna beskriver utfallet med {len(table)} olika etiketter. {clear} av dem är tydliga "
+        f"och {len(table) - clear} så otydliga att vi inte förstår vad som menas. "
+        f"{len(whole)} av {len(by_m)} kommuner har bara tydliga etiketter."
+    )
+
+
+def funnel(page: pd.DataFrame) -> pd.DataFrame:
+    """The page's label funnel: per group of readings, its Etiketter and its
+    Förslag, by the Etikett alone (before the votes). Unread Etiketter are left
+    out; Förslag without an Etikett count under Går inte att avgöra."""
+    rows = page[page["reading"] != UNREAD]
+    bins = rows["reading"].map(lambda r: r if r in ("Beviljat", "Beviljat delvis", "Avslag", "Under beredning")
+                               else STOPPED_WORD if r.startswith("Stoppat") else UNKNOWN_WORD)
+    order = ["Beviljat", "Beviljat delvis", "Avslag", "Under beredning", STOPPED_WORD, UNKNOWN_WORD]
+    labelled = rows["reading"] != NO_LABEL_READING
+    table = pd.DataFrame({
+        "labels": rows[labelled].groupby(bins[labelled])["label"].nunique(),
+        "proposals": rows.groupby(bins).size(),
+    }).reindex(order).fillna(0).astype(int)
+    table["share"] = table["proposals"] / table["proposals"].sum()
+    return table
+
+
+def unanswered(page: pd.DataFrame) -> pd.Series:
+    """The numbers behind the page's questions we cannot answer, for the
+    whole country. `done` leaves out Förslag under beredning and unread ones,
+    as the page's best and worst case does."""
+    done = page[(page["group"] != "Under beredning") & (page["group"] != UNREAD)]
+    reached = done[done["reach"] == "nådde"]
+    unclear = done["group"].isin(UNCLEAR_GROUPS)
+    granted = done["group"].isin(["Beviljat", "Beviljat delvis"])
+    labels = label_clarity(page)
+    of = lambda reading: labels[labels["reading"] == reading]
+    return pd.Series({
+        "reached, label says how it went": _pct(int((~reached["group"].isin(UNCLEAR_GROUPS)).sum()), len(reached)),
+        "reached, label does not say": _pct(int(reached["group"].isin(UNCLEAR_GROUPS).sum()), len(reached)),
+        "beviljat as the labels say": _pct(int(granted.sum()), len(done)),
+        "beviljat if every unclear label meant beviljat": _pct(int((granted | unclear).sum()), len(done)),
+        "proposals without a label": int((page["reading"] == NO_LABEL_READING).sum()),
+        "labels for stopped, unknown why": len(of("Stoppat, okänt varför")),
+        "labels meaning för få röster": len(of("Stoppat: för få röster")),
+        "labels for avvisat": len(of("Stoppat: avvisat")),
+        "proposals vidare, unknown if decided": int(of("Vidare, okänt om avgjort")["proposals"].sum()),
+        "proposals decided, unknown outcome": int(of("Beslutat, okänt utfall")["proposals"].sum()),
+    })
+
+
+# --- Del 4: åtta ord -----------------------------------------------------------------
+
+WORD_STATES = {word: frozenset({state}) for state, word in PAGE_WORDS.items()}
+
+
+def eight_words(df: pd.DataFrame) -> pd.DataFrame:
+    """Del 4's words over every Förslag today: how many are surely in each
+    (`at_least`) and how many may be (`at_most`). Röstning is the aktiva;
+    an arkiverad Förslag whose Etikett leaves more than one word open is also
+    counted once under Går inte att avgöra."""
+    closed = _closed(df)
+    rows = {"Röstning": {"at_least": len(df) - len(closed), "at_most": len(df) - len(closed)}}
+    for word in EIGHT_WORDS[1:]:
+        low, high = bounds(closed["possible_states"], WORD_STATES[word])
+        rows[word] = {"at_least": low, "at_most": high}
+    unknown = int((closed["possible_states"].map(len) != 1).sum())
+    rows[UNKNOWN_WORD] = {"at_least": unknown, "at_most": unknown}
+    return pd.DataFrame.from_dict(rows, orient="index")
+
+
+def eight_words_footnote(df: pd.DataFrame) -> str:
+    """Del 4's finding, in Swedish: how much of the material the eight words cover today."""
+    words = eight_words(df)
+    n = len(_closed(df))
+    sure = int(words.loc[list(EIGHT_WORDS[1:]), "at_least"].sum())
+    return (
+        f"Av {n} avslutade förslag kan vi i dag placera {sure} ({_pct(sure, n)}) i exakt ett av de åtta "
+        f"orden. För resten, {_pct(n - sure, n)}, lämnar etiketten flera öppna. Med samma åtta ord i alla "
+        f"kommuner skulle varje förslag ha ett."
     )

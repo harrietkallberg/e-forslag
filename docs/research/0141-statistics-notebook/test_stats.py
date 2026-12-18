@@ -1,4 +1,7 @@
+import importlib.util
+import itertools
 import json
+import sys
 from datetime import date
 
 import pandas as pd
@@ -732,7 +735,7 @@ def test_the_topics_footnote():
                        "keywords": [("lekplats",), ("lekplats", "park"), ("park",), ("bro",), ("bro",)]})
 
     assert stats.topics_footnote(df) == (
-        "A, B och C står för 80 % av de 5 förslagen. Under de breda områdena handlar de oftast om "
+        "A, B och C står för 80 % av de 5 förslagen. Inom ämnena handlar de oftast om "
         "bro (2), lekplats (2), park (2).")
 
 
@@ -758,8 +761,8 @@ def test_the_threshold_footnote():
     })
 
     assert stats.threshold_footnote(pop, min_n=4) == (
-        "38 % av 8 förslag når Tröskeln. Av dem som bedöms kosta under 100 tkr når 75 %, av dem "
-        "över 10 Mkr 0 %. Mellan områdena går andelen från 50 % (X) till 25 % (Y), bland områden "
+        "38 % av 8 förslag når röstgränsen. Av dem som bedöms kosta under 100 tkr når 75 %, av dem "
+        "över 10 Mkr 0 %. Mellan ämnena går andelen från 50 % (X) till 25 % (Y), bland ämnen "
         "med minst 4 förslag.")
 
 
@@ -776,3 +779,197 @@ def test_the_decision_footnote():
         "också behövs. "
         "De 1 som säkert fick ja ligger till 100 % inom kommunens rådighet, och 100 % bedöms kosta "
         "under 1 Mkr.")
+
+
+# --- the statistics page: its groupings, checked against fetch/build_stats.py ------
+
+
+def _build_stats():
+    """fetch/build_stats.py, the page's build, imported from its own folder."""
+    fetch = stats.REPO_ROOT / "fetch"
+    if str(fetch) not in sys.path:
+        sys.path.insert(0, str(fetch))
+    spec = importlib.util.spec_from_file_location("build_stats", fetch / "build_stats.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def _every_set_after_the_vote():
+    states = sorted(stats.AFTER_VOTE)
+    for k in range(len(states) + 1):
+        for combo in itertools.combinations(states, k):
+            yield frozenset(combo)
+
+
+def test_page_reading_and_outcome_group_match_the_pages_build_for_every_set_of_states():
+    build = _build_stats()
+    assert stats.OUTCOME_GROUPS == build.OUTCOME_GROUPS
+    for states in _every_set_after_the_vote():
+        if states:
+            assert stats.page_reading(states) == build.reading(states), states
+        for has_label in (True, False):
+            assert stats.outcome_group(states, has_label) == build.OUTCOME_GROUPS[
+                build.outcome_group(states, has_label)], (states, has_label)
+
+
+def test_reach_matches_the_pages_build():
+    build = _build_stats()
+    names = {build.REACHED: "nådde", build.NOT_REACHED: "under", build.UNKNOWN: "okänt"}
+    for votes, threshold in [(0, 50), (49, 50), (50, 50), (51, 50), (None, 50), (10, None), (10, 0), (10, -1)]:
+        assert stats.reach(votes, threshold) == names[build.reached(votes, threshold)], (votes, threshold)
+    assert stats.reach(float("nan"), 50.0) == "okänt"
+
+
+def test_the_page_words_match_the_pages_build():
+    build = _build_stats()
+    assert stats.PAGE_WORDS == build._SINGLE_READINGS
+
+
+@pytest.mark.parametrize("cost, time, authority, level", [
+    ("under 100 tkr", "under 1 år", "inom", "Hög"),
+    ("under 100 tkr", "under 1 år", "delvis", "Kräver annan aktör"),
+    ("under 100 tkr", "under 1 år", "utanför", "Låg"),
+    ("100 tkr–1 Mkr", "under 1 år", "inom", "Medel"),
+    ("under 100 tkr", "1–3 år", "delvis", "Medel"),
+    ("över 10 Mkr", "under 1 år", "inom", "Låg"),
+    ("1–10 Mkr", "över 3 år", "inom", "Låg"),
+    ("över 10 Mkr", "kan inte bedömas", "inom", "Går inte att bedöma"),
+    ("under 100 tkr", "under 1 år", "kan inte bedömas", "Går inte att bedöma"),
+])
+def test_feasibility_level_follows_the_pages_rule(cost, time, authority, level):
+    assert stats.feasibility_level(cost, time, authority) == level
+
+
+def page_rows(rows):
+    """Arkiverade Förslag as `page_frame` returns them, with only the columns a test needs."""
+    defaults = {"municipality": "A", "id": "1", "label": "x", "reading": "Avslag", "group": "Avslag",
+                "reach": "nådde", "graded": True, "area": "Trafik", "keywords": (), "easy": False,
+                "possible_states": frozenset({"beslut:nej"}), "voting_open": False}
+    return pd.DataFrame([{**defaults, "id": str(i), **row} for i, row in enumerate(rows)])
+
+
+def test_page_frame_reads_the_etikett_before_the_votes_and_groups_after_them():
+    readings = {"Ej aktuell": stats.Reading(frozenset({"stoppad:röster", "beslut:nej"}), "", True)}
+    df = pd.DataFrame({
+        "label": ["Ej aktuell", "Ej aktuell", None, "Nytt"],
+        "voting_open": [False, False, False, False],
+        "possible_states": [frozenset({"stoppad:röster"}), frozenset({"beslut:nej"}),
+                            stats.AFTER_VOTE, stats.AFTER_VOTE],
+        "votes": [5.0, 80.0, 10.0, 10.0], "threshold": [50.0, 50.0, None, 50.0],
+        "graded": [True, True, False, True],
+        "cost": ["under 100 tkr", "över 10 Mkr", None, "under 100 tkr"],
+        "time": ["under 1 år", "under 1 år", None, "under 1 år"],
+        "authority": ["inom", "inom", None, "inom"],
+    })
+
+    page = stats.page_frame(df, readings)
+
+    assert list(page["reading"]) == ["Okänt", "Okänt", "Ingen etikett", "Ej tolkad än"]
+    assert list(page["group"]) == ["Stoppat före beslut", "Avslag", "Ingen etikett", "Ej tolkad än"]
+    assert list(page["reach"]) == ["under", "nådde", "okänt", "under"]
+    assert list(page["level"]) == ["Hög", "Låg", "", "Hög"]
+
+
+def test_page_frame_leaves_out_open_votes():
+    df = pd.DataFrame({"label": [None, None], "voting_open": [True, False],
+                       "possible_states": [frozenset({"röstning"}), stats.AFTER_VOTE],
+                       "votes": [1.0, 1.0], "threshold": [5.0, 5.0]})
+
+    assert len(stats.page_frame(df, {})) == 1
+
+
+def test_outcome_ring_starts_with_what_reached_the_threshold_and_leaves_out_beredning_and_unread():
+    page = page_rows([
+        {"group": "Beviljat"}, {"group": "Avslag"}, {"group": "Beslutat, okänt utfall"},
+        {"group": "Ingen etikett"}, {"group": "Under beredning"}, {"group": "Ej tolkad än"},
+        {"group": "Stoppat före beslut", "reach": "under"}, {"group": "Avslag", "reach": "okänt"},
+    ])
+
+    start = stats.outcome_ring(page)
+    every = stats.outcome_ring(page, reached_only=False, with_pending=True)
+
+    assert start.to_dict() == {"Beviljat": 1, "Beviljat delvis": 0, "Avslag": 1,
+                               "Går inte att avgöra": 2, "Stoppat": 0}
+    assert every.to_dict() == {"Beviljat": 1, "Beviljat delvis": 0, "Avslag": 2, "Under beredning": 1,
+                               "Går inte att avgöra": 2, "Stoppat": 1}
+
+
+def test_podium_ranks_by_share_among_known_reach_or_by_count():
+    rows = ([{"keywords": ("bad",), "reach": "nådde"}] * 2 + [{"keywords": ("bad",), "reach": "under"}] * 2
+            + [{"keywords": ("bänk",), "reach": "nådde"}] * 3 + [{"keywords": ("bänk",), "reach": "okänt"}] * 2
+            + [{"keywords": ("cykel", "bad"), "reach": "under"}] * 5)
+    page = page_rows(rows)
+
+    by_rate = stats.podium(page, by_count=False, min_n=3, top=3)
+    by_count = stats.podium(page, by_count=True, min_n=5, top=3)
+
+    assert list(by_rate.index) == ["bänk", "bad", "cykel"]
+    assert by_rate.loc["bad", "rate"] == pytest.approx(2 / 9)
+    assert list(by_count.index) == ["bad", "bänk", "cykel"]
+    assert by_count.loc["bänk", "known"] == 3
+
+
+def test_easy_by_reach_compares_the_share_of_easy_proposals_on_each_side():
+    rows = ([{"municipality": "A", "reach": "nådde", "easy": e} for e in (True, False, False, False)]
+            + [{"municipality": "A", "reach": "under", "easy": e} for e in (True, True, False, False)]
+            + [{"municipality": "B", "reach": "nådde", "easy": True}, {"municipality": "B", "reach": "okänt", "easy": True}])
+    table = stats.easy_by_reach(page_rows(rows), min_n=2)
+
+    assert table.loc["A", "reached_easy"] == 0.25
+    assert table.loc["A", "stopped_easy"] == 0.5
+    assert bool(table.loc["A", "more_stopped"]) and bool(table.loc["A", "shown"])
+    assert not bool(table.loc["B", "shown"])
+
+
+def test_label_clarity_counts_named_etiketter_and_leaves_out_none_and_unread():
+    page = page_rows([
+        {"label": "Avslag", "reading": "Avslag", "municipality": "A"},
+        {"label": "Avslag", "reading": "Avslag", "municipality": "B"},
+        {"label": "Avslutad", "reading": "Okänt", "municipality": "A"},
+        {"label": None, "reading": "Ingen etikett"},
+        {"label": "Nytt", "reading": "Ej tolkad än", "municipality": "B"},
+    ])
+
+    table = stats.label_clarity(page)
+    by_m = stats.label_clarity_by_municipality(page)
+
+    assert list(table.index) == ["Avslag", "Avslutad"]
+    assert list(table["clear"]) == [True, False]
+    assert table.loc["Avslag", "municipalities"] == 2
+    assert by_m.loc["A", ["labels", "clear", "unread", "read"]].tolist() == [2, 1, 0, 2]
+    assert by_m.loc["B", ["labels", "clear", "unread", "read"]].tolist() == [2, 1, 1, 1]
+
+
+def test_funnel_groups_readings_and_counts_no_label_as_unknown():
+    page = page_rows([
+        {"label": "Avslag", "reading": "Avslag"},
+        {"label": "Ej", "reading": "Stoppat: för få röster"},
+        {"label": "Stängd", "reading": "Stoppat, okänt varför"},
+        {"label": "Avslutad", "reading": "Okänt"},
+        {"label": None, "reading": "Ingen etikett"},
+        {"label": "Nytt", "reading": "Ej tolkad än"},
+    ])
+
+    table = stats.funnel(page)
+
+    assert table["labels"].to_dict() == {"Beviljat": 0, "Beviljat delvis": 0, "Avslag": 1, "Under beredning": 0,
+                                         "Stoppat": 2, "Går inte att avgöra": 1}
+    assert table.loc["Går inte att avgöra", "proposals"] == 2
+    assert table["proposals"].sum() == 5
+
+
+def test_eight_words_counts_aktiva_as_rostning_and_the_rest_as_ranges():
+    df = pd.DataFrame({
+        "voting_open": [True, False, False, False],
+        "possible_states": [frozenset({"röstning"}), frozenset({"beslut:ja"}),
+                            frozenset({"beslut:ja", "beslut:nej"}), frozenset({"stoppad:röster"})],
+    })
+
+    words = stats.eight_words(df)
+
+    assert words.loc["Röstning"].tolist() == [1, 1]
+    assert words.loc["Beviljat"].tolist() == [1, 2]
+    assert words.loc["Avslag"].tolist() == [0, 1]
+    assert words.loc["Stoppat: för få röster"].tolist() == [1, 1]
+    assert words.loc["Går inte att avgöra"].tolist() == [1, 1]
