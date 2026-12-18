@@ -28,7 +28,7 @@ A Förslag taken down on request is listed in data/takedowns.csv, in the
 private dataset, by its key, <kommun-id>/<id>, with the date it was asked
 for; the export leaves it and its readings out. Kept private, so the list
 doesn't tell anyone who asked. To add one: download, add the row, upload.
-Never remove a row: a reading in docs/research/ may still hold its key.
+Remove a row only when the export says nothing holds its key any more.
 """
 
 from __future__ import annotations
@@ -126,19 +126,28 @@ def drop_links(text: str | None) -> str | None:
 TAKEDOWN_KEY = re.compile(r"[\w-]+/[^/\s]+")
 
 
-def load_takedowns(path: Path) -> set[str]:
-    # No file yet means no takedowns; the first one creates it. The file is
-    # edited by hand, so a BOM (Excel) and spaces around a key are allowed,
-    # but a key that isn't <kommun-id>/<id> stops the export: a takedown that
-    # silently matched nothing would publish the Förslag again.
+def read_takedowns(path: Path) -> dict[str, int]:
+    """Each takedown key with its line in the file.
+
+    No file yet means no takedowns; the first one creates it. The file is
+    edited by hand, so a BOM (Excel) and spaces around a key are allowed, but
+    a key that isn't <kommun-id>/<id> stops the export. Messages name lines,
+    never keys: the export runs in public logs, and the list is private so no
+    one can tell who asked.
+    """
     if not path.is_file():
-        return set()
+        return {}
     with path.open(encoding="utf-8-sig", newline="") as f:
-        keys = {(row.get("key") or "").strip() for row in csv.DictReader(f)}
-    bad = sorted(k for k in keys if not TAKEDOWN_KEY.fullmatch(k))
+        # The header is line 1, so the first row is line 2.
+        lines = {(row.get("key") or "").strip(): n for n, row in enumerate(csv.DictReader(f), start=2)}
+    bad = sorted(n for k, n in lines.items() if not TAKEDOWN_KEY.fullmatch(k))
     if bad:
-        sys.exit(f"{path}: keys must be <kommun-id>/<id>, got {bad}; the export stopped.")
-    return keys
+        sys.exit(f"{path.name}: lines {bad} are not <kommun-id>/<id>; the export stopped.")
+    return lines
+
+
+def load_takedowns(path: Path) -> set[str]:
+    return set(read_takedowns(path))
 
 
 def public_forslag(forslag: list[dict], kommun_id: str = "", taken_down: set[str] = frozenset()) -> list[dict]:
@@ -204,25 +213,28 @@ def reading_keys(text: str) -> set[str]:
     return {row["key"] for row in csv.DictReader(io.StringIO(text)) if row.get("key")}
 
 
-def check_takedowns(taken_down: set[str], by_kommun: dict[str, list[dict]], reading_texts) -> None:
-    """Stop on a takedown that is surely a typo; let a stale one pass.
+def check_takedowns(
+    taken_down: set[str], by_kommun: dict[str, list[dict]], reading_texts, lines: dict[str, int] | None = None
+) -> None:
+    """Stop the export on a takedown key that nothing holds.
 
-    A key is known if a Förslag or a reading row has it; a known key is left
-    out wherever it appears. An unknown key whose Kommun still has a file is a
-    typo, and the Förslag it meant would be published, so the export stops. An
-    unknown key whose Kommun has left data/ matches nothing that is published;
-    it only gets a warning, so one stale row can't hold back later takedowns.
-    Never remove a takedown row: a reading may still hold its key.
+    A key is held if a Förslag or a reading row has it, and is then left out
+    wherever it appears. A key nothing holds is either a typo, in the Kommun
+    or the id, and the Förslag it meant would be published, or a Förslag gone
+    from everywhere, whose row can then be removed. The export can't tell them
+    apart, so it stops either way. Remove a row only then: while a reading
+    still holds its key, the row keeps that reading out.
     """
-    known = {f"{kommun_id}/{f['id']}" for kommun_id, forslag in by_kommun.items() for f in forslag}
+    held = {f"{kommun_id}/{f['id']}" for kommun_id, forslag in by_kommun.items() for f in forslag}
     for text in reading_texts:
-        known |= reading_keys(text)
-    unknown = taken_down - known
-    typos = sorted(k for k in unknown if k.split("/", 1)[0] in by_kommun)
-    if typos:
-        sys.exit(f"Takedowns that match no Förslag of their Kommun: {typos}; the export stopped. Fix the key.")
-    for key in sorted(unknown):
-        print(f"Takedown {key}: its Kommun has left data/, so nothing of it is published.", file=sys.stderr)
+        held |= reading_keys(text)
+    unheld = taken_down - held
+    if unheld:
+        where = f"lines {sorted(lines[k] for k in unheld)}" if lines else f"{len(unheld)} keys"
+        sys.exit(
+            f"{TAKEDOWNS_FILE}: {where} match no Förslag and no reading; the export stopped. "
+            "Fix a mistyped key; remove the row only if that Förslag is gone from everywhere."
+        )
 
 
 def export(
@@ -232,11 +244,13 @@ def export(
     card: Path = CARD_PATH,
     taken_down: set[str] | None = None,
 ) -> None:
+    lines = None
     if taken_down is None:
-        taken_down = load_takedowns(data_dir / TAKEDOWNS_FILE)
+        lines = read_takedowns(data_dir / TAKEDOWNS_FILE)
+        taken_down = set(lines)
     by_kommun = {path.stem: read_json(path) for path in sorted((data_dir / "forslag").glob("*.json"))}
     reading_texts = {path.name: path.read_bytes().decode("utf-8") for path in readings}
-    check_takedowns(taken_down, by_kommun, reading_texts.values())
+    check_takedowns(taken_down, by_kommun, reading_texts.values(), lines)
     if out_dir.exists():
         shutil.rmtree(out_dir)
     no_body = set()
