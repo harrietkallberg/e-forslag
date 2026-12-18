@@ -363,3 +363,17 @@ def test_a_takedown_that_matches_no_forslag_stops_the_export(tmp_path):
     with pytest.raises(SystemExit):
         export(data_dir, out_dir, readings=[], card=card, taken_down={"falun-2080/123"})
     assert not out_dir.exists()
+
+
+def test_a_takedown_whose_kommun_has_left_only_warns_and_still_drops_its_readings(tmp_path, capsys):
+    data_dir, out_dir = tmp_path / "data", tmp_path / "public"
+    write_data(data_dir)
+    reading = tmp_path / "grades.csv"
+    reading.write_text("key,short_description\nborta-1/5,Kvar i läsningen\nfalun-2080/96,Ett\n", encoding="utf-8")
+    card = tmp_path / "card.md"
+    card.write_text("x", encoding="utf-8")
+
+    export(data_dir, out_dir, readings=[reading], card=card, taken_down={"borta-1/5", "gone-2/7"})
+
+    assert (out_dir / "readings" / "grades.csv").read_text(encoding="utf-8") == "key,short_description\nfalun-2080/96,Ett\n"
+    assert "gone-2/7" in capsys.readouterr().err
