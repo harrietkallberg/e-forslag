@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<!-- PROTOTYPE, throwaway. Question: can "Bli handläggare för en stund" keep today's design
+     (three-column step tree, dropdowns, endpoint tiles) and still take less height?
+     0 = today's game as a baseline; 1–3 shrink it step by step. Switch with ?variant=0..3,
+     the bar at the bottom or ← →. Uses the real statistics.css.
+     Serve site/ (python -m http.server 8765) and open /prototype-statistik/handlaggare.html -->
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PROTOTYP: handläggarspelet</title>
+<link rel="stylesheet" href="../statistics.css">
+<style>
+  /* rules folded to one line */
+  .rshort{margin:var(--sp-1) 0 0;font-size:var(--fs-sm);color:var(--ink-soft)}
+  .rshort summary{cursor:pointer;color:var(--accent);text-decoration:underline;text-underline-offset:3px;display:inline}
+  .tcol.past .rshort{display:none}
+  /* variant 2+: card and endpoints share the top row */
+  .top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:var(--sp-5);align-items:stretch;margin:0 0 var(--sp-5)}
+  .top .pcard{margin:0;max-width:none}
+  .top .tchead{margin:0 0 var(--sp-2)!important}
+  .top .tcards{grid-template-columns:repeat(3,minmax(0,1fr));margin:0}
+  .top .tcard,.top .ocard{min-height:40px}
+  @media (max-width:820px){.top{grid-template-columns:1fr}}
+  .tcol .vvd{margin:0;border-top:0;padding-top:0}
+  .tcol .vvd summary{min-height:32px}
+  .tcol.past .vvd{display:none}
+  .tdesc.bare{margin-top:var(--sp-1-5)}
+  /* variant 3: tighter columns */
+  .tight .tcol h4{margin:var(--sp-1) 0}
+  .tight .tdesc{margin:0 0 var(--sp-2)}
+  .tight .act-lead{margin-bottom:var(--sp-4)}
+  /* switcher + readout: deliberately not part of the design */
+  #pbar{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);display:flex;align-items:center;gap:10px;background:#111;color:#fff;border-radius:999px;padding:6px 10px;font:600 14px/1 system-ui,sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.35);z-index:99}
+  #pbar button{all:unset;cursor:pointer;width:32px;height:32px;display:grid;place-items:center;border-radius:50%;background:#333}
+  #pbar button:hover{background:#555}
+  #pbar small{font-weight:400;opacity:.75}
+  .proto-note{font:13px/1.4 system-ui,sans-serif;background:#fff3c4;color:#5a4500;border:1px solid #e6cf73;border-radius:8px;padding:8px 12px;margin:16px 0}
+</style>
+</head>
+<body>
+<main>
+  <p class="proto-note"><b>PROTOTYP.</b> Dagens design, krympt steg för steg. 0 = som idag. Byt med pilarna längst ner eller ← →. Höjd just nu: <b id="hnow">–</b> px (gissa-spelet: 450 px).</p>
+  <section id="process" class="sec alt">
+    <p class="eyb">Innan vi börjar</p>
+    <div class="hrow"><h2>Så fungerar e-förslag</h2></div>
+    <p class="intro-p">Innan vi tittar på siffrorna behöver vi veta hur ett e-förslag fungerar. En invånare skickar in ett förslag, kommunen granskar det och sedan får invånarna rösta. Varje kommun har en <b>röstgräns</b>: så många röster som ett förslag måste få för att gå vidare. Når det gränsen beslutar kommunen om det ska genomföras. Prova själv.</p>
+    <div class="act" id="flowg">
+      <span class="act-ey">Testa själv</span>
+      <h3 class="act-title">Bli handläggare för en stund</h3>
+      <p class="act-lead">Du är handläggare på kommunen. Fatta beslut om några påhittade förslag. Det finns inga fel svar, alla val leder till något som skulle kunna hända på riktigt.</p>
+      <div id="states"></div>
+    </div>
+  </section>
+</main>
+<div id="pbar"><button type="button" data-d="-1" aria-label="Föregående variant">←</button><span id="plabel"></span><button type="button" data-d="1" aria-label="Nästa variant">→</button></div>
+<script>
+"use strict";
+const esc = (s) => String(s).replace(/[&<>"]/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[ch]);
+const STOPS = ["Stoppat: för få röster", "Stoppat: avvisat", "Stoppat: fel kanal"];
+const DECIDED = ["Beviljat", "Beviljat delvis", "Avslag"];
+const STATE_COLOUR = { "Stoppat: för få röster": "var(--c-stopped)", "Stoppat: avvisat": "var(--c-stopped)", "Stoppat: fel kanal": "var(--c-stopped)", "Beviljat": "var(--c-granted)", "Beviljat delvis": "var(--c-partial)", "Avslag": "var(--c-rejected)" };
+const RULES = `<ul class="trules"><li>Det måste handla om något som kommunen själv bestämmer över. Kollektivtrafik och vård sköts till exempel av regionen, och polisen av staten.</li><li>Det får inte peka ut eller handla om enskilda personer.</li><li>Det får inte strida mot lagen eller vara kränkande.</li></ul>`;
+const OPTS = [
+  [["Lägg ut för röstning", "Röstning", 1], ["Avvisa, det bryter mot reglerna", "Stoppat: avvisat"], ["Avvisa, det hör hemma någon annanstans", "Stoppat: fel kanal"]],
+  [["Skicka det till beredning", "Under beredning", 1], ["Stoppa det, för få röster", "Stoppat: för få röster"]],
+  [["Bevilja", "Beviljat"], ["Bevilja delvis", "Beviljat delvis"], ["Avslå", "Avslag"]],
+];
+// Today's step texts.
+const STEPS_NOW = [
+  { h: () => "Ett nytt förslag har kommit in", d: () => `Läs förslaget ovan. Följer det reglerna?${RULES}` },
+  { h: () => "Röstningen är avslutad", d: (c) => `Förslaget fick <b>${c.v} röster</b>. Kommunens röstgräns är 100.` },
+  { h: () => "Utredningen är genomförd", d: (c) => `${c.p} Nu beslutar nämnden. Vad blir det?` },
+];
+// Same texts, rules folded to one line that opens to the full list.
+const STEPS_SHORT = [
+  { h: () => "Ett nytt förslag har kommit in", d: () => `Följer det reglerna?<details class="rshort"><summary>Kommunens egen fråga, ingen enskild person, inget olagligt</summary>${RULES}</details>` },
+  STEPS_NOW[1], STEPS_NOW[2],
+];
+// No heading: the eyebrow names the step, today's text says what to do, rules folded.
+const STEPS_BARE = [
+  { h: () => "Granska", d: () => `Läs förslaget ovan. Följer det reglerna?<details class="rshort"><summary>Kommunens egen fråga, ingen enskild person, inget olagligt</summary>${RULES}</details>` },
+  STEPS_NOW[1], STEPS_NOW[2],
+];
+// As above, but the rules open like every other expansion on the site ("Vad visar diagrammet? ▾").
+const STEPS_BARE_SE = [
+  { h: () => "Granska", d: () => `Läs förslaget ovan. Följer det reglerna?<details class="vvd"><summary>Se reglerna</summary>${RULES}</details>` },
+  STEPS_NOW[1], STEPS_NOW[2],
+];
+// Heading carries the question; the text below is only what you need to answer it.
+const STEPS_TIGHT = [
+  { h: () => "Följer förslaget reglerna?", d: () => `<details class="rshort"><summary>Kommunens egen fråga, ingen enskild person, inget olagligt</summary>${RULES}</details>` },
+  { h: (c) => `${c.v} röster`, d: () => "Röstningen är slut. Kommunens röstgräns är 100." },
+  { h: () => "Nämnden beslutar", d: (c) => c.p },
+];
+const NAMES = ["Granska", "Räkna röster", "Besluta"];
+const CASES = [
+  { t: "Fler papperskorgar längs strandpromenaden", d: "Det blir skräpigt på sommaren. Sätt upp fler papperskorgar och töm dem oftare.", v: 214, p: "Det kostar lite och parkförvaltningen kan göra det redan i vår." },
+  { t: "Gratis kaffe på biblioteket", d: "Biblioteket borde bjuda alla besökare på kaffe.", v: 12, p: "Det skulle kosta runt en halv miljon kronor om året." },
+  { t: "Sätt upp en skylt om min granne", d: "Min granne klipper aldrig gräset. Sätt upp en skylt med hans namn så alla vet.", v: 3, p: "Förslaget pekar ut en enskild person." },
+  { t: "30 km/h på hela Storgatan", d: "Bilarna kör för fort. Sänk hastigheten på hela gatan.", v: 156, p: "Det går att sänka hastigheten vid skolan, men inte på hela gatan, som är en genomfartsled." },
+  { t: "Fler tåg till Stockholm", d: "Pendeltågen går för sällan. Kör fler avgångar på morgonen.", v: 402, p: "Tågtrafiken beslutas av regionen, inte kommunen." },
+  { t: "Nytt badhus i Norrby", d: "Det gamla badhuset är för litet. Bygg ett nytt med äventyrsbad.", v: 340, p: "Ett nytt badhus skulle kosta över 200 miljoner kronor och ingår inte i budgeten." },
+];
+const END_TEXT = { "Stoppat: avvisat": "Bröt mot reglerna", "Stoppat: fel kanal": "Någon annans fråga", "Stoppat: för få röster": "Nådde inte röstgränsen", "Beviljat": "Genomförs", "Beviljat delvis": "Genomförs delvis", "Avslag": "Genomförs inte" };
+let caseNo = 0;
+const picks = [];
+const seenEnds = new Set();
+
+// [name, steps, card+endpoints on one row, tight]
+const V = {
+  0: ["Som idag", STEPS_NOW, false, false],
+  1: ["Reglerna på en rad", STEPS_SHORT, false, false],
+  2: ["+ kort och slutpunkter bredvid varandra", STEPS_SHORT, true, false],
+  3: ["+ frågan som rubrik", STEPS_TIGHT, true, true],
+  4: ["2 utan rubriker i stegen", STEPS_BARE, true, false, true],
+  5: ["4 med slutpunkterna under, Se reglerna ▾", STEPS_BARE_SE, false, false, true],
+};
+
+// Today's drawStates, with the three knobs above.
+function drawStates() {
+  const [, STEPS, top, tight, bare] = V[v];
+  document.getElementById("flowg").classList.toggle("tight", tight);
+  const ended = picks.length && !OPTS[picks.length - 1][picks[picks.length - 1]][2];
+  const cols = STEPS.map((step, i) => {
+    const c = CASES[caseNo], h = step.h(c);
+    const active = i === picks.length && !ended, past = i < picks.length;
+    const opts = `<div class="tsel"><select data-step="${i}" aria-label="${esc(h)}: välj beslut"${active ? "" : " disabled"}>${past ? "" : '<option value="" selected disabled>Välj ett beslut…</option>'}${OPTS[i].map(([label], j) => `<option value="${j}"${past && picks[i] === j ? " selected" : ""}>${label}</option>`).join("")}</select></div>`;
+    if (bare) {
+      // Only the eyebrow names the step; the text under it says what to do.
+      if (!active && !past) return ended ? `<li class="tcol gone" aria-hidden="true"></li>` : `<li class="tcol future"><span class="tnum">Steg ${i + 1} · ${NAMES[i]}</span><p class="tlock">Öppnas kanske efter steg ${i}.</p></li>`;
+      return `<li class="tcol${active ? " active" : " past"}"><span class="tnum">Steg ${i + 1} · ${NAMES[i]}</span><div class="tdesc bare">${step.d(c)}</div>${opts}</li>`;
+    }
+    if (!active && !past) return ended ? `<li class="tcol gone" aria-hidden="true"></li>` : `<li class="tcol future"><span class="tnum">Steg ${i + 1}</span><h4>${tight ? NAMES[i] : h}</h4><p class="tlock">Öppnas kanske efter steg ${i}.</p></li>`;
+    return `<li class="tcol${active ? " active" : " past"}"><span class="tnum">Steg ${i + 1} · ${NAMES[i]}</span><h4>${h}</h4><div class="tdesc">${step.d(c)}</div>${opts}</li>`;
+  }).join("");
+  const n = seenEnds.size;
+  const last = ended ? OPTS[picks.length - 1][picks[picks.length - 1]][1] : null;
+  const cards = [...STOPS, ...DECIDED].map((st) => seenEnds.has(st)
+    ? `<li class="ocard" style="--c:${STATE_COLOUR[st]}"><b>${st}</b><span>${END_TEXT[st]}</span></li>`
+    : `<li class="tcard"><span aria-hidden="true">?</span></li>`).join("");
+  const done = last ? `<div class="ores tdone" style="--c:${STATE_COLOUR[last]}"><div><span>Ärendet är avslutat:</span> <strong>${last}</strong><p>${n < 6 ? `Det finns ${6 - n === 1 ? "ett slutläge" : `${6 - n} slutlägen`} kvar att hitta. Handlägg nästa förslag och besluta annorlunda.` : "Du har hittat alla sex!"}</p></div><button type="button" class="btn" data-pick="restart">Handlägg nästa förslag →</button></div>` : "";
+  const c = CASES[caseNo];
+  const pcard = `<div class="pcard"><span>Förslag ${caseNo + 1} av ${CASES.length}</span><h4 class="pcard-t">”${c.t}”</h4><p class="pcard-d">${c.d}</p></div>`;
+  const tally = `<p class="tchead">Slutlägen du hittat: <b>${n} av 6</b></p><ul class="tcards ocards" aria-live="polite">${cards}</ul>`;
+  document.getElementById("states").innerHTML = top
+    ? `<div class="flow"><div class="top">${pcard}<div>${tally}</div></div><ol class="tree${last ? " ended" : ""}">${cols}</ol>${done}</div>`
+    : `<div class="flow">${pcard}<ol class="tree${last ? " ended" : ""}">${cols}</ol>${done}${tally}</div>`;
+  document.getElementById("hnow").textContent = Math.round(document.getElementById("flowg").getBoundingClientRect().height);
+}
+function pickStep(i, j) {
+  if (i < 0) { picks.length = 0; caseNo = (caseNo + 1) % CASES.length; }
+  else { picks[i] = j; const [, st, goes] = OPTS[i][j]; if (!goes) seenEnds.add(st); }
+  drawStates();
+}
+document.addEventListener("click", (e) => {
+  if (e.target.closest('[data-pick="restart"]')) pickStep(-1);
+  const b = e.target.closest("#pbar [data-d]");
+  if (b) go(+b.dataset.d);
+});
+document.addEventListener("change", (e) => {
+  const sel = e.target.closest("#states select[data-step]");
+  if (sel && sel.value !== "") pickStep(+sel.dataset.step, +sel.value);
+});
+document.addEventListener("toggle", () => { document.getElementById("hnow").textContent = Math.round(document.getElementById("flowg").getBoundingClientRect().height); }, true);
+
+const keys = Object.keys(V);
+let v = new URLSearchParams(location.search).get("variant");
+if (!V[v]) v = "0";
+function go(d) {
+  v = keys[(keys.indexOf(v) + d + keys.length) % keys.length];
+  const u = new URL(location); u.searchParams.set("variant", v); history.replaceState(null, "", u);
+  show();
+}
+function show() { document.getElementById("plabel").innerHTML = `${v} <small>(${V[v][0]})</small>`; drawStates(); }
+addEventListener("keydown", (e) => {
+  if (e.target.closest("input,textarea,select,[contenteditable]")) return;
+  if (e.key === "ArrowLeft") go(-1);
+  if (e.key === "ArrowRight") go(1);
+});
+addEventListener("resize", drawStates);
+show();
+</script>
+</body>
+</html>
