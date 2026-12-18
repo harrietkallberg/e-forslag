@@ -31,7 +31,7 @@ This dataset is updated nightly. It is a copy: voting, submitting and the Försl
 
 - No links: a Förslag's page and attachments at the Kommun, the Kommuner's feed addresses and URLs inside the texts are removed.
 - Email addresses, phone numbers and personnummer in the texts are replaced with a marker such as `[e-post borttagen]`. The masking is automatic and may miss some.
-- The body of a Förslag the Kommun no longer lists is left out (`null`).
+- The body of a Förslag the Kommun no longer lists is left out (`null`), and so are our summaries and grading rationales for it.
 
 ## Licence
 
@@ -44,4 +44,4 @@ Genomförbarhet, Gäller and Nyckelord are graded by Claude Opus 5.5, not by the
 
 ## Taking a Förslag down
 
-If you wrote a Förslag and want it out of this dataset, or see personal details we missed, email mittmedborgarforslag@gmail.com with the Kommun and the Förslag's title. We reply and remove it from this dataset.
+If you wrote a Förslag and want it out of this dataset, or see personal details we missed, email mittmedborgarforslag@gmail.com with the Kommun and the Förslag's title. We remove it from the next night's export and keep it out of every later one.
