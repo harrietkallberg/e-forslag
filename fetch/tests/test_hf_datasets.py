@@ -443,3 +443,18 @@ def test_a_reading_saved_with_a_bom_still_drops_taken_down_rows(tmp_path):
     export(data_dir, out_dir, readings=[reading], card=card, taken_down={"falun-2080/96"})
 
     assert (out_dir / "readings" / "grades.csv").read_text(encoding="utf-8") == "key,note\n"
+
+
+def test_a_stopped_export_names_the_file_line_after_a_blank_line(tmp_path):
+    data_dir, out_dir = tmp_path / "data", tmp_path / "public"
+    write_data(data_dir)
+    (data_dir / "takedowns.csv").write_text(
+        "key,requested\nfalun-2080/96,2026-12-20\n\nfaluun-2080/97,2026-12-21\n", encoding="utf-8"
+    )
+    card = tmp_path / "card.md"
+    card.write_text("x", encoding="utf-8")
+
+    with pytest.raises(SystemExit) as stopped:
+        export(data_dir, out_dir, readings=[], card=card)
+
+    assert "lines [4]" in str(stopped.value)
