@@ -1,3 +1,9 @@
+# The Förslag live in the private Hugging Face dataset (ADR-0014);
+# python fetch/hf_datasets.py download puts them here.
+/data/
+# The public dataset as exported, before it is published.
+/build/
+
 # Ignore Node dependencies
 node_modules/
 

@@ -1,4 +1,4 @@
-"""The committed Kommun list, data/kommuner.json: every Kommun the fetch reads.
+"""The Kommun list, data/kommuner.json: every Kommun the fetch reads.
 
 Each entry has the Kommun id, its display name and its provider: "standard"
 for the e-förslag feeds most Kommuner share, which also need a base_url and a
@@ -9,7 +9,7 @@ no troskel at all. A Kommun fetched successfully at least once has its
 senast_hamtad date (YYYY-MM-DD), set by the nightly fetch (ADR-0010).
 
 The file is always written through render(), sorted by id with sorted keys, so
-rewriting an unchanged list gives no diff (ADR-0001).
+rewriting an unchanged list gives no diff (ADR-0014).
 """
 
 from __future__ import annotations
