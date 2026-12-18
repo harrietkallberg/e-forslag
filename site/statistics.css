@@ -414,7 +414,6 @@ h2{font-size:var(--fs-h2-sm)}
 }
 .book{margin:var(--sp-8) 0 0;font-size:var(--fs-md);color:var(--ink-soft)}
 .intro .book{margin-top:var(--sp-3);color:var(--dark-ink-soft)}
-.book.tight{margin-top:0}
 .sec.dark .eyb{color:var(--accent-on-dark)}
 .sec.dark .intro-p{color:var(--dark-ink-soft)}
 .sec.dark .intro-p b,.sec.dark .intro-p a{color:var(--dark-ink)}
