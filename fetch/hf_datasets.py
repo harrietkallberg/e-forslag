@@ -15,6 +15,7 @@ Usage, from the repo root, with HF_TOKEN set or `hf auth login` done:
 
     python fetch/hf_datasets.py download          # private dataset -> data/
     python fetch/hf_datasets.py upload "message"  # data/ -> private dataset
+    python fetch/hf_datasets.py upload "message" try-1  # ... to a new dataset branch
     python fetch/hf_datasets.py seed              # data/ -> an empty private dataset, once
     python fetch/hf_datasets.py export            # data/ -> build/public-dataset/
     python fetch/hf_datasets.py publish           # build/public-dataset/ -> public dataset
@@ -69,12 +70,13 @@ PHONE_MASK = "[telefonnummer borttaget]"
 PERSONNUMMER_MASK = "[personnummer borttaget]"
 
 # A URL with a scheme or www., or a bare domain under a common top-level
-# domain, such as falun.se/parker; not .nu, which is also the word "Nu"
-# after a missing space. Run after EMAIL, or an address's domain
+# domain, such as falun.se/parker. The domain must be in lower case, and .nu
+# is left out: "Haga.Se skiss" and "tomt.Nu vill" are sentences that lost a
+# space. Run after EMAIL, or an address's domain
 # would be taken for a link and the name before the @ left behind.
 LINK = re.compile(
     r"(?:https?://|www\.)[^\s<>\"]*[^\s<>\".,;:!?)\]]"
-    r"|(?<![\w@.-])(?:[\w-]+\.)+(?:se|com|org|net|eu|info|io|dk|no|fi)\b(?:/[^\s<>\"]*[^\s<>\".,;:!?)\]])?",
+    r"|(?<![\w@.-])(?:[\w-]+\.)+(?-i:se|com|org|net|eu|info|io|dk|no|fi)\b(?:/[^\s<>\"]*[^\s<>\".,;:!?)\]])?",
     re.IGNORECASE,
 )
 EMAIL = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
@@ -224,24 +226,41 @@ def download(data_dir: Path = DATA_DIR) -> None:
     write_text(data_dir / REVISION_FILE, revision + "\n")
 
 
-def upload(message: str, data_dir: Path = DATA_DIR) -> None:
-    from huggingface_hub import HfApi
+def upload(message: str, data_dir: Path = DATA_DIR, branch: str | None = None, api=None) -> None:
+    """Upload data/ to the private dataset's main, or to a new branch of it.
 
+    A run of the nightly workflow on a code branch uploads to a dataset branch,
+    so main is never written by unmerged code and the result can still be
+    compared with main.
+    """
+    if api is None:
+        from huggingface_hub import HfApi
+
+        api = HfApi()
     check_data(data_dir)
     revision_path = data_dir / REVISION_FILE
     if not revision_path.is_file():
         sys.exit(f"{revision_path} is missing: download data/ first, then upload.")
+    parent = revision_path.read_text(encoding="utf-8").strip()
+    if branch:
+        api.create_branch(PRIVATE_DATASET, branch=branch, revision=parent, repo_type="dataset")
     # Only files that differ from the dataset are committed; a quiet night
     # makes no commit at all (ADR-0010). parent_commit makes the upload fail,
     # instead of overwriting, if the dataset changed since the download.
-    HfApi().upload_folder(
+    # delete_patterns removes a Kommun's file that has left data/ (ADR-0008).
+    commit = api.upload_folder(
         folder_path=data_dir,
         repo_id=PRIVATE_DATASET,
         repo_type="dataset",
+        revision=branch,
         commit_message=message,
         ignore_patterns=IGNORE,
-        parent_commit=revision_path.read_text(encoding="utf-8").strip(),
+        delete_patterns=["forslag/*.json"],
+        parent_commit=parent,
     )
+    # So a second upload from the same data/ builds on this one.
+    if getattr(commit, "oid", None):
+        write_text(revision_path, commit.oid + "\n")
 
 
 def seed(data_dir: Path = DATA_DIR) -> None:
@@ -258,18 +277,23 @@ def seed(data_dir: Path = DATA_DIR) -> None:
     upload("Seed from the repo's data/", data_dir)
 
 
-def publish(out_dir: Path = PUBLIC_DIR) -> None:
-    from huggingface_hub import HfApi
+def publish(out_dir: Path = PUBLIC_DIR, api=None) -> None:
+    if api is None:
+        from huggingface_hub import HfApi
 
+        api = HfApi()
     # delete_patterns removes a Kommun's file from the public dataset when the
     # Kommun has left data/.
-    HfApi().upload_folder(
+    api.upload_folder(
         folder_path=out_dir,
         repo_id=PUBLIC_DATASET,
         repo_type="dataset",
         commit_message="Nightly export",
         delete_patterns=["forslag/*.json", "readings/*.csv"],
     )
+    # One commit only: an earlier version would still serve the body of a
+    # Förslag since gone from the Kommun's lists, or one taken down.
+    api.super_squash_history(PUBLIC_DATASET, repo_type="dataset", commit_message="Nightly export")
 
 
 def main(argv: list[str]) -> None:
@@ -277,7 +301,8 @@ def main(argv: list[str]) -> None:
     if command == "download":
         download()
     elif command == "upload":
-        upload(argv[2] if len(argv) > 2 else "Update data/")
+        # upload "message" [branch]
+        upload(argv[2] if len(argv) > 2 else "Update data/", branch=argv[3] if len(argv) > 3 else None)
     elif command == "seed":
         seed()
     elif command == "export":

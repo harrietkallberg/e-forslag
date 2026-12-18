@@ -20,6 +20,9 @@ from hf_datasets import (
     public_kommuner,
     public_reading,
     load_takedowns,
+    publish,
+    upload,
+    REVISION_FILE,
 )
 
 
@@ -58,6 +61,7 @@ def test_mask_replaces_contact_details_and_links(text, expected):
         "t.ex. bänkar, m.m. och s.k. parklets",
         "Ånge kommun.Vi vill ha fler bänkar",
         "en tomt.Nu vill vi",
+        "i Haga.Se skiss bifogad",
     ],
 )
 def test_mask_leaves_amounts_dates_and_years_alone(text):
@@ -237,3 +241,61 @@ def test_check_data_accepts_a_full_download(tmp_path):
     write_data(tmp_path)
 
     check_data(tmp_path)
+
+
+class FakeApi:
+    def __init__(self):
+        self.calls = []
+
+    def __getattr__(self, name):
+        def call(*args, **kwargs):
+            self.calls.append((name, args, kwargs))
+            if name == "upload_folder":
+                return type("CommitInfo", (), {"oid": "new-sha"})()
+        return call
+
+
+def downloaded(tmp_path):
+    write_data(tmp_path)
+    (tmp_path / REVISION_FILE).write_text("old-sha\n", encoding="utf-8")
+    return tmp_path
+
+
+def test_upload_builds_on_the_downloaded_commit_and_records_the_new_one(tmp_path):
+    api = FakeApi()
+
+    upload("msg", downloaded(tmp_path), api=api)
+
+    [(name, _, kwargs)] = api.calls
+    assert name == "upload_folder"
+    assert kwargs["parent_commit"] == "old-sha"
+    assert kwargs["revision"] is None
+    assert kwargs["delete_patterns"] == ["forslag/*.json"]
+    assert REVISION_FILE in kwargs["ignore_patterns"]
+    assert (tmp_path / REVISION_FILE).read_text(encoding="utf-8") == "new-sha\n"
+
+
+def test_upload_to_a_branch_creates_it_from_the_downloaded_commit(tmp_path):
+    api = FakeApi()
+
+    upload("msg", downloaded(tmp_path), branch="try-1", api=api)
+
+    (create, _, create_kwargs), (_, _, upload_kwargs) = api.calls
+    assert create == "create_branch"
+    assert create_kwargs["branch"] == "try-1" and create_kwargs["revision"] == "old-sha"
+    assert upload_kwargs["revision"] == "try-1"
+
+
+def test_upload_refuses_without_a_download(tmp_path):
+    write_data(tmp_path)
+
+    with pytest.raises(SystemExit):
+        upload("msg", tmp_path, api=FakeApi())
+
+
+def test_publish_keeps_no_earlier_version(tmp_path):
+    api = FakeApi()
+
+    publish(tmp_path, api=api)
+
+    assert [name for name, _, _ in api.calls] == ["upload_folder", "super_squash_history"]

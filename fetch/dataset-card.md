@@ -12,7 +12,7 @@ size_categories:
 
 Citizen proposals (Förslag) published on the e-förslag systems of Swedish Kommuner, fetched every night by [Mitt med borgarförslag](https://harrietkallberg.github.io/e-forslag/), together with the project's own readings of them.
 
-This dataset is updated nightly. It is a copy: voting, submitting and the Förslag themselves stay on each Kommun's own system.
+This dataset is replaced nightly, and no earlier versions are kept. It is a copy: voting, submitting and the Förslag themselves stay on each Kommun's own system.
 
 ## Files
 
