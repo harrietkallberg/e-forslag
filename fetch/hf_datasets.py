@@ -1,0 +1,332 @@
+"""The Förslag on Hugging Face: the private working copy and the public export (ADR-0014).
+
+Two datasets hold what used to be committed under data/:
+
+- the private one, PRIVATE_DATASET, is data/ as the fetch writes it. The
+  nightly workflow downloads it, fetches, and uploads what changed back.
+  Developers download it into the gitignored data/ for local work and tests.
+- the public one, PUBLIC_DATASET, is exported from it each night: the
+  Förslag without links, without the body of any Ej längre listad Förslag,
+  and with email addresses, phone numbers and personnummer masked; the Kommun
+  list without its feed addresses; the Gäller labels; the Kommuner's contact
+  list; our readings from docs/research/ (ADR-0012); and the dataset card.
+
+Usage, from the repo root, with HF_TOKEN set or `hf auth login` done:
+
+    python fetch/hf_datasets.py download          # private dataset -> data/
+    python fetch/hf_datasets.py upload "message"  # data/ -> private dataset
+    python fetch/hf_datasets.py upload "message" try-1  # ... to a new dataset branch
+    python fetch/hf_datasets.py seed              # data/ -> an empty private dataset, once
+    python fetch/hf_datasets.py export            # data/ -> build/public-dataset/
+    python fetch/hf_datasets.py publish           # build/public-dataset/ -> public dataset
+
+download records the dataset commit it fetched, and upload refuses to write
+unless that is still the dataset's latest commit, so an old data/ can't undo
+a change made since. Download again and redo the change if it refuses.
+
+A Förslag taken down on request is listed in data/takedowns.csv, in the
+private dataset, by its key, <kommun-id>/<id>, with the date it was asked
+for; the export leaves it and its readings out. Kept private, so the list
+doesn't tell anyone who asked. To add one: download, add the row, upload.
+"""
+
+from __future__ import annotations
+
+import copy
+import csv
+import io
+import json
+import os
+import re
+import shutil
+import sys
+from pathlib import Path
+
+from forslag import render
+from kommuner import REPO_ROOT
+
+PRIVATE_DATASET = os.environ.get("HF_PRIVATE_DATASET", "harrietkallberg/e-forslag-raw")
+PUBLIC_DATASET = os.environ.get("HF_PUBLIC_DATASET", "harrietkallberg/e-forslag")
+
+DATA_DIR = REPO_ROOT / "data"
+PUBLIC_DIR = REPO_ROOT / "build" / "public-dataset"
+CARD_PATH = Path(__file__).resolve().parent / "dataset-card.md"
+TAKEDOWNS_FILE = "takedowns.csv"
+# The dataset commit data/ was downloaded at; kept out of the upload.
+REVISION_FILE = ".hf-revision"
+RESEARCH_DIR = REPO_ROOT / "docs" / "research"
+READINGS = [
+    RESEARCH_DIR / "0142-feasibility" / "grades.csv",
+    RESEARCH_DIR / "0142-feasibility" / "review.csv",
+    RESEARCH_DIR / "0142-feasibility" / "agreement.csv",
+    RESEARCH_DIR / "0141-statistics-notebook" / "label-states.csv",
+    RESEARCH_DIR / "0142-feasibility" / "keyword-merges.csv",
+]
+
+# snapshot_download keeps its bookkeeping in data/.cache/; it is not data.
+IGNORE = [".cache/**", ".gitattributes", REVISION_FILE]
+
+LINK_MASK = "[länk borttagen]"
+EMAIL_MASK = "[e-post borttagen]"
+PHONE_MASK = "[telefonnummer borttaget]"
+PERSONNUMMER_MASK = "[personnummer borttaget]"
+
+# A URL with a scheme or www., or a bare domain under a common top-level
+# domain, such as falun.se/parker or bit.ly/3x. The domain must be in lower
+# case: "Haga.Se skiss" and "tomt.Nu vill" are sentences that lost a space.
+# Never the part of an email address before the @, as in kommun.info@sala.se. Run after EMAIL, or an address's domain
+# would be taken for a link and the name before the @ left behind.
+LINK = re.compile(
+    r"(?:https?://|www\.)[^\s<>\"]*[^\s<>\".,;:!?)\]]"
+    r"|(?<![\w@.-])(?:[\w-]+\.)+(?-i:se|nu|com|org|net|eu|info|io|dk|no|fi|de|uk|ly|be|co|me|tv)\b(?!@)(?:/[^\s<>\"]*[^\s<>\".,;:!?)\]])?",
+    re.IGNORECASE,
+)
+EMAIL = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
+# A Swedish number: 0 or +46, then an area code that never starts with 0, then
+# 7 or 8 more digits with spaces or dashes between, 9 or 10 digits in all. The
+# area code may be in brackets, as in "(08) 123 45 67".
+# Amounts such as "50 000 000" go on with 0 after the first 0, and times and
+# dates such as "0700-0900" or "02-10-2004" have only 8 digits, so they don't
+# match.
+PHONE = re.compile(
+    r"(?<![\d+])(?:(?:\+46|0046)[ \t]*-?[ \t]*(?:\(0\)[ \t]*)?|\(0|0)[1-9](?:\)?[ \t]*-?[ \t]*\d){7,8}(?!\d)"
+)
+# YYMMDD-NNNN, YYMMDD NNNN or YYYYMMDDNNNN, with a real month and day. Run after PHONE:
+# a 10-digit number starting with 0 is masked as a phone number either way.
+PERSONNUMMER = re.compile(
+    r"(?<!\d)(?:19|20)?\d{2}(?:0[1-9]|1[0-2])(?:0[1-9]|[12]\d|3[01])[-+ ]?\d{4}(?!\d)"
+)
+
+# Fields that point to where things are at the Kommun (#167: no links in the export).
+FORSLAG_LINK_FIELDS = ("link", "attachments")
+KOMMUN_LINK_FIELDS = ("base_url",)
+READING_LINK_COLUMNS = ("link",)
+# Reading columns that retell a Förslag's body: blanked for an Ej längre
+# listad Förslag, whose body the export leaves out.
+def retells_body(column: str) -> bool:
+    return column == "short_description" or column.endswith("_rationale")
+
+FORSLAG_TEXT_FIELDS = ("title", "body", "recipient")
+
+
+def mask(text: str | None) -> str | None:
+    if text is None:
+        return None
+    text = EMAIL.sub(EMAIL_MASK, text)
+    text = LINK.sub(LINK_MASK, text)
+    text = PHONE.sub(PHONE_MASK, text)
+    return PERSONNUMMER.sub(PERSONNUMMER_MASK, text)
+
+
+def drop_links(text: str | None) -> str | None:
+    return None if text is None else LINK.sub(LINK_MASK, text)
+
+
+def load_takedowns(path: Path) -> set[str]:
+    # No file yet means no takedowns; the first one creates it.
+    if not path.is_file():
+        return set()
+    with path.open(encoding="utf-8", newline="") as f:
+        return {row["key"] for row in csv.DictReader(f)}
+
+
+def public_forslag(forslag: list[dict], kommun_id: str = "", taken_down: set[str] = frozenset()) -> list[dict]:
+    public = []
+    for item in copy.deepcopy(forslag):
+        if f"{kommun_id}/{item['id']}" in taken_down:
+            continue
+        for field in FORSLAG_LINK_FIELDS:
+            item.pop(field, None)
+        if "ej_langre_listad" in item:
+            item["body"] = None
+        for field in FORSLAG_TEXT_FIELDS:
+            item[field] = mask(item.get(field))
+        public.append(item)
+    return public
+
+
+def public_kommuner(kommuner: list[dict]) -> list[dict]:
+    return [{k: v for k, v in kommun.items() if k not in KOMMUN_LINK_FIELDS} for kommun in kommuner]
+
+
+def public_contacts(contacts: list[dict]) -> list[dict]:
+    # The Kommuner's own addresses are public and stay; only links go.
+    return [{k: drop_links(v) if isinstance(v, str) else v for k, v in c.items()} for c in contacts]
+
+
+def public_reading(text: str, taken_down: set[str] = frozenset(), no_body: set[str] = frozenset()) -> str:
+    rows = list(csv.reader(io.StringIO(text)))
+    if not rows:
+        return text
+    header = rows[0]
+    keep = [i for i, column in enumerate(header) if column not in READING_LINK_COLUMNS]
+    key = header.index("key") if "key" in header else None
+    out = io.StringIO()
+    writer = csv.writer(out, lineterminator="\n")
+    writer.writerow([header[i] for i in keep])
+    for row in rows[1:]:
+        row_key = row[key] if key is not None and key < len(row) else None
+        if row_key in taken_down:
+            continue
+        blank = row_key in no_body
+        writer.writerow(
+            ["" if i >= len(row) or (blank and retells_body(header[i])) else mask(row[i]) for i in keep]
+        )
+    return out.getvalue()
+
+
+def read_json(path: Path):
+    return json.loads(path.read_bytes().decode("utf-8"))
+
+
+def write_text(path: Path, text: str) -> None:
+    # Bytes, not text, so Windows doesn't turn the newlines into CRLF.
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(text.encode("utf-8"))
+
+
+def write_json(path: Path, value) -> None:
+    write_text(path, json.dumps(value, ensure_ascii=False, indent=2, sort_keys=True) + "\n")
+
+
+def export(
+    data_dir: Path = DATA_DIR,
+    out_dir: Path = PUBLIC_DIR,
+    readings: list[Path] = READINGS,
+    card: Path = CARD_PATH,
+    taken_down: set[str] | None = None,
+) -> None:
+    if taken_down is None:
+        taken_down = load_takedowns(data_dir / TAKEDOWNS_FILE)
+    if out_dir.exists():
+        shutil.rmtree(out_dir)
+    no_body = set()
+    for path in sorted((data_dir / "forslag").glob("*.json")):
+        forslag = read_json(path)
+        no_body |= {f"{path.stem}/{f['id']}" for f in forslag if "ej_langre_listad" in f}
+        write_text(out_dir / "forslag" / path.name, render(public_forslag(forslag, path.stem, taken_down)))
+    write_json(out_dir / "kommuner.json", public_kommuner(read_json(data_dir / "kommuner.json")))
+    write_json(out_dir / "kommun-kontakt.json", public_contacts(read_json(data_dir / "kommun-kontakt.json")))
+    write_text(out_dir / "galler.json", (data_dir / "galler.json").read_bytes().decode("utf-8"))
+    for path in readings:
+        reading = public_reading(path.read_bytes().decode("utf-8"), taken_down, no_body)
+        write_text(out_dir / "readings" / path.name, reading)
+    write_text(out_dir / "README.md", card.read_bytes().decode("utf-8"))
+
+
+def check_data(data_dir: Path = DATA_DIR) -> None:
+    # A fetch that starts from an empty folder would lose every Ej längre
+    # listad Förslag (ADR-0004) and the last data of failed Kommuner (ADR-0005),
+    # and an upload of one would offer nothing to keep them.
+    if not (data_dir / "kommuner.json").is_file() or not any((data_dir / "forslag").glob("*.json")):
+        sys.exit(f"{data_dir} has no kommuner.json or no Förslag files; refusing to go on.")
+
+
+def remove_extra_files(data_dir: Path, dataset_files: set[str]) -> None:
+    for path in (data_dir / "forslag").glob("*.json"):
+        if path.relative_to(data_dir).as_posix() not in dataset_files:
+            path.unlink()
+
+
+def download(data_dir: Path = DATA_DIR) -> None:
+    from huggingface_hub import HfApi, snapshot_download
+
+    api = HfApi()
+    revision = api.dataset_info(PRIVATE_DATASET).sha
+    snapshot_download(repo_id=PRIVATE_DATASET, repo_type="dataset", revision=revision, local_dir=data_dir)
+    # snapshot_download never deletes; a file the dataset has dropped since an
+    # earlier download would otherwise be uploaded again.
+    remove_extra_files(data_dir, set(api.list_repo_files(PRIVATE_DATASET, repo_type="dataset", revision=revision)))
+    check_data(data_dir)
+    write_text(data_dir / REVISION_FILE, revision + "\n")
+
+
+def upload(message: str, data_dir: Path = DATA_DIR, branch: str | None = None, api=None) -> None:
+    """Upload data/ to the private dataset's main, or to a new branch of it.
+
+    A run of the nightly workflow on a code branch uploads to a dataset branch,
+    so main is never written by unmerged code and the result can still be
+    compared with main.
+    """
+    if api is None:
+        from huggingface_hub import HfApi
+
+        api = HfApi()
+    check_data(data_dir)
+    revision_path = data_dir / REVISION_FILE
+    if not revision_path.is_file():
+        sys.exit(f"{revision_path} is missing: download data/ first, then upload.")
+    parent = revision_path.read_text(encoding="utf-8").strip()
+    if branch:
+        api.create_branch(PRIVATE_DATASET, branch=branch, revision=parent, repo_type="dataset")
+    # Only files that differ from the dataset are committed; a quiet night
+    # makes no commit at all (ADR-0010). parent_commit makes the upload fail,
+    # instead of overwriting, if the dataset changed since the download.
+    # delete_patterns removes a Kommun's file that has left data/ (ADR-0008).
+    commit = api.upload_folder(
+        folder_path=data_dir,
+        repo_id=PRIVATE_DATASET,
+        repo_type="dataset",
+        revision=branch,
+        commit_message=message,
+        ignore_patterns=IGNORE,
+        delete_patterns=["forslag/*.json"],
+        parent_commit=parent,
+    )
+    # So a second upload from the same data/ builds on this one.
+    if getattr(commit, "oid", None):
+        write_text(revision_path, commit.oid + "\n")
+
+
+def seed(data_dir: Path = DATA_DIR) -> None:
+    # The first upload, of the data/ last committed to the repo, into a
+    # dataset that has no Förslag yet.
+    from huggingface_hub import HfApi
+
+    check_data(data_dir)
+    api = HfApi()
+    files = api.list_repo_files(PRIVATE_DATASET, repo_type="dataset")
+    if any(f.startswith("forslag/") for f in files):
+        sys.exit(f"{PRIVATE_DATASET} already holds Förslag; download and upload instead.")
+    write_text(data_dir / REVISION_FILE, api.dataset_info(PRIVATE_DATASET).sha + "\n")
+    upload("Seed from the repo's data/", data_dir)
+
+
+def publish(out_dir: Path = PUBLIC_DIR, api=None) -> None:
+    if api is None:
+        from huggingface_hub import HfApi
+
+        api = HfApi()
+    # delete_patterns removes a Kommun's file from the public dataset when the
+    # Kommun has left data/.
+    api.upload_folder(
+        folder_path=out_dir,
+        repo_id=PUBLIC_DATASET,
+        repo_type="dataset",
+        commit_message="Nightly export",
+        delete_patterns=["forslag/*.json", "readings/*.csv"],
+    )
+    # One commit only: an earlier version would still serve the body of a
+    # Förslag since gone from the Kommun's lists, or one taken down.
+    api.super_squash_history(PUBLIC_DATASET, repo_type="dataset", commit_message="Nightly export")
+
+
+def main(argv: list[str]) -> None:
+    command = argv[1] if len(argv) > 1 else ""
+    if command == "download":
+        download()
+    elif command == "upload":
+        # upload "message" [branch]
+        upload(argv[2] if len(argv) > 2 else "Update data/", branch=argv[3] if len(argv) > 3 else None)
+    elif command == "seed":
+        seed()
+    elif command == "export":
+        export()
+    elif command == "publish":
+        publish()
+    else:
+        sys.exit(__doc__)
+
+
+if __name__ == "__main__":
+    main(sys.argv)
