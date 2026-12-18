@@ -1,0 +1,338 @@
+"""The public dataset: what the export keeps, drops and masks (ADR-0014)."""
+
+import csv
+import io
+import json
+
+import pytest
+
+from forslag import render
+from hf_datasets import (
+    EMAIL_MASK,
+    LINK_MASK,
+    PERSONNUMMER_MASK,
+    PHONE_MASK,
+    check_data,
+    export,
+    mask,
+    public_contacts,
+    public_forslag,
+    public_kommuner,
+    public_reading,
+    load_takedowns,
+    publish,
+    remove_extra_files,
+    upload,
+    REVISION_FILE,
+)
+
+
+@pytest.mark.parametrize(
+    "text, expected",
+    [
+        ("Mejla anna.svensson@example.se om detta", f"Mejla {EMAIL_MASK} om detta"),
+        ("Ring 070-123 45 67.", f"Ring {PHONE_MASK}."),
+        ("Ring 08-123 456 78", f"Ring {PHONE_MASK}"),
+        ("Ring +46 70 123 45 67", f"Ring {PHONE_MASK}"),
+        ("Ring 0701234567", f"Ring {PHONE_MASK}"),
+        ("Mitt personnummer är 850101-1234", f"Mitt personnummer är {PERSONNUMMER_MASK}"),
+        ("eller 198501011234", f"eller {PERSONNUMMER_MASK}"),
+        ("eller 850101 1234", f"eller {PERSONNUMMER_MASK}"),
+        ("Se https://www.falun.se/sida?a=1.", f"Se {LINK_MASK}."),
+        ("Se www.falun.se/parker, tack", f"Se {LINK_MASK}, tack"),
+        ("Se falun.se/parker eller facebook.com/groups/parken.", f"Se {LINK_MASK} eller {LINK_MASK}."),
+        ("Skriv till anna@www.foretag.se", f"Skriv till {EMAIL_MASK}"),
+        ("Ring (08) 123 45 67", f"Ring {PHONE_MASK}"),
+        ("Läs parkvanner.nu/haga eller bit.ly/3xYz", f"Läs {LINK_MASK} eller {LINK_MASK}"),
+        ("Ring 070 - 123 45 67", f"Ring {PHONE_MASK}"),
+    ],
+)
+def test_mask_replaces_contact_details_and_links(text, expected):
+    assert mask(text) == expected
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Det kostar 50 000 000 000 kronor",
+        "Beslutat 2021-06-01 i fullmäktige",
+        "Cirka 400 hektar och 10 000 träd",
+        "År 2020 och 2021",
+        "Röstningen slutar 2021-06-01, 46 röster",
+        "öppet klockan 0700-0900 på vardagar",
+        "riksdagen (02-10-2004) beslutade",
+        "t.ex. bänkar, m.m. och s.k. parklets",
+        "Ånge kommun.Vi vill ha fler bänkar",
+        "en tomt.Nu vill vi",
+        "i Haga.Se skiss bifogad",
+    ],
+)
+def test_mask_leaves_amounts_dates_and_years_alone(text):
+    assert mask(text) == text
+
+
+def test_mask_passes_none_through():
+    assert mask(None) is None
+
+
+def forslag(**overrides):
+    base = {
+        "attachments": [{"name": "bild.jpg", "url": "https://example.se/bild.jpg"}],
+        "body": "Ring mig på 070-123 45 67",
+        "end_date": "2021-06-01",
+        "etikett": "Godkänd",
+        "id": "96",
+        "link": "https://service2.falun.se/forslag/show/96",
+        "recipient": None,
+        "title": "Färgläggning av gångtunnlar",
+        "votes": 46,
+        "voting_open": False,
+    }
+    return base | overrides
+
+
+def test_public_forslag_drops_the_links_and_masks_the_text():
+    [public] = public_forslag([forslag()])
+
+    assert "link" not in public
+    assert "attachments" not in public
+    assert public["body"] == f"Ring mig på {PHONE_MASK}"
+    assert public["title"] == "Färgläggning av gångtunnlar"
+    assert public["votes"] == 46
+
+
+def test_public_forslag_drops_the_body_of_an_ej_langre_listad_forslag():
+    gone = forslag(ej_langre_listad={"last_seen": "2026-11-01"})
+
+    [public] = public_forslag([gone])
+
+    assert public["body"] is None
+    assert public["ej_langre_listad"] == {"last_seen": "2026-11-01"}
+
+
+def test_public_forslag_masks_the_title_and_recipient_too():
+    [public] = public_forslag([forslag(title="Kontakta a@b.se", recipient="Ring 0701234567")])
+
+    assert public["title"] == f"Kontakta {EMAIL_MASK}"
+    assert public["recipient"] == f"Ring {PHONE_MASK}"
+
+
+def test_public_forslag_does_not_change_its_input():
+    original = forslag()
+
+    public_forslag([original])
+
+    assert original == forslag()
+
+
+def test_public_forslag_leaves_out_a_forslag_taken_down():
+    kept, gone = forslag(id="96"), forslag(id="97")
+
+    public = public_forslag([kept, gone], "falun-2080", taken_down={"falun-2080/97"})
+
+    assert [f["id"] for f in public] == ["96"]
+
+
+def test_public_kommuner_drops_the_base_url():
+    kommun = {"base_url": "https://e-tjanster.ange.se/forslag/", "id": "ange-2260", "name": "Ånge"}
+
+    assert public_kommuner([kommun]) == [{"id": "ange-2260", "name": "Ånge"}]
+
+
+def test_public_contacts_keep_an_email_whose_name_looks_like_a_domain():
+    contact = {"email": "kommun.info@sala.se", "name": "Sala"}
+
+    assert public_contacts([contact]) == [contact]
+
+
+def test_public_contacts_keep_the_kommun_email_and_drop_links():
+    contact = {"email": "kommun@vallentuna.se", "name": "Vallentuna", "source": "https://www.vallentuna.se/kontakt"}
+
+    assert public_contacts([contact]) == [{"email": "kommun@vallentuna.se", "name": "Vallentuna", "source": LINK_MASK}]
+
+
+def test_public_reading_drops_the_link_column_and_masks_the_cells():
+    reading = "key,title,link,note\nfalun-2080/96,Ring 0701234567,https://example.se/96,ok\n"
+
+    rows = list(csv.reader(io.StringIO(public_reading(reading))))
+
+    assert rows == [["key", "title", "note"], ["falun-2080/96", f"Ring {PHONE_MASK}", "ok"]]
+
+
+def test_public_reading_leaves_out_rows_taken_down():
+    reading = "key,note\nfalun-2080/96,ok\nfalun-2080/97,borta\n"
+
+    rows = list(csv.reader(io.StringIO(public_reading(reading, taken_down={"falun-2080/97"}))))
+
+    assert rows == [["key", "note"], ["falun-2080/96", "ok"]]
+
+
+def test_public_reading_blanks_the_summaries_of_an_ej_langre_listad_forslag():
+    reading = "key,short_description,cost,cost_rationale\nfalun-2080/97,Vill ha en park,<100 tkr,En park kostar\n"
+
+    rows = list(csv.reader(io.StringIO(public_reading(reading, no_body={"falun-2080/97"}))))
+
+    assert rows[1] == ["falun-2080/97", "", "<100 tkr", ""]
+
+
+def write_data(data_dir):
+    (data_dir / "forslag").mkdir(parents=True)
+    (data_dir / "forslag" / "falun-2080.json").write_text(render([forslag()]), encoding="utf-8")
+    kommuner = [{"base_url": "https://service2.falun.se/forslag/", "id": "falun-2080", "name": "Falun"}]
+    (data_dir / "kommuner.json").write_text(json.dumps(kommuner), encoding="utf-8")
+    (data_dir / "galler.json").write_text('[{"label": "Bygga och bo"}]', encoding="utf-8")
+    (data_dir / "kommun-kontakt.json").write_text('[{"email": "kommun@falun.se", "name": "Falun"}]', encoding="utf-8")
+
+
+def test_export_writes_the_public_dataset(tmp_path):
+    data_dir, out_dir = tmp_path / "data", tmp_path / "public"
+    write_data(data_dir)
+    reading = tmp_path / "grades.csv"
+    reading.write_text("key,link\nfalun-2080/96,https://example.se\n", encoding="utf-8")
+    card = tmp_path / "card.md"
+    card.write_text("# Kortet\n", encoding="utf-8")
+
+    export(data_dir, out_dir, readings=[reading], card=card, taken_down=set())
+
+    [public] = json.loads((out_dir / "forslag" / "falun-2080.json").read_text(encoding="utf-8"))
+    assert "link" not in public
+    assert json.loads((out_dir / "kommuner.json").read_text(encoding="utf-8")) == [{"id": "falun-2080", "name": "Falun"}]
+    assert (out_dir / "galler.json").exists()
+    assert json.loads((out_dir / "kommun-kontakt.json").read_text(encoding="utf-8"))[0]["email"] == "kommun@falun.se"
+    assert (out_dir / "readings" / "grades.csv").read_text(encoding="utf-8") == "key\nfalun-2080/96\n"
+    assert (out_dir / "README.md").read_text(encoding="utf-8") == "# Kortet\n"
+
+
+def test_export_clears_files_left_from_an_earlier_export(tmp_path):
+    data_dir, out_dir = tmp_path / "data", tmp_path / "public"
+    write_data(data_dir)
+    (out_dir / "forslag").mkdir(parents=True)
+    (out_dir / "forslag" / "gone-1.json").write_text("[]", encoding="utf-8")
+    card = tmp_path / "card.md"
+    card.write_text("x", encoding="utf-8")
+
+    export(data_dir, out_dir, readings=[], card=card, taken_down=set())
+
+    assert not (out_dir / "forslag" / "gone-1.json").exists()
+
+
+def test_export_blanks_readings_of_ej_langre_listad_forslag_and_drops_taken_down_ones(tmp_path):
+    data_dir, out_dir = tmp_path / "data", tmp_path / "public"
+    write_data(data_dir)
+    gone = forslag(id="97", ej_langre_listad={"last_seen": None})
+    (data_dir / "forslag" / "falun-2080.json").write_text(render([forslag(), gone, forslag(id="98")]), encoding="utf-8")
+    reading = tmp_path / "grades.csv"
+    reading.write_text(
+        "key,short_description\nfalun-2080/96,Ett\nfalun-2080/97,Två\nfalun-2080/98,Tre\n", encoding="utf-8"
+    )
+    card = tmp_path / "card.md"
+    card.write_text("x", encoding="utf-8")
+
+    export(data_dir, out_dir, readings=[reading], card=card, taken_down={"falun-2080/98"})
+
+    public = json.loads((out_dir / "forslag" / "falun-2080.json").read_text(encoding="utf-8"))
+    assert [f["id"] for f in public] == ["96", "97"]
+    assert (out_dir / "readings" / "grades.csv").read_text(encoding="utf-8") == (
+        "key,short_description\nfalun-2080/96,Ett\nfalun-2080/97,\n"
+    )
+
+
+def test_no_takedown_list_means_no_takedowns(tmp_path):
+    assert load_takedowns(tmp_path / "takedowns.csv") == set()
+
+
+def test_the_takedown_list_is_read_by_key(tmp_path):
+    path = tmp_path / "takedowns.csv"
+    path.write_text("key,requested\nfalun-2080/97,2026-12-20\n", encoding="utf-8")
+
+    assert load_takedowns(path) == {"falun-2080/97"}
+
+
+def test_export_reads_the_takedown_list_from_data(tmp_path):
+    data_dir, out_dir = tmp_path / "data", tmp_path / "public"
+    write_data(data_dir)
+    (data_dir / "takedowns.csv").write_text("key,requested\nfalun-2080/96,2026-12-20\n", encoding="utf-8")
+    card = tmp_path / "card.md"
+    card.write_text("x", encoding="utf-8")
+
+    export(data_dir, out_dir, readings=[], card=card)
+
+    assert json.loads((out_dir / "forslag" / "falun-2080.json").read_text(encoding="utf-8")) == []
+
+
+def test_check_data_refuses_an_empty_download(tmp_path):
+    with pytest.raises(SystemExit):
+        check_data(tmp_path)
+
+
+def test_check_data_accepts_a_full_download(tmp_path):
+    write_data(tmp_path)
+
+    check_data(tmp_path)
+
+
+class FakeApi:
+    def __init__(self):
+        self.calls = []
+
+    def __getattr__(self, name):
+        def call(*args, **kwargs):
+            self.calls.append((name, args, kwargs))
+            if name == "upload_folder":
+                return type("CommitInfo", (), {"oid": "new-sha"})()
+        return call
+
+
+def downloaded(tmp_path):
+    write_data(tmp_path)
+    (tmp_path / REVISION_FILE).write_text("old-sha\n", encoding="utf-8")
+    return tmp_path
+
+
+def test_upload_builds_on_the_downloaded_commit_and_records_the_new_one(tmp_path):
+    api = FakeApi()
+
+    upload("msg", downloaded(tmp_path), api=api)
+
+    [(name, _, kwargs)] = api.calls
+    assert name == "upload_folder"
+    assert kwargs["parent_commit"] == "old-sha"
+    assert kwargs["revision"] is None
+    assert kwargs["delete_patterns"] == ["forslag/*.json"]
+    assert REVISION_FILE in kwargs["ignore_patterns"]
+    assert (tmp_path / REVISION_FILE).read_text(encoding="utf-8") == "new-sha\n"
+
+
+def test_upload_to_a_branch_creates_it_from_the_downloaded_commit(tmp_path):
+    api = FakeApi()
+
+    upload("msg", downloaded(tmp_path), branch="try-1", api=api)
+
+    (create, _, create_kwargs), (_, _, upload_kwargs) = api.calls
+    assert create == "create_branch"
+    assert create_kwargs["branch"] == "try-1" and create_kwargs["revision"] == "old-sha"
+    assert upload_kwargs["revision"] == "try-1"
+
+
+def test_upload_refuses_without_a_download(tmp_path):
+    write_data(tmp_path)
+
+    with pytest.raises(SystemExit):
+        upload("msg", tmp_path, api=FakeApi())
+
+
+def test_publish_keeps_no_earlier_version(tmp_path):
+    api = FakeApi()
+
+    publish(tmp_path, api=api)
+
+    assert [name for name, _, _ in api.calls] == ["upload_folder", "super_squash_history"]
+
+
+def test_a_new_download_removes_forslag_files_the_dataset_has_dropped(tmp_path):
+    write_data(tmp_path)
+    (tmp_path / "forslag" / "gone-1.json").write_text("[]", encoding="utf-8")
+
+    remove_extra_files(tmp_path, {"kommuner.json", "forslag/falun-2080.json"})
+
+    assert sorted(p.name for p in (tmp_path / "forslag").iterdir()) == ["falun-2080.json"]

@@ -1,4 +1,4 @@
-"""Checks on the committed Kommun list, data/kommuner.json."""
+"""Checks on the Kommun list, data/kommuner.json."""
 
 import re
 

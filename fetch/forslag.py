@@ -1,4 +1,4 @@
-"""The committed Förslag files: data/forslag/<kommun-id>.json, one per Kommun.
+"""The Förslag files: data/forslag/<kommun-id>.json, one per Kommun.
 
 Each file is a list of that Kommun's Förslag. A Förslag has its id at the
 Kommun, title, body, recipient, end date (YYYY-MM-DD), votes, Etikett verbatim
@@ -11,7 +11,7 @@ hämtad that still listed it (ADR-0004, ADR-0010). A Förslag whose details
 later fetch of them succeeds.
 
 A file is always written through render(), sorted by id with sorted keys, so
-rewriting unchanged Förslag gives no diff (ADR-0001, ADR-0010).
+rewriting unchanged Förslag gives no diff (ADR-0010, ADR-0014).
 """
 
 from __future__ import annotations
