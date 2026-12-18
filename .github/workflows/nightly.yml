@@ -15,7 +15,7 @@ name: Nightly fetch and deploy
 #
 # Only a run on main writes to the private dataset's main, publishes and
 # deploys. A run started by hand on another branch uploads its data/ to a new
-# branch of the private dataset, run-<run id>, to compare with main before
+# branch of the private dataset, run-<run id>-<attempt>, to compare with main before
 # merging; its public export is built but not published.
 
 on:
@@ -83,7 +83,7 @@ jobs:
           if [ "$GITHUB_REF" = refs/heads/main ]; then
             python fetch/hf_datasets.py upload "Nightly fetch $(date -u +%F)"
           else
-            python fetch/hf_datasets.py upload "Try $GITHUB_REF_NAME" "run-$GITHUB_RUN_ID"
+            python fetch/hf_datasets.py upload "Try $GITHUB_REF_NAME" "run-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
           fi
 
       # Reads data/ and our readings under docs/research/ (ADR-0012, ADR-0013).
