@@ -129,6 +129,14 @@ jobs:
         id: deploy
         uses: actions/deploy-pages@v4
 
+  # Its own job, so a run on a branch, which doesn't deploy, still goes red.
+  report:
+    needs: [fetch-and-build, deploy]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
       - name: Fail the run if the fetch failed
         if: needs.fetch-and-build.outputs.fetch == 'failure'
         run: |
