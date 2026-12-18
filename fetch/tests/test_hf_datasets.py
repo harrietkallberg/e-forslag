@@ -37,6 +37,7 @@ from hf_datasets import (
         ("Ring 0701234567", f"Ring {PHONE_MASK}"),
         ("Mitt personnummer är 850101-1234", f"Mitt personnummer är {PERSONNUMMER_MASK}"),
         ("eller 198501011234", f"eller {PERSONNUMMER_MASK}"),
+        ("eller 850101 1234", f"eller {PERSONNUMMER_MASK}"),
         ("Se https://www.falun.se/sida?a=1.", f"Se {LINK_MASK}."),
         ("Se www.falun.se/parker, tack", f"Se {LINK_MASK}, tack"),
         ("Se falun.se/parker eller facebook.com/groups/parken.", f"Se {LINK_MASK} eller {LINK_MASK}."),
@@ -236,8 +237,27 @@ def test_export_blanks_readings_of_ej_langre_listad_forslag_and_drops_taken_down
     )
 
 
-def test_the_takedown_list_loads():
-    assert isinstance(load_takedowns(), set)
+def test_no_takedown_list_means_no_takedowns(tmp_path):
+    assert load_takedowns(tmp_path / "takedowns.csv") == set()
+
+
+def test_the_takedown_list_is_read_by_key(tmp_path):
+    path = tmp_path / "takedowns.csv"
+    path.write_text("key,requested\nfalun-2080/97,2026-12-20\n", encoding="utf-8")
+
+    assert load_takedowns(path) == {"falun-2080/97"}
+
+
+def test_export_reads_the_takedown_list_from_data(tmp_path):
+    data_dir, out_dir = tmp_path / "data", tmp_path / "public"
+    write_data(data_dir)
+    (data_dir / "takedowns.csv").write_text("key,requested\nfalun-2080/96,2026-12-20\n", encoding="utf-8")
+    card = tmp_path / "card.md"
+    card.write_text("x", encoding="utf-8")
+
+    export(data_dir, out_dir, readings=[], card=card)
+
+    assert json.loads((out_dir / "forslag" / "falun-2080.json").read_text(encoding="utf-8")) == []
 
 
 def test_check_data_refuses_an_empty_download(tmp_path):
