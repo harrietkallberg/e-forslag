@@ -276,34 +276,46 @@ function labelCounts(m) {
   return counts;
 }
 
-function funnel(counts, k = 1) {
+// The funnel's two layouts. Its labels are SVG text and shrink with the drawing, so a
+// phone gets a narrower drawing (scaled down less), without the big count on the left,
+// and each percentage goes under its name.
+const FUNNEL_WIDE = { W: 720, x0: 84, x1: 400, fs: 22, fss: 19, count: true, pctBelow: false };
+const FUNNEL_NARROW = { W: 440, x0: 2, x1: 140, fs: 26, fss: 22, count: false, pctBelow: true };
+const narrowFunnel = matchMedia("(max-width:560px)");
+
+function funnel(counts, L) {
   const ids = Object.keys(counts).map(Number).filter((i) => !isUnread(i));
   const groups = BIN_NAMES.map((_, b) => ({ b, ids: ids.filter((i) => bin(S.labels[i][1]) === b), n: 0 }));
   groups.forEach((g) => g.ids.forEach((i) => (g.n += counts[i])));
-  const H = 380, W = 720, nl = ids.length || 1, np = groups.reduce((s, g) => s + g.n, 0) || 1, gap = 6, ah = H - gap * (BIN_NAMES.length - 1);
+  const H = 380, nl = ids.length || 1, np = groups.reduce((s, g) => s + g.n, 0) || 1, gap = 6, ah = H - gap * (BIN_NAMES.length - 1);
+  const { W, x0, x1, fs, fss } = L, xb = x0 + 26, cx = xb + (x1 - xb) * 0.62, lx = x1 + 14 + 14;
   let yl = 0, yr = 0, o = "";
   const tags = [];
   groups.forEach((g) => {
     if (!g.ids.length && !g.n) return;
     const hl = (g.ids.length / nl) * ah, hr = (g.n / np) * ah, col = BIN_COLOURS[g.b];
-    o += `<path d="M150 ${yl} C 380 ${yl}, 380 ${yr}, 520 ${yr} L520 ${yr + hr} C 380 ${yr + hr}, 380 ${yl + hl}, 150 ${yl + hl}Z" fill="${col}" opacity=".35"/>`;
-    g.ids.forEach((i, k) => (o += `<rect x="120" y="${yl + (k * hl) / g.ids.length}" width="30" height="${Math.max(hl / g.ids.length - 1, 0.6)}" fill="${col}"><title>${esc(S.labels[i][0])}</title></rect>`));
-    o += `<rect x="520" y="${yr}" width="14" height="${Math.max(hr, 1)}" fill="${col}"/>`;
-    const sub = g.b === 4 ? ["för få röster", "avvisat", "fel kanal"] : [];
-    tags.push({ g, mid: yr + Math.max(hr, 1) / 2, h: (18 + sub.length * 16) * k, sub, pct: Math.round((g.n / np) * 100) });
+    o += `<path d="M${xb} ${yl} C ${cx} ${yl}, ${cx} ${yr}, ${x1} ${yr} L${x1} ${yr + hr} C ${cx} ${yr + hr}, ${cx} ${yl + hl}, ${xb} ${yl + hl}Z" fill="${col}" opacity=".35"/>`;
+    g.ids.forEach((i, k) => (o += `<rect x="${x0}" y="${yl + (k * hl) / g.ids.length}" width="26" height="${Math.max(hl / g.ids.length - 1, 0.6)}" fill="${col}"><title>${esc(S.labels[i][0])}</title></rect>`));
+    o += `<rect x="${x1}" y="${yr}" width="14" height="${Math.max(hr, 1)}" fill="${col}"/>`;
+    const pct = Math.round((g.n / np) * 100);
+    const sub = [...(L.pctBelow ? [[`${pct} %`, "flp"]] : []), ...(g.b === 4 ? ["för få röster", "avvisat", "fel kanal"].map((x) => [x, "fls"]) : [])];
+    tags.push({ g, mid: yr + Math.max(hr, 1) / 2, h: fs * 1.2 + sub.length * fss * 1.25, sub, pct });
     yl += hl + gap; yr += hr + gap;
   });
-  // Labels sit beside their bar, nudged apart so that thin bars never make them overlap.
+  // Labels sit beside their bar, nudged down so that thin bars never make them overlap;
+  // if they then reach past the bars, the drawing grows to hold them.
+  const space = 10;
   let floor = 0;
-  tags.forEach((t) => { t.top = Math.max(t.mid - t.h / 2, floor); floor = t.top + t.h + 6; });
-  const over = floor - 6 - H;
-  if (over > 0) { let ceil = H; for (let k = tags.length - 1; k >= 0; k--) { const t = tags[k]; t.top = Math.min(t.top, ceil - t.h); ceil = t.top - 6; } }
+  tags.forEach((t) => { t.top = Math.max(t.mid - t.h / 2, floor); floor = t.top + t.h + space; });
+  const VH = Math.ceil(Math.max(H, floor - space));
   tags.forEach((t) => {
-    o += `<text x="544" y="${t.top + 14 * k}" class="fl"${k !== 1 ? ` style="font-size:${13 * k}px"` : ""}><tspan class="flb">${BIN_NAMES[t.g.b]}</tspan><tspan class="flp" dx="6">${t.pct} %</tspan></text>`;
-    t.sub.forEach((s, j) => (o += `<text x="544" y="${t.top + (31 + j * 16) * k}" class="fls"${k !== 1 ? ` style="font-size:${12 * k}px"` : ""}>${s}</text>`));
+    const y = t.top + fs * 0.95;
+    o += `<text x="${lx}" y="${y}" class="fl" style="font-size:${fs}px"><tspan class="flb">${BIN_NAMES[t.g.b]}</tspan>${L.pctBelow ? "" : `<tspan class="flp" dx="8">${t.pct} %</tspan>`}</text>`;
+    t.sub.forEach(([x, cls], j) => (o += `<text x="${lx}" y="${y + (j + 1) * fss * 1.25}" class="${cls}" style="font-size:${fss}px">${x}</text>`));
   });
   const named = ids.filter((i) => S.labels[i][0] !== NO_LABEL).length;
-  return `<svg viewBox="0 0 ${W} ${H}" class="fu" role="img" aria-label="${esc(`${named} etiketter och vad de säger: ${groups.filter((g) => g.n).map((g) => `${BIN_NAMES[g.b]} ${Math.round((g.n / np) * 100)} % av förslagen`).join(", ")}`)}"><text x="110" y="${H / 2 - 6}" text-anchor="end" class="fb2">${named}</text><text x="110" y="${H / 2 + 14}" text-anchor="end" class="fl2">etiketter</text>${o}</svg><div class="fcap"><span>Etiketterna, en rand per etikett</span><span>Förslagen, efter vad etiketten säger</span></div>`;
+  const count = L.count ? `<text x="${x0 - 10}" y="${H / 2 - 6}" text-anchor="end" class="fb2">${named}</text><text x="${x0 - 10}" y="${H / 2 + 16}" text-anchor="end" class="fl2">etiketter</text>` : "";
+  return `<svg viewBox="0 0 ${W} ${VH}" class="fu" role="img" aria-label="${esc(`${named} etiketter och vad de säger: ${groups.filter((g) => g.n).map((g) => `${BIN_NAMES[g.b]} ${Math.round((g.n / np) * 100)} % av förslagen`).join(", ")}`)}">${count}${o}</svg>`;
 }
 
 function drawOutcomes() {
@@ -415,29 +427,38 @@ document.addEventListener("click", (e) => {
   document.querySelector("#unclear [data-uqall]")?.focus();
 });
 
+// The states after the vote that none of a Kommun's clear Etiketter name, read from all
+// its Etiketter, whichever Förslag the chart counts. Röstning is left out: it needs no Etikett.
+function missingStates(m) {
+  const named = new Set((S.label_counts.all[m] || []).map(([i]) => S.labels[i][1]).filter((r) => CLEAR.has(r)));
+  return AFTER_VOTE.filter((st) => !named.has(st));
+}
+
 function drawLabelMap() {
   const m = F.base, counts = labelCounts(m);
   const ids = Object.keys(counts).map(Number).filter((i) => S.labels[i][0] !== NO_LABEL);
   sortRows = ids.map((i) => ({ label: S.labels[i][0], reading: S.labels[i][1], n: counts[i], word: CLEAR.has(S.labels[i][1]) ? S.labels[i][1] : null, unread: isUnread(i) }))
     .sort((a, b) => !a.word - !b.word || a.unread - b.unread || b.n - a.n);
   const clear = sortRows.filter((r) => r.word).length, unreadN = sortRows.filter((r) => r.unread).length;
-  const where = m >= 0 ? "i " + esc(nameOf(m)) : "i hela landet";
   const kp = document.querySelector('[data-kp="2"]');
   if (kp && !$("map-reached")) kp.insertAdjacentHTML("beforeend", `<span class="kpchks"><label class="chk kpchk"><input type="checkbox" id="map-reached"${F.mapReached ? "" : " checked"}> Även under röstgränsen</label></span>`);
-  const side = `<div class="lmt"><p class="vsum"><strong>${clear} av ${ids.length - unreadN}</strong> etiketter ${where} säger tydligt vad som hände med förslaget.</p>${unreadN ? `<p class="fn">${unreadN === 1 ? "En ny etikett har" : unreadN + " nya etiketter har"} vi inte hunnit tolka än.</p>` : ""}</div>`;
-  const what = whatChart("Varje rand till vänster är en etikett. Banden visar vad etiketten säger, och staplarna längst till höger visar hur stor andel av förslagen som hamnar i varje utfall. Det grå fältet är förslag där etiketten inte säger hur det gick.", `<p class="fn"><a class="lnk" href="labels.html${m >= 0 ? "#k" + m : ""}">Alla etiketter och hur vi tolkat dem →</a></p>`);
+  const unread = unreadN ? `<p class="fn">${unreadN === 1 ? "En ny etikett har" : unreadN + " nya etiketter har"} vi inte hunnit tolka än.</p>` : "";
+  const what = whatChart("Till vänster är etiketterna, en rand per etikett. Banden visar vad varje etikett säger, och staplarna till höger visar hur stor andel av förslagen som hamnar i varje utfall. Det grå fältet är förslag där etiketten inte säger hur det gick.", `<p class="fn"><a class="lnk" href="labels.html${m >= 0 ? "#k" + m : ""}">Alla etiketter och hur vi tolkat dem →</a></p>`);
   const list = (xs) => xs.length > 1 ? xs.slice(0, -1).join(", ") + " eller " + xs[xs.length - 1] : xs[0];
   const row = (r) => {
     const open = openWords(r.reading);
     const to = r.word ? stag(r.word) : r.unread ? stag(UNREAD, "Ny etikett som vi inte hunnit tolka.") : stag(UNKNOWN, open.length > 5 ? "Kan betyda vad som helst." : open.length ? "Kan vara " + list(open) + "." : "");
     return `<li class="${r.word ? "ok" : "no"}"><span class="vlab">”${esc(r.label)}”<i>${num(r.n)} förslag</i></span>${to}</li>`;
   };
-  const check = m < 0
-    ? ""
-    : `<p class="dhd">Etiketterna i ${esc(nameOf(m))}, tydliga först</p><ul class="vck">${sortRows.map(row).join("")}</ul>`;
-  $("label-map").innerHTML = `<div class="fcd"><p class="dhd">${esc(nameOf(m))}: ${ids.length} etiketter för åtta tillstånd</p><div class="lmx"><div class="lmd">${funnel(counts, 1.5)}</div>${side}</div>${what}${check ? `<div id="vcheck" class="lmc">${check}</div>` : ""}</div>`;
-  $("map-reached").onchange = (e) => { F.mapReached = e.target.checked ? 0 : 1; scoped(2, F.mapReached ? reachedOnly(drawLabelMap) : drawLabelMap); $("map-reached").focus(); };
+  const missing = m < 0 ? [] : missingStates(m);
+  const side = m < 0
+    ? `<p class="lmpick">Välj en kommun ovan för att se vilka etiketter den använder och vad de betyder.</p>${unread}`
+    : `<p class="dhd">Etiketterna i ${esc(nameOf(m))}, tydliga först</p><ul class="vck">${sortRows.map(row).join("")}</ul>${unread}${missing.length ? `<div class="vmiss"><p>Vi saknar en tydlig etikett för:</p><div class="vmtags">${missing.map((st) => stag(st)).join("")}</div></div>` : ""}`;
+  $("label-map").innerHTML = `<div class="fcd"><p class="dhd">${esc(nameOf(m))}: ${clear} av ${ids.length - unreadN} etiketter är tydliga</p><div class="lmx"><div class="lmd">${funnel(counts, narrowFunnel.matches ? FUNNEL_NARROW : FUNNEL_WIDE)}</div><div id="vcheck" class="lmt">${side}</div></div>${what}</div>`;
+  $("map-reached").onchange = (e) => { F.mapReached = e.target.checked ? 0 : 1; drawLabelCheck(); $("map-reached").focus(); };
 }
+const drawLabelCheck = () => scoped(2, F.mapReached ? reachedOnly(drawLabelMap) : drawLabelMap);
+narrowFunnel.addEventListener("change", () => S && drawLabelCheck());
 
 document.addEventListener("click", (e) => {
   const h = e.target.closest && e.target.closest(".kib");
@@ -664,12 +685,6 @@ function drawVocabulary() {
   vocabRO.observe($("vflow"));
 }
 
-document.addEventListener("click", (e) => {
-  if (!e.target.closest) return;
-  const a = e.target.closest('a[href="#label-check"]');
-  if (a) { const d = $("label-check"); if (d) d.open = true; }
-});
-
 // --- Drawing it all -------------------------------------------------------------------
 
 // Senast hämtad: the latest fetch of any Kommun.
@@ -714,7 +729,7 @@ function draw() {
   drawFeasibility();
   drawScatter();
   scoped(1, drawOutcomes);
-  scoped(2, F.mapReached ? reachedOnly(drawLabelMap) : drawLabelMap);
+  drawLabelCheck();
   drawVocabulary();
 }
 
@@ -740,7 +755,7 @@ function start(stats) {
   const kb = S.municipalities.indexOf(q.get("kommun")), kc = S.municipalities.indexOf(q.get("jamfor"));
   PK[0] = [kb, kc]; PK[1] = [kb, kc]; PK[2] = [kb, -1];
   syncPickers();
-  const redraw = { 0: () => scoped(0, drawTopics), 1: () => scoped(1, drawOutcomes), 2: () => scoped(2, F.mapReached ? reachedOnly(drawLabelMap) : drawLabelMap) };
+  const redraw = { 0: () => scoped(0, drawTopics), 1: () => scoped(1, drawOutcomes), 2: drawLabelCheck };
   document.querySelectorAll(".sel-base, .sel-compare").forEach((el) => (el.onchange = (e) => {
     const k = el.id.split("-")[1];
     PK[k][el.classList.contains("sel-base") ? 0 : 1] = +e.target.value;
