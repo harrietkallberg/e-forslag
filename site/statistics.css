@@ -290,8 +290,6 @@ h2{font-size:var(--fs-h2-sm)}
 .pdb b{font-size:var(--fs-h2);color:var(--on-color);text-shadow:var(--shadow-text)}
 .ptp{font-weight:var(--fw-semibold);color:var(--ink);display:inline-block;min-height:2.6em;line-height:var(--lh-snug)}
 /* --- Del 2: Genomförbarhet per Gäller --- */
-.lkc{display:flex;flex-wrap:wrap;align-items:center;border-top:1px solid var(--border);border-bottom:1px solid var(--border);padding:var(--sp-3) 0;gap:var(--sp-2-5) var(--sp-3-5);margin:var(--sp-3) 0 var(--sp-5-5)}
-.lkc .pick.pm{border:1px solid var(--border);background:var(--bg)}
 .lkd{display:flex;flex-wrap:wrap;gap:var(--sp-4) var(--sp-8);align-items:center;justify-content:center}
 .tgs{display:grid;grid-template-columns:1fr 1fr;gap:var(--sp-5)}
 .tgs .tgc,.tgc1{border:1px solid var(--border);border-radius:var(--r-lg);background:var(--bg);padding:var(--sp-4-5) var(--sp-5-5);display:flex;flex-direction:column;gap:var(--sp-2-5);align-items:stretch}
@@ -407,6 +405,11 @@ h2{font-size:var(--fs-h2-sm)}
 .sec>.vmore li,.deep .vmore li{background:var(--bg)}
 .deep .vmore{border-top:0;padding-top:0}
 #upprop .cta{margin:var(--sp-5) 0 0}
+@media (max-width:600px){
+#upprop .cta{display:flex;flex-direction:column;align-items:center;gap:var(--sp-3);margin-top:var(--sp-8);text-align:center}
+#upprop .cta .btn{padding:var(--sp-3) var(--sp-8)}
+#upprop .addr{margin-left:0}
+}
 .book{margin:var(--sp-8) 0 0;font-size:var(--fs-md);color:var(--ink-soft)}
 .intro .book{margin-top:var(--sp-3);color:var(--dark-ink-soft)}
 .book.tight{margin-top:0}
@@ -570,8 +573,11 @@ h2{font-size:var(--fs-h2-sm)}
 .tcard:not(.found){align-items:center}
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .kph,.act p.kph{color:var(--muted);font-size:var(--fs-xs);margin:calc(-1 * var(--sp-4)) 0 var(--sp-5-5)}
-.kp .kib,.lkc .kib{margin:0 0 0 calc(-1 * var(--sp-2))}
-.kp .pick select{width:220px;max-width:100%}
+.kp .kib{flex:none;margin:0 0 0 calc(-1 * var(--sp-2))}
+/* Every picker box is as wide as the next; a longer label (or the info button) takes room from the dropdown, not the box */
+.kp .pick{width:330px;max-width:100%}
+.kp .pick select{flex:1 1 auto;min-width:0;width:auto;max-width:none}
+@media (max-width:720px){.kp .pick{width:100%}}
 .tgtop{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:var(--sp-3);margin-bottom:var(--sp-3)}
 .chk{display:inline-flex;align-items:center;gap:var(--sp-2);min-height:44px;font-size:var(--fs-sm);cursor:pointer}
 .chk input{width:18px;height:18px;min-height:0;margin:0;accent-color:var(--ink)}
@@ -632,7 +638,7 @@ h2{font-size:var(--fs-h2-sm)}
 .kp .kpchk{font-size:var(--fs-sm);white-space:nowrap;margin:0}
 @media (max-width:720px){.kp .kpchks{margin-left:0;gap:0 var(--sp-4)}}
 /* Wide enough for the boxes beside the pickers: stack them there, one over the other */
-@media (min-width:960px){.kp .kpchks{flex-direction:column;gap:0}.kp .kpchk{min-height:36px}}
+@media (min-width:1040px){.kp .kpchks{flex-direction:column;gap:0}.kp .kpchk{min-height:36px}}
 .lmd .fu .fl2{font-size:var(--chart-fs-lg)}
 .lmd .fcap{font-size:var(--fs-sm)}
 .lmt .vsum{color:var(--ink);margin:0 0 var(--sp-3);font-size:var(--fs-xl);line-height:1.4}
