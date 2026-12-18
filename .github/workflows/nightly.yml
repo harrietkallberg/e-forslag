@@ -1,11 +1,17 @@
 name: Nightly fetch and deploy
 
-# Fetches every Kommun, commits the changes under data/ to main, builds the
-# site from data/ and deploys it to GitHub Pages (ADR-0001, ADR-0007).
+# Downloads data/ from the private Hugging Face dataset, fetches every Kommun,
+# uploads what changed back, builds the site, exports the public dataset and
+# deploys the site to GitHub Pages (ADR-0014, ADR-0007).
 #
-# A fetch that fails for more than a third of the Kommuner still commits and
+# A failed download stops the run before the fetch: a fetch from an empty
+# data/ would lose the Ej längre listad Förslag (ADR-0004) and the last data of
+# failed Kommuner (ADR-0005).
+#
+# A fetch that fails for more than a third of the Kommuner still uploads and
 # deploys what succeeded (ADR-0005); the run is marked failed at the very end,
-# so GitHub's failed-run email goes out.
+# so GitHub's failed-run email goes out. So is a failed statistics build or
+# public export.
 
 on:
   schedule:
@@ -14,7 +20,7 @@ on:
     - cron: "41 2 * * *"
   workflow_dispatch:
 
-# Never two runs at once: both would commit data/ and deploy.
+# Never two runs at once: both would upload data/ and deploy.
 concurrency:
   group: nightly
   cancel-in-progress: false
@@ -24,16 +30,17 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 180
     permissions:
-      contents: write
+      contents: read
     outputs:
       fetch: ${{ steps.fetch.outcome }}
       stats: ${{ steps.stats.outcome }}
+      export: ${{ steps.export.outcome }}
 
     steps:
-      - name: Check out main
+      # The branch the run was started on: main on schedule, or a branch
+      # started by hand to try a change before it is merged.
+      - name: Check out the code
         uses: actions/checkout@v4
-        with:
-          ref: main
 
       - name: Set up Python
         uses: actions/setup-python@v5
@@ -43,8 +50,13 @@ jobs:
       - name: Install dependencies
         run: python -m pip install -r fetch/requirements.txt
 
+      - name: Download data/ from the private dataset
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+        run: python fetch/hf_datasets.py download
+
       # Exits with failure only when more than a third of the Kommuner failed.
-      # The run goes on to commit and deploy the others, and the deploy job
+      # The run goes on to upload and deploy the others, and the deploy job
       # marks the run failed afterwards.
       - name: Fetch every Kommun
         id: fetch
@@ -53,19 +65,11 @@ jobs:
           GOTEBORG_API_KEY: ${{ secrets.GOTEBORG_API_KEY }}
         run: python fetch/nightly_fetch.py
 
-      - name: Commit data/
-        run: |
-          git add data/
-          if git diff --cached --quiet; then
-            echo "No change under data/."
-            exit 0
-          fi
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -m "data: nightly fetch $(date -u +%F)"
-          # main may have moved while the fetch ran.
-          git pull --rebase origin main
-          git push origin HEAD:main
+      # Sends only the files that changed; a quiet night makes no commit.
+      - name: Upload data/ to the private dataset
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+        run: python fetch/hf_datasets.py upload "Nightly fetch $(date -u +%F)"
 
       # Reads data/ and our readings under docs/research/ (ADR-0012, ADR-0013).
       # A broken reading must not hold back the rest of the site: the deploy
@@ -74,6 +78,17 @@ jobs:
         id: stats
         continue-on-error: true
         run: python fetch/build_stats.py
+
+      # The public dataset is a copy; failing to update it must not hold back
+      # the site. The deploy job marks the run failed afterwards.
+      - name: Export the public dataset
+        id: export
+        continue-on-error: true
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+        run: |
+          python fetch/hf_datasets.py export
+          python fetch/hf_datasets.py publish
 
       - name: Upload the site
         uses: actions/upload-pages-artifact@v4
@@ -106,4 +121,10 @@ jobs:
         if: needs.fetch-and-build.outputs.stats == 'failure'
         run: |
           echo "fetch/build_stats.py failed; the site was deployed without stats.json. See its step's log."
+          exit 1
+
+      - name: Fail the run if the public export failed
+        if: needs.fetch-and-build.outputs.export == 'failure'
+        run: |
+          echo "The public dataset was not updated; see the export step's log."
           exit 1

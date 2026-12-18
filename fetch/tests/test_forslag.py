@@ -1,4 +1,4 @@
-"""Checks on the committed Förslag files, data/forslag/<kommun-id>.json."""
+"""Checks on the Förslag files, data/forslag/<kommun-id>.json."""
 
 import re
 

@@ -4,12 +4,10 @@ on:
   pull_request:
     paths:
       - fetch/**
-      - data/**
       - .github/workflows/fetch-tests.yml
   push:
     paths:
       - fetch/**
-      - data/**
       - .github/workflows/fetch-tests.yml
 
 permissions:
@@ -35,6 +33,12 @@ jobs:
 
       - name: Install dependencies
         run: python -m pip install pytest -r requirements.txt
+
+      # Some tests check the Förslag files themselves (ADR-0014).
+      - name: Download data/ from the private dataset
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+        run: python hf_datasets.py download
 
       - name: Run fetch tests
         run: python -m pytest
