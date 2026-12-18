@@ -19,6 +19,7 @@ from hf_datasets import (
     public_forslag,
     public_kommuner,
     public_reading,
+    load_takedowns,
 )
 
 
@@ -34,6 +35,10 @@ from hf_datasets import (
         ("eller 198501011234", f"eller {PERSONNUMMER_MASK}"),
         ("Se https://www.falun.se/sida?a=1.", f"Se {LINK_MASK}."),
         ("Se www.falun.se/parker, tack", f"Se {LINK_MASK}, tack"),
+        ("Se falun.se/parker eller facebook.com/groups/parken.", f"Se {LINK_MASK} eller {LINK_MASK}."),
+        ("Skriv till anna@www.foretag.se", f"Skriv till {EMAIL_MASK}"),
+        ("Ring (08) 123 45 67", f"Ring {PHONE_MASK}"),
+        ("Ring 070 - 123 45 67", f"Ring {PHONE_MASK}"),
     ],
 )
 def test_mask_replaces_contact_details_and_links(text, expected):
@@ -50,6 +55,9 @@ def test_mask_replaces_contact_details_and_links(text, expected):
         "Röstningen slutar 2021-06-01, 46 röster",
         "öppet klockan 0700-0900 på vardagar",
         "riksdagen (02-10-2004) beslutade",
+        "t.ex. bänkar, m.m. och s.k. parklets",
+        "Ånge kommun.Vi vill ha fler bänkar",
+        "en tomt.Nu vill vi",
     ],
 )
 def test_mask_leaves_amounts_dates_and_years_alone(text):
@@ -110,6 +118,14 @@ def test_public_forslag_does_not_change_its_input():
     assert original == forslag()
 
 
+def test_public_forslag_leaves_out_a_forslag_taken_down():
+    kept, gone = forslag(id="96"), forslag(id="97")
+
+    public = public_forslag([kept, gone], "falun-2080", taken_down={"falun-2080/97"})
+
+    assert [f["id"] for f in public] == ["96"]
+
+
 def test_public_kommuner_drops_the_base_url():
     kommun = {"base_url": "https://e-tjanster.ange.se/forslag/", "id": "ange-2260", "name": "Ånge"}
 
@@ -130,6 +146,22 @@ def test_public_reading_drops_the_link_column_and_masks_the_cells():
     assert rows == [["key", "title", "note"], ["falun-2080/96", f"Ring {PHONE_MASK}", "ok"]]
 
 
+def test_public_reading_leaves_out_rows_taken_down():
+    reading = "key,note\nfalun-2080/96,ok\nfalun-2080/97,borta\n"
+
+    rows = list(csv.reader(io.StringIO(public_reading(reading, taken_down={"falun-2080/97"}))))
+
+    assert rows == [["key", "note"], ["falun-2080/96", "ok"]]
+
+
+def test_public_reading_blanks_the_summaries_of_an_ej_langre_listad_forslag():
+    reading = "key,short_description,cost,cost_rationale\nfalun-2080/97,Vill ha en park,<100 tkr,En park kostar\n"
+
+    rows = list(csv.reader(io.StringIO(public_reading(reading, no_body={"falun-2080/97"}))))
+
+    assert rows[1] == ["falun-2080/97", "", "<100 tkr", ""]
+
+
 def write_data(data_dir):
     (data_dir / "forslag").mkdir(parents=True)
     (data_dir / "forslag" / "falun-2080.json").write_text(render([forslag()]), encoding="utf-8")
@@ -147,7 +179,7 @@ def test_export_writes_the_public_dataset(tmp_path):
     card = tmp_path / "card.md"
     card.write_text("# Kortet\n", encoding="utf-8")
 
-    export(data_dir, out_dir, readings=[reading], card=card)
+    export(data_dir, out_dir, readings=[reading], card=card, taken_down=set())
 
     [public] = json.loads((out_dir / "forslag" / "falun-2080.json").read_text(encoding="utf-8"))
     assert "link" not in public
@@ -166,9 +198,34 @@ def test_export_clears_files_left_from_an_earlier_export(tmp_path):
     card = tmp_path / "card.md"
     card.write_text("x", encoding="utf-8")
 
-    export(data_dir, out_dir, readings=[], card=card)
+    export(data_dir, out_dir, readings=[], card=card, taken_down=set())
 
     assert not (out_dir / "forslag" / "gone-1.json").exists()
+
+
+def test_export_blanks_readings_of_ej_langre_listad_forslag_and_drops_taken_down_ones(tmp_path):
+    data_dir, out_dir = tmp_path / "data", tmp_path / "public"
+    write_data(data_dir)
+    gone = forslag(id="97", ej_langre_listad={"last_seen": None})
+    (data_dir / "forslag" / "falun-2080.json").write_text(render([forslag(), gone, forslag(id="98")]), encoding="utf-8")
+    reading = tmp_path / "grades.csv"
+    reading.write_text(
+        "key,short_description\nfalun-2080/96,Ett\nfalun-2080/97,Två\nfalun-2080/98,Tre\n", encoding="utf-8"
+    )
+    card = tmp_path / "card.md"
+    card.write_text("x", encoding="utf-8")
+
+    export(data_dir, out_dir, readings=[reading], card=card, taken_down={"falun-2080/98"})
+
+    public = json.loads((out_dir / "forslag" / "falun-2080.json").read_text(encoding="utf-8"))
+    assert [f["id"] for f in public] == ["96", "97"]
+    assert (out_dir / "readings" / "grades.csv").read_text(encoding="utf-8") == (
+        "key,short_description\nfalun-2080/96,Ett\nfalun-2080/97,\n"
+    )
+
+
+def test_the_takedown_list_loads():
+    assert isinstance(load_takedowns(), set)
 
 
 def test_check_data_refuses_an_empty_download(tmp_path):
