@@ -1,6 +1,6 @@
 """Loading and counting for the statistics notebook (#141).
 
-Reads only the committed data: data/kommuner.json and data/forslag/*.json.
+Reads only the fetched data (python fetch/hf_datasets.py download): data/kommuner.json and data/forslag/*.json.
 Their Swedish keys are translated to English column names in `load`, once.
 Every function that leaves Förslag out of a figure also returns how many it
 left out and why, so the notebook can state it beside the figure.
