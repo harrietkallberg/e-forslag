@@ -365,7 +365,7 @@ def test_a_takedown_that_matches_no_forslag_stops_the_export(tmp_path):
     assert not out_dir.exists()
 
 
-def test_a_takedown_whose_kommun_has_left_only_warns_and_still_drops_its_readings(tmp_path, capsys):
+def test_a_takedown_whose_kommun_has_left_still_drops_its_readings(tmp_path):
     data_dir, out_dir = tmp_path / "data", tmp_path / "public"
     write_data(data_dir)
     reading = tmp_path / "grades.csv"
@@ -373,7 +373,32 @@ def test_a_takedown_whose_kommun_has_left_only_warns_and_still_drops_its_reading
     card = tmp_path / "card.md"
     card.write_text("x", encoding="utf-8")
 
-    export(data_dir, out_dir, readings=[reading], card=card, taken_down={"borta-1/5", "gone-2/7"})
+    export(data_dir, out_dir, readings=[reading], card=card, taken_down={"borta-1/5"})
 
     assert (out_dir / "readings" / "grades.csv").read_text(encoding="utf-8") == "key,short_description\nfalun-2080/96,Ett\n"
-    assert "gone-2/7" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("key", ["faluun-2080/96", "Falun-2080/96", "gone-2/7"])
+def test_a_takedown_nothing_holds_stops_the_export_naming_the_line_not_the_key(tmp_path, key):
+    data_dir, out_dir = tmp_path / "data", tmp_path / "public"
+    write_data(data_dir)
+    (data_dir / "takedowns.csv").write_text(f"key,requested\nfalun-2080/96,2026-12-20\n{key},2026-12-21\n", encoding="utf-8")
+    card = tmp_path / "card.md"
+    card.write_text("x", encoding="utf-8")
+
+    with pytest.raises(SystemExit) as stopped:
+        export(data_dir, out_dir, readings=[], card=card)
+
+    assert "lines [3]" in str(stopped.value)
+    assert key not in str(stopped.value)
+
+
+def test_a_malformed_takedown_names_the_line_not_the_key(tmp_path):
+    path = tmp_path / "takedowns.csv"
+    path.write_text("key,requested\nfalun 2080/97,2026-12-20\n", encoding="utf-8")
+
+    with pytest.raises(SystemExit) as stopped:
+        load_takedowns(path)
+
+    assert "lines [2]" in str(stopped.value)
+    assert "falun" not in str(stopped.value)
