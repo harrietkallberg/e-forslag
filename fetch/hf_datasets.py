@@ -28,7 +28,8 @@ A Förslag taken down on request is listed in data/takedowns.csv, in the
 private dataset, by its key, <kommun-id>/<id>, with the date it was asked
 for; the export leaves it and its readings out. Kept private, so the list
 doesn't tell anyone who asked. To add one: download, add the row, upload.
-Remove a row only when the export says nothing holds its key any more.
+Never remove a row: if its Förslag is gone from everywhere, write ja in its
+gone column instead, so the takedown still holds if the Förslag comes back.
 """
 
 from __future__ import annotations
@@ -126,8 +127,8 @@ def drop_links(text: str | None) -> str | None:
 TAKEDOWN_KEY = re.compile(r"[\w-]+/[^/\s]+")
 
 
-def read_takedowns(path: Path) -> dict[str, int]:
-    """Each takedown key with its line in the file.
+def read_takedowns(path: Path) -> dict[str, tuple[int, bool]]:
+    """Each takedown key with its line in the file and whether it is marked gone.
 
     No file yet means no takedowns; the first one creates it. The file is
     edited by hand, so a BOM (Excel) and spaces around a key are allowed, but
@@ -139,11 +140,14 @@ def read_takedowns(path: Path) -> dict[str, int]:
         return {}
     with path.open(encoding="utf-8-sig", newline="") as f:
         # The header is line 1, so the first row is line 2.
-        lines = {(row.get("key") or "").strip(): n for n, row in enumerate(csv.DictReader(f), start=2)}
-    bad = sorted(n for k, n in lines.items() if not TAKEDOWN_KEY.fullmatch(k))
+        rows = {
+            (row.get("key") or "").strip(): (n, (row.get("gone") or "").strip().lower() == "ja")
+            for n, row in enumerate(csv.DictReader(f), start=2)
+        }
+    bad = sorted(n for k, (n, _) in rows.items() if not TAKEDOWN_KEY.fullmatch(k))
     if bad:
         sys.exit(f"{path.name}: lines {bad} are not <kommun-id>/<id>; the export stopped.")
-    return lines
+    return rows
 
 
 def load_takedowns(path: Path) -> set[str]:
@@ -214,26 +218,31 @@ def reading_keys(text: str) -> set[str]:
 
 
 def check_takedowns(
-    taken_down: set[str], by_kommun: dict[str, list[dict]], reading_texts, lines: dict[str, int] | None = None
+    taken_down: set[str],
+    by_kommun: dict[str, list[dict]],
+    reading_texts,
+    rows: dict[str, tuple[int, bool]] | None = None,
 ) -> None:
     """Stop the export on a takedown key that nothing holds.
 
     A key is held if a Förslag or a reading row has it, and is then left out
     wherever it appears. A key nothing holds is either a typo, in the Kommun
     or the id, and the Förslag it meant would be published, or a Förslag gone
-    from everywhere, whose row can then be removed. The export can't tell them
-    apart, so it stops either way. Remove a row only then: while a reading
-    still holds its key, the row keeps that reading out.
+    from everywhere. The export can't tell them apart, so it stops unless the
+    row is marked gone. A gone row is never removed: if its Kommun comes back,
+    the row keeps the Förslag out again.
     """
     held = {f"{kommun_id}/{f['id']}" for kommun_id, forslag in by_kommun.items() for f in forslag}
     for text in reading_texts:
         held |= reading_keys(text)
-    unheld = taken_down - held
+    rows = rows or {}
+    unheld = {k for k in taken_down - held if not rows.get(k, (0, False))[1]}
     if unheld:
-        where = f"lines {sorted(lines[k] for k in unheld)}" if lines else f"{len(unheld)} keys"
+        where = f"lines {sorted(rows[k][0] for k in unheld)}" if rows else f"{len(unheld)} keys"
         sys.exit(
             f"{TAKEDOWNS_FILE}: {where} match no Förslag and no reading; the export stopped. "
-            "Fix a mistyped key; remove the row only if that Förslag is gone from everywhere."
+            "Fix a mistyped key, or write ja in the gone column if that Förslag is gone from everywhere. "
+            "Never remove the row."
         )
 
 
@@ -244,15 +253,17 @@ def export(
     card: Path = CARD_PATH,
     taken_down: set[str] | None = None,
 ) -> None:
-    lines = None
-    if taken_down is None:
-        lines = read_takedowns(data_dir / TAKEDOWNS_FILE)
-        taken_down = set(lines)
-    by_kommun = {path.stem: read_json(path) for path in sorted((data_dir / "forslag").glob("*.json"))}
-    reading_texts = {path.name: path.read_bytes().decode("utf-8") for path in readings}
-    check_takedowns(taken_down, by_kommun, reading_texts.values(), lines)
+    # First, so a stopped export leaves no old build for publish to upload.
     if out_dir.exists():
         shutil.rmtree(out_dir)
+    rows = None
+    if taken_down is None:
+        rows = read_takedowns(data_dir / TAKEDOWNS_FILE)
+        taken_down = set(rows)
+    by_kommun = {path.stem: read_json(path) for path in sorted((data_dir / "forslag").glob("*.json"))}
+    # utf-8-sig: a reading saved with a BOM must still have its key column.
+    reading_texts = {path.name: path.read_bytes().decode("utf-8-sig") for path in readings}
+    check_takedowns(taken_down, by_kommun, reading_texts.values(), rows)
     no_body = set()
     for kommun_id, forslag in by_kommun.items():
         no_body |= {f"{kommun_id}/{f['id']}" for f in forslag if "ej_langre_listad" in f}

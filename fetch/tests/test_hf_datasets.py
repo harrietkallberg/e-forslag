@@ -402,3 +402,44 @@ def test_a_malformed_takedown_names_the_line_not_the_key(tmp_path):
 
     assert "lines [2]" in str(stopped.value)
     assert "falun" not in str(stopped.value)
+
+
+def test_a_takedown_marked_gone_may_match_nothing_and_still_holds_if_it_comes_back(tmp_path):
+    data_dir, out_dir = tmp_path / "data", tmp_path / "public"
+    write_data(data_dir)
+    (data_dir / "takedowns.csv").write_text(
+        "key,requested,gone\ngone-2/7,2026-12-20,ja\nfalun-2080/96,2026-12-21,ja\n", encoding="utf-8"
+    )
+    card = tmp_path / "card.md"
+    card.write_text("x", encoding="utf-8")
+
+    export(data_dir, out_dir, readings=[], card=card)
+
+    assert json.loads((out_dir / "forslag" / "falun-2080.json").read_text(encoding="utf-8")) == []
+
+
+def test_a_stopped_export_leaves_no_old_build_to_publish(tmp_path):
+    data_dir, out_dir = tmp_path / "data", tmp_path / "public"
+    write_data(data_dir)
+    (out_dir / "forslag").mkdir(parents=True)
+    (out_dir / "forslag" / "falun-2080.json").write_text("[]", encoding="utf-8")
+    (data_dir / "takedowns.csv").write_text("key,requested\nfaluun-2080/96,2026-12-20\n", encoding="utf-8")
+    card = tmp_path / "card.md"
+    card.write_text("x", encoding="utf-8")
+
+    with pytest.raises(SystemExit):
+        export(data_dir, out_dir, readings=[], card=card)
+    assert not out_dir.exists()
+
+
+def test_a_reading_saved_with_a_bom_still_drops_taken_down_rows(tmp_path):
+    data_dir, out_dir = tmp_path / "data", tmp_path / "public"
+    write_data(data_dir)
+    reading = tmp_path / "grades.csv"
+    reading.write_bytes("\ufeffkey,note\nfalun-2080/96,borta\n".encode("utf-8"))
+    card = tmp_path / "card.md"
+    card.write_text("x", encoding="utf-8")
+
+    export(data_dir, out_dir, readings=[reading], card=card, taken_down={"falun-2080/96"})
+
+    assert (out_dir / "readings" / "grades.csv").read_text(encoding="utf-8") == "key,note\n"
