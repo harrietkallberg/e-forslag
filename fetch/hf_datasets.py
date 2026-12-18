@@ -43,8 +43,8 @@ from pathlib import Path
 from forslag import render
 from kommuner import REPO_ROOT
 
-PRIVATE_DATASET = os.environ.get("HF_PRIVATE_DATASET", "mittmedborgarforslag/e-forslag-raw")
-PUBLIC_DATASET = os.environ.get("HF_PUBLIC_DATASET", "mittmedborgarforslag/e-forslag")
+PRIVATE_DATASET = os.environ.get("HF_PRIVATE_DATASET", "harrietkallberg/e-forslag-raw")
+PUBLIC_DATASET = os.environ.get("HF_PUBLIC_DATASET", "harrietkallberg/e-forslag")
 
 DATA_DIR = REPO_ROOT / "data"
 PUBLIC_DIR = REPO_ROOT / "build" / "public-dataset"
