@@ -21,6 +21,7 @@ from hf_datasets import (
     public_reading,
     load_takedowns,
     publish,
+    remove_extra_files,
     upload,
     REVISION_FILE,
 )
@@ -41,6 +42,7 @@ from hf_datasets import (
         ("Se falun.se/parker eller facebook.com/groups/parken.", f"Se {LINK_MASK} eller {LINK_MASK}."),
         ("Skriv till anna@www.foretag.se", f"Skriv till {EMAIL_MASK}"),
         ("Ring (08) 123 45 67", f"Ring {PHONE_MASK}"),
+        ("Läs parkvanner.nu/haga eller bit.ly/3xYz", f"Läs {LINK_MASK} eller {LINK_MASK}"),
         ("Ring 070 - 123 45 67", f"Ring {PHONE_MASK}"),
     ],
 )
@@ -134,6 +136,12 @@ def test_public_kommuner_drops_the_base_url():
     kommun = {"base_url": "https://e-tjanster.ange.se/forslag/", "id": "ange-2260", "name": "Ånge"}
 
     assert public_kommuner([kommun]) == [{"id": "ange-2260", "name": "Ånge"}]
+
+
+def test_public_contacts_keep_an_email_whose_name_looks_like_a_domain():
+    contact = {"email": "kommun.info@sala.se", "name": "Sala"}
+
+    assert public_contacts([contact]) == [contact]
 
 
 def test_public_contacts_keep_the_kommun_email_and_drop_links():
@@ -299,3 +307,12 @@ def test_publish_keeps_no_earlier_version(tmp_path):
     publish(tmp_path, api=api)
 
     assert [name for name, _, _ in api.calls] == ["upload_folder", "super_squash_history"]
+
+
+def test_a_new_download_removes_forslag_files_the_dataset_has_dropped(tmp_path):
+    write_data(tmp_path)
+    (tmp_path / "forslag" / "gone-1.json").write_text("[]", encoding="utf-8")
+
+    remove_extra_files(tmp_path, {"kommuner.json", "forslag/falun-2080.json"})
+
+    assert sorted(p.name for p in (tmp_path / "forslag").iterdir()) == ["falun-2080.json"]

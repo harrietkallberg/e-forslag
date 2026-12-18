@@ -70,13 +70,13 @@ PHONE_MASK = "[telefonnummer borttaget]"
 PERSONNUMMER_MASK = "[personnummer borttaget]"
 
 # A URL with a scheme or www., or a bare domain under a common top-level
-# domain, such as falun.se/parker. The domain must be in lower case, and .nu
-# is left out: "Haga.Se skiss" and "tomt.Nu vill" are sentences that lost a
-# space. Run after EMAIL, or an address's domain
+# domain, such as falun.se/parker or bit.ly/3x. The domain must be in lower
+# case: "Haga.Se skiss" and "tomt.Nu vill" are sentences that lost a space.
+# Never the part of an email address before the @, as in kommun.info@sala.se. Run after EMAIL, or an address's domain
 # would be taken for a link and the name before the @ left behind.
 LINK = re.compile(
     r"(?:https?://|www\.)[^\s<>\"]*[^\s<>\".,;:!?)\]]"
-    r"|(?<![\w@.-])(?:[\w-]+\.)+(?-i:se|com|org|net|eu|info|io|dk|no|fi)\b(?:/[^\s<>\"]*[^\s<>\".,;:!?)\]])?",
+    r"|(?<![\w@.-])(?:[\w-]+\.)+(?-i:se|nu|com|org|net|eu|info|io|dk|no|fi|de|uk|ly|be|co|me|tv)\b(?!@)(?:/[^\s<>\"]*[^\s<>\".,;:!?)\]])?",
     re.IGNORECASE,
 )
 EMAIL = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
@@ -217,11 +217,21 @@ def check_data(data_dir: Path = DATA_DIR) -> None:
         sys.exit(f"{data_dir} has no kommuner.json or no Förslag files; refusing to go on.")
 
 
+def remove_extra_files(data_dir: Path, dataset_files: set[str]) -> None:
+    for path in (data_dir / "forslag").glob("*.json"):
+        if path.relative_to(data_dir).as_posix() not in dataset_files:
+            path.unlink()
+
+
 def download(data_dir: Path = DATA_DIR) -> None:
     from huggingface_hub import HfApi, snapshot_download
 
-    revision = HfApi().dataset_info(PRIVATE_DATASET).sha
+    api = HfApi()
+    revision = api.dataset_info(PRIVATE_DATASET).sha
     snapshot_download(repo_id=PRIVATE_DATASET, repo_type="dataset", revision=revision, local_dir=data_dir)
+    # snapshot_download never deletes; a file the dataset has dropped since an
+    # earlier download would otherwise be uploaded again.
+    remove_extra_files(data_dir, set(api.list_repo_files(PRIVATE_DATASET, repo_type="dataset", revision=revision)))
     check_data(data_dir)
     write_text(data_dir / REVISION_FILE, revision + "\n")
 
