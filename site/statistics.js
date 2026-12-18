@@ -53,9 +53,10 @@ const obs = (n) => (n < FEW ? `<span class="obs">obs: få förslag (${n})</span>
 const whatChart = (text, extra = "") => `<details class="vvd"><summary>Vad visar diagrammet?</summary><p>${text}</p>${extra}</details>`;
 
 // One picker row for every chart: each picker is a labelled <select>, and the info
-// button sits inside the last one, so it wraps with the picker it explains.
-const pickerRow = (pickers, helpId, helpOpen = false) => pickers.map(({ cls, id, label, sel = "", options }, i) =>
-  `<span class="pick ${cls}"><label for="${id}">${label}</label><select id="${id}"${sel ? ` class="${sel}"` : ""}>${options}</select>${i === pickers.length - 1 ? `<button type="button" class="ib kib" aria-label="Hur använder jag väljaren?" aria-expanded="${helpOpen}" aria-controls="${helpId}" style="--c:var(--ink)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.01"/></svg></button>` : ""}</span>`).join("");
+// button sits inside the last one, so it wraps with the picker it explains. The
+// pickers share a wrapper so that they can be equally wide (statistics.css, .pks).
+const pickerRow = (pickers, helpId, helpOpen = false) => `<span class="pks">${pickers.map(({ cls, id, label, sel = "", options }, i) =>
+  `<span class="pick ${cls}"><label for="${id}">${label}</label><select id="${id}"${sel ? ` class="${sel}"` : ""}>${options}</select>${i === pickers.length - 1 ? `<button type="button" class="ib kib" aria-label="Hur använder jag väljaren?" aria-expanded="${helpOpen}" aria-controls="${helpId}" style="--c:var(--ink)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.01"/></svg></button>` : ""}</span>`).join("")}</span>`;
 
 function segmented(id, options, key) {
   const el = $(id);

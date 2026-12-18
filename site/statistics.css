@@ -221,7 +221,7 @@ h2{font-size:var(--fs-h2-sm)}
 #rp{position:fixed;top:0;left:0;width:0;height:3px;background:var(--accent-bright);z-index:10;transition:width .1s linear}
 .pick{display:inline-flex;align-items:center;gap:var(--sp-1-5);padding:var(--sp-1) var(--sp-2);border-radius:var(--r-control)}
 .pick select{min-height:44px;max-width:220px}
-.pick label{white-space:nowrap;margin:0}
+.pick label{white-space:nowrap;margin:0;flex:none}
 .pb{border:1px solid var(--border);background:var(--bg)}
 .pm{border:1px solid var(--border);background:var(--bg)}
 .pmiss{font:inherit;font-size:var(--fs-xs);color:var(--accent);background:none;border:0;padding:0 var(--sp-1);margin-left:var(--sp-3-5);min-height:44px;cursor:pointer;white-space:nowrap;text-decoration:underline;text-underline-offset:3px;align-self:center}
@@ -579,10 +579,11 @@ h2{font-size:var(--fs-h2-sm)}
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .kph,.act p.kph{color:var(--muted);font-size:var(--fs-xs);margin:calc(-1 * var(--sp-4)) 0 var(--sp-5-5)}
 .kp .kib{flex:none;margin:0 0 0 calc(-1 * var(--sp-2))}
-/* Every picker box is as wide as the next; a longer label (or the info button) takes room from the dropdown, not the box */
-.kp .pick{width:330px;max-width:100%}
+/* The boxes in a row are equally wide: in a shrink-to-fit grid, 1fr columns all take the
+   widest box's natural width, so the longest option never covers "jämfört med". */
+.kp .pks{display:inline-grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:var(--sp-2-5) var(--sp-3-5);max-width:100%}
 .kp .pick select{flex:1 1 auto;min-width:0;width:auto;max-width:none}
-@media (max-width:720px){.kp .pick{width:100%}}
+@media (max-width:720px){.kp .pks{grid-auto-flow:row;width:100%}}
 .tgtop{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:var(--sp-3);margin-bottom:var(--sp-3)}
 .chk{display:inline-flex;align-items:center;gap:var(--sp-2);min-height:44px;font-size:var(--fs-sm);cursor:pointer}
 .chk input{width:18px;height:18px;min-height:0;margin:0;accent-color:var(--ink)}
