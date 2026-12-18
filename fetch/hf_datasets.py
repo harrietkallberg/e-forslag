@@ -28,6 +28,7 @@ A Förslag taken down on request is listed in data/takedowns.csv, in the
 private dataset, by its key, <kommun-id>/<id>, with the date it was asked
 for; the export leaves it and its readings out. Kept private, so the list
 doesn't tell anyone who asked. To add one: download, add the row, upload.
+Never remove a row: a reading in docs/research/ may still hold its key.
 """
 
 from __future__ import annotations
@@ -199,6 +200,31 @@ def write_json(path: Path, value) -> None:
     write_text(path, json.dumps(value, ensure_ascii=False, indent=2, sort_keys=True) + "\n")
 
 
+def reading_keys(text: str) -> set[str]:
+    return {row["key"] for row in csv.DictReader(io.StringIO(text)) if row.get("key")}
+
+
+def check_takedowns(taken_down: set[str], by_kommun: dict[str, list[dict]], reading_texts) -> None:
+    """Stop on a takedown that is surely a typo; let a stale one pass.
+
+    A key is known if a Förslag or a reading row has it; a known key is left
+    out wherever it appears. An unknown key whose Kommun still has a file is a
+    typo, and the Förslag it meant would be published, so the export stops. An
+    unknown key whose Kommun has left data/ matches nothing that is published;
+    it only gets a warning, so one stale row can't hold back later takedowns.
+    Never remove a takedown row: a reading may still hold its key.
+    """
+    known = {f"{kommun_id}/{f['id']}" for kommun_id, forslag in by_kommun.items() for f in forslag}
+    for text in reading_texts:
+        known |= reading_keys(text)
+    unknown = taken_down - known
+    typos = sorted(k for k in unknown if k.split("/", 1)[0] in by_kommun)
+    if typos:
+        sys.exit(f"Takedowns that match no Förslag of their Kommun: {typos}; the export stopped. Fix the key.")
+    for key in sorted(unknown):
+        print(f"Takedown {key}: its Kommun has left data/, so nothing of it is published.", file=sys.stderr)
+
+
 def export(
     data_dir: Path = DATA_DIR,
     out_dir: Path = PUBLIC_DIR,
@@ -209,10 +235,8 @@ def export(
     if taken_down is None:
         taken_down = load_takedowns(data_dir / TAKEDOWNS_FILE)
     by_kommun = {path.stem: read_json(path) for path in sorted((data_dir / "forslag").glob("*.json"))}
-    keys = {f"{kommun_id}/{f['id']}" for kommun_id, forslag in by_kommun.items() for f in forslag}
-    unknown = sorted(taken_down - keys)
-    if unknown:
-        sys.exit(f"Takedowns that match no Förslag: {unknown}; the export stopped. Fix the key, or remove the row if its Kommun has left data/.")
+    reading_texts = {path.name: path.read_bytes().decode("utf-8") for path in readings}
+    check_takedowns(taken_down, by_kommun, reading_texts.values())
     if out_dir.exists():
         shutil.rmtree(out_dir)
     no_body = set()
@@ -222,9 +246,8 @@ def export(
     write_json(out_dir / "kommuner.json", public_kommuner(read_json(data_dir / "kommuner.json")))
     write_json(out_dir / "kommun-kontakt.json", public_contacts(read_json(data_dir / "kommun-kontakt.json")))
     write_text(out_dir / "galler.json", (data_dir / "galler.json").read_bytes().decode("utf-8"))
-    for path in readings:
-        reading = public_reading(path.read_bytes().decode("utf-8"), taken_down, no_body)
-        write_text(out_dir / "readings" / path.name, reading)
+    for name, text in reading_texts.items():
+        write_text(out_dir / "readings" / name, public_reading(text, taken_down, no_body))
     write_text(out_dir / "README.md", card.read_bytes().decode("utf-8"))
 
 
