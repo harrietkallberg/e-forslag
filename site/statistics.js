@@ -52,6 +52,11 @@ const obs = (n) => (n < FEW ? `<span class="obs">obs: få förslag (${n})</span>
 
 const whatChart = (text, extra = "") => `<details class="vvd"><summary>Vad visar diagrammet?</summary><p>${text}</p>${extra}</details>`;
 
+// One picker row for every chart: each picker is a labelled <select>, and the info
+// button sits inside the last one, so it wraps with the picker it explains.
+const pickerRow = (pickers, helpId, helpOpen = false) => pickers.map(({ cls, id, label, sel = "", options }, i) =>
+  `<span class="pick ${cls}"><label for="${id}">${label}</label><select id="${id}"${sel ? ` class="${sel}"` : ""}>${options}</select>${i === pickers.length - 1 ? `<button type="button" class="ib kib" aria-label="Hur använder jag väljaren?" aria-expanded="${helpOpen}" aria-controls="${helpId}" style="--c:var(--ink)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.01"/></svg></button>` : ""}</span>`).join("");
+
 function segmented(id, options, key) {
   const el = $(id);
   el.innerHTML = options.map(([v, l]) => `<button type="button" data-v="${v}" class="${F[key] === v ? "on" : ""}">${esc(l)}</button>`).join("");
@@ -169,8 +174,10 @@ function drawFeasibility() {
   const card = (x, extra = "", after = "") => `<div class="tgc${F.topicCompare > -2 ? "" : "1"}"><span class="tgn dhd">${topicName(x)}</span><div class="tgin">${feasibilityDonut(x)}${extra}</div>${after}</div>`;
   const feasWhat = whatChart("Ringen visar hur förslagen inom det valda ämnet fördelar sig efter genomförbarhet. Varje färgat fält är en nivå, och siffran i mitten är andelen förslag med hög genomförbarhet. Väljer du ett ämne under ”jämfört med” visas två ringar sida vid sida.", `<p class="fn">Genomförbarheten är bedömd av Claude Opus 5.5, och ett stickprov är granskat för hand. <a class="lnk" href="metod.html#genomforbarhet">Hur vi gjorde →</a></p>`);
   let h = `<h3 class="fvh">Genomförbarhet varierar mellan ämnen</h3><p class="intro-p">Vissa ämnen är lättare för kommunen att genomföra än andra. Här ser du hur stor del av förslagen inom varje ämne som är enkla, och hur stor del som har lägre genomförbarhet.</p>`;
-  h += `<div class="lkc"><span class="pick pb"><label for="topic">Visa</label><select id="topic"><option value="-1">Alla ämnen</option>${options(F.topic)}</select></span>`;
-  h += `<span class="pick pm${F.topicCompare > -2 ? " on" : ""}"><label for="topic-compare">jämfört med</label><select id="topic-compare"><option value="-2">Inget</option><option value="-1"${F.topicCompare === -1 ? " selected" : ""}>Alla ämnen</option>${options(F.topicCompare)}</select></span><button type="button" class="ib kib" aria-label="Hur använder jag väljaren?" aria-expanded="${!!F.topicHelp}" aria-controls="kph-t" style="--c:var(--ink)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.01"/></svg></button></div><p class="kph" id="kph-t"${F.topicHelp ? "" : " hidden"}>Fyll i ”jämfört med” för att jämföra ett ämne med alla ämnen, eller välj ett ämne i varje fält för att jämföra två ämnen med varandra.</p>`;
+  h += `<div class="kp">${pickerRow([
+    { cls: "pb", id: "topic", label: "Visa", options: `<option value="-1">Alla ämnen</option>${options(F.topic)}` },
+    { cls: `pm${F.topicCompare > -2 ? " on" : ""}`, id: "topic-compare", label: "jämfört med", options: `<option value="-2">Inget</option><option value="-1"${F.topicCompare === -1 ? " selected" : ""}>Alla ämnen</option>${options(F.topicCompare)}` },
+  ], "kph-t", !!F.topicHelp)}</div><p class="kph" id="kph-t"${F.topicHelp ? "" : " hidden"}>Fyll i ”jämfört med” för att jämföra ett ämne med alla ämnen, eller välj ett ämne i varje fält för att jämföra två ämnen med varandra.</p>`;
   h += F.topicCompare > -2
     ? `<div class="tgbox"><div class="tgs">${card(F.topic)}${card(F.topicCompare)}</div><div class="tgd">${definitions}</div>${feasWhat}</div>`
     : card(F.topic, definitions, feasWhat);
@@ -718,10 +725,11 @@ function start(stats) {
   // The same Kommun picker sits above each chart that follows it; they stay in step.
   document.querySelectorAll("[data-kp]").forEach((el) => {
     const k = el.dataset.kp;
-    // The info button sits inside the last picker, so it wraps with the picker it explains.
-    const help = `<button type="button" class="ib kib" aria-label="Hur använder jag väljaren?" aria-expanded="false" aria-controls="kph${k}" style="--c:var(--ink)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.01"/></svg></button>`;
     const nocmp = "nocmp" in el.dataset;
-    el.innerHTML = `<span class="pick pb"><label for="base-${k}">Visa</label><select id="base-${k}" class="sel-base"><option value="-1">Hela landet</option>${options}</select>${nocmp ? help : ""}</span>${nocmp ? "" : `<span class="pick pm"><label for="compare-${k}">jämfört med</label><select id="compare-${k}" class="sel-compare"><option value="-1">Ingen</option>${options}</select>${help}</span>`}${k === "0" ? `<button type="button" class="pmiss" id="miss-open" aria-haspopup="dialog">Saknas din kommun? →</button>` : ""}`;
+    el.innerHTML = pickerRow([
+      { cls: "pb", id: `base-${k}`, label: "Visa", sel: "sel-base", options: `<option value="-1">Hela landet</option>${options}` },
+      ...(nocmp ? [] : [{ cls: "pm", id: `compare-${k}`, label: "jämfört med", sel: "sel-compare", options: `<option value="-1">Ingen</option>${options}` }]),
+    ], `kph${k}`) + `${k === "0" ? `<button type="button" class="pmiss" id="miss-open" aria-haspopup="dialog">Saknas din kommun? →</button>` : ""}`;
     el.insertAdjacentHTML("afterend", "nocmp" in el.dataset ? `<p class="kph" id="kph${k}" hidden>Välj din kommun för att se om varje etikett ni använder är tydlig eller otydlig.</p>` : `<p class="kph" id="kph${k}" hidden>Fyll i ”jämfört med” för att jämföra din kommun med hela landet, eller välj en kommun i varje fält för att jämföra enskilda kommuner.</p>`);
   });
   const q = new URLSearchParams(location.search);
