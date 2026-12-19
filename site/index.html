@@ -23,8 +23,8 @@
 
   <section class="sec dark intro">
     <h2 class="ih">Vad är det här?</h2>
-    <p class="lead">Den här sidan visar en undersökning av svenska e-förslag. Vi har läst <span id="n-proposals">alla</span> avslutade förslag från <span id="n-municipalities">kommunerna</span> för att se vad som händer med dem. Det korta svaret: det går ofta inte att säga, eftersom kommunerna beskriver utfallet på över hundra olika sätt, varav ungefär hälften är så otydliga att vi inte förstår vad som menas. Lösningen kräver inga nya system, bara åtta gemensamma ord.</p>
-    <p class="who">Ingen kampanj eller parti står bakom. Undersökningen är gjord av en snart färdig civilingenjör från KTH, som tidigare har byggt mjukvara för Östgötatrafikens data. Syftet är att göra e-förslagen mer användbara för både kommuner och invånare.</p>
+    <p class="lead">Den här sidan visar en undersökning av svenska e-förslag. Vi har läst <span id="n-proposals">alla</span> avslutade förslag från <span id="n-municipalities">kommunerna</span> för att se vad som händer med dem. Det korta svaret: det går ofta inte att säga, eftersom kommunerna beskriver utfallet på över hundra olika sätt, varav ungefär hälften är så otydliga att vi inte förstår vad som menas. Därför föreslår vi åtta gemensamma ord för att förstå vad som hänt och öppna dörren för att lära oss mer av e-förslagen.</p>
+    <p class="who">Undersökningen är gjord av en snart färdig civilingenjör från KTH, som tidigare har byggt mjukvara för Östgötatrafikens data. Syftet är att göra e-förslagen mer användbara för både kommuner och invånare. Ingen kampanj eller parti står bakom.</p>
     <p class="dnote"><span id="last-fetched"></span></p>
     <div class="tocall"><a class="tcmain" href="#vokabular">Kom till saken ↓</a><p class="tcplay"><a href="#flowg">Testa att vara handläggare</a><a href="#qg">Gissa hur det gick</a></p></div>
   </section>
@@ -90,7 +90,7 @@
     <p class="eyb">Innan vi fortsätter</p>
     <div class="hrow"><h2>Så fungerar etiketter</h2></div>
     <p class="intro-p">Låt oss stanna upp en stund. Nu vet vi vad invånarna vill ha och vad kommunerna kan genomföra. Men för att förstå vad som händer med e-förslagen behöver vi veta var kommunerna skriver hur det gick.</p>
-    <p class="intro-p">På e-förslagssidan har varje förslag en kort text, till exempel ”Avslag” eller ”Besvarad”. Vissa kommuner kallar den status, andra utfall. Vi kallar den <b>etikett</b>. Varje kommun skriver den på sitt eget sätt, och samma ord kan betyda olika saker. Prova själv att tolka några.</p>
+    <p class="intro-p">På e-förslagssidan har varje förslag en kort text, till exempel ”Avslag” eller ”Besvarad”. Vissa kommuner kallar den status, andra utfall. För att hålla oss till ett namn kallar vi den <b>etikett</b>. Varje kommun skriver den på sitt eget sätt, och samma ord kan betyda olika saker. Prova själv att tolka några.</p>
     <div class="act" id="qg">
       <span class="act-ey">Testa själv</span>
       <h3 class="act-title">Gissa hur det gick</h3>
@@ -103,55 +103,68 @@
     <p class="eyb">Del 3 · Hur gick det för förslagen?</p>
     <div class="hrow"><h2>Vad som hänt med förslagen är svårt att säga</h2></div>
     
-    <p class="intro-p">Kanske märkte du att det var lite svårt att veta vad kommunerna menar. Det tycker vi också. Låt oss nu undersöka hur det har gått för förslagen, så vitt vi förstår det.</p>
+    <p class="intro-p">Kanske märkte du att det var lite svårt att veta vad kommunerna menar. Det tycker vi också. Låt oss nu undersöka hur det har gått för förslagen, så vitt vi förstår det. Redan här kan vi avslöja att etiketten inte säger hur det gick för <b class="n-unclear">de flesta</b> av förslagen i hela landet som nådde röstgränsen.</p>
     <div class="kp" data-kp="1"></div>
     <div id="outcomes"><p class="few loading">Laddar statistiken…</p></div>
     <div id="label-check">
     <h3 class="fvh">Hur tydliga är din kommuns etiketter?</h3>
+    <p class="intro-p">Hur kan det vara så otydligt? Svaret finns i etiketterna. Välj din kommun nedan för att se vilka etiketter den använder och vad de betyder.</p>
     <div class="kp" data-kp="2" data-nocmp></div>
     <div id="label-map"></div>
     </div>
     <blockquote class="closer">
-      <p id="uq-close">Över 100 kommuner i Sverige använder e-förslag, och de senaste åren har nästan tio nya tillkommit varje år. Samtidigt har bara 2 av 29 kommuner ett tydligt sätt att lära sig av tidigare e-förslag. Varje kommun samlar erfarenhet av sina e-förslag, men den går inte att jämföra med grannkommunens. Därför går många frågor inte att besvara i dag.<strong>Det behöver inte se ut så här.</strong><strong>Med åtta gemensamma ord går det att ändra.</strong></p>
+      <p id="uq-close">Över 100 kommuner i Sverige använder e-förslag, och de senaste åren har nästan tio nya tillkommit varje år. Samtidigt vittnar kommuner med e-förslag om att invånare i dagsläget har svårt att förstå vad som kan genomföras och inte, och att kommunerna själva saknar strategier för att lära sig från tidigare förslag.</p>
+      <details class="hlg" id="handlaggarna">
+      <summary>Vad säger handläggarna?</summary>
+      <div class="hlg-b">
+      <p>Vi frågade handläggare i 29 kommuner med e-förslag hur de arbetar.</p>
+      <p><b>19 av 29</b> säger att förslag som egentligen är synpunkter, eller som ligger utanför kommunens ansvar, hör till det som tar mest tid. <b>7</b> nämner liknande förslag som återkommer.</p>
+      <p><b>2 av 29</b> har ett tydligt arbetssätt för att ta till vara insikter från förslag som inte genomförs. 11 gör det ibland utan tydlig rutin, 7 sällan eller aldrig och 8 vet inte.</p>
+      <p>När ett förslag med tillräckligt stöd senast inte kunde genomföras avslogs det och ärendet avslutades i <b>13 av 29</b> kommuner. Ytterligare 7 minns inte eller har inte insyn.</p>
+      <p class="fn"><a class="lnk" href="metod.html#enkaten">Om enkäten →</a></p>
+      </div>
+      </details>
+      <p class="closer-end"><strong>Det behöver inte se ut så här.<br>Vi behöver inga nya system, bara tydligare ord.</strong></p>
     </blockquote>
   </section>
 
   <section id="vokabular" class="sec prop">
     <p class="eyb">Del 4 · Vårt förslag</p>
     <div class="hrow"><h2>Åtta ord för att förstå oss själva och varandra</h2></div>
-    <p class="intro-p">Vi föreslår att alla kommuner börjar beskriva vad som händer med ett e-förslag med samma ord. Det kräver inga nya system, bara tydligare etiketter. Då går det att följa förslagen, jämföra kommuner och se vad som faktiskt blir av.</p>
+    <p class="intro-p">Vi föreslår att alla kommuner börjar beskriva vad som händer med ett e-förslag med samma ord. Då går det att följa förslagen, jämföra kommuner och se vad som faktiskt blir av.</p>
     <div id="vocabulary"></div>
-    <h3 class="fvh">Fem frågor som de åtta orden kan besvara</h3>
-    <p class="intro-p">I dag går de här frågorna inte att besvara, eftersom etiketterna är otydliga. Med de åtta orden går det.</p>
-    <div id="questions"></div>
-    <details class="deep">
+    <details class="deep vsuf">
     <summary><span class="deep-ey">Fördjupning</span><h3 class="fvh first">Är denna vokabulär tillräcklig?</h3><span class="deep-tg" aria-hidden="true"></span></summary>
-    <p class="intro-p">För att svara på de flesta frågor vi ställt oss: ja. För att svara på alla frågor kommunerna har: kanske inte. Etiketterna i datan antyder fler lägen, och vi vill gärna forma språket vidare tillsammans med kommunerna så att det fungerar för alla. Några etiketter värda att diskutera vidare är till exempel:</p>
+    <p class="intro-p">För att svara på de flesta frågor vi ställt oss: ja. För att svara på alla frågor kommunerna har: kanske inte. Etiketterna i datan antyder fler lägen. Vi vill forma vokabulären vidare tillsammans med kommunerna. Några etiketter värda att diskutera vidare är till exempel:</p>
     <div class="vmore" id="vmore"></div>
     </details>
-    <details class="deep">
-    <summary><span class="deep-ey">Fördjupning</span><h3 class="fvh first">Vad kan det leda till på sikt?</h3><span class="deep-tg" aria-hidden="true"></span></summary>
-    <p class="intro-p">De åtta orden är en början. På sikt handlar det om relationen mellan invånare och kommun: att den som lämnar ett förslag kan se vad som hände och varför, att kommunerna kan lära av varandra i stället för var och en för sig, och att arbetet med invånarinflytande kan bli mer medvetet och samordnat.</p>
-    <p class="intro-p">Vägen dit kan gå i tre steg:</p>
+    <h3 class="fvh">Fem frågor som de åtta orden kan besvara</h3>
+    <p class="intro-p">I dag lämnas många frågor obesvarade av datan, trots att <span class="n-proposals">tusentals</span> förslag har lästs och analyserats. Med tydligare etiketter kan vi lära oss mycket. Bland annat:</p>
+    <div id="questions"></div>
+    <details class="deep" id="framat">
+    <summary><span class="deep-ey">Blicka framåt</span><h3 class="fvh first">Varför samordna vårt arbete med e-förslag?</h3><span class="deep-tg" aria-hidden="true"></span></summary>
+    <p class="intro-p">De åtta orden är en början. Varje år börjar fler kommuner med e-förslag, och de skulle kunna vara en växande kunskapsbank i vardagen. På sikt handlar det om att stärka relationen mellan invånare och kommun: att den som lämnar ett förslag kan se vad som hände och varför, och att kommunerna kan lära av sig själva och varandra. Vi behöver inte hantera de här frågorna var för sig, utan kan samarbeta i arbetet kring invånarinflytande.</p>
+    <p class="intro-p">Vägen dit kan gå i fyra steg:</p>
     <ol class="sikt">
       <li><b>Använd orden.</b> Nya förslag får en etikett som alla kan förstå och jämföra.</li>
       <li><b>Märk om gamla förslag.</b> Då går det att se vad som hänt med förslagen bakåt i tiden, inte bara framåt.</li>
-      <li><b>Koppla förslagen till beredningarna.</b> Då syns inte bara vad som beslutades, utan också varför.</li>
+      <li><b>Koppla förslagen till beredningarna.</b> Då syns inte bara vad som beslutades, utan också varför och hur.</li>
+      <li><b>Samla lärdomarna på ett ställe.</b> Det mesta av datan finns redan, och med steg 1 till 3 blir det enkelt att bygga en tjänst där kommuner och invånare lär av tidigare förslag och får hjälp med nya.</li>
     </ol>
-    <p class="intro-p">Ett första steg kan vara Vinnovas utlysning Impact Innovation SustainGov, som öppnar 14 januari 2027. Ett av dess fokusområden är en förnyad relation mellan invånare och offentlig sektor. Den finansierar förberedelseprojekt på upp till 500 000 kronor, som leds av en kommun, region eller myndighet. Vill din kommun ta täten? Sista dag att söka är 10 mars 2027. <a class="lnk" href="https://www.vinnova.se/e/impact-innovation-sustaingov-utlysningar/impact-innovation-sustaingov-2026-04229/">Om utlysningen →</a></p>
+    <p class="intro-p"><strong>Stöd för nästa steg</strong><br>Steg 1 kan göras redan i morgon, och det kommer vi långt på. Att märka om gamla förslag och utveckla vokabulären vidare kräver däremot lite samordning och en del arbete. Det blir enklare med Vinnovas utlysning SustainGov, som öppnar 14 januari 2027 och bland annat ska förnya relationen mellan invånare och offentlig sektor. Den finansierar förberedelseprojekt på upp till 500 000 kronor, som leds av en kommun, region eller myndighet.</p>
+    <p class="intro-p ddl"><strong>Sista ansökningsdag är 10 mars 2027, och vi samarbetar gärna.</strong><a class="lnk" href="mailto:mittmedborgarforslag@gmail.com?subject=SustainGov">Kontakta oss</a> eller <a class="lnk" href="https://www.vinnova.se/e/impact-innovation-sustaingov-utlysningar/impact-innovation-sustaingov-2026-04229/">läs mer om utlysningen →</a></p>
     </details>
   </section>
 
   <section id="upprop" class="sec dark">
     <p class="eyb">Nästa steg</p>
     <div class="hrow"><h2>Vill din kommun vara med?</h2></div>
-    <p class="intro-p">Börja gärna använda <a class="acc" href="#vokabular">de åtta orden</a> när ni beskriver vad som händer med e-förslagen, och låt oss veta att ni gör det! Vill ni dessutom:</p>
+    <p class="intro-p">Använd gärna <a class="acc" href="#vokabular">de åtta orden</a> när ni beskriver vad som händer med e-förslagen, och låt oss veta att ni gör det! Vill ni dessutom:</p>
     <ul class="asks">
-      <li>gå igenom er kommuns data och vad vi lärt oss om era e-förslag</li>
-      <li>forma vokabulären med oss så den inte blir för snäv</li>
-      <li>märka om era befintliga förslag så vi kan veta vad som hände med dem</li>
-      <li>ställa frågor om era e-förslag och få svar ur er egen data</li>
-      <li>söka Vinnovas utlysning SustainGov tillsammans med oss (sista dag 10 mars 2027)</li>
+      <li>höra mer om er kommuns data och vad vi lärt oss om era e-förslag</li>
+      <li>forma vokabulären med oss så den passar era behov</li>
+      <li>märka om era befintliga förslag så vi vet vad som hände med dem</li>
+      <li>samarbeta vidare med oss, till exempel inom <a class="lnk" href="#framat">Vinnovas utlysning</a></li>
     </ul>
     <p class="intro-p">… så tveka inte att höra av er.</p>
     <p class="intro-p">Hade du inte tid att läsa rapporten? Ingen fara! <a class="lnk" href="mailto:mittmedborgarforslag@gmail.com?subject=Boka%20en%20genomg%C3%A5ng">Boka en genomgång →</a></p>
