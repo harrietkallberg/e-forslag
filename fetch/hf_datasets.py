@@ -30,6 +30,9 @@ for; the export leaves it and its readings out. Kept private, so the list
 doesn't tell anyone who asked. To add one: download, add the row, upload.
 Never remove a row: if its Förslag is gone from everywhere, write ja in its
 gone column instead, so the takedown still holds if the Förslag comes back.
+Then delete the Förslag's rows from the readings under docs/research/ in a
+pull request: the repo is public too, and the export only filters its own
+copy. Until they are gone, the export warns, naming the takedown's line.
 """
 
 from __future__ import annotations
@@ -248,6 +251,22 @@ def check_takedowns(
         )
 
 
+def warn_of_takedowns_in_readings(
+    taken_down: set[str], reading_texts: dict[str, str], rows: dict[str, tuple[int, bool]] | None = None,
+) -> None:
+    """Warn when a taken-down Förslag still has rows in the repo's readings.
+
+    The export leaves those rows out, but the repo itself is public, so the
+    rows must also be deleted there. A warning, not a stop: the export is
+    right either way. Like check_takedowns, it names lines, never keys.
+    """
+    for name, text in reading_texts.items():
+        left = taken_down & reading_keys(text)
+        if left:
+            where = f"line {', '.join(str(n) for n in sorted(rows[k][0] for k in left))}" if rows else f"{len(left)} keys"
+            print(f"::warning::{TAKEDOWNS_FILE}: {where} still in {name} in the repo; delete its rows there in a pull request.")
+
+
 def export(
     data_dir: Path = DATA_DIR,
     out_dir: Path = PUBLIC_DIR,
@@ -266,6 +285,7 @@ def export(
     # utf-8-sig: a reading saved with a BOM must still have its key column.
     reading_texts = {path.name: path.read_bytes().decode("utf-8-sig") for path in readings}
     check_takedowns(taken_down, by_kommun, reading_texts.values(), rows)
+    warn_of_takedowns_in_readings(taken_down, reading_texts, rows)
     no_body = set()
     for kommun_id, forslag in by_kommun.items():
         no_body |= {f"{kommun_id}/{f['id']}" for f in forslag if "ej_langre_listad" in f}
