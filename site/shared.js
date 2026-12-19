@@ -120,12 +120,17 @@ const MAIL = "mittmedborgarforslag@gmail.com";
   dialog.addEventListener("click", (e) => { if (e.target === dialog) dialog.close(); });
 }
 
-// "← Tillbaka" on the subpages returns to where the reader was on the start page, when they came from it.
+// "← Tillbaka" on the subpages returns to where the reader was on the start page, when they came
+// straight from it. The entry they landed on is marked; a link within the page, or arriving from
+// the other subpage, leaves no mark, and then the link opens the start page instead.
 {
   const back = $("back");
+  try {
+    const from = document.referrer ? new URL(document.referrer) : null, home = new URL(back ? back.href : "./", location.href);
+    const fromStart = from && from.origin === location.origin && (from.pathname === home.pathname || from.pathname === home.pathname + "index.html");
+    if (back && fromStart && !(history.state && history.state.fromStart)) history.replaceState({ ...history.state, fromStart: true }, "");
+  } catch (_) { /* no mark: the link opens the start page */ }
   if (back) back.addEventListener("click", (e) => {
-    try {
-      if (document.referrer && new URL(document.referrer).origin === location.origin && history.length > 1) { e.preventDefault(); history.back(); }
-    } catch (_) { /* follow the link */ }
+    if (history.state && history.state.fromStart) { e.preventDefault(); history.back(); }
   });
 }
