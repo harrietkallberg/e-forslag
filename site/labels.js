@@ -34,7 +34,7 @@ function show(S) {
   }
 
   fromHash();
-  select.onchange = () => { try { history.replaceState(null, "", select.value >= 0 ? "#k" + select.value : location.pathname); } catch (e) {} draw(); };
+  select.onchange = () => { try { history.replaceState(history.state, "", select.value >= 0 ? "#k" + select.value : location.pathname); } catch (e) {} draw(); };
   addEventListener("hashchange", () => { fromHash(); draw(); });
   $("q").oninput = draw;
   draw();
