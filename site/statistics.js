@@ -399,7 +399,7 @@ function drawLabelMap() {
   const ids = Object.keys(counts).map(Number).filter((i) => S.labels[i][0] !== NO_LABEL);
   sortRows = ids.map((i) => ({ label: S.labels[i][0], reading: S.labels[i][1], n: counts[i], word: CLEAR.has(S.labels[i][1]) ? S.labels[i][1] : null, unread: isUnread(i) }))
     .sort((a, b) => !a.word - !b.word || a.unread - b.unread || b.n - a.n);
-  const clear = sortRows.filter((r) => r.word).length, unreadN = sortRows.filter((r) => r.unread).length;
+  const unreadN =sortRows.filter((r) => r.unread).length;
   const kp = document.querySelector('[data-kp="2"]');
   if (kp && !$("map-reached")) kp.insertAdjacentHTML("beforeend", `<span class="kpchks"><label class="chk kpchk"><input type="checkbox" id="map-reached"${F.mapReached ? "" : " checked"}> Även under röstgränsen</label></span>`);
   const unread = unreadN ? `<p class="fn">${unreadN === 1 ? "En ny etikett har" : unreadN + " nya etiketter har"} vi inte hunnit tolka än.</p>` : "";
