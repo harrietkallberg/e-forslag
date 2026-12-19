@@ -34,7 +34,7 @@ This dataset is replaced nightly, and no earlier versions are kept. It is a copy
 
 - No links: a Förslag's page and attachments at the Kommun, the Kommuner's feed addresses and URLs inside the texts are removed.
 - Email addresses, phone numbers and personnummer in the texts are replaced with a marker such as `[e-post borttagen]`. The masking is automatic and may miss some.
-- The body of a Förslag the Kommun no longer lists is left out (`null`), and so are our summaries and grading rationales for it.
+- The title and body of a Förslag the Kommun no longer lists are left out (`null`), and so are our summaries and grading rationales for it.
 
 ## Licence
 

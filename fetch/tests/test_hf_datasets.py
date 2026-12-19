@@ -101,12 +101,13 @@ def test_public_forslag_drops_the_links_and_masks_the_text():
     assert public["votes"] == 46
 
 
-def test_public_forslag_drops_the_body_of_an_ej_langre_listad_forslag():
+def test_public_forslag_drops_the_title_and_body_of_an_ej_langre_listad_forslag():
     gone = forslag(ej_langre_listad={"last_seen": "2026-11-01"})
 
     [public] = public_forslag([gone])
 
     assert public["body"] is None
+    assert public["title"] is None
     assert public["ej_langre_listad"] == {"last_seen": "2026-11-01"}
 
 
@@ -167,12 +168,12 @@ def test_public_reading_leaves_out_rows_taken_down():
     assert rows == [["key", "note"], ["falun-2080/96", "ok"]]
 
 
-def test_public_reading_blanks_the_summaries_of_an_ej_langre_listad_forslag():
-    reading = "key,short_description,cost,cost_rationale\nfalun-2080/97,Vill ha en park,<100 tkr,En park kostar\n"
+def test_public_reading_blanks_the_title_and_summaries_of_an_ej_langre_listad_forslag():
+    reading = "key,title,short_description,cost,cost_rationale\nfalun-2080/97,Parken,Vill ha en park,<100 tkr,En park kostar\n"
 
     rows = list(csv.reader(io.StringIO(public_reading(reading, no_body={"falun-2080/97"}))))
 
-    assert rows[1] == ["falun-2080/97", "", "<100 tkr", ""]
+    assert rows[1] == ["falun-2080/97", "", "", "<100 tkr", ""]
 
 
 def write_data(data_dir):
