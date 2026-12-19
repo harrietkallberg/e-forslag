@@ -2,7 +2,7 @@
 
 Replaces ADR-0001.
 
-**Decision:** The fetched Förslag and everything else the fetch writes MUST be stored in a private Hugging Face dataset, the working copy the nightly fetch downloads into `data/`, fetches into and uploads back. A public dataset MUST be exported from it each night, without links, with the body of every Ej längre listad Förslag left out and with email addresses, phone numbers and personnummer masked. `data/` MUST NOT be committed; the project MUST still not depend on a database or an API at runtime.
+**Decision:** The fetched Förslag and everything else the fetch writes MUST be stored in a private Hugging Face dataset, the working copy the nightly fetch downloads into `data/`, fetches into and uploads back. A public dataset MUST be exported from it each night, without links, with the title and body of every Ej längre listad Förslag left out and with email addresses, phone numbers and personnummer masked. `data/` MUST NOT be committed; the project MUST still not depend on a database or an API at runtime.
 
 **Reason:** Committing `data/` (ADR-0001) put the Förslag, personal details in their texts included, in a public repo and its history, with no way to keep a removed Förslag's text out of the copy everyone can clone. A private working copy keeps the fetch's cache and history out of view, while the public dataset gives others the material in a form we chose. Keeping `data/` in the repo and only publishing a masked copy was weighed and lost: the repo would still publish the unmasked texts. A database was weighed and lost again, for the reasons ADR-0001 gives. Hugging Face won over a private repo or a storage bucket because the public copy, with its card and versions, comes with it.
 
