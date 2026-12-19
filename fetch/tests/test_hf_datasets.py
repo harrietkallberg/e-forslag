@@ -459,3 +459,32 @@ def test_a_stopped_export_names_the_file_line_after_a_blank_line(tmp_path):
         export(data_dir, out_dir, readings=[], card=card)
 
     assert "lines [4]" in str(stopped.value)
+
+
+def export_with_reading(tmp_path, reading_text):
+    data_dir, out_dir = tmp_path / "data", tmp_path / "public"
+    write_data(data_dir)
+    (data_dir / "takedowns.csv").write_text("key,requested\nfalun-2080/96,2026-12-20\n", encoding="utf-8")
+    card = tmp_path / "card.md"
+    card.write_text("x", encoding="utf-8")
+    reading = tmp_path / "grades.csv"
+    reading.write_text(reading_text, encoding="utf-8")
+    export(data_dir, out_dir, readings=[reading], card=card)
+    return out_dir
+
+
+def test_a_takedown_still_in_the_repos_readings_warns_naming_the_line_not_the_key(tmp_path, capsys):
+    out_dir = export_with_reading(tmp_path, "key,short_description\nfalun-2080/96,Vill ha en park\n")
+
+    warning = capsys.readouterr().out
+    assert "::warning::" in warning
+    assert "line 2" in warning and "grades.csv" in warning
+    assert "falun-2080/96" not in warning
+    # The export itself still leaves the row out.
+    assert (out_dir / "readings" / "grades.csv").read_text(encoding="utf-8") == "key,short_description\n"
+
+
+def test_no_warning_once_the_takedown_is_gone_from_the_repos_readings(tmp_path, capsys):
+    export_with_reading(tmp_path, "key,short_description\nfalun-2080/97,Vill ha en park\n")
+
+    assert "::warning::" not in capsys.readouterr().out
