@@ -6,7 +6,7 @@ Two datasets hold what used to be committed under data/:
   nightly workflow downloads it, fetches, and uploads what changed back.
   Developers download it into the gitignored data/ for local work and tests.
 - the public one, PUBLIC_DATASET, is exported from it each night: the
-  Förslag without links, without the body of any Ej längre listad Förslag,
+  Förslag without links, without the title or body of any Ej längre listad Förslag,
   and with email addresses, phone numbers and personnummer masked; the Kommun
   list without its feed addresses; the Gäller labels; the Kommuner's contact
   list; our readings from docs/research/ (ADR-0012); and the dataset card.
@@ -103,10 +103,10 @@ PERSONNUMMER = re.compile(
 FORSLAG_LINK_FIELDS = ("link", "attachments")
 KOMMUN_LINK_FIELDS = ("base_url",)
 READING_LINK_COLUMNS = ("link",)
-# Reading columns that retell a Förslag's body: blanked for an Ej längre
-# listad Förslag, whose body the export leaves out.
+# Reading columns that give a Förslag's title or retell its body: blanked for
+# an Ej längre listad Förslag, whose title and body the export leaves out.
 def retells_body(column: str) -> bool:
-    return column == "short_description" or column.endswith("_rationale")
+    return column in ("title", "short_description") or column.endswith("_rationale")
 
 FORSLAG_TEXT_FIELDS = ("title", "body", "recipient")
 
@@ -163,6 +163,7 @@ def public_forslag(forslag: list[dict], kommun_id: str = "", taken_down: set[str
         for field in FORSLAG_LINK_FIELDS:
             item.pop(field, None)
         if "ej_langre_listad" in item:
+            item["title"] = None
             item["body"] = None
         for field in FORSLAG_TEXT_FIELDS:
             item[field] = mask(item.get(field))
