@@ -20,7 +20,7 @@ amningsrum,1,amningsrum,ja
 angöringsplats,1,angöringsplats,ja
 anhörigsamordnare,1,anhörigsamordnare,ja
 anhörigstöd,1,anhörigstöd,ja
-anslagstavla,16,anslagstavla,ja
+anslagstavla,17,anslagstavla,ja
 antikvariat,1,antikvariat,ja
 app,2,app,ja
 arbetshäst,1,arbetshäst,ja
@@ -52,7 +52,7 @@ avlämningsplats,1,avlämningsplats,ja
 badbuss,1,badbuss,ja
 badflotte,2,badflotte,ja
 badhus,143,badhus,ja
-badplats,207,badplats,ja
+badplats,208,badplats,ja
 badrullstol,2,badrullstol,ja
 badstege,18,badstege,ja
 badvatten,1,badvatten,ja
@@ -72,14 +72,14 @@ batteriinsamling,1,batteriinsamling,ja
 beachhandbollsplan,1,beachhandbollsplan,ja
 beachvolleyplan,3,beachvolleyplan,ja
 belastningsregister,2,belastningsregister,ja
-belysning,354,belysning,ja
-bemanning,43,bemanning,ja
+belysning,357,belysning,ja
+bemanning,44,bemanning,ja
 benämning,51,benämning,ja
 besöksnäring,39,besöksnäring,ja
 betesdjur,6,betesdjur,ja
 betonghinder,1,betonghinder,ja
 bevattning,1,bevattning,ja
-bibliotek,38,bibliotek,ja
+bibliotek,39,bibliotek,ja
 bidétoalett,1,bidétoalett,ja
 bikupa,1,bikupa,ja
 bildbank,1,bildbank,ja
@@ -126,20 +126,20 @@ brandsläckare,1,brandsläckare,ja
 brandstation,1,brandstation,ja
 bredband,2,bredband,ja
 brevlåda,1,brevlåda,ja
-bro,118,bro,ja
+bro,119,bro,ja
 brodd,2,brodd,ja
 bromsfälla,1,bromsfälla,ja
 broschyr,1,broschyr,ja
 brukarinflytande,1,brukarinflytande,ja
 brunnslock,1,brunnslock,ja
-brygga,132,brygga,ja
+brygga,133,brygga,ja
 budget,1,budget,ja
 buller,52,buller,ja
 bullerplank,21,bullerplank,ja
 bullervall,2,bullervall,ja
 buskörning,1,buskörning,ja
 bussgarage,3,bussgarage,ja
-busshållplats,84,busshållplats,ja
+busshållplats,85,busshållplats,ja
 busskort,73,busskort,ja
 busskur,17,busskur,ja
 bussterminal,6,bussterminal,ja
@@ -153,7 +153,7 @@ bärighetsklass,1,bärighetsklass,ja
 båt,1,båt,ja
 båthus,1,båthus,ja
 båtplats,1,båtplats,ja
-båtramp,8,båtramp,ja
+båtramp,9,båtramp,ja
 båttrafik,48,båttrafik,ja
 campingplats,17,campingplats,ja
 civilt försvar,26,civilt försvar,ja
@@ -175,7 +175,7 @@ cykelställ,22,cykelställ,ja
 cykeltvätt,4,cykeltvätt,ja
 cykelutbildning,1,cykelutbildning,ja
 cykelverkstad,4,cykelverkstad,ja
-cykelväg,515,cykelväg,ja
+cykelväg,516,cykelväg,ja
 cykelöverfart,23,cykelöverfart,ja
 daglig verksamhet,30,daglig verksamhet,ja
 dagvatten,16,dagvatten,ja
@@ -254,13 +254,13 @@ entreprenörsbostad,1,entreprenörsbostad,ja
 entreprenörskap,1,entreprenörskap,ja
 entréavgift,19,entréavgift,ja
 esplanad,1,esplanad,ja
-evenemang,105,evenemang,ja
+evenemang,106,evenemang,ja
 evenemangskalender,2,evenemangskalender,ja
 fadderverksamhet,1,fadderverksamhet,ja
 familjeaktivitet,1,familjeaktivitet,ja
 familjehem,7,familjehem,ja
 farligt avfall,3,farligt avfall,ja
-farthinder,216,farthinder,ja
+farthinder,218,farthinder,ja
 farthållare,1,farthållare,ja
 fartkamera,14,fartkamera,ja
 fartvisare,1,hastighetsdisplay,ja
@@ -277,7 +277,7 @@ fiskeutrustning,1,fiskeutrustning,ja
 fiskevatten,1,fiskevatten,ja
 fiskutsättning,1,fiskutsättning,ja
 fiskväg,2,fiskväg,ja
-fixartjänst,4,fixartjänst,ja
+fixartjänst,5,fixartjänst,ja
 fjäder,1,fjäder,ja
 fjärilshus,1,fjärilshus,ja
 fjärrvärme,3,fjärrvärme,ja
@@ -286,13 +286,13 @@ flerbostadshus,26,flerbostadshus,ja
 flygflottilj,1,flygflottilj,ja
 flygplats,10,flygplats,ja
 folkets park,1,folkets park,ja
-folkomröstning,19,folkomröstning,ja
-fontän,24,fontän,ja
+folkomröstning,20,folkomröstning,ja
+fontän,25,fontän,ja
 fornlämning,6,fornlämning,ja
 fotbollsgolfbana,2,fotbollsgolfbana,ja
 fotbollshall,25,fotbollshall,ja
 fotbollsmål,13,fotbollsmål,ja
-fotbollsplan,98,fotbollsplan,ja
+fotbollsplan,100,fotbollsplan,ja
 fotoarkiv,1,fotoarkiv,ja
 fotografi,1,fotografi,ja
 fototävling,1,fototävling,ja
@@ -342,7 +342,7 @@ försäljningsbod,1,försäljningsbod,ja
 försörjningsstöd,1,försörjningsstöd,ja
 förtätning,1,förtätning,ja
 förtöjning,1,förtöjning,ja
-förvaltningsområde,8,förvaltningsområde,ja
+förvaltningsområde,9,förvaltningsområde,ja
 förvaringsskåp,5,förvaringsskåp,ja
 föräldraledighet,1,föräldraledighet,ja
 föräldrastöd,1,föräldrastöd,ja
@@ -375,17 +375,17 @@ gästhamnsavgift,1,gästhamnsavgift,ja
 gågata,41,gågata,ja
 gångfartsområde,3,gångfartsområde,ja
 gångtunnel,24,gångtunnel,ja
-gångväg,223,gångväg,ja
+gångväg,226,gångväg,ja
 habiliteringsersättning,2,habiliteringsersättning,ja
 hage,1,hage,ja
-halkbekämpning,28,halkbekämpning,ja
+halkbekämpning,29,halkbekämpning,ja
 hamn,17,hamn,ja
 hamnkran,3,hamnkran,ja
 handelsområde,6,handelsområde,ja
 handhygien,1,handhygien,ja
 handledning,1,handledning,ja
 handlingsplan,1,handlingsplan,ja
-hastighetsbegränsning,133,hastighetsbegränsning,ja
+hastighetsbegränsning,134,hastighetsbegränsning,ja
 hastighetsdisplay,3,hastighetsdisplay,ja
 hastighetskamera,1,fartkamera,ja
 haverikommission,1,haverikommission,ja
@@ -398,11 +398,11 @@ hembygdsmuseum,1,hembygdsmuseum,ja
 hemkunskapssal,1,hemkunskapssal,ja
 hemresetillägg,1,hemresetillägg,ja
 hemsjukvård,2,hemsjukvård,ja
-hemtjänst,37,hemtjänst,ja
+hemtjänst,38,hemtjänst,ja
 hemvärn,2,hemvärn,ja
 hemvårdsbidrag,1,hemvårdsbidrag,ja
 herrgård,1,herrgård,ja
-hinderbana,14,hinderbana,ja
+hinderbana,16,hinderbana,ja
 hiss,7,hiss,ja
 hittegods,1,hittegods,ja
 hjälpmedel,2,hjälpmedel,ja
@@ -436,7 +436,7 @@ hästskjuts,1,hästskjuts,ja
 höghus,1,höghus,ja
 högtalare,1,högtalare,ja
 hönshållning,5,hönshållning,ja
-idrottshall,80,idrottshall,ja
+idrottshall,81,idrottshall,ja
 idrottspolitiskt program,2,idrottspolitiskt program,ja
 idrottsutbildning,1,idrottsutbildning,ja
 idéburet partnerskap,1,idéburet partnerskap,ja
@@ -463,15 +463,15 @@ introduktionsprogram,2,introduktionsprogram,ja
 invasiv art,16,invasiv art,ja
 invånarantal,1,invånarantal,ja
 invånarkort,2,invånarkort,ja
-isbana,73,isbana,ja
-ishall,54,ishall,ja
+isbana,76,isbana,ja
+ishall,55,ishall,ja
 isrutschbana,1,isrutschbana,ja
 it-stöd,8,it-stöd,ja
 jourtelefon,2,jourtelefon,ja
 jubilar,1,jubilar,ja
 jubileum,1,jubileum,ja
 julbock,1,julbock,ja
-juldekoration,14,juldekoration,ja
+juldekoration,15,juldekoration,ja
 julgran,1,julgran,ja
 julmarknad,1,julmarknad,ja
 jämställdhet,1,jämställdhet,ja
@@ -481,10 +481,10 @@ järnvägstunnel,14,järnvägstunnel,ja
 jäv,1,jäv,ja
 kafé,44,kafé,ja
 kaj,1,kaj,ja
-kallbadhus,26,kallbadhus,ja
+kallbadhus,27,kallbadhus,ja
 kallkälla,2,kallkälla,ja
-kamerabevakning,25,kamerabevakning,ja
-kanal,17,kanal,ja
+kamerabevakning,26,kamerabevakning,ja
+kanal,18,kanal,ja
 kaninhoppningsbana,1,kaninhoppningsbana,ja
 kanotled,1,kanotled,ja
 kapitalfond,1,kapitalfond,ja
@@ -511,7 +511,7 @@ kodlås,1,kodlås,ja
 kokråd,1,kokråd,ja
 koldioxidbudget,1,koldioxidbudget,ja
 kollektivboende,4,kollektivboende,ja
-kollektivtrafik,280,kollektivtrafik,ja
+kollektivtrafik,283,kollektivtrafik,ja
 kollektivverkstad,1,kollektivverkstad,ja
 kolloverksamhet,1,kolloverksamhet,ja
 kolonilott,18,kolonilott,ja
@@ -528,7 +528,7 @@ kommunikationspolicy,1,kommunikationspolicy,ja
 kommunkalender,1,kommunkalender,ja
 kommunsammanslagning,1,kommunsammanslagning,ja
 kommuntidning,1,kommuntidning,ja
-kommunvapen,1,kommunvapen,ja
+kommunvapen,2,kommunvapen,ja
 kompetensutveckling,4,kompetensutveckling,ja
 kompisbänk,1,kompisbänk,ja
 kompiskort,3,kompiskort,ja
@@ -538,7 +538,7 @@ konferenslokal,1,konferenslokal,ja
 konsekvensanalys,1,konsekvensanalys,ja
 konserthus,2,konserthus,ja
 konstgjord ö,1,konstgjord ö,ja
-konstgräs,31,konstgräs,ja
+konstgräs,32,konstgräs,ja
 konsthall,3,konsthall,ja
 konstsnö,8,konstsnö,ja
 konsumentvägledning,2,konsumentvägledning,ja
@@ -574,7 +574,7 @@ kärnvapen,1,kärnvapen,ja
 köpcentrum,2,köpcentrum,ja
 körfält,34,körfält,ja
 körkort,5,körkort,ja
-kött,11,kött,ja
+kött,12,kött,ja
 laddstation,41,laddstation,ja
 landsbygdsutveckling,1,landsbygdsutveckling,ja
 larmsystem,1,larmsystem,ja
@@ -584,13 +584,13 @@ lastplats,1,lastplats,ja
 ledarhund,1,ledarhund,ja
 lekgata,1,lekgata,ja
 lekland,2,lekland,ja
-lekplats,334,lekplats,ja
+lekplats,335,lekplats,ja
 leksaksbibliotek,1,leksaksbibliotek,ja
 liftkort,3,liftkort,ja
 linbana,12,linbana,ja
 livboj,3,livboj,ja
 livesändning,1,direktsändning,ja
-livsmedelsbutik,8,livsmedelsbutik,ja
+livsmedelsbutik,9,livsmedelsbutik,ja
 livsmedelsförsörjning,1,livsmedelsförsörjning,ja
 ljudbok,1,ljudbok,ja
 ljudinstallation,1,ljudinstallation,ja
@@ -657,6 +657,7 @@ minnesgåva,2,minnesgåva,ja
 minnesplakett,1,minnesplatta,ja
 minnesplatta,3,minnesplatta,ja
 minnestavla,1,minnesplatta,ja
+minoritetsråd,1,minoritetsråd,
 minoritetsspråk,1,minoritetsspråk,ja
 missbruk,1,missbruk,ja
 mobilapp,1,app,ja
@@ -665,7 +666,7 @@ mobilspel,1,mobilspel,ja
 mobiltelefon,2,mobiltelefon,ja
 modersmålsundervisning,1,modersmålsundervisning,ja
 modulhus,1,modulhus,ja
-monument,27,monument,ja
+monument,28,monument,ja
 moped,16,moped,ja
 mopedparkering,1,mopedparkering,ja
 motion,1,motion,ja
@@ -677,7 +678,7 @@ motorcykel,1,motorcykel,ja
 motorgarage,1,motorgarage,ja
 motorvärmare,3,motorvärmare,ja
 motto,1,motto,ja
-mountainbikebana,21,mountainbikebana,ja
+mountainbikebana,22,mountainbikebana,ja
 muddring,18,muddring,ja
 museum,22,museum,ja
 musikinstrument,1,musikinstrument,ja
@@ -696,7 +697,7 @@ naturbruksprogram,1,naturbruksprogram,ja
 naturcentrum,1,naturcentrum,ja
 naturreservat,24,naturreservat,ja
 naturstig,1,naturstig,ja
-nedskräpning,91,nedskräpning,ja
+nedskräpning,92,nedskräpning,ja
 neuropsykiatrisk funktionsnedsättning,16,neuropsykiatrisk funktionsnedsättning,ja
 nyhetsbrev,5,nyhetsbrev,ja
 nyttjanderättsavtal,1,nyttjanderättsavtal,ja
@@ -721,7 +722,7 @@ padelbana,8,padelbana,ja
 padelhall,1,padelhall,ja
 pant,13,pant,ja
 pantautomat,1,pantautomat,ja
-papperskorg,78,papperskorg,ja
+papperskorg,79,papperskorg,ja
 park,129,park,ja
 parkbänk,121,parkbänk,ja
 parkeringsautomat,2,parkeringsautomat,ja
@@ -848,7 +849,7 @@ sjöbod,1,sjöbod,ja
 sjömärke,1,sjömärke,ja
 skadedjur,1,skadedjur,ja
 skatepark,115,skatepark,ja
-skidbacke,26,skidbacke,ja
+skidbacke,27,skidbacke,ja
 skidlek,1,skidlek,ja
 skidspår,49,skidspår,ja
 skidtunnel,2,skidtunnel,ja
@@ -862,7 +863,7 @@ skoldator,3,skoldator,ja
 skolform,1,skolform,ja
 skolfotografering,3,skolfotografering,ja
 skolfrånvaro,8,skolfrånvaro,ja
-skolgård,50,skolgård,ja
+skolgård,51,skolgård,ja
 skolmat,73,skolmat,ja
 skolorganisation,36,skolorganisation,ja
 skolpeng,1,skolpeng,ja
@@ -874,7 +875,7 @@ skolschema,1,skolschema,ja
 skolskjuts,32,skolskjuts,ja
 skolträdgård,2,skolträdgård,ja
 skoluniform,1,skoluniform,ja
-skolväg,180,skolväg,ja
+skolväg,183,skolväg,ja
 skolämne,2,skolämne,ja
 skoterled,3,skoterled,ja
 skottramp,2,skottramp,ja
@@ -913,7 +914,7 @@ sommarkollo,1,kolloverksamhet,ja
 sommarläger,1,sommarläger,ja
 sommarvatten,1,sommarvatten,ja
 sophämtning,4,sophämtning,ja
-soptunna,57,soptunna,ja
+soptunna,59,soptunna,ja
 sparande,1,sparande,ja
 sparkstötting,4,sparkstötting,ja
 specialpedagog,1,specialpedagog,ja
@@ -1001,7 +1002,7 @@ tomträtt,1,tomträtt,ja
 toppdomän,2,toppdomän,ja
 topptursled,1,topptursled,ja
 torg,85,torg,ja
-torghandel,22,torghandel,ja
+torghandel,23,torghandel,ja
 trafikföreskrift,165,trafikföreskrift,ja
 trafikled,1,trafikled,ja
 trafikplats,7,trafikplats,ja
@@ -1011,7 +1012,7 @@ trampbåt,1,trampbåt,ja
 trappa,18,trappa,ja
 trapphus,1,trapphus,ja
 trehjulig cykel,1,trehjulig cykel,ja
-trottoar,61,trottoar,ja
+trottoar,62,trottoar,ja
 trygghetslarm,4,trygghetslarm,ja
 trygghetsvandring,1,trygghetsvandring,ja
 träbyggnad,1,träbyggnad,ja
@@ -1042,10 +1043,10 @@ ungdomsenkät,1,ungdomsenkät,ja
 ungdomsfullmäktige,3,ungdomsfullmäktige,ja
 ungdomsgarage,1,ungdomsgarage,ja
 ungdomsjobb,1,ungdomsjobb,ja
-ungdomsråd,1,ungdomsråd,ja
+ungdomsråd,2,ungdomsråd,ja
 uppdragsregister,1,uppdragsregister,ja
 uppehållstillstånd,1,uppehållstillstånd,ja
-upphandling,49,upphandling,ja
+upphandling,50,upphandling,ja
 upphovsrätt,1,upphovsrätt,ja
 uranbrytning,1,uranbrytning,ja
 utebad,1,utomhusbad,ja
@@ -1116,7 +1117,7 @@ volontärarbete,1,volontär,ja
 vuxenutbildning,10,vuxenutbildning,ja
 väderskydd,1,väderskydd,ja
 vägarbete,2,vägarbete,ja
-vägbom,29,vägbom,ja
+vägbom,30,vägbom,ja
 vägbredd,3,vägbredd,ja
 vägförbindelse,17,vägförbindelse,ja
 väggmålning,30,väggmålning,ja
@@ -1148,7 +1149,7 @@ webbplats,26,webbplats,ja
 webbsändning,1,webbsändning,ja
 wifi,1,wifi,ja
 ägardirektiv,1,ägardirektiv,ja
-äldreomsorg,48,äldreomsorg,ja
+äldreomsorg,49,äldreomsorg,ja
 äng,1,äng,ja
 ärendehjälp,1,ärendehjälp,ja
 äventyrspark,1,äventyrspark,ja
@@ -1161,11 +1162,11 @@ wifi,1,wifi,ja
 återvinning,2,återvinning,ja
 återvinningscentral,47,återvinningscentral,ja
 återvinningsstation,48,återvinningsstation,ja
-öppen förskola,11,öppen förskola,ja
-öppettid,62,öppettid,ja
+öppen förskola,12,öppen förskola,ja
+öppettid,63,öppettid,ja
 överdäckning,7,överdäckning,ja
 överfallslarm,1,överfallslarm,ja
-övergångsställe,278,övergångsställe,ja
+övergångsställe,279,övergångsställe,ja
 övergödning,2,övergödning,ja
 översiktsplan,2,översiktsplan,ja
 översvämning,1,översvämning,ja
