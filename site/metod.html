@@ -14,28 +14,51 @@
 </head>
 <body class="subpage meth">
 <main>
-  <p class="lead"><a class="lnk" href="./">← Tillbaka</a></p>
+  <p class="lead"><a class="lnk" id="back" href="./">← Tillbaka</a></p>
   <h1>Så gjorde vi</h1>
-  <h3 id="forslagen">Förslagen</h3>
-  <p>Förslagen hämtas varje natt från kommunernas egna e-förslagssidor. Bara förslag där omröstningen är avslutad räknas. Siffrorna byggdes senast <span id="built-on">i natt</span>.</p>
-  <h3 id="rostgransen">Röstgränsen</h3>
-  <p>Varje kommun har en röstgräns: så många röster som ett förslag måste få för att kommunen ska ta det vidare. Den är antingen kontrollerad mot kommunens egna regler eller uppskattad från kommunens tidigare förslag. ”Nådde röstgränsen” betyder att förslaget fick minst så många röster. Förslag i kommuner utan känd röstgräns räknas inte där röstgränsen jämförs.</p>
-  <h3 id="etiketterna">Etiketterna</h3>
-  <p>Etiketten visas alltid som kommunen skrev den. Vi har läst varje etikett och skrivit upp vilka tillstånd den lämnar öppna: ”Avslag” lämnar ett, ”Vidare” lämnar både beredning och alla beslut, och ett arkivnamn lämnar alla. Rösterna snävar sedan in: ett förslag under röstgränsen som kan ha stoppats för få röster räknas som stoppat för få röster. Där etiketten och rösterna säger emot varandra gäller etiketten. Tolkningen är vår, inte kommunens. <a class="lnk" href="labels.html">Alla etiketter och hur vi tolkat dem →</a></p>
-  <h3 id="genomforbarhet">Genomförbarhet, ämne och nyckelord</h3>
-  <p>Claude Opus 5.5 har bedömt varje förslag på tre axlar, kostnad, tid och rådighet, med lagtexter som kommunallagen och trafikförordningen som underlag. Samma körning satte förslagets ämne och ett till tre nyckelord. Nyckelord som betyder samma sak har slagits ihop efter granskning.</p>
-  <p>Ett stickprov på 100 slumpvis valda förslag har granskats för hand: 99 av 100 kostnadsbedömningar och alla bedömningar av tid, rådighet, ämne och nyckelord godtogs. Granskningen frågade om varje bedömning var rimlig, med Claudes bedömning framför sig, inte om en andra bedömare självständigt hade kommit fram till samma sak. Bedömningarna är våra, inte kommunernas.</p>
-  <h3 id="nyckelord">Folkets favoriter</h3>
-  <p>Andelen som nådde röstgränsen räknas på alla förslag med nyckelordet, i kommuner med känd röstgräns. Ett nyckelord kommer med när det finns på minst 30 förslag i hela landet, eller 10 i en kommun. Nyckelord som betyder samma sak slås ihop efter granskning, så listan kan ändras.</p>
-  <h3 id="genomforbarhetsnivaer">Nivåerna av genomförbarhet</h3>
-  <p><b>Hög</b>: under 100 000 kr, inom ett år och kommunens eget beslut. Det är de förslag sidan kallar enkla. <b>Kräver annan aktör</b>: billigt och snabbt, men inte bara kommunens beslut. <b>Låg</b>: över 10 miljoner kronor, över tre år eller utanför kommunens rådighet. <b>Medel</b>: allt däremellan. Exemplen på sidan är riktiga förslag ur datan.</p>
-  <h3 id="prickarna">Prickarna i del 2</h3>
-  <p>Varje prick är en kommun med känd röstgräns och minst 30 bedömda förslag både bland dem som nådde röstgränsen och bland dem som inte gjorde det. Ligger pricken ovanför den streckade linjen är enkla förslag vanligare bland de stoppade.</p>
-  <h3 id="andra-kallor">Andra källor</h3>
-  <p>Att över 100 kommuner i Sverige använder e-förslag, och att nästan tio nya har tillkommit varje år de senaste åren, kommer från e-förslag.se. Att bara 2 av 29 kommuner har ett tydligt sätt att lära sig av tidigare e-förslag kommer från en enkät som vi skickade till handläggare av e-förslag i kommunerna, i Google Forms. Siffran gäller de 29 kommuner som svarade.</p>
-  <p>Kommunernas e-postadresser i ”Saknas din kommun?” kommer från Wikidata, och kommunerna själva från SCB:s lista. Där Wikidata saknar en adress har vi läst den på kommunens egen webbplats.</p>
-  <h3 id="basta-varsta">Bästa och värsta fallet i del 3</h3>
-  <p>Värsta fallet räknar bara de förslag vars etikett säger att de beviljats helt eller delvis. Bästa fallet räknar dessutom alla förslag vars etikett inte säger hur det gick: skickat vidare utan känt utfall, beslutat utan känt utfall, ingen etikett och etiketter som inte går att tolka. Förslag som fortfarande utreds räknas inte som beviljade i något av fallen. Andelen räknas på förslag med avslutad omröstning, utom dem som fortfarande utreds.</p>
+  <p class="lead">Här beskriver vi var datan kommer ifrån, hur förslagen har bedömts och hur siffrorna på sidan är räknade.</p>
+  <section class="sec">
+    <p class="eyb">Underlag</p>
+    <div class="hrow"><h2>Var datan kommer ifrån</h2></div>
+    <h3 class="fvh" id="forslagen">Förslagen</h3>
+    <p class="intro-p">Förslagen hämtas varje natt från kommunernas egna e-förslagssidor. Bara förslag där omröstningen är avslutad räknas. Siffrorna byggdes senast <span id="built-on">i natt</span>.</p>
+    <h3 class="fvh" id="rostgransen">Röstgränsen</h3>
+    <p class="intro-p">Varje kommun har en röstgräns: så många röster som ett förslag måste få för att kommunen ska ta det vidare. Den är antingen kontrollerad mot kommunens egna regler eller uppskattad från kommunens tidigare förslag. ”Nådde röstgränsen” betyder att förslaget fick minst så många röster. Förslag i kommuner utan känd röstgräns räknas inte där röstgränsen jämförs. Vi har ännu inte hunnit ta hänsyn till att en kommun kan ha ändrat sin röstgräns över tid.</p>
+    <h3 class="fvh" id="etiketterna">Etiketterna</h3>
+    <p class="intro-p">Etiketten visas alltid som kommunen skrev den. Vi har läst varje etikett och skrivit upp vilka tillstånd den lämnar öppna: ”Avslag” lämnar ett, ”Vidare” lämnar både beredning och alla beslut, och ett arkivnamn lämnar alla. Rösterna snävar sedan in: ett förslag under röstgränsen som kan ha stoppats för få röster räknas som stoppat för få röster. Där etiketten och rösterna säger emot varandra gäller etiketten. Tolkningen är vår, inte kommunens. <a class="lnk" href="labels.html">Alla etiketter och hur vi tolkat dem →</a></p>
+    <h3 class="fvh" id="andra-kallor">Andra källor</h3>
+    <p class="intro-p"><b>e-förslag.se.</b> Att över 100 kommuner i Sverige använder e-förslag, och att nästan tio nya har tillkommit varje år de senaste åren.</p>
+    <p class="intro-p"><b>Wikidata.</b> Kommunernas e-postadresser i ”Saknas din kommun?”. Där Wikidata saknar en adress har vi läst den på kommunens egen webbplats.</p>
+    <p class="intro-p"><b>SCB.</b> Listan över Sveriges kommuner.</p>
+    <p class="intro-p"><b>Vår enkät till handläggarna.</b> Se <a class="lnk" href="#enkaten">Enkäten</a> längst ner.</p>
+  </section>
+  <section class="sec">
+    <p class="eyb">Bedömningar</p>
+    <div class="hrow"><h2>Hur förslagen har bedömts</h2></div>
+    <h3 class="fvh" id="genomforbarhet">Genomförbarhet, ämne och nyckelord</h3>
+    <p class="intro-p">Claude Opus 5.5 har bedömt varje förslag på tre axlar, kostnad, tid och rådighet, med lagtexter som kommunallagen och trafikförordningen som underlag. Samma körning satte förslagets ämne och ett till tre nyckelord. Nyckelord som betyder samma sak har slagits ihop efter granskning.</p>
+    <p class="intro-p">Ett stickprov på 100 slumpvis valda förslag har granskats för hand: 99 av 100 kostnadsbedömningar och alla bedömningar av tid, rådighet, ämne och nyckelord godtogs. Granskningen frågade om varje bedömning var rimlig, med Claudes bedömning framför sig, inte om en andra bedömare självständigt hade kommit fram till samma sak. Bedömningarna är våra, inte kommunernas.</p>
+    <h3 class="fvh" id="genomforbarhetsnivaer">Nivåerna av genomförbarhet i del 2</h3>
+    <p class="intro-p"><b>Hög</b>: under 100 000 kr, inom ett år och kommunens eget beslut. Det är de förslag sidan kallar enkla. <b>Kräver annan aktör</b>: billigt och snabbt, men inte bara kommunens beslut. <b>Låg</b>: över 10 miljoner kronor, över tre år eller utanför kommunens rådighet. <b>Medel</b>: allt däremellan. Exemplen på sidan är riktiga förslag ur datan.</p>
+  </section>
+  <section class="sec">
+    <p class="eyb">Siffrorna på sidan</p>
+    <div class="hrow"><h2>Hur vi räknade</h2></div>
+    <h3 class="fvh" id="nyckelord">Nyckelorden i del 1</h3>
+    <p class="intro-p">Andelen som nådde röstgränsen räknas på alla förslag med nyckelordet, i kommuner med känd röstgräns. Ett nyckelord kommer med när det finns på minst 30 förslag i hela landet, eller 10 i en kommun. Nyckelord som betyder samma sak slås ihop efter granskning, så listan kan ändras.</p>
+    <h3 class="fvh" id="prickarna">Prickarna i del 2</h3>
+    <p class="intro-p">Varje prick är en kommun med känd röstgräns och minst 30 bedömda förslag både bland dem som nådde röstgränsen och bland dem som inte gjorde det. Ligger pricken ovanför den streckade linjen är enkla förslag vanligare bland de stoppade.</p>
+    <h3 class="fvh" id="basta-varsta">Bästa och värsta fallet i del 4</h3>
+    <p class="intro-p">Värsta fallet räknar bara de förslag vars etikett säger att de beviljats helt eller delvis. Bästa fallet räknar dessutom alla förslag vars etikett inte säger hur det gick: skickat vidare utan känt utfall, beslutat utan känt utfall, ingen etikett och etiketter som inte går att tolka. Förslag som fortfarande utreds räknas inte som beviljade i något av fallen. Andelen räknas på förslag med avslutad omröstning, utom dem som fortfarande utreds.</p>
+  </section>
+  <section class="sec" id="enkaten">
+    <p class="eyb">Enkäten</p>
+    <div class="hrow"><h2>Vad handläggarna svarade</h2></div>
+    <p class="intro-p">Vi skickade en enkät i Google Forms till handläggare av e-förslag i kommunerna. 29 kommuner svarade, och alla siffror nedan gäller dem. På flera frågor kunde den som svarade välja mer än ett alternativ.</p>
+    <p class="intro-p"><b>Vad tar mest tid?</b> 19 angav minst ett av två alternativ: förslag som egentligen är synpunkter, felanmälningar eller klagomål (15), och förslag som ligger utanför kommunens ansvar (11). 7 angav liknande förslag som återkommer.</p>
+    <p class="intro-p"><b>Tar kommunen till vara insikter från förslag som inte genomförs?</b> 2 har ett tydligt arbetssätt och ett uttalat ansvar. 11 svarade att det görs ibland men utan tydlig rutin, 7 att det görs sällan eller aldrig, 8 att de inte vet och 1 att det beror på enskilda handläggare.</p>
+    <p class="intro-p"><b>Vad hände med det senaste förslaget som fick tillräckligt stöd men inte kunde genomföras?</b> 13 svarade att det avslogs och ärendet avslutades, och 7 att de inte minns eller inte har insyn.</p>
+  </section>
 </main>
 <footer class="foot" id="foot"></footer>
 </body>
