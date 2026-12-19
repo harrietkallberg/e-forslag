@@ -6,12 +6,12 @@ license_name: mixed
 viewer: false
 language:
   - sv
-pretty_name: E-förslag från svenska kommuner
+pretty_name: E-förslag from Swedish Kommuner
 size_categories:
   - 1K<n<10K
 ---
 
-# E-förslag från svenska kommuner
+# E-förslag from Swedish Kommuner
 
 Citizen proposals (Förslag) published on the e-förslag systems of Swedish Kommuner, fetched every night by the GitHub repository [harrietkallberg/e-forslag](https://github.com/harrietkallberg/e-forslag), together with the project's own readings of them.
 
