@@ -53,10 +53,10 @@ const obs = (n) => (n < FEW ? `<span class="obs">obs: få förslag (${n})</span>
 const whatChart = (text, extra = "") => `<details class="vvd"><summary>Vad visar diagrammet?</summary><p>${text}</p>${extra}</details>`;
 
 // One picker row for every chart: each picker is a labelled <select>, and the info
-// button sits inside the last one, so it wraps with the picker it explains. The
+// button sits outside them, to the right, and wraps with them. The
 // pickers share a wrapper so that they can be equally wide (statistics.css, .pks).
-const pickerRow = (pickers, helpId, helpOpen = false) => `<span class="pks">${pickers.map(({ cls, id, label, sel = "", options }, i) =>
-  `<span class="pick ${cls}"><label for="${id}">${label}</label><select id="${id}"${sel ? ` class="${sel}"` : ""}>${options}</select>${i === pickers.length - 1 ? `<button type="button" class="ib kib" aria-label="Hur använder jag väljaren?" aria-expanded="${helpOpen}" aria-controls="${helpId}" style="--c:var(--ink)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.01"/></svg></button>` : ""}</span>`).join("")}</span>`;
+const pickerRow = (pickers, helpId, helpOpen = false) => `<span class="pkw"><span class="pks">${pickers.map(({ cls, id, label, sel = "", options }) =>
+  `<span class="pick ${cls}"><label for="${id}">${label}</label><select id="${id}"${sel ? ` class="${sel}"` : ""}>${options}</select></span>`).join("")}</span><button type="button" class="ib kib" aria-label="Hur använder jag väljaren?" aria-expanded="${helpOpen}" aria-controls="${helpId}" style="--c:var(--ink)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.01"/></svg></button></span>`;
 
 function segmented(id, options, key) {
   const el = $(id);
@@ -129,7 +129,7 @@ function podium(m) {
     const big = F.keywordsByCount ? num(x.n) : `${Math.round(x.rate * 100)} %`;
     const small = F.keywordsByCount
       ? `${Math.round(x.rate * 100)} % nådde gränsen`
-      : `${num(x.known)} förslag${x.known < FEW ? " · obs: få förslag" : ""}`;
+      : `av ${num(x.known)} förslag${x.known < FEW ? " · obs: få förslag" : ""}`;
     const area = x.area >= 0 ? S.areas[x.area] : "";
     return `<div class="pc pc${k}"><span class="kw">${esc(x.word)}</span><span class="pv">${big}</span><div class="pdb" style="height:${Math.round((value(x) / max) * 110)}px;background:${x.area >= 0 ? TOPIC_COLOURS[x.area] : "var(--c-neutral)"}" title="${esc(area)}"><b>${k + 1}</b></div><span class="ksm"><span class="ptp">${esc(area)}</span><br>${small}</span></div>`;
   }).join("")}</div>`;
@@ -137,8 +137,8 @@ function podium(m) {
 
 function drawTopics() {
   const base = areaCounts(F.base);
-  const tw = whatChart("Varje färg i ringen är ett ämne. Listan bredvid visar hur stor andel av förslagen varje ämne har, störst först.", `<p class="fn">Ämnena är satta av Claude Opus 5.5. <a class="lnk" href="metod.html#genomforbarhet">Hur vi gjorde →</a></p>`);
-  const pw = whatChart("Pallen visar de tre nyckelord som ligger i topp i de kommuner du valt högre upp. Med knapparna uppe till höger växlar du mellan nyckelord vars förslag oftast nådde röstgränsen, i procent, och nyckelord med flest förslag. Stapelns höjd följer siffran ovanför, och färgen visar vilket ämne nyckelordet oftast hör till, som i ringen ovanför.", `<p class="fn">Nyckelorden är satta av Claude Opus 5.5. <a class="lnk" href="metod.html#nyckelord">Hur vi gjorde →</a></p>`);
+  const tw = whatChart("Varje färg i ringen är ett ämne. Listan bredvid visar hur stor andel av förslagen varje ämne har, störst först.", `<p class="fn">Ämnena är satta av Claude Opus 5.5. <a class="lnk" href="metod.html#genomforbarhet">Hur vi bedömde förslagen →</a></p>`);
+  const pw = whatChart("Pallen visar de tre nyckelord som ligger i topp i de kommuner du valt högre upp. Med knapparna uppe till höger växlar du mellan nyckelord vars förslag oftast nådde röstgränsen, i procent, och nyckelord med flest förslag. Stapelns höjd följer siffran ovanför, och färgen visar vilket ämne nyckelordet oftast hör till, som i ringen ovanför.", `<p class="fn">Nyckelorden är satta av Claude Opus 5.5. <a class="lnk" href="metod.html#nyckelord">Om nyckelorden →</a></p>`);
   const kt = `<span class="seg pill" id="keyword-toggle"></span>`;
   let h;
   if (F.compare >= 0) {
@@ -173,7 +173,7 @@ function drawFeasibility() {
   const topicName = (x) => (x < 0 ? "Alla ämnen" : esc(S.areas[x]));
   const options = (selected) => S.areas.map((x, i) => `<option value="${i}"${selected === i ? " selected" : ""}>${esc(x)}</option>`).join("");
   const card = (x, extra = "", after = "") => `<div class="tgc${F.topicCompare > -2 ? "" : "1"}"><span class="tgn dhd">${topicName(x)}</span><div class="tgin">${feasibilityDonut(x)}${extra}</div>${after}</div>`;
-  const feasWhat = whatChart("Ringen visar hur förslagen inom det valda ämnet fördelar sig efter genomförbarhet. Varje färgat fält är en nivå, och siffran i mitten är andelen förslag med hög genomförbarhet. Väljer du ett ämne under ”jämfört med” visas två ringar sida vid sida.", `<p class="fn">Genomförbarheten är bedömd av Claude Opus 5.5, och ett stickprov är granskat för hand. <a class="lnk" href="metod.html#genomforbarhet">Hur vi gjorde →</a></p>`);
+  const feasWhat = whatChart("Ringen visar hur förslagen inom det valda ämnet fördelar sig efter genomförbarhet. Varje färgat fält är en nivå, och siffran i mitten är andelen förslag med hög genomförbarhet. Väljer du ett ämne under ”jämfört med” visas två ringar sida vid sida.", `<p class="fn">Genomförbarheten är bedömd av Claude Opus 5.5, och ett stickprov är granskat för hand. <a class="lnk" href="metod.html#genomforbarhet">Hur vi bedömde förslagen →</a></p>`);
   let h = `<h3 class="fvh">Genomförbarhet varierar mellan ämnen</h3><p class="intro-p">Vissa ämnen är lättare för kommunen att genomföra än andra. Här ser du hur stor del av förslagen inom varje ämne som är enkla, och hur stor del som har lägre genomförbarhet.</p>`;
   h += `<div class="kp">${pickerRow([
     { cls: "pb", id: "topic", label: "Visa", options: `<option value="-1">Alla ämnen</option>${options(F.topic)}` },
@@ -233,8 +233,8 @@ function drawScatter() {
     o += `<g class="dot${on ? " on" : ""}" data-dot="${d.m}" tabindex="0" role="button" aria-pressed="${on}" aria-label="${esc(d.name)}"><circle cx="${cx}" cy="${cy}" r="10" fill="transparent"/><circle cx="${cx}" cy="${cy}" r="${on ? 5 : 3}" fill="${on ? "var(--c-pending-strong)" : d.y > d.x ? "var(--ink)" : "var(--grey-2)"}" stroke="${on ? "var(--ink)" : "none"}" stroke-width="1.5"/><g class="dlab">${dlabel(d.name, cx, cy - 10, cx > S0 - 90 ? "end" : cx < 90 ? "start" : "middle")}</g></g>`;
   });
   const above = pts.filter((d) => d.y > d.x).length;
-  const scWhat = whatChart(`Varje prick är en kommun. Vågrätt: andelen enkla förslag bland dem som nådde röstgränsen. Lodrätt: samma andel bland dem som stoppades. Prickar i det gula fältet har fler enkla förslag bland dem som stoppades. Klicka på en prick för att se kommunens siffror.`, `<p class="fn">Genomförbarheten är bedömd av Claude Opus 5.5 och granskad för hand i ett stickprov. <a class="lnk" href="metod.html#genomforbarhet">Hur vi gjorde →</a></p>`);
-  $("scatter").innerHTML = `<div><p class="dhd">Andel enkla förslag: vidare mot stoppade</p><svg viewBox="0 0 ${S0} ${S0}" class="sc" role="img" aria-label="Andel enkla förslag bland dem som nådde röstgränsen och bland dem som stoppades, per kommun. ${above} av ${pts.length} kommuner har fler enkla förslag bland dem som stoppades än bland dem som gick vidare.">${o}</svg></div><div class="sct"><p class="big"><strong>${above} av ${pts.length}</strong> kommuner har fler enkla förslag bland dem som stoppades än bland dem som nådde röstgränsen.</p><div class="rgl"><span><b style="background:var(--c-pending);opacity:.35"></b>Enkla förslag vanligare bland dem som stoppades</span><span><b style="background:transparent;border:1px solid var(--border)"></b>Enkla förslag vanligare bland dem som gick vidare</span></div><div id="dot-card" aria-live="polite">${dotCard(all)}</div></div>${scWhat}`;
+  const scWhat = whatChart(`Varje prick är en kommun. Vågrätt: andelen enkla förslag bland dem som nådde röstgränsen. Lodrätt: samma andel bland dem som stoppades. Prickar i det gula fältet har fler enkla förslag bland dem som stoppades. Klicka på en prick för att se kommunens siffror.`, `<p class="fn">Genomförbarheten är bedömd av Claude Opus 5.5 och granskad för hand i ett stickprov. <a class="lnk" href="metod.html#genomforbarhet">Hur vi bedömde förslagen →</a></p>`);
+  $("scatter").innerHTML = `<div><p class="dhd">Andel enkla förslag: vidare mot stoppade</p><svg viewBox="0 0 ${S0} ${S0}" class="sc" role="img" aria-label="Andel enkla förslag bland dem som nådde röstgränsen och bland dem som stoppades, per kommun. ${above} av ${pts.length} kommuner har fler enkla förslag bland dem som stoppades än bland dem som gick vidare.">${o}</svg></div><div class="sct"><p class="big"><strong>${above} av ${pts.length}</strong> kommuner har fler enkla förslag bland dem som stoppades än bland dem som nådde röstgränsen.</p>${F.dot < 0 ? '<p class="dpick">Klicka på en prick för att se hur det ser ut i den kommunen.</p>' : ""}<div class="rgl"><span><b class="sw-stopped"></b>Enkla förslag vanligare bland dem som stoppades</span><span><b class="sw-empty"></b>Enkla förslag vanligare bland dem som gick vidare</span></div><div id="dot-card" aria-live="polite">${dotCard(all)}</div></div>${scWhat}`;
 }
 
 function pickDot(el) {
@@ -295,7 +295,7 @@ function funnel(counts, L) {
     if (!g.ids.length && !g.n) return;
     const hl = (g.ids.length / nl) * ah, hr = (g.n / np) * ah, col = BIN_COLOURS[g.b];
     o += `<path d="M${xb} ${yl} C ${cx} ${yl}, ${cx} ${yr}, ${x1} ${yr} L${x1} ${yr + hr} C ${cx} ${yr + hr}, ${cx} ${yl + hl}, ${xb} ${yl + hl}Z" fill="${col}" opacity=".35"/>`;
-    g.ids.forEach((i, k) => (o += `<rect x="${x0}" y="${yl + (k * hl) / g.ids.length}" width="26" height="${Math.max(hl / g.ids.length - 1, 0.6)}" fill="${col}"><title>${esc(S.labels[i][0])}</title></rect>`));
+    g.ids.forEach((i, k) => (o += `<rect class="fst" data-l="${i}" data-n="${counts[i]}" tabindex="0" role="button" aria-label="${S.labels[i][0] === NO_LABEL ? "Ingen etikett" : esc(S.labels[i][0])}" x="${x0}" y="${yl + (k * hl) / g.ids.length}" width="26" height="${Math.max(hl / g.ids.length - 1, 0.6)}" fill="${col}"><title>${S.labels[i][0] === NO_LABEL ? "Ingen etikett" : esc(S.labels[i][0])}</title></rect>`));
     o += `<rect x="${x1}" y="${yr}" width="14" height="${Math.max(hr, 1)}" fill="${col}"/>`;
     const pct = Math.round((g.n / np) * 100);
     const sub = [...(L.pctBelow ? [[`${pct} %`, "flp"]] : []), ...(g.b === 4 ? ["för få röster", "avvisat", "fel kanal"].map((x) => [x, "fls"]) : [])];
@@ -313,7 +313,7 @@ function funnel(counts, L) {
     o += `<text x="${lx}" y="${y}" class="fl" style="font-size:${fs}px"><tspan class="flb">${BIN_NAMES[t.g.b]}</tspan>${L.pctBelow ? "" : `<tspan class="flp" dx="8">${t.pct} %</tspan>`}</text>`;
     t.sub.forEach(([x, cls], j) => (o += `<text x="${lx}" y="${y + (j + 1) * fss * 1.25}" class="${cls}" style="font-size:${fss}px">${x}</text>`));
   });
-  const named = ids.filter((i) => S.labels[i][0] !== NO_LABEL).length;
+  const named = ids.length; // "Ingen etikett" counts as one etikett too.
   const count = L.count ? `<text x="${x0 - 10}" y="${H / 2 - 6}" text-anchor="end" class="fb2">${named}</text><text x="${x0 - 10}" y="${H / 2 + 16}" text-anchor="end" class="fl2">etiketter</text>` : "";
   return `<svg viewBox="0 0 ${W} ${VH}" class="fu" role="img" aria-label="${esc(`${named} etiketter och vad de säger: ${groups.filter((g) => g.n).map((g) => `${BIN_NAMES[g.b]} ${Math.round((g.n / np) * 100)} % av förslagen`).join(", ")}`)}">${count}${o}</svg>`;
 }
@@ -322,14 +322,14 @@ function drawOutcomes() {
   const unclear = [["Skickat vidare, okänt om det avgjorts", "under beredning eller beslut"], ["Beslutat, okänt utfall", "beviljat, beviljat delvis eller avslag"], ["Ingen etikett alls", "inget tillstånd"], ["Etikett som inte går att tolka", "vilket som helst"]];
   const donut = (m) => { const keep = F.reachedOnly; F.reachedOnly = F.outReached; try { return outcomeDonut(m); } finally { F.reachedOnly = keep; } };
   const card = (m, extra = "") => { const o = donut(m); return `<div class="tgc"><span class="tgn dhd">${esc(nameOf(m))}</span><div class="tgin">${o.svg}${extra}</div></div>`; };
-  const outWhat = whatChart("Ringen visar hur förslagen fördelar sig efter vad etiketten säger om utfallet. Varje färg är ett utfall. Den grå delen är förslag där etiketten inte säger hur det gick, och siffran i mitten visar hur stor andel de är. Förslag som fortfarande är ute för röstning är inte med. Från början visas bara förslag som nådde röstgränsen, eftersom nästan alla andra stoppades innan något beslut. Bocka i ”Även under röstgränsen” för att ta med dem. Förslag under beredning är inte heller med, eftersom de ännu inte har något utfall. Bocka i ”Även under beredning” för att ta med dem.");
+  const outWhat = whatChart("Ringen visar vad etiketterna säger om utfallet, en färg per utfall. Den grå delen är förslag där etiketten inte säger hur det gick, och siffran i mitten är deras andel. Från början visas förslag som nådde röstgränsen och har ett utfall. Bocka i rutorna för att även ta med förslag under röstgränsen eller under beredning.");
   const kp1 = document.querySelector('[data-kp="1"]');
   if (kp1 && !$("with-pending")) kp1.insertAdjacentHTML("beforeend", `<span class="kpchks"><label class="chk kpchk"><input type="checkbox" id="out-reached"${F.outReached ? "" : " checked"}> Även under röstgränsen</label><label class="chk kpchk"><input type="checkbox" id="with-pending"${F.withPending ? " checked" : ""}> Även under beredning</label></span>`);
   let h = "";
   h += F.compare >= 0
     ? `<div class="tgbox"><div class="tgs">${card(F.base)}${card(F.compare)}</div><div class="tgd">${outcomeLegend()}</div>${outWhat}</div>`
     : `<div class="tgbox one">${card(F.base, outcomeLegend())}${outWhat}</div>`;
-  h += `<div class="xpl"><div id="xp0" hidden style="border-left:4px solid var(--c-stopped)"><h4><b style="background:var(--c-stopped)"></b>Stoppat</h4><p>Förslaget kom aldrig fram till ett beslut. Det betyder inte att någon sagt nej.</p><ul><li>För få röster</li><li>Avvisat, till exempel för att det bröt mot reglerna</li><li>Fel kanal, frågan hör hemma någon annanstans</li><li>Stoppat, okänt varför</li></ul></div><div id="xp1" hidden style="border-left:4px solid var(--c-neutral)"><h4><b style="background:var(--grey-4)"></b>${UNKNOWN}</h4><p>Etiketten säger inte hur det slutade, eller saknas helt.</p><ul>${unclear.map(([l, st]) => `<li>${l}: ${st}</li>`).join("")}</ul></div></div>`;
+  h += `<div class="xpl"><div id="xp0" hidden class="xp-edge" style="--c:var(--c-stopped)"><h4><b style="background:var(--c-stopped)"></b>Stoppat</h4><p>Förslaget kom aldrig fram till ett beslut. Det betyder inte att någon sagt nej.</p><ul><li>För få röster</li><li>Avvisat, till exempel för att det bröt mot reglerna</li><li>Fel kanal, frågan hör hemma någon annanstans</li><li>Stoppat, okänt varför</li></ul></div><div id="xp1" hidden class="xp-edge" style="--c:var(--c-neutral)"><h4><b style="background:var(--grey-4)"></b>${UNKNOWN}</h4><p>Etiketten säger inte hur det slutade, eller saknas helt.</p><ul>${unclear.map(([l, st]) => `<li>${l}: ${st}</li>`).join("")}</ul></div></div>`;
   $("outcomes").innerHTML = h;
   $("out-reached").onchange = (e) => { F.outReached = e.target.checked ? 0 : 1; scoped(1, drawOutcomes); $("out-reached").focus(); };
   $("with-pending").onchange = (e) => { F.withPending = e.target.checked ? 1 : 0; scoped(1, drawOutcomes); $("with-pending").focus(); };
@@ -347,7 +347,8 @@ function drawQuestions() {
   const total = (xs) => xs.reduce((t, x) => t + x.n, 0);
   const rows = (xs, meta) => `<ul class="uqx">${xs.map((x) => `<li><q>${esc(x.label)}</q><span>${meta(x)}</span></li>`).join("")}</ul>`;
   const plain = (x) => `${kommuner(x.k)} · ${num(x.n)} förslag`;
-  const card = (ask, sub, list, text, words) => `<li class="qc"><h4>${ask}</h4><div class="qcb"><div><p class="qce">I dag</p><small class="uqs">${sub}</small>${list}<p class="qcw">${text}</p></div><div class="qcm"><p class="qce">Med orden</p><p class="qcw">${words}</p></div></div></li>`;
+  // Each question opens on its own; all start closed.
+  const card = (ask, sub, list, text, words) => `<li class="qc"><details><summary><h4>${ask}</h4></summary><div class="qcb"><div><p class="qce">I dag</p><small class="uqs">${sub}</small>${list}<p class="qcw">${text}</p></div><div class="qcm"><p class="qce">Med vokabulären</p><p class="qcw">${words}</p></div></div></details></li>`;
 
   // Each Kommun's labels, for comparing Kommuner.
   const byK = S.municipalities.map((name, m) => ({ name, labs: ((S.label_counts.all[m] || []).map(([i, n]) => ({ label: S.labels[i][0], reading: S.labels[i][1], n }))).filter((x) => x.label !== NO_LABEL && x.reading !== UNREAD) }));
@@ -360,29 +361,26 @@ function drawQuestions() {
   }).filter((x) => x.ks.length >= 3 && x.ks[0].o.length > x.ks[x.ks.length - 1].o.length).sort((a, b) => b.ks.length - a.ks.length).slice(0, 2);
   const acrossRow = (x) => { const hi = x.ks[0], lo = x.ks[x.ks.length - 1]; return `<li class="stk"><q>${esc(x.label)}</q><span>${esc(hi.k.name)}: bredvid ${andList(hi.o.slice(0, 2))}. ${esc(lo.k.name)}: ${lo.o.length ? "bara bredvid " + andList(lo.o) : "ensam efter röstningen"}.</span></li>`; };
   const open = of("Vidare, okänt om avgjort"), why = of("Stoppat, okänt varför");
+  const few = of("Stoppat: för få röster");
   // The share granted, best and worst case, for the whole country.
   const done = P.filter((x) => x.o !== PENDING && x.o !== UNREAD_GROUP), g = done.filter((x) => x.o === GRANTED || x.o === PARTIAL).length, u = done.filter((x) => UNCLEAR.includes(x.o)).length;
   const pct = (k) => Math.round((k / done.length) * 100);
-  // The same Förslag as the ring in Del 3 at its start, for the whole country: those
-  // that reached the röstgräns, leaving out the ones still under beredning.
-  const reached = done.filter((x) => x.r === REACHED), ru = reached.filter((x) => UNCLEAR.includes(x.o)).length;
-  const share = (k) => (reached.length ? Math.round((k / reached.length) * 100) : 0);
   const all = labelCounts(-1), none = Object.keys(all).filter((i) => S.labels[i][0] === NO_LABEL).reduce((t, i) => t + all[i], 0);
   const cnt = (xs) => xs.length === 1 ? "1 etikett" : `${xs.length} olika etiketter`;
 
   $("questions").innerHTML = `<ul class="qcs">${[
-    card("Hur gick det egentligen för invånarnas förslag?", "Förslag som nådde röstgränsen, i hela landet", `<ul class="uqx"><li><b>Etiketten säger hur det gick</b><span>${share(reached.length - ru)} %</span></li><li><b>Etiketten säger inte hur det gick</b><span>${share(ru)} %</span></li></ul>`,
-      "För de flesta förslag som klarade röstningen och kom fram till kommunen går det inte att se om de blev beviljade, delvis beviljade eller fick avslag.",
-      "Varje förslag som nått röstgränsen står som under beredning, beviljat, beviljat delvis eller avslag."),
     card("Vilka typer av förslag genomförs, och hur många är de?", "Andelen beviljade förslag i hela landet", `<ul class="uqx"><li><b>Som etiketterna säger</b><span>${pct(g)} %</span></li><li><b>Om alla otydliga etiketter betyder beviljat</b><span>${pct(g + u)} %</span></li></ul>`,
-      `Det beror på hur man läser etiketter som ”Avslutad” och de ${num(none)} förslagen utan etikett. <a class="lnk" href="metod.html#basta-varsta">Hur vi räknade →</a>`,
+      `Det beror på hur man läser etiketter som ”Avslutad” och de ${num(none)} förslagen utan etikett.</p><p class="fn"><a class="lnk" href="metod.html#basta-varsta">Hur vi räknade →</a>`,
       `Andelen beviljade förslag blir en siffra i stället för ett spann mellan ${pct(g)} och ${pct(g + u)} procent, och den går att dela upp per ämne.`),
-    card("Hur många förslag är egentligen färdigbehandlade?", `${num(total(open))} förslag`, rows(open.slice(0, 2), plain),
-      "Förslaget har gått vidare, men utreds det fortfarande eller är det redan beslutat? Etiketten säger inte vilket.",
-      "Beredning och beslut skiljs åt, så både kommunen och den som lämnade förslaget ser om det fortfarande utreds."),
+    card("Vilka förslag är egentligen klara, och hur lång tid tar beredningen i olika kommuner?", `${num(total(open))} förslag`, rows(open.slice(0, 2), plain),
+      "Förslaget har gått vidare, men utreds det fortfarande eller är det redan beslutat? Etiketten visar bara läget nu, inte när förslaget gick vidare eller beslutades, så det går inte heller att se hur lång tid beredningen tog.",
+      "Beredning och beslut skiljs åt, så det syns vilka förslag som fortfarande utreds. När etiketten byts från under beredning till ett beslut syns också hur lång tid beredningen tog."),
     card("Vilka typer av förslag stoppas, och av vilka anledningar?", `${cnt(why)} säger att förslaget stoppades, men inte varför`, rows(why.slice(0, 2), plain),
       "Fick förslaget för få röster, bröt det mot reglerna eller hörde det hemma någon annanstans? Etiketten säger inget om det.",
       "Stoppade förslag delas upp i för få röster, avvisat och fel kanal, så det syns vilka idéer som når fram och vilka som hamnar fel."),
+    card("Vilka typer av förslag återkommer ofta men får för få röster?", `${cnt(few)} betyder ”för få röster”`, rows(few.slice(0, 2), plain),
+      "Alla betyder samma sak, men det syns bara om man läser varje etikett för sig. Då går det inte heller att se vilka idéer som kommer tillbaka år efter år.",
+      "Alla förslag som inte nådde röstgränsen heter samma sak, så det syns vilka idéer som återkommer och kan samlas eller besvaras en gång."),
     card("Hur gick det för samma typ av förslag i olika kommuner?", "Samma etikett i olika kommuner", `<ul class="uqx">${across.map(acrossRow).join("")}</ul>`,
       "Etiketten står bredvid helt olika etiketter i olika kommuner, så samma förslag kan inte jämföras mellan kommunerna.",
       "Samma ord betyder samma sak överallt, så en kommun kan se hur andra har hanterat ett liknande förslag och vem som redan har genomfört det."),
@@ -401,7 +399,7 @@ function drawLabelMap() {
   const ids = Object.keys(counts).map(Number).filter((i) => S.labels[i][0] !== NO_LABEL);
   sortRows = ids.map((i) => ({ label: S.labels[i][0], reading: S.labels[i][1], n: counts[i], word: CLEAR.has(S.labels[i][1]) ? S.labels[i][1] : null, unread: isUnread(i) }))
     .sort((a, b) => !a.word - !b.word || a.unread - b.unread || b.n - a.n);
-  const clear = sortRows.filter((r) => r.word).length, unreadN = sortRows.filter((r) => r.unread).length;
+  const unreadN =sortRows.filter((r) => r.unread).length;
   const kp = document.querySelector('[data-kp="2"]');
   if (kp && !$("map-reached")) kp.insertAdjacentHTML("beforeend", `<span class="kpchks"><label class="chk kpchk"><input type="checkbox" id="map-reached"${F.mapReached ? "" : " checked"}> Även under röstgränsen</label></span>`);
   const unread = unreadN ? `<p class="fn">${unreadN === 1 ? "En ny etikett har" : unreadN + " nya etiketter har"} vi inte hunnit tolka än.</p>` : "";
@@ -413,10 +411,17 @@ function drawLabelMap() {
     return `<li class="${r.word ? "ok" : "no"}"><span class="vlab">”${esc(r.label)}”<i>${num(r.n)} förslag</i></span>${to}</li>`;
   };
   const missing = m < 0 ? [] : missingStates(m);
+  // The side leads with how many etiketter are unclear and the three most used ones; a kommun's full list opens on demand.
+  const vague = sortRows.filter((r) => !r.word && !r.unread);
+  // Förslag with no etikett at all count as one more, entirely unclear, etikett: in "x av y", in the ranking and in the list.
+  const noneN = Object.keys(counts).filter((i) => S.labels[i][0] === NO_LABEL).reduce((s, i) => s + counts[i], 0);
+  const topVague = [...vague.map((r) => ({ t: `”${esc(r.label)}”`, n: r.n })), ...(noneN ? [{ t: "Ingen etikett", n: noneN }] : [])].sort((a, b) => b.n - a.n).slice(0, 3);
+  const topList = topVague.length ? `<p class="dhd">Vanligast bland de otydliga</p><ul class="vtop">${topVague.map((x) => `<li><span>${x.t}</span><i>${num(x.n)} förslag</i></li>`).join("")}</ul>` : "";
+  const noneRow = noneN ? `<li class="no"><span class="vlab">Ingen etikett<i>${num(noneN)} förslag</i></span>${stag(UNKNOWN, "Förslaget saknar etikett.")}</li>` : "";
   const side = m < 0
-    ? `<p class="lmpick">Välj en kommun ovan för att se vilka etiketter den använder och vad de betyder.</p>${unread}`
-    : `<p class="dhd">Etiketterna i ${esc(nameOf(m))}, tydliga först</p><ul class="vck">${sortRows.map(row).join("")}</ul>${unread}${missing.length ? `<div class="vmiss"><p>Vi saknar en tydlig etikett för:</p><div class="vmtags">${missing.map((st) => stag(st)).join("")}</div></div>` : ""}`;
-  $("label-map").innerHTML = `<div class="fcd"><p class="dhd">${esc(nameOf(m))}: ${clear} av ${ids.length - unreadN} etiketter är tydliga</p><div class="lmx"><div class="lmd">${funnel(counts, narrowFunnel.matches ? FUNNEL_NARROW : FUNNEL_WIDE)}</div><div id="vcheck" class="lmt">${side}</div></div>${what}</div>`;
+    ? `<p class="big"><strong>${vague.length + (noneN ? 1 : 0)} av ${ids.length - unreadN + (noneN ? 1 : 0)}</strong> etiketter i hela landet säger inte tydligt hur det gick.</p><p class="dpick"><span class="hov-m">Håll muspekaren över en rand till vänster för att se vilken etikett det är.</span><span class="hov-t">Tryck på en rand till vänster för att se vilken etikett det är.</span> Välj en kommun ovan för att se dess etiketter.</p>${topList}${unread}<p class="fn lmall"><a class="lnk" href="labels.html${m >= 0 ? "#k" + m : ""}">Alla etiketter och hur vi tolkat dem →</a></p><p class="fn">Vi vet att vi kan ha tolkat fel. Ser du något som inte stämmer? <a class="lnk" href="mailto:${MAIL}?subject=${encodeURIComponent("Tolkning av etikett")}">Hör av dig</a>, så tar vi reda på vad som är rätt tillsammans.</p>`
+    : `<p class="big"><strong>${vague.length + (noneN ? 1 : 0)} av ${ids.length - unreadN + (noneN ? 1 : 0)}</strong> etiketter i ${esc(nameOf(m))} säger inte tydligt hur det gick.</p><p class="dpick"><span class="hov-m">Håll muspekaren över en rand till vänster för att se vilken etikett det är.</span><span class="hov-t">Tryck på en rand till vänster för att se vilken etikett det är.</span></p>${topList}<details class="vvd vall"><summary>Visa alla etiketter i ${esc(nameOf(m))}</summary><ul class="vck">${sortRows.map(row).join("")}${noneRow}</ul></details>${unread}${missing.length ? `<div class="vmiss"><p>Vi saknar en tydlig etikett för:</p><div class="vmtags">${missing.map((st) => stag(st)).join("")}</div></div>` : ""}<p class="fn lmall"><a class="lnk" href="labels.html${m >= 0 ? "#k" + m : ""}">Alla etiketter och hur vi tolkat dem →</a></p><p class="fn">Vi vet att vi kan ha tolkat fel. Ser du något som inte stämmer? <a class="lnk" href="mailto:${MAIL}?subject=${encodeURIComponent("Tolkning av etikett")}">Hör av dig</a>, så tar vi reda på vad som är rätt tillsammans.</p>`;
+  $("label-map").innerHTML = `<div class="fcd"><p class="dhd">${esc(nameOf(m))}</p><div class="lmx"><div class="lmd">${funnel(counts, narrowFunnel.matches ? FUNNEL_NARROW : FUNNEL_WIDE)}<p id="lmread" class="lmread" aria-live="polite"></p></div><div id="vcheck" class="lmt">${side}</div></div>${what}</div>`;
   $("map-reached").onchange = (e) => { F.mapReached = e.target.checked ? 0 : 1; drawLabelCheck(); $("map-reached").focus(); };
 }
 const drawLabelCheck = () => scoped(2, F.mapReached ? reachedOnly(drawLabelMap) : drawLabelMap);
@@ -467,7 +472,7 @@ function drawQuiz() {
   if (quiz.k >= quiz.order.length) shuffleQuiz();
   const [label] = quiz.order[quiz.k];
   const tally = quiz.right + quiz.wrong + quiz.unknown ? `<small class="qk">Rätt ${quiz.right} · Fel ${quiz.wrong} · Gick inte att avgöra ${quiz.unknown}</small>` : "";
-  $("qgb").innerHTML = `<div class="qgc"><div class="pcard"><span>Etikett ${quiz.k + 1} av ${quiz.order.length}</span><p class="pcard-t">”${esc(label)}”</p></div><div class="qgbt ocards">${[...AFTER_VOTE, UNKNOWN].map((o) => `<button type="button" class="ocard" data-answer="${o}" style="--c:${STATE_COLOUR[o]}"><b>${o}</b><span>${MEANING[o]}</span></button>`).join("")}</div><div id="qga" aria-live="polite"></div>${tally}</div>`;
+  $("qgb").innerHTML = `<div class="qgc"><div class="pcard"><span>Etikett ${quiz.k + 1} av ${quiz.order.length}</span><p class="pcard-t">”${esc(label)}”</p></div><p class="qpick">Välj det du tror hände:</p><div class="qgbt ocards">${[...AFTER_VOTE, UNKNOWN].map((o) => `<button type="button" class="ocard" data-answer="${o}" style="--c:${STATE_COLOUR[o]}"><b>${o}</b><span>${MEANING[o]}</span></button>`).join("")}</div><div id="qga" aria-live="polite"></div>${tally}</div>`;
   quiz.answered = false;
 }
 
@@ -518,7 +523,7 @@ function vocabularyDiagram() {
   const words = (ws, extra = "") => `<ul class="vl">${ws.map((n) => `<li style="border-left-color:${STATE_COLOUR[n]}"><b>${n}${extra}</b><span>${MEANING[n]}</span></li>`).join("")}</ul>`;
   const box = (id, kick, title, colour, body, cls = "") => `<div class="vb ${cls}" data-v="${id}">${kick || title ? `<div class="vbh${colour ? "" : " vbn"}"${colour ? ` style="background:${colour}"` : ""}>${kick ? `<small>${kick}</small>` : ""}${title}</div>` : ""}${body}</div>`;
   const col = (n, t) => `<p class="vcol vc${n}">${t}</p>`;
-  return `<div class="fcd vcard"><p class="dhd">En bra start för tydligare data</p>
+  return `<div class="fcd vcard"><p class="dhd">Gemensam vokabulär för tydligare data</p>
 <div class="vflow" id="vflow"><svg class="vlinks" aria-hidden="true"><g></g></svg>
 ${box("in", "", "", "", `<p class="vin">Inkommet förslag</p>`, "g-in")}
 ${col(2, "Granskning")}${box("sg", "", "", "", words(["Stoppat: avvisat", "Stoppat: fel kanal"]), "g-sg")}
@@ -527,15 +532,15 @@ ${col(3, "Rösträkning")}${box("sr", "", "", "", words(["Stoppat: för få rös
 ${box("be", "", "", "", words(["Under beredning"]), "g-be")}
 ${col(4, "Beslut")}${box("de", "", "", "", words(DECIDED), "g-de")}
 </div>`
-    + whatChart("Varje ruta är ett läge som ett förslag kan vara i, och pilarna visar vägarna mellan dem: från granskning till stoppat eller röstning, från röstning till stoppat eller beredning, och från beredning till beslut. Varje förslag är i exakt ett läge, oavsett vad etiketten säger.") + `</div>`;
+    + whatChart("Varje ruta är ett läge som ett förslag kan vara i, och pilarna visar vägarna mellan dem: från granskning till stoppat eller röstning, från röstning till stoppat eller beredning, och från beredning till beslut. Lägena är gjorda så att varje förslag alltid är i exakt ett av dem.") + `</div>`;
 }
 
-// Candidate states for the discussion, each with a real label from the data that hints at it.
+// Candidate states for the discussion, shown like the other state cards.
 const VOCAB_MORE = [
-  ["Genomfört", "Beslutet är verkställt, inte bara fattat.", "Direkt verkställt"],
-  ["Redan på gång", "Kommunen gör redan det förslaget vill.", "Redan omhändertaget"],
-  ["Underlag", "Inget ja nu, men med i kommande planering.", "Tas med i framtida planering"],
-  ["Dubblett", "Ett liknande förslag finns redan.", "Uppfyller ej kraven för Nybroförslag.Någon har lämnat ett snarlikt förslag"],
+  ["Genomfört", "Beslutet är verkställt."],
+  ["Redan på gång", "Kommunen gör det redan."],
+  ["Underlag", "Med i kommande planering."],
+  ["Dubblett", "Ett liknande förslag finns."],
 ];
 
 // The arrows between the boxes: right-angled, like a tree, drawn at the diagram's real size.
@@ -642,7 +647,7 @@ function drawVocabulary() {
   if ($("vocabulary").innerHTML) return;
   $("vocabulary").innerHTML = vocabularyDiagram();
   const more = $("vmore");
-  if (more) more.innerHTML = `<ul>${VOCAB_MORE.map(([w, d, l]) => `<li><b>${w}</b><span>${d} Jämför ”${esc(l)}”.</span></li>`).join("")}</ul>`;
+  if (more) more.innerHTML = `<ul class="ocards">${VOCAB_MORE.map(([w, d]) => `<li class="ocard" style="--c:var(--c-neutral)"><b>${w}</b><span>${d}</span></li>`).join("")}</ul>`;
   vocabRO = new ResizeObserver(drawVocabLinks);
   vocabRO.observe($("vflow"));
 }
@@ -710,9 +715,21 @@ function start(stats) {
     el.innerHTML = pickerRow([
       { cls: "pb", id: `base-${k}`, label: "Visa", sel: "sel-base", options: `<option value="-1">Hela landet</option>${options}` },
       ...(nocmp ? [] : [{ cls: "pm", id: `compare-${k}`, label: "jämfört med", sel: "sel-compare", options: `<option value="-1">Ingen</option>${options}` }]),
-    ], `kph${k}`) + `${k === "0" ? `<button type="button" class="pmiss" id="miss-open" aria-haspopup="dialog">Saknas din kommun? →</button>` : ""}`;
+    ], `kph${k}`) + `${k === "0" ? `<button type="button" class="pmiss" id="miss-open" aria-expanded="false" aria-controls="miss-panel">Saknas din kommun?</button>` : ""}`;
     el.insertAdjacentHTML("afterend", "nocmp" in el.dataset ? `<p class="kph" id="kph${k}" hidden>Välj din kommun för att se om varje etikett ni använder är tydlig eller otydlig.</p>` : `<p class="kph" id="kph${k}" hidden>Fyll i ”jämfört med” för att jämföra din kommun med hela landet, eller välj en kommun i varje fält för att jämföra enskilda kommuner.</p>`);
   });
+  // "Saknas din kommun?" opens like the other expansions, under the first picker row.
+  const kp0 = document.querySelector('[data-kp="0"]');
+  if (kp0) {
+    $("kph0").insertAdjacentHTML("afterend", `<div class="misp" id="miss-panel" hidden>${missInline("missi")}</div>`);
+    missWire("missi");
+    $("miss-open").onclick = () => {
+      const panel = $("miss-panel"), open = panel.hidden;
+      panel.hidden = !open;
+      $("miss-open").setAttribute("aria-expanded", String(open));
+      if (open) $("missi-k").focus();
+    };
+  }
   const q = new URLSearchParams(location.search);
   const kb = S.municipalities.indexOf(q.get("kommun")), kc = S.municipalities.indexOf(q.get("jamfor"));
   PK[0] = [kb, kc]; PK[1] = [kb, kc]; PK[2] = [kb, -1];
@@ -726,8 +743,15 @@ function start(stats) {
     writeAddress();
     redraw[k]();
   }));
-  $("n-proposals").textContent = P.length >= 1000 ? `drygt ${num(Math.floor(P.length / 100) * 100)}` : num(P.length);
-  $("n-municipalities").textContent = `${S.municipalities.length} kommuner`;
+  // The counts in the running text, wherever they appear (intro and the closing of Del 3).
+  const nProposals = P.length >= 1000 ? `drygt ${num(Math.floor(P.length / 100) * 100)}` : num(P.length);
+  document.querySelectorAll("#n-proposals, .n-proposals").forEach((el) => (el.textContent = nProposals));
+  // Del 3's intro: the share of decided Förslag past the röstgräns whose etikett does not say how it went.
+  {
+    const r = P.filter((x) => x.r === REACHED && x.o !== PENDING && x.o !== UNREAD_GROUP), ru = r.filter((x) => UNCLEAR.includes(x.o)).length;
+    if (r.length) document.querySelectorAll(".n-unclear").forEach((el) => (el.textContent = `${Math.round((ru / r.length) * 100)} %`));
+  }
+  document.querySelectorAll("#n-municipalities, .n-municipalities").forEach((el) => (el.textContent = `${S.municipalities.length} kommuner`));
   drawQuestions();
   shuffleQuiz();
   drawQuiz();
@@ -747,6 +771,13 @@ fetch("stats.json")
     $("load-error").hidden = false;
   });
 
+// A link to an expandable section opens it, wherever on the page the link is.
+document.addEventListener("click", (e) => {
+  const a = e.target.closest && e.target.closest('a[href^="#"]');
+  const target = a && document.getElementById(a.getAttribute("href").slice(1));
+  if (target && target.tagName === "DETAILS") target.open = true;
+});
+
 // The reading-progress bar along the top of the window.
 {
   const bar = $("rp");
@@ -758,3 +789,18 @@ fetch("stats.json")
   addEventListener("resize", update);
   update();
 }
+
+// Tapping, focusing or pointing at a stripe in the etikett diagram names it in a line below,
+// so touch screens get what the hover title gives a mouse.
+const readStripe = (r) => {
+  const out = $("lmread");
+  if (!out || !r) return;
+  const i = Number(r.dataset.l), [label, reading] = S.labels[i];
+  $("label-map").querySelectorAll(".fst.on").forEach((x) => x.classList.remove("on"));
+  r.classList.add("on");
+  out.innerHTML = `<b>${label === NO_LABEL ? "Ingen etikett" : `”${esc(label)}”`}</b> · ${num(Number(r.dataset.n))} förslag · ${CLEAR.has(reading) ? esc(reading) : isUnread(i) ? "Ny etikett som vi inte hunnit tolka" : "Går inte att avgöra"}`;
+};
+["click", "mouseover", "focusin"].forEach((ev) => document.addEventListener(ev, (e) => {
+  const r = e.target.closest && e.target.closest(".fst");
+  if (r) readStripe(r);
+}));
