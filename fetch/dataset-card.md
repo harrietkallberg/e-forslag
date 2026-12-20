@@ -19,7 +19,7 @@ This dataset is replaced nightly, and no earlier versions are kept. It is a copy
 
 ## Files
 
-- `forslag/<kommun-id>.json`: one file per Kommun, a list of its Förslag: id, title, body, recipient, end date, votes, Etikett (the Kommun's own text, verbatim) and whether voting is open. A Förslag the Kommun no longer lists carries `ej_langre_listad` with the date it was last seen.
+- `forslag/<kommun-id>.json`: one file per Kommun, a list of its Förslag: id, title, body, recipient, end date, votes, Etikett (the Kommun's own text, verbatim) and whether voting is open. A Förslag the Kommun no longer lists carries `ej_langre_listad` with the date it was last seen. A Förslag whose body could not be fetched the last time it was tried carries `details_pending: true`, and its body may be out of date until a later night succeeds.
 - `kommuner.json`: the Kommuner fetched, with their Tröskel (the votes a Förslag needs) and the date each was last fetched.
 - `kommun-kontakt.json`: each Kommun's public contact address.
 - `galler.json`: the fixed list of areas (Gäller) a Förslag can concern.
@@ -29,6 +29,48 @@ This dataset is replaced nightly, and no earlier versions are kept. It is a copy
   - `agreement.csv`: how often the hand check agreed, per axis
   - `label-states.csv`: how we read each Kommun's Etikett
   - `keyword-merges.csv`: Nyckelord merged into one another
+
+## How to use
+
+The dataset viewer is off, so download the files and read them yourself. In Python, with `pip install huggingface_hub pandas`, this builds one table with a row per Förslag, joined with its Kommun and our readings of it:
+
+```python
+import json
+from pathlib import Path
+
+import pandas as pd
+from huggingface_hub import snapshot_download
+
+root = Path(snapshot_download("harrietkallberg/e-forslag", repo_type="dataset"))
+
+# One row per Förslag, with the Kommun it belongs to.
+forslag = pd.concat(
+    [
+        pd.DataFrame(json.loads(path.read_text(encoding="utf-8"))).assign(kommun_id=path.stem)
+        for path in sorted((root / "forslag").glob("*.json"))
+    ],
+    ignore_index=True,
+)
+
+# The Kommun's name and Tröskel.
+kommuner = pd.json_normalize(json.loads((root / "kommuner.json").read_text(encoding="utf-8")))
+forslag = forslag.merge(
+    kommuner[["id", "name", "troskel.votes"]].rename(columns={"id": "kommun_id", "troskel.votes": "troskel"}),
+    on="kommun_id",
+)
+
+# Our readings: Genomförbarhet, Gäller and Nyckelord.
+grades = pd.read_csv(root / "readings" / "grades.csv", dtype={"proposal_id": str})
+forslag = forslag.merge(
+    grades.drop(columns="key").rename(columns={"municipality_id": "kommun_id", "proposal_id": "id"}),
+    on=["kommun_id", "id"],
+    how="left",
+)
+```
+
+A Förslag is identified by its Kommun and its id together: ids repeat across Kommuner. In `grades.csv` these are `municipality_id` and `proposal_id`. The files are plain JSON and CSV, so any other tool works too; the download is also on the dataset's *Files and versions* tab.
+
+Since the dataset is replaced every night, note the date you downloaded it when you cite figures from it.
 
 ## What differs from the Kommuner's own pages
 

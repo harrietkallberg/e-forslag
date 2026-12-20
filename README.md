@@ -12,7 +12,7 @@ The repo holds code and our readings only. The fetched förslag are not in the r
 - **Public dataset:** <https://huggingface.co/datasets/harrietkallberg/e-forslag>, replaced every night.
   - Contents: the förslag with links removed, and personal details masked. The title and body are left out for förslag the kommun no longer lists.
   - It also has our readings under `readings/`, licensed CC BY 4.0. The förslag texts belong to the people who wrote them.
-  - Its [card](fetch/dataset-card.md) describes every file.
+  - Its card describes every file and has a *How to use* section with Python that loads it into one table. The card's source is [`fetch/dataset-card.md`](fetch/dataset-card.md).
 - **Contact and takedowns:** mittmedborgarforslag@gmail.com. Write if you wrote a förslag and want it removed, or if you see personal details we missed.
 
 ## Main findings
