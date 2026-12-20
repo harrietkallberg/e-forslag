@@ -1,4 +1,4 @@
-# Mitt med borgarförslag
+# Vad händer med e-förslagen?
 
 A public page that collects e-förslag from Swedish kommuner, shows statistics on them, and makes them searchable. It is also a tool for exploring the material, such as the many ways kommuner label what happened to a förslag.
 

@@ -1,4 +1,4 @@
-# Mitt med borgarförslag
+# Vad händer med e-förslagen?
 
 Swedish kommuner let residents submit e-förslag (citizen proposals) that others can vote on. Every night this repo collects them from 53 kommuner and asks what happens to them. It publishes the answers as a statistics page and as a public dataset.
 
