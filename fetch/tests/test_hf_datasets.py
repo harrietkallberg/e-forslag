@@ -6,22 +6,28 @@ import json
 
 import pytest
 
+import hf_datasets
 from forslag import render
 from hf_datasets import (
     EMAIL_MASK,
     LINK_MASK,
+    NAME_MASK,
     PERSONNUMMER_MASK,
     PHONE_MASK,
     check_data,
     export,
     mask,
+    mask_names,
+    mask_signature,
     public_contacts,
     public_forslag,
     public_kommuner,
     public_reading,
     load_takedowns,
     publish,
+    read_names,
     remove_extra_files,
+    text_hash,
     upload,
     REVISION_FILE,
 )
@@ -488,3 +494,130 @@ def test_no_warning_once_the_takedown_is_gone_from_the_repos_readings(tmp_path, 
     export_with_reading(tmp_path, "key,short_description\nfalun-2080/97,Vill ha en park\n")
 
     assert "::warning::" not in capsys.readouterr().out
+
+
+# --- names (#194) --------------------------------------------------------
+
+
+@pytest.fixture(autouse=True)
+def no_names_from_the_repo(monkeypatch, tmp_path):
+    # The export reads docs/research/.../names.csv by default; tests start without one.
+    monkeypatch.setattr(hf_datasets, "NAMES_PATH", tmp_path / "no-names.csv")
+
+
+@pytest.mark.parametrize(
+    "text, expected",
+    [
+        ("Vi vill ha bänkar.\nMvh Anna Svensson", f"Vi vill ha bänkar.\nMvh {NAME_MASK}"),
+        ("Vi vill ha bänkar.\nMed vänliga hälsningar,\nAnna\nStorgatan 4", f"Vi vill ha bänkar.\nMed vänliga hälsningar,\n{NAME_MASK}"),
+        ("Tack på förhand. Mvh Jenny", f"Tack på förhand. Mvh {NAME_MASK}"),
+        ("det kan lösas mvh Ella", f"det kan lösas mvh {NAME_MASK}"),
+        ("bra.Mvh/Ove Ps.Ni har ju 30 km", f"bra.Mvh/{NAME_MASK}"),
+        ("Klart.\nMvh,\n// Pierre", f"Klart.\nMvh,\n// {NAME_MASK}"),
+        ("Klart.\nMed varma och friska hälsningar\nElisabeth", f"Klart.\nMed varma och friska hälsningar\n{NAME_MASK}"),
+        ("Tänk på hamnen Med vänlig hälsning, Göran", f"Tänk på hamnen Med vänlig hälsning, {NAME_MASK}"),
+        ("Hej!\nHälsar,\nHugo", f"Hej!\nHälsar,\n{NAME_MASK}"),
+        (
+            "Bänkar.\nMed vänlig hälsning\nMaria\n______________\nUppföljning:\nFörslaget har behandlats.",
+            f"Bänkar.\nMed vänlig hälsning\n{NAME_MASK}\n______________\nUppföljning:\nFörslaget har behandlats.",
+        ),
+        (
+            "Bänkar.\nMVH\nNegar Riahi\nPS: " + "ord " * 30,
+            f"Bänkar.\nMVH\n{NAME_MASK}\nPS: " + "ord " * 30,
+        ),
+    ],
+)
+def test_mask_signature_masks_the_name_after_a_sign_off(text, expected):
+    assert mask_signature(text) == expected
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Med vänlig hälsning.",
+        "Bänkar, tack.\nMvh",
+        "en person som åker runt och hälsar på dessa äldre personer",
+        "infarterna till Hudiksvall med en hälsning i form av en skylt",
+        "Avsluta med ?Mvh?; även om man svarar via e-postklient i telefonen. " + "ord " * 30,
+    ],
+)
+def test_mask_signature_leaves_text_without_a_signature_alone(text):
+    assert mask_signature(text) == text
+
+
+def test_mask_signature_passes_none_through():
+    assert mask_signature(None) is None
+
+
+def test_mask_names_masks_the_positions_while_the_text_matches_its_hash():
+    text = "Anna Svensson vill ha en bänk, säger Anna."
+    entry = (text_hash(text), [(0, 13), (37, 41)])
+
+    assert mask_names(text, entry) == (f"{NAME_MASK} vill ha en bänk, säger {NAME_MASK}.", False)
+
+
+def test_mask_names_leaves_a_changed_text_alone_and_says_so():
+    entry = (text_hash("Anna vill ha en bänk."), [(0, 4)])
+
+    assert mask_names("Vi vill ha en bänk.", entry) == ("Vi vill ha en bänk.", True)
+
+
+def test_read_names_reads_positions_by_key_and_field(tmp_path):
+    path = tmp_path / "names.csv"
+    path.write_text(
+        "key,field,hash,spans,prompt,model,checked_on\n"
+        "falun-2080/96,body,abc,0-4;10-14,p,m,2026-12-22\n"
+        "falun-2080/96,title,def,,p,m,2026-12-22\n",
+        encoding="utf-8",
+    )
+
+    assert read_names(path) == {
+        ("falun-2080/96", "body"): ("abc", [(0, 4), (10, 14)]),
+        ("falun-2080/96", "title"): ("def", []),
+    }
+
+
+def test_no_names_file_means_no_positions(tmp_path):
+    assert read_names(tmp_path / "names.csv") == {}
+
+
+def test_public_forslag_masks_names_before_the_other_masks_and_counts_stale_texts():
+    body = "Anna Svensson, ring 070-123 45 67.\nMvh Anna"
+    item = forslag(body=body, title="Annas förslag")
+    names = {
+        ("falun-2080/96", "body"): (text_hash(body), [(0, 13)]),
+        ("falun-2080/96", "title"): (text_hash("ett äldre namn"), [(0, 4)]),
+    }
+    stale = []
+
+    [public] = public_forslag([item], "falun-2080", names=names, stale=stale)
+
+    assert public["body"] == f"{NAME_MASK}, ring {PHONE_MASK}.\nMvh {NAME_MASK}"
+    assert public["title"] == "Annas förslag"
+    assert stale == ["falun-2080/96/title"]
+
+
+def test_export_masks_names_and_counts_stale_texts_without_naming_them(tmp_path, capsys):
+    data_dir, out_dir = tmp_path / "data", tmp_path / "public"
+    write_data(data_dir)
+    body = "Anna vill ha bänkar."
+    (data_dir / "forslag" / "falun-2080.json").write_text(
+        render([forslag(body=body), forslag(id="97", body="Ny text")]), encoding="utf-8"
+    )
+    names = tmp_path / "names.csv"
+    names.write_text(
+        "key,field,hash,spans,prompt,model,checked_on\n"
+        f"falun-2080/96,body,{text_hash(body)},0-4,p,m,2026-12-22\n"
+        f"falun-2080/97,body,{text_hash('Gammal text')},0-4,p,m,2026-12-22\n",
+        encoding="utf-8",
+    )
+    card = tmp_path / "card.md"
+    card.write_text("x", encoding="utf-8")
+
+    export(data_dir, out_dir, readings=[], card=card, taken_down=set(), names_path=names)
+
+    public = json.loads((out_dir / "forslag" / "falun-2080.json").read_text(encoding="utf-8"))
+    assert [f["body"] for f in public] == [f"{NAME_MASK} vill ha bänkar.", "Ny text"]
+    out = capsys.readouterr().out
+    assert "1 titles or bodies changed since the names pass" in out
+    assert "falun-2080/97" not in out
