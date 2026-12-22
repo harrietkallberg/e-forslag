@@ -50,7 +50,7 @@ from typing import Callable
 import feasibility as g
 
 sys.path.insert(0, str(g.REPO_ROOT / "fetch"))
-from hf_datasets import NAME_MASK, mask, mask_signature, text_hash  # noqa: E402
+from hf_datasets import EMAIL, LINK, NAME_MASK, mask, mask_signature, text_hash  # noqa: E402
 
 HERE = g.HERE
 PROMPT_PATH = HERE / "names-prompt.md"
@@ -124,6 +124,16 @@ def name_spans(text: str, names: list[str]) -> list[tuple[int, int]]:
     return merged
 
 
+def only_in_masked_links(text: str, name: str) -> bool:
+    """Whether the name stands inside an email address or link, which the export masks whole anyway.
+
+    Such as "robins" in www.robinsveganmat.se: not a word of its own, so it
+    gets no position, but it never reaches the public data either.
+    """
+    lowered = name.lower()
+    return any(lowered in m.group().lower() for pattern in (EMAIL, LINK) for m in pattern.finditer(text))
+
+
 def format_spans(spans: list[tuple[int, int]]) -> str:
     return ";".join(f"{start}-{end}" for start, end in spans)
 
@@ -189,7 +199,9 @@ def check_answer(answer: dict, p: g.Proposal, readings: dict[str, str]) -> tuple
     """What is wrong with one answer, or the names and rewrites in it.
 
     Every name must be found in the title or text, as a whole word, so no
-    position is ever stored for a string Claude made up. No reading may name
+    position is ever stored for a string Claude made up. A name found only
+    inside an email address or link is accepted without a position: the
+    export masks the address or link whole. No reading may name
     a found name once rewritten, and only readings the Förslag has may be
     rewritten.
     """
@@ -202,7 +214,7 @@ def check_answer(answer: dict, p: g.Proposal, readings: dict[str, str]) -> tuple
         return ["rewrite: ska vara ett objekt"], None
     names = list(dict.fromkeys(n.strip() for n in raw_names if n.strip()))
     for n in names:
-        if not any(name_spans(field_text(p, f), [n]) for f in TEXT_FIELDS):
+        if not any(name_spans(field_text(p, f), [n]) or only_in_masked_links(field_text(p, f), n) for f in TEXT_FIELDS):
             problems.append(f"names: {len(n)} tecken långt namn finns inte i titeln eller texten")
     rewrite = {}
     for column, value in raw_rewrite.items():

@@ -116,6 +116,15 @@ def test_check_answer_refuses_a_name_not_in_the_text_without_quoting_it():
     assert problems and "Bertil" not in problems[0]
 
 
+def test_check_answer_accepts_a_name_only_inside_a_link_or_email_and_stores_no_position(tmp_path):
+    p = proposal(body="Se www.robinsveganmat.se eller mejla ivarson21@gmail.com.\nMvh Lars Ivarsson")
+
+    problems, checked = n.check_answer({"names": ["robins", "ivarson", "Lars Ivarsson"], "rewrite": {}}, p, {})
+
+    assert problems == []
+    assert [p.body[s:e] for s, e in n.name_spans(p.body, checked.names)] == ["Lars Ivarsson"]
+
+
 def test_check_answer_refuses_a_reading_that_still_names_someone():
     readings = {"short_description": "Anna Svensson vill ha fler bänkar i parken vid sjön."}
 
