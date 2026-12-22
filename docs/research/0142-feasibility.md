@@ -117,15 +117,23 @@ The public dataset masks the names of private persons. Two steps do it, and a th
 **2. The names pass, run by hand.** [`names.py`](0142-feasibility/names.py) sends each Förslag's title, text and readings to Claude with [`names-prompt.md`](0142-feasibility/names-prompt.md), in batches of 20, like the grading. Claude returns the names of private persons, each written as it stands, and a rewrite of any Kortbeskrivning or rationale that names one.
 
 - **Only positions are stored.** `names.csv` has one row per Förslag and field (`title`, `body`): the key, a hash of the field's text, and the start and end of each name, such as `357-370`. No names, so the file can be public beside the readings (ADR-0012). The export masks the positions with `[namn borttaget]` before its other masks, and only while the text still matches its hash. A text that has changed since is published with the rule masks only, and the export prints how many there are.
-- **Checked before it is written.** A name must stand in the title or text as a whole word (or with a genitive s, which is masked with it), so no position is stored for a string Claude made up. After the rewrites, no reading may contain one of the names, and a rewritten Kortbeskrivning must still be 8–40 words. An answer that fails goes back in the queue, up to 3 times per run. Messages never quote a name.
+- **Checked before it is written.** A name must stand in the title or text as a whole word (or with a genitive s, which is masked with it), so no position is stored for a string Claude made up. After the rewrites, no reading may contain one of the names, and a rewritten Kortbeskrivning must still be 8–40 words. A name that stands only inside an email address or a link, such as "robins" in a web address, is accepted without a position, since the export masks the address or link whole. An answer that fails goes back in the queue, up to 3 times per run. Messages never quote a name.
 - **Rewrites.** A rewritten reading replaces its cell in `grades.csv`, and in the same row of `review.csv`, whose titles are masked too. No other cell changes. The sample review's marks were made on the earlier wording; a rewrite only takes a name out.
 - **Running it.** From `docs/research/0142-feasibility/`: `python names.py find`. It covers every Förslag without a row in `names.csv`, and every one whose title or text has changed since. Like the grading, it resumes after a stop or the usage limit. `--limit N` takes only the first N. Between runs, a new or changed Förslag has the rule masks only; that is accepted, since its text is already public on the Kommun's own site.
 
 **3. The grading prompt.** [`prompt.md`](0142-feasibility/prompt.md) now says a Kortbeskrivning and a rationale must never name a private person, under the same rule.
 
-**Hand check.** `python names.py sample` draws 100 checked Förslag (seed 194) into `names-review.csv`, with each title and body beside the text as it is published. Mark `missed_name` (a private person's name is still visible) and `masked_wrongly` (something masked that should have stayed) with `ja` or `nej`. `python names.py agreement` then counts them into `names-agreement.csv`, which is committed with the result once the hand check is done. The sample holds the names it checks, so it is never committed (`.gitignore`); only the counts are.
+**Hand check.** `python names.py sample` draws 100 checked Förslag (seed 194) into `names-review.csv`, with each title and body beside the text as it is published. Mark `missed_name` (a private person's name is still visible) and `masked_wrongly` (something masked that should have stayed) with `ja` or `nej`. `python names.py agreement` counts the marked rows into [`names-agreement.csv`](0142-feasibility/names-agreement.csv). The sample holds the names it checks, so it is never committed (`.gitignore`); only the counts are.
 
-**Status:** a trial batch of 20 Förslag (Ånge) ran on 2026-12-22, with one name found and masked. The full run and the hand check are still to do, and so is `names-agreement.csv`. Until they are done, the dataset card and the method page say only the sign-off rule is in place; they are updated with the result.
+Done by Harriet on 2026-12-22 on the first 50 of the 100 drawn (the draw is random, so the first 50 are a random sample too):
+
+| Checked | Missed name | Masked wrongly |
+|---|---|---|
+| 50 | 0 | 0 |
+
+At 0 of 50, the share of Förslag with a missed name is very likely below 6 % (the rule of three, 3/50). Only 5 of the 50 had anything to mask, so the check says more about missed names than about wrong masks. Also checked by hand, outside the sample: a recent Förslag from Flen naming the author's wife twice and ending with a signature, address, phone and email. All of it was masked; its health details stay, since only names are masked.
+
+**Status:** every Förslag in the data as of 2026-12-22 has been through the names pass (8,252, by claude-opus-5-6, on 2026-12-22). Names were found in 825, and 5 readings in `grades.csv` were rewritten. The hand check is done (above).
 
 ## Out of scope
 
