@@ -630,3 +630,13 @@ def test_export_masks_names_and_counts_stale_texts_without_naming_them(tmp_path,
     out = capsys.readouterr().out
     assert "1 titles or bodies changed since the names pass" in out
     assert "falun-2080/97" not in out
+
+
+def test_a_name_inside_an_email_address_or_link_is_left_for_the_whole_address_to_be_masked():
+    body = "Anna Svensson, mejla anna@foretaget.se eller se annasbygg.se/om"
+    # Positions for "Anna Svensson", "anna" before the @, and "anna" inside the link.
+    names = {("falun-2080/96", "body"): (text_hash(body), [(0, 13), (21, 25), (46, 50)])}
+
+    [public] = public_forslag([forslag(body=body)], "falun-2080", names=names)
+
+    assert public["body"] == f"{NAME_MASK}, mejla {EMAIL_MASK} eller se {LINK_MASK}"

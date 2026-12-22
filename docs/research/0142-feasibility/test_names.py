@@ -125,6 +125,15 @@ def test_check_answer_accepts_a_name_only_inside_a_link_or_email_and_stores_no_p
     assert [p.body[s:e] for s, e in n.name_spans(p.body, checked.names)] == ["Lars Ivarsson"]
 
 
+def test_check_answer_refuses_a_name_in_a_link_that_also_stands_outside_it_in_another_case():
+    p = proposal(body="Robins vill ha bänkar, se www.robinsbygg.se")
+
+    problems, checked = n.check_answer({"names": ["robins"], "rewrite": {}}, p, {})
+
+    assert checked is None
+    assert problems == ["names: 6 tecken långt namn finns inte i titeln eller texten"]
+
+
 def test_check_answer_refuses_a_reading_that_still_names_someone():
     readings = {"short_description": "Anna Svensson vill ha fler bänkar i parken vid sjön."}
 

@@ -50,7 +50,7 @@ from typing import Callable
 import feasibility as g
 
 sys.path.insert(0, str(g.REPO_ROOT / "fetch"))
-from hf_datasets import EMAIL, LINK, NAME_MASK, mask, mask_signature, text_hash  # noqa: E402
+from hf_datasets import EMAIL, LINK, NAME_MASK, mask, mask_names, mask_signature, text_hash  # noqa: E402
 
 HERE = g.HERE
 PROMPT_PATH = HERE / "names-prompt.md"
@@ -125,13 +125,21 @@ def name_spans(text: str, names: list[str]) -> list[tuple[int, int]]:
 
 
 def only_in_masked_links(text: str, name: str) -> bool:
-    """Whether the name stands inside an email address or link, which the export masks whole anyway.
+    """Whether the name stands only inside email addresses or links, which the export masks whole anyway.
 
     Such as "robins" in www.robinsveganmat.se: not a word of its own, so it
-    gets no position, but it never reaches the public data either.
+    gets no position, but it never reaches the public data either. Only if
+    it appears nowhere else in the text, in any case: "Robins vill ..." at
+    the start would otherwise be published while the answer passed.
     """
     lowered = name.lower()
-    return any(lowered in m.group().lower() for pattern in (EMAIL, LINK) for m in pattern.finditer(text))
+    whole = [m.span() for pattern in (EMAIL, LINK) for m in pattern.finditer(text)]
+    if not any(lowered in text[s:e].lower() for s, e in whole):
+        return False
+    outside = list(text)
+    for s, e in whole:
+        outside[s:e] = " " * (e - s)
+    return lowered not in "".join(outside).lower()
 
 
 def format_spans(spans: list[tuple[int, int]]) -> str:
@@ -406,9 +414,9 @@ def published(p: g.Proposal, names: dict[tuple[str, str], dict[str, str]], name:
     """A field as the export publishes it: names, then the signature, then the other masks."""
     text = field_text(p, name)
     row = names.get((p.key, name))
-    if row and row["hash"] == text_hash(text):
+    if row:
         spans = [tuple(int(x) for x in s.split("-")) for s in filter(None, row["spans"].split(";"))]
-        text = mask_with(text, spans)
+        text, _ = mask_names(text, (row["hash"], spans))
     if name == "body":
         text = mask_signature(text)
     return mask(text)

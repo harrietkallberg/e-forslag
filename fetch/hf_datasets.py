@@ -245,6 +245,11 @@ def mask_names(text: str | None, entry: tuple[str, list[tuple[int, int]]] | None
     digest, spans = entry
     if digest != text_hash(text):
         return text, True
+    # A name inside an email address or link ("anna@foretaget.se") is left to
+    # mask(), which masks the address or link whole. Masked here, it would
+    # break the address, and the domain would be published.
+    whole = [m.span() for pattern in (EMAIL, LINK) for m in pattern.finditer(text)]
+    spans = [(s, e) for s, e in spans if not any(s < we and ws < e for ws, we in whole)]
     for start, end in sorted(spans, reverse=True):
         text = text[:start] + NAME_MASK + text[end:]
     return text, False
