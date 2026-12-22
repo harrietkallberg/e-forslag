@@ -3,6 +3,8 @@
 /data/
 # The public dataset as exported, before it is published.
 /build/
+# The names pass's hand-check sample holds the names it checks (#194).
+/docs/research/0142-feasibility/names-review.csv
 
 # Ignore Node dependencies
 node_modules/
