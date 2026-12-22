@@ -69,6 +69,7 @@ All in [`0142-feasibility/`](0142-feasibility/). Code, file and column names are
 - `grades.csv`: the grades table, one row per Förslag, written by the run.
 - `review.csv` and `agreement.csv`: the sample review and its result.
 - `keyword-merges.csv`: the proposed Nyckelord merges, for review.
+- `names.py`, `names-prompt.md`, `names.csv`, `names-agreement.csv`: the names pass and its hand check (below, under Names).
 
 ## Running it
 
@@ -104,6 +105,27 @@ The sample covers both prompt versions of the run (53 Förslag graded with `80c0
 - **Gäller has a soft border between Trafik och kommunikationer and Miljö och hälsa.** Two Förslag (cleaner air on Gotland, banning through traffic on a street in Norrköping) could go under either. Both were marked ja.
 
 **How far it carries.** At 100 Förslag, 99 % ja puts the true share very likely above 95 %. The review asked whether each grade is acceptable, with Claude's grade in view, not whether a second reader would have given the same grade independently. A figure can rest on it, and should say it that way.
+
+## Names (#194)
+
+The public dataset masks the names of private persons. Two steps do it, and a third keeps new grades from naming anyone.
+
+**Who counts.** Masked: private persons, such as the author, anyone in a sign-off, neighbours, staff and children. Kept: officials and politicians named in their role, names in street and place names, historical figures a Förslag is about, and companies and associations. Other details that might identify someone are out of scope: whether they do is too hard to judge, so only names are masked.
+
+**1. A sign-off rule, every night.** The export (`fetch/hf_datasets.py`, `mask_signature`) masks what follows a sign-off at the end of a body: "Mvh" anywhere, or a greeting such as "Med vänliga hälsningar", "Hälsningar" or "Hälsar" where a line or sentence starts. The signature runs to the end of the text, or to a line of underscores, below which some Kommuner add their own follow-up. Up to 25 words are masked as one `[namn borttaget]`; past that, only the first line, if it is short. On the data of 2026-12-22, 516 bodies have a sign-off, and the rule masks a signature in 489. The rest have nothing after the sign-off, or a greeting mid-sentence that the names pass catches.
+
+**2. The names pass, run by hand.** [`names.py`](0142-feasibility/names.py) sends each Förslag's title, text and readings to Claude with [`names-prompt.md`](0142-feasibility/names-prompt.md), in batches of 20, like the grading. Claude returns the names of private persons, each written as it stands, and a rewrite of any Kortbeskrivning or rationale that names one.
+
+- **Only positions are stored.** `names.csv` has one row per Förslag and field (`title`, `body`): the key, a hash of the field's text, and the start and end of each name, such as `357-370`. No names, so the file can be public beside the readings (ADR-0012). The export masks the positions with `[namn borttaget]` before its other masks, and only while the text still matches its hash. A text that has changed since is published with the rule masks only, and the export prints how many there are.
+- **Checked before it is written.** A name must stand in the title or text as a whole word (or with a genitive s, which is masked with it), so no position is stored for a string Claude made up. After the rewrites, no reading may contain one of the names, and a rewritten Kortbeskrivning must still be 8–40 words. An answer that fails goes back in the queue, up to 3 times per run. Messages never quote a name.
+- **Rewrites.** A rewritten reading replaces its cell in `grades.csv`, and in the same row of `review.csv`, whose titles are masked too. No other cell changes. The sample review's marks were made on the earlier wording; a rewrite only takes a name out.
+- **Running it.** From `docs/research/0142-feasibility/`: `python names.py find`. It covers every Förslag without a row in `names.csv`, and every one whose title or text has changed since. Like the grading, it resumes after a stop or the usage limit. `--limit N` takes only the first N. Between runs, a new or changed Förslag has the rule masks only; that is accepted, since its text is already public on the Kommun's own site.
+
+**3. The grading prompt.** [`prompt.md`](0142-feasibility/prompt.md) now says a Kortbeskrivning and a rationale must never name a private person, under the same rule.
+
+**Hand check.** `python names.py sample` draws 100 checked Förslag (seed 194) into `names-review.csv`, with each title and body beside the text as it is published. Mark `missed_name` (a private person's name is still visible) and `masked_wrongly` (something masked that should have stayed) with `ja` or `nej`. `python names.py agreement` counts them into `names-agreement.csv`. The sample holds the names it checks, so it is never committed (`.gitignore`); only the counts are.
+
+**Status:** a trial batch of 20 Förslag (Ånge) ran on 2026-12-22, with one name found and masked. The full run and the hand check are still to do.
 
 ## Out of scope
 

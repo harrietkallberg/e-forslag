@@ -17,7 +17,7 @@ Användaren skickar med `keywords_so_far`: de nyckelord som redan används, de v
 
 ## Kortbeskrivning
 
-När ett Förslag har `"describe": true` skriver du i `short_description` en neutral kortbeskrivning på svenska om **8–40 ord**: vad förslagsställaren vill att kommunen ska göra, och var om det framgår. Ett kort Förslag får en kort kortbeskrivning: fyll inte ut, och skriv aldrig mer än Förslaget självt säger. Lägg inte till egna värderingar eller bedömningar. När `"describe": false` lämnar du `short_description` tom: kommunen har redan publicerat en sammanfattning som Förslagets text.
+När ett Förslag har `"describe": true` skriver du i `short_description` en neutral kortbeskrivning på svenska om **8–40 ord**: vad förslagsställaren vill att kommunen ska göra, och var om det framgår. Ett kort Förslag får en kort kortbeskrivning: fyll inte ut, och skriv aldrig mer än Förslaget självt säger. Lägg inte till egna värderingar eller bedömningar. Nämn aldrig en privatperson vid namn, varken förslagsställaren eller någon annan: skriv "förslagsställaren", "en granne" eller liknande. Förtroendevalda och tjänstepersoner i sin roll, gatu- och platsnamn och företag får nämnas. När `"describe": false` lämnar du `short_description` tom: kommunen har redan publicerat en sammanfattning som Förslagets text.
 
 ## Genomförbarhet
 
@@ -47,7 +47,7 @@ Vid `delvis` och `utanför` anger du den andra aktören i `authority_other` (til
 
 Dokumenten nedan är dina källor. För varje axel anger du i `<axis>_source` id:t för det dokument som stöder bedömningen, till exempel `kommunallagen`. Stöds bedömningen inte av något dokument, ange `ingen källa`. Hitta aldrig på ett id.
 
-Motiveringen är en eller två meningar på svenska som säger varför värdet valdes. Nämn vad i dokumentet du stöder dig på när du anger en källa.
+Motiveringen är en eller två meningar på svenska som säger varför värdet valdes. Nämn vad i dokumentet du stöder dig på när du anger en källa. Nämn aldrig en privatperson vid namn, samma regel som för kortbeskrivningen.
 
 ## Svar
 
