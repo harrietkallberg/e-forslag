@@ -85,6 +85,16 @@ def test_name_spans_finds_whole_words_and_the_genitive():
     assert [text[s:e] for s, e in spans] == ["Annas", "Anna", "Anna Svensson"]
 
 
+def test_name_spans_finds_a_name_glued_to_the_words_around_it():
+    text = "Med vänlig hälsningKatarina BerglundHej igen"
+
+    assert [text[s:e] for s, e in n.name_spans(text, ["Katarina Berglund"])] == ["Katarina Berglund"]
+
+
+def test_name_spans_does_not_take_a_lowercase_join_for_a_boundary():
+    assert n.name_spans("annanna", ["anna"]) == []
+
+
 def test_name_spans_merges_overlapping_names():
     assert n.name_spans("Mvh Anna Svensson", ["Anna", "Anna Svensson", "Svensson"]) == [(4, 17)]
 

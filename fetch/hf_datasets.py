@@ -131,18 +131,28 @@ def mask(text: str | None) -> str | None:
     return PERSONNUMMER.sub(PERSONNUMMER_MASK, text)
 
 
+# Some texts lost their line breaks when fetched, gluing words together
+# ("hälsningKatarina"): a lowercase letter meeting a capital is also a word
+# boundary. Case-sensitive, inside patterns that otherwise ignore case.
+GLUED = r"(?-i:(?<=[a-zåäö])(?=[A-ZÅÄÖ]))"
 # A sign-off is "Mvh", counted anywhere since it is never anything else, or a
-# greeting such as "Med vänliga hälsningar", "Hälsningar" or "Hälsar".
-MVH = re.compile(r"\bm\.?v\.?h\b\.?", re.IGNORECASE)
+# greeting such as "Med vänliga hälsningar", "Hälsningar", "Hälsar" or
+# "Vänligen".
+MVH = re.compile(rf"(?:\b|{GLUED})m\.?v\.?h(?:\b|{GLUED})\.?", re.IGNORECASE)
 # Every start a greeting could have, overlapping, so "Tack så mycket. Med
 # varma och friska hälsningar" is found at "Med" and not only at "mycket".
 GREETING = re.compile(
-    r"(?=\b((?:med[ \t]+)?(?:\w+[ \t]+){0,3}hälsning(?:ar)?\b|hälsar\b))", re.IGNORECASE
+    rf"(?=(?:\b|{GLUED})((?:med[ \t]+)?(?:\w+[ \t]+){{0,3}}hälsning(?:ar)?(?:\b|{GLUED})"
+    rf"|hälsar(?:\b|{GLUED})"
+    # "Vänligen" is also "please" ("Vänligen se bifogad fil"), so only before
+    # a comma, a line break, the end or a capital: "Vänligen, Anna".
+    rf"|vänligen(?-i:(?=[ \t]*(?:[,\n]|[A-ZÅÄÖ]|$)))))",
+    re.IGNORECASE,
 )
 # A greeting counts where a line or sentence starts, or when it starts with a
-# capital "Med" or "Häls..." mid-line, so "en hälsning i form av" and
-# "hälsar på dessa äldre" are left alone.
-GREETING_CAPITAL = re.compile(r"Med\b|Häls")
+# capital "Med", "Häls..." or "Vänligen" mid-line, so "en hälsning i form
+# av" and "hälsar på dessa äldre" are left alone.
+GREETING_CAPITAL = re.compile(r"Med\b|Häls|Vänligen")
 SIGN_OFF = re.compile(f"{MVH.pattern}|{GREETING.pattern}", re.IGNORECASE)
 # What a sign-off may be separated from the name with: "Mvh,", "Mvh/ Ove",
 # "Mvh,\n// Pierre".

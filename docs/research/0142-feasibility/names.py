@@ -40,7 +40,6 @@ import hashlib
 import json
 import os
 import random
-import re
 import sys
 import tempfile
 from dataclasses import dataclass, field
@@ -78,16 +77,44 @@ UsageLimit = g.UsageLimit
 # --- finding a name in a text --------------------------------------------
 
 
+def is_word_char(c: str) -> bool:
+    return c.isalnum() or c == "_"
+
+
+def starts_word(text: str, i: int) -> bool:
+    """Whether a word starts at i: after a non-word character, or glued, a capital after a lowercase letter."""
+    if i == 0 or not is_word_char(text[i - 1]):
+        return True
+    return text[i - 1].islower() and text[i].isupper()
+
+
+def ends_word(text: str, j: int) -> bool:
+    """Whether a word ends at j: before a non-word character, or glued, a lowercase letter before a capital."""
+    if j >= len(text) or not is_word_char(text[j]):
+        return True
+    return text[j - 1].islower() and text[j].isupper()
+
+
 def name_spans(text: str, names: list[str]) -> list[tuple[int, int]]:
     """Where each name stands in the text, as a whole word, merged where they overlap.
 
     "Anna" is not found in "Annandag", but is found in "Annas", and then the
-    genitive s is masked with it.
+    genitive s is masked with it. Some texts lost their line breaks when
+    fetched, gluing words together: a name also starts where a lowercase
+    letter meets its capital ("hälsningKatarina"), and ends where it meets
+    the next capital ("BerglundHej").
     """
     spans = []
-    for name in names:
-        pattern = re.compile(rf"(?<!\w){re.escape(name)}(?:s)?(?!\w)")
-        spans += [m.span() for m in pattern.finditer(text)]
+    for name in filter(None, names):
+        i = text.find(name)
+        while i >= 0:
+            j = i + len(name)
+            if starts_word(text, i):
+                if ends_word(text, j):
+                    spans.append((i, j))
+                elif text[j:j + 1] == "s" and ends_word(text, j + 1):
+                    spans.append((i, j + 1))
+            i = text.find(name, i + 1)
     merged: list[tuple[int, int]] = []
     for start, end in sorted(spans):
         if merged and start <= merged[-1][1]:
