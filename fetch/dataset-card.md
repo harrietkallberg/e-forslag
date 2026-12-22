@@ -76,7 +76,7 @@ Since the dataset is replaced every night, note the date you downloaded it when 
 
 - No links: a Förslag's page and attachments at the Kommun, the Kommuner's feed addresses and URLs inside the texts are removed.
 - Email addresses, phone numbers and personnummer in the texts are replaced with a marker such as `[e-post borttagen]`. The masking is automatic and may miss some.
-- Names of private persons, such as the author or a neighbour, are replaced with `[namn borttaget]`. A name after a sign-off ("Mvh Anna") is masked by rule every night; other names are found by Claude in a pass we run from time to time, so a new or changed Förslag may still show a name until the next one. Officials and politicians named in their role, street and place names and companies are kept. Our own descriptions and rationales are written without the names of private persons.
+- A name after a sign-off, such as "Mvh Anna", is replaced with `[namn borttaget]`. A pass in which Claude finds the other names of private persons has begun but is not done, so most texts may still name someone.
 - The title and body of a Förslag the Kommun no longer lists are left out (`null`), and so are our summaries and grading rationales for it.
 
 ## Licence

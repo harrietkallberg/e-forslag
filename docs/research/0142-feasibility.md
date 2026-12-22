@@ -123,9 +123,9 @@ The public dataset masks the names of private persons. Two steps do it, and a th
 
 **3. The grading prompt.** [`prompt.md`](0142-feasibility/prompt.md) now says a Kortbeskrivning and a rationale must never name a private person, under the same rule.
 
-**Hand check.** `python names.py sample` draws 100 checked Förslag (seed 194) into `names-review.csv`, with each title and body beside the text as it is published. Mark `missed_name` (a private person's name is still visible) and `masked_wrongly` (something masked that should have stayed) with `ja` or `nej`. `python names.py agreement` counts them into `names-agreement.csv`. The sample holds the names it checks, so it is never committed (`.gitignore`); only the counts are.
+**Hand check.** `python names.py sample` draws 100 checked Förslag (seed 194) into `names-review.csv`, with each title and body beside the text as it is published. Mark `missed_name` (a private person's name is still visible) and `masked_wrongly` (something masked that should have stayed) with `ja` or `nej`. `python names.py agreement` then counts them into `names-agreement.csv`, which is committed with the result once the hand check is done. The sample holds the names it checks, so it is never committed (`.gitignore`); only the counts are.
 
-**Status:** a trial batch of 20 Förslag (Ånge) ran on 2026-12-22, with one name found and masked. The full run and the hand check are still to do.
+**Status:** a trial batch of 20 Förslag (Ånge) ran on 2026-12-22, with one name found and masked. The full run and the hand check are still to do, and so is `names-agreement.csv`. Until they are done, the dataset card and the method page say only the sign-off rule is in place; they are updated with the result.
 
 ## Out of scope
 
