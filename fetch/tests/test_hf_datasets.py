@@ -521,6 +521,12 @@ def no_names_from_the_repo(monkeypatch, tmp_path):
             "Bänkar.\nMed vänlig hälsning\nMaria\n______________\nUppföljning:\nFörslaget har behandlats.",
             f"Bänkar.\nMed vänlig hälsning\n{NAME_MASK}\n______________\nUppföljning:\nFörslaget har behandlats.",
         ),
+        ("soffor där.Med vänlig hälsningIngemo Kunnari", f"soffor där.Med vänlig hälsning{NAME_MASK}"),
+        ("för piteborna.HälsningarGunnel", f"för piteborna.Hälsningar{NAME_MASK}"),
+        ("Vi vill. MvhAnna", f"Vi vill. Mvh{NAME_MASK}"),
+        ("länk&t=73sVänligenMaria Möhring", f"länk&t=73sVänligen{NAME_MASK}"),
+        ("Tack!\nVänligen\nCarolin", f"Tack!\nVänligen\n{NAME_MASK}"),
+        ("Klart. Vänligen, Christian Nelin", f"Klart. Vänligen, {NAME_MASK}"),
         (
             "Bänkar.\nMVH\nNegar Riahi\nPS: " + "ord " * 30,
             f"Bänkar.\nMVH\n{NAME_MASK}\nPS: " + "ord " * 30,
@@ -538,6 +544,9 @@ def test_mask_signature_masks_the_name_after_a_sign_off(text, expected):
         "Bänkar, tack.\nMvh",
         "en person som åker runt och hälsar på dessa äldre personer",
         "infarterna till Hudiksvall med en hälsning i form av en skylt",
+        "Det vore bra.\nVänligen se bifogad fil med bilder.",
+        "Vänligen: Gör något snarast!",
+        "vänligen kontakta mig om ni har frågor",
         "Avsluta med ?Mvh?; även om man svarar via e-postklient i telefonen. " + "ord " * 30,
     ],
 )
@@ -621,3 +630,13 @@ def test_export_masks_names_and_counts_stale_texts_without_naming_them(tmp_path,
     out = capsys.readouterr().out
     assert "1 titles or bodies changed since the names pass" in out
     assert "falun-2080/97" not in out
+
+
+def test_a_name_inside_an_email_address_or_link_is_left_for_the_whole_address_to_be_masked():
+    body = "Anna Svensson, mejla anna@foretaget.se eller se annasbygg.se/om"
+    # Positions for "Anna Svensson", "anna" before the @, and "anna" inside the link.
+    names = {("falun-2080/96", "body"): (text_hash(body), [(0, 13), (21, 25), (46, 50)])}
+
+    [public] = public_forslag([forslag(body=body)], "falun-2080", names=names)
+
+    assert public["body"] == f"{NAME_MASK}, mejla {EMAIL_MASK} eller se {LINK_MASK}"

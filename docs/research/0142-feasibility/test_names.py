@@ -85,6 +85,16 @@ def test_name_spans_finds_whole_words_and_the_genitive():
     assert [text[s:e] for s, e in spans] == ["Annas", "Anna", "Anna Svensson"]
 
 
+def test_name_spans_finds_a_name_glued_to_the_words_around_it():
+    text = "Med vänlig hälsningKatarina BerglundHej igen"
+
+    assert [text[s:e] for s, e in n.name_spans(text, ["Katarina Berglund"])] == ["Katarina Berglund"]
+
+
+def test_name_spans_does_not_take_a_lowercase_join_for_a_boundary():
+    assert n.name_spans("annanna", ["anna"]) == []
+
+
 def test_name_spans_merges_overlapping_names():
     assert n.name_spans("Mvh Anna Svensson", ["Anna", "Anna Svensson", "Svensson"]) == [(4, 17)]
 
@@ -104,6 +114,24 @@ def test_check_answer_refuses_a_name_not_in_the_text_without_quoting_it():
 
     assert checked is None
     assert problems and "Bertil" not in problems[0]
+
+
+def test_check_answer_accepts_a_name_only_inside_a_link_or_email_and_stores_no_position(tmp_path):
+    p = proposal(body="Se www.robinsveganmat.se eller mejla ivarson21@gmail.com.\nMvh Lars Ivarsson")
+
+    problems, checked = n.check_answer({"names": ["robins", "ivarson", "Lars Ivarsson"], "rewrite": {}}, p, {})
+
+    assert problems == []
+    assert [p.body[s:e] for s, e in n.name_spans(p.body, checked.names)] == ["Lars Ivarsson"]
+
+
+def test_check_answer_refuses_a_name_in_a_link_that_also_stands_outside_it_in_another_case():
+    p = proposal(body="Robins vill ha bänkar, se www.robinsbygg.se")
+
+    problems, checked = n.check_answer({"names": ["robins"], "rewrite": {}}, p, {})
+
+    assert checked is None
+    assert problems == ["names: 6 tecken långt namn finns inte i titeln eller texten"]
 
 
 def test_check_answer_refuses_a_reading_that_still_names_someone():
