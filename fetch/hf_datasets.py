@@ -7,7 +7,9 @@ Two datasets hold what used to be committed under data/:
   Developers download it into the gitignored data/ for local work and tests.
 - the public one, PUBLIC_DATASET, is exported from it each night: the
   Förslag without links, without the title or body of any Ej längre listad Förslag,
-  and with email addresses, phone numbers and personnummer masked; the Kommun
+  and with email addresses, phone numbers, personnummer and the names of
+  private persons masked (the names by a sign-off rule and by the positions
+  the names pass in docs/research/0142-feasibility/ found, #194); the Kommun
   list without its feed addresses; the Gäller labels; the Kommuner's contact
   list; our readings from docs/research/ (ADR-0012); and the dataset card.
 
@@ -39,6 +41,7 @@ from __future__ import annotations
 
 import copy
 import csv
+import hashlib
 import io
 import json
 import os
@@ -57,6 +60,8 @@ DATA_DIR = REPO_ROOT / "data"
 PUBLIC_DIR = REPO_ROOT / "build" / "public-dataset"
 CARD_PATH = Path(__file__).resolve().parent / "dataset-card.md"
 TAKEDOWNS_FILE = "takedowns.csv"
+# The names pass's positions (#194): public, since they hold no names.
+NAMES_PATH = REPO_ROOT / "docs" / "research" / "0142-feasibility" / "names.csv"
 # The dataset commit data/ was downloaded at; kept out of the upload.
 REVISION_FILE = ".hf-revision"
 RESEARCH_DIR = REPO_ROOT / "docs" / "research"
@@ -75,6 +80,7 @@ LINK_MASK = "[länk borttagen]"
 EMAIL_MASK = "[e-post borttagen]"
 PHONE_MASK = "[telefonnummer borttaget]"
 PERSONNUMMER_MASK = "[personnummer borttaget]"
+NAME_MASK = "[namn borttaget]"
 
 # A URL with a scheme or www., or a bare domain under a common top-level
 # domain, such as falun.se/parker or bit.ly/3x. The domain must be in lower
@@ -112,6 +118,8 @@ def retells_body(column: str) -> bool:
     return column in ("title", "short_description") or column.endswith("_rationale")
 
 FORSLAG_TEXT_FIELDS = ("title", "body", "recipient")
+# The fields the names pass looks for names in (#194).
+NAMED_FIELDS = ("title", "body")
 
 
 def mask(text: str | None) -> str | None:
@@ -121,6 +129,115 @@ def mask(text: str | None) -> str | None:
     text = LINK.sub(LINK_MASK, text)
     text = PHONE.sub(PHONE_MASK, text)
     return PERSONNUMMER.sub(PERSONNUMMER_MASK, text)
+
+
+# A sign-off is "Mvh", counted anywhere since it is never anything else, or a
+# greeting such as "Med vänliga hälsningar", "Hälsningar" or "Hälsar".
+MVH = re.compile(r"\bm\.?v\.?h\b\.?", re.IGNORECASE)
+# Every start a greeting could have, overlapping, so "Tack så mycket. Med
+# varma och friska hälsningar" is found at "Med" and not only at "mycket".
+GREETING = re.compile(
+    r"(?=\b((?:med[ \t]+)?(?:\w+[ \t]+){0,3}hälsning(?:ar)?\b|hälsar\b))", re.IGNORECASE
+)
+# A greeting counts where a line or sentence starts, or when it starts with a
+# capital "Med" or "Häls..." mid-line, so "en hälsning i form av" and
+# "hälsar på dessa äldre" are left alone.
+GREETING_CAPITAL = re.compile(r"Med\b|Häls")
+SIGN_OFF = re.compile(f"{MVH.pattern}|{GREETING.pattern}", re.IGNORECASE)
+# What a sign-off may be separated from the name with: "Mvh,", "Mvh/ Ove",
+# "Mvh,\n// Pierre".
+SIGN_OFF_SEPARATOR = re.compile(r"[\s,.!:;/-]*")
+# A line of underscores or dashes: some Kommuner add their own follow-up
+# below one ("Uppföljning: ..."), and the signature ends there.
+SIGNATURE_END = re.compile(r"\n[ \t]*[_=*-]{5,}")
+# The most words after a sign-off that are still taken for a signature: a
+# name, a role, a place, a date, a contact line. More, and only the first
+# line is, if it is no longer than SIGNATURE_LINE_MAX_WORDS ("Mvh\nAnna
+# Svensson\nPS: ..." followed by a long postscript).
+SIGNATURE_MAX_WORDS = 25
+SIGNATURE_LINE_MAX_WORDS = 6
+
+
+def sign_off_ends(text: str) -> list[int]:
+    """Where each sign-off in the text ends, in order."""
+    ends = [(m.start(), m.end()) for m in MVH.finditer(text)]
+    for m in GREETING.finditer(text):
+        before = text[: m.start()].rstrip(" \t")
+        if not before or before[-1] in "\n.!?):/" or GREETING_CAPITAL.match(m.group(1)):
+            ends.append((m.start(), m.start() + len(m.group(1))))
+    return [end for _, end in sorted(ends)]
+
+
+def mask_signature(text: str | None) -> str | None:
+    """Mask the signature after a sign-off, such as "Mvh Anna Svensson".
+
+    The signature runs from the sign-off to the end of the text, or to a line
+    of underscores or dashes. The sign-off itself stays, and the signature
+    becomes one NAME_MASK. Errs toward masking: a short "Ps." after the name
+    goes too. Only the first sign-off with a signature after it counts.
+    """
+    if text is None:
+        return None
+    for end in sign_off_ends(text):
+        start = SIGN_OFF_SEPARATOR.match(text, end).end()
+        found = SIGNATURE_END.search(text, start)
+        end = found.start() if found else len(text)
+        signature = text[start:end].rstrip()
+        if not signature:
+            continue
+        if len(signature.split()) > SIGNATURE_MAX_WORDS:
+            signature = signature.split("\n", 1)[0].rstrip()
+            if len(signature.split()) > SIGNATURE_LINE_MAX_WORDS:
+                continue
+        return text[:start] + NAME_MASK + text[start + len(signature):]
+    return text
+
+
+def text_hash(text: str) -> str:
+    """The hash a names row stores for the text its positions point into.
+
+    The names pass (docs/research/0142-feasibility/names.py) imports it, so
+    the pass and the export always agree.
+    """
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()[:16]
+
+
+NameSpans = dict[tuple[str, str], tuple[str, list[tuple[int, int]]]]
+
+
+def read_names(path: Path) -> NameSpans:
+    """The name positions from the names pass, by (Förslag key, field).
+
+    No file means no positions: the export then masks by rule only.
+    """
+    if not path.is_file():
+        return {}
+    out: NameSpans = {}
+    with path.open(encoding="utf-8-sig", newline="") as f:
+        for row in csv.DictReader(f):
+            spans = []
+            for part in filter(None, (row.get("spans") or "").split(";")):
+                start, end = part.split("-")
+                spans.append((int(start), int(end)))
+            out[(row["key"], row["field"])] = (row["hash"], spans)
+    return out
+
+
+def mask_names(text: str | None, entry: tuple[str, list[tuple[int, int]]] | None) -> tuple[str | None, bool]:
+    """The text with the names pass's positions masked, and whether they were stale.
+
+    Positions are applied only to the text they were found in: if the text
+    has changed since, they would mask the wrong words, so it is left as it
+    is until the pass runs again.
+    """
+    if text is None or entry is None:
+        return text, False
+    digest, spans = entry
+    if digest != text_hash(text):
+        return text, True
+    for start, end in sorted(spans, reverse=True):
+        text = text[:start] + NAME_MASK + text[end:]
+    return text, False
 
 
 def drop_links(text: str | None) -> str | None:
@@ -158,16 +275,35 @@ def load_takedowns(path: Path) -> set[str]:
     return set(read_takedowns(path))
 
 
-def public_forslag(forslag: list[dict], kommun_id: str = "", taken_down: set[str] = frozenset()) -> list[dict]:
+def public_forslag(
+    forslag: list[dict],
+    kommun_id: str = "",
+    taken_down: set[str] = frozenset(),
+    names: NameSpans | None = None,
+    stale: list[str] | None = None,
+) -> list[dict]:
+    """The Förslag as the public dataset has them.
+
+    `names` holds the names pass's positions; a text they no longer fit is
+    added to `stale`, as "<key>/<field>", so the export can count them.
+    """
+    names = names or {}
     public = []
     for item in copy.deepcopy(forslag):
-        if f"{kommun_id}/{item['id']}" in taken_down:
+        key = f"{kommun_id}/{item['id']}"
+        if key in taken_down:
             continue
         for field in FORSLAG_LINK_FIELDS:
             item.pop(field, None)
         if "ej_langre_listad" in item:
             item["title"] = None
             item["body"] = None
+        # The positions point into the text as fetched, so they go first.
+        for field in NAMED_FIELDS:
+            item[field], is_stale = mask_names(item.get(field), names.get((key, field)))
+            if is_stale and stale is not None:
+                stale.append(f"{key}/{field}")
+        item["body"] = mask_signature(item.get("body"))
         for field in FORSLAG_TEXT_FIELDS:
             item[field] = mask(item.get(field))
         public.append(item)
@@ -273,6 +409,7 @@ def export(
     readings: list[Path] = READINGS,
     card: Path = CARD_PATH,
     taken_down: set[str] | None = None,
+    names_path: Path | None = None,
 ) -> None:
     # First, so a stopped export leaves no old build for publish to upload.
     if out_dir.exists():
@@ -286,10 +423,16 @@ def export(
     reading_texts = {path.name: path.read_bytes().decode("utf-8-sig") for path in readings}
     check_takedowns(taken_down, by_kommun, reading_texts.values(), rows)
     warn_of_takedowns_in_readings(taken_down, reading_texts, rows)
+    names = read_names(NAMES_PATH if names_path is None else names_path)
+    stale: list[str] = []
     no_body = set()
     for kommun_id, forslag in by_kommun.items():
         no_body |= {f"{kommun_id}/{f['id']}" for f in forslag if "ej_langre_listad" in f}
-        write_text(out_dir / "forslag" / f"{kommun_id}.json", render(public_forslag(forslag, kommun_id, taken_down)))
+        public = public_forslag(forslag, kommun_id, taken_down, names, stale)
+        write_text(out_dir / "forslag" / f"{kommun_id}.json", render(public))
+    if stale:
+        # A count, never keys: the export runs in public logs.
+        print(f"{len(stale)} titles or bodies changed since the names pass; run it again to mask their names.")
     write_json(out_dir / "kommuner.json", public_kommuner(read_json(data_dir / "kommuner.json")))
     write_json(out_dir / "kommun-kontakt.json", public_contacts(read_json(data_dir / "kommun-kontakt.json")))
     write_text(out_dir / "galler.json", (data_dir / "galler.json").read_bytes().decode("utf-8"))
