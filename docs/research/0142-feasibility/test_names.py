@@ -266,3 +266,34 @@ def test_agreement_refuses_a_mark_that_is_not_ja_or_nej(tmp_path):
 
     with pytest.raises(g.RunFailed):
         n.agreement(sample)
+
+
+def test_a_run_stopped_between_grades_and_review_finishes_review_on_restart(tmp_path):
+    # The stop: grades.csv already has the rewrite, review.csv and names.csv don't.
+    clean = "Förslagsställaren vill ha fler bänkar i parken vid sjön."
+    grades(tmp_path, short_description=clean)
+    write_csv(tmp_path / "review.csv", ["key", "title", "short_description"], [{
+        "key": "a-1/1", "title": "Bänkar", "short_description": "Anna Svensson vill ha fler bänkar i parken vid sjön.",
+    }])
+    # Claude reads the cleaned grades.csv, so it has nothing to rewrite.
+    ask = answering([{"key": "a-1/1", "names": ["Anna Svensson"], "rewrite": {}}])
+
+    assert run(tmp_path, [proposal()], ask).written == 1
+
+    [row] = read_csv(tmp_path / "review.csv")
+    assert row["short_description"] == clean
+
+
+def test_a_write_that_fails_halfway_leaves_the_old_file(tmp_path):
+    path = write_csv(tmp_path / "grades.csv", ["key"], [{"key": "a-1/1"}, {"key": "a-1/2"}])
+    before = path.read_bytes()
+
+    def rows():
+        yield {"key": "a-1/1"}
+        raise OSError("disk full")
+
+    with pytest.raises(OSError):
+        n.replace_csv(path, ["key"], rows())
+
+    assert path.read_bytes() == before
+    assert [p.name for p in tmp_path.iterdir()] == ["grades.csv"]

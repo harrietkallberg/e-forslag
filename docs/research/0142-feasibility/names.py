@@ -14,8 +14,8 @@ its hash.
 
 Where a Kortbeskrivning or a rationale in grades.csv names a private person,
 Claude rewrites it without the name, and the run puts the rewrite in
-grades.csv and in the same row of review.csv. review.csv's titles are
-masked there too. Nothing else in those files changes.
+grades.csv. review.csv's copies of those readings are then copied again from
+grades.csv, and its titles are masked. Nothing else in those files changes.
 
 Three commands, run from this folder:
 
@@ -38,9 +38,11 @@ import argparse
 import csv
 import hashlib
 import json
+import os
 import random
 import re
 import sys
+import tempfile
 from dataclasses import dataclass, field
 from datetime import date
 from pathlib import Path
@@ -112,11 +114,26 @@ def read_names(path: Path) -> dict[tuple[str, str], dict[str, str]]:
     return {(r["key"], r["field"]): r for r in g.read_rows(path)}
 
 
+def replace_csv(path: Path, header: list[str] | tuple[str, ...], rows) -> None:
+    """Write a CSV file whole, or not at all.
+
+    Written beside the file and swapped in, so a run stopped mid-write leaves
+    the old file as it was, never a half-written one.
+    """
+    fd, tmp = tempfile.mkstemp(dir=path.parent, prefix=f".{path.name}.", suffix=".tmp")
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8", newline="") as f:
+            w = csv.DictWriter(f, fieldnames=header)
+            w.writeheader()
+            w.writerows(rows)
+        os.replace(tmp, path)
+    except BaseException:
+        Path(tmp).unlink(missing_ok=True)
+        raise
+
+
 def write_names(path: Path, rows: dict[tuple[str, str], dict[str, str]]) -> None:
-    with path.open("w", encoding="utf-8", newline="") as f:
-        w = csv.DictWriter(f, fieldnames=NAMES_FIELDS)
-        w.writeheader()
-        w.writerows(rows[k] for k in sorted(rows))
+    replace_csv(path, NAMES_FIELDS, [rows[k] for k in sorted(rows)])
 
 
 def field_text(p: g.Proposal, name: str) -> str:
@@ -191,28 +208,49 @@ def readings_of(grades: Path) -> dict[str, dict[str, str]]:
     }
 
 
-def rewrite_readings(path: Path, rewrites: dict[str, dict[str, str]], titles: dict[str, list[str]] | None = None) -> None:
-    """Put the rewrites in a readings file, and mask names in its titles.
-
-    Every other cell, the column order and the row order stay as they are.
-    """
-    if not path.exists() or not (rewrites or titles):
-        return
+def read_csv(path: Path) -> tuple[list[str], list[dict[str, str]]]:
     with path.open(encoding="utf-8", newline="") as f:
         reader = csv.DictReader(f)
-        header = reader.fieldnames or []
-        rows = list(reader)
+        return list(reader.fieldnames or []), list(reader)
+
+
+def rewrite_readings(path: Path, rewrites: dict[str, dict[str, str]]) -> None:
+    """Put the rewrites in grades.csv. Every other cell and the order stay as they are."""
+    if not path.exists() or not rewrites:
+        return
+    header, rows = read_csv(path)
     for row in rows:
         for column, value in rewrites.get(row.get("key", ""), {}).items():
             if column in header:
                 row[column] = value
-        found = (titles or {}).get(row.get("key", ""))
-        if found and "title" in header:
-            row["title"] = mask_with(row["title"], name_spans(row["title"], found))
-    with path.open("w", encoding="utf-8", newline="") as f:
-        w = csv.DictWriter(f, fieldnames=header)
-        w.writeheader()
-        w.writerows(rows)
+    replace_csv(path, header, rows)
+
+
+def copy_readings(review: Path, grades: Path, keys: set[str], titles: dict[str, list[str]]) -> None:
+    """Bring review.csv's copies of the readings in line with grades.csv, and mask its titles.
+
+    review.csv copied its readings from grades.csv when the sample was drawn,
+    so for each Förslag the pass has finished, the readings are copied again
+    from grades.csv rather than rewritten from Claude's answer. A run stopped
+    between the two files then still finishes review.csv next time, though
+    Claude, reading the cleaned grades.csv, has nothing left to rewrite.
+    """
+    if not review.exists() or not keys:
+        return
+    graded = {r["key"]: r for r in g.read_rows(grades)}
+    header, rows = read_csv(review)
+    if not any(row.get("key") in keys for row in rows):
+        return
+    for row in rows:
+        key = row.get("key", "")
+        if key not in keys:
+            continue
+        for column in READING_FIELDS:
+            if column in header and key in graded and column in graded[key]:
+                row[column] = graded[key][column]
+        if titles.get(key) and "title" in header:
+            row["title"] = mask_with(row["title"], name_spans(row["title"], titles[key]))
+    replace_csv(review, header, rows)
 
 
 # --- the run -------------------------------------------------------------
@@ -301,10 +339,11 @@ def run(
                 }
         rewrites = {k: c.rewrite for k, c in good.items() if c.rewrite}
         titles = {k: c.names for k, c in good.items() if c.names}
-        # Readings first: a stop between the two writes then redoes the
-        # batch, instead of leaving a rewrite undone behind a names row.
+        # Readings first, names.csv last: a run stopped before names.csv is
+        # written does the batch again, and review.csv catches up from
+        # grades.csv either way.
         rewrite_readings(grades, rewrites)
-        rewrite_readings(review, rewrites, titles)
+        copy_readings(review, grades, set(good), titles)
         write_names(names_path, names)
         result.written += len(good)
         result.rewritten += len(rewrites)
